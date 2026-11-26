@@ -6,11 +6,21 @@ import {
   toAccountOptions,
 } from '@server/session-accounts';
 import { useState } from 'react';
-import { FiCheck, FiLogOut, FiMoreVertical, FiPlus, FiSettings } from 'react-icons/fi';
+import {
+  FiCheck,
+  FiChevronDown,
+  FiLogOut,
+  FiMoreVertical,
+  FiPlus,
+  FiSettings,
+} from 'react-icons/fi';
 import { useNavigate } from 'react-router';
 import type { AppUser } from '~/lib/app-context';
 import { authClient, signOut, useSession } from '~/lib/auth-client';
 import { TruncatedText } from './logs/TruncatedText';
+
+/** The top-bar chip never pushes the search box: long names truncate inside this width (px). */
+const TOPBAR_CHIP_MAX_WIDTH = 280;
 
 /**
  * Personal account settings. They belong to the person rather than to an area, so this menu
@@ -27,12 +37,16 @@ export function UserMenu({
   user,
   collapsed = false,
   roleBadge,
+  placement = 'sidebar',
 }: {
   user: AppUser;
   collapsed?: boolean;
   /** Role chip rendered next to the name (expanded) and in the menu header. */
   roleBadge?: React.ReactNode;
+  /** `topbar`: compact chip that opens downward (desktop top bar); `sidebar`: full-width row opening right. */
+  placement?: 'sidebar' | 'topbar';
 }) {
+  const topbar = placement === 'topbar';
   const navigate = useNavigate();
   const { data } = useSession();
   const current = data?.user ?? user;
@@ -61,13 +75,19 @@ export function UserMenu({
   }
 
   return (
-    <Menu position="right-end" withArrow width={240} onOpen={loadAccounts}>
+    <Menu
+      position={topbar ? 'bottom-end' : 'right-end'}
+      withArrow
+      width={240}
+      onOpen={loadAccounts}
+    >
       <Menu.Target>
         <UnstyledButton
           style={{
             display: 'flex',
             justifyContent: collapsed ? 'center' : 'flex-start',
-            width: '100%',
+            width: topbar ? 'auto' : '100%',
+            maxWidth: topbar ? TOPBAR_CHIP_MAX_WIDTH : undefined,
             padding: 8,
             borderRadius: 8,
           }}
@@ -95,7 +115,15 @@ export function UserMenu({
                     {current.email}
                   </TruncatedText>
                 </div>
-                <FiMoreVertical size="1.25em" style={{ flexShrink: 0, opacity: 0.4 }} />
+                {topbar ? (
+                  <FiChevronDown
+                    size="1.25em"
+                    style={{ flexShrink: 0, opacity: 0.6 }}
+                    aria-hidden
+                  />
+                ) : (
+                  <FiMoreVertical size="1.25em" style={{ flexShrink: 0, opacity: 0.4 }} />
+                )}
               </>
             )}
           </Group>

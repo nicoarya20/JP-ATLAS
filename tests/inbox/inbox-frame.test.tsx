@@ -1,4 +1,4 @@
-/** The shell carries the bell: in the sidebar header and in the mobile header; areas without one are unchanged. */
+/** The shell carries the bell: mobile header, phone drawer header and desktop top bar; areas without one are unchanged. */
 import { describe, expect, it } from 'bun:test';
 import { MantineProvider } from '@mantine/core';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -46,9 +46,10 @@ async function frame(withBell: boolean, collapsed = false) {
 const bells = (html: string) => html.match(/aria-label="Inbox, 4 hal perlu Anda tanggapi"/g) ?? [];
 
 describe('AppFrame bell', () => {
-  it('renders the bell twice (sidebar header and mobile header), both linking to the Inbox', async () => {
+  it('renders the bell in the mobile header, the drawer and the desktop top bar, all linking to the Inbox', async () => {
+    // Each copy is hidden outside its breakpoint (hiddenFrom/visibleFrom), so a screen shows one or two.
     const html = await frame(true);
-    expect(bells(html)).toHaveLength(2);
+    expect(bells(html)).toHaveLength(3);
     expect(html).toContain('href="/app/inbox"');
   });
 

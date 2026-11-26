@@ -14,6 +14,7 @@ import {
 } from '@mantine/core';
 import { type ChangelogRelease, countItems } from '@server/changelog-parse';
 import { FiCheck, FiClock, FiLink, FiTag } from 'react-icons/fi';
+import { TOPBAR_OFFSET } from '~/components/frame/DesktopTopbar';
 
 export const SECTION_META: Record<string, { label: string; color: string }> = {
   Added: { label: 'Ditambahkan', color: 'green' },
@@ -58,15 +59,15 @@ function ItemText({ text, query }: { text: string; query: string }) {
   );
 }
 
-/** Keeps an anchored release heading clear of the sticky console header. */
-const ANCHOR_SCROLL_MARGIN = 72;
+/** Keeps an anchored release heading clear of the sticky desktop top bar (and the shorter phone header). */
+const ANCHOR_SCROLL_MARGIN = TOPBAR_OFFSET;
 
 function ReleaseTitle({ release, current }: { release: ChangelogRelease; current: string }) {
   const anchor = releaseAnchor(release.version);
   return (
     <Group gap="xs" wrap="wrap">
       {/* Mantine has no `scrollMarginTop` style prop: a `#v1.2.3` jump must land below the
-          sticky console header rather than under it. */}
+          sticky top bar rather than under it. */}
       <Title order={3} id={anchor} style={{ scrollMarginTop: ANCHOR_SCROLL_MARGIN }}>
         {release.unreleased ? 'Belum dirilis' : `v${release.version}`}
       </Title>

@@ -4,11 +4,13 @@ import {
   Anchor,
   AppShell,
   Badge,
+  Box,
   Burger,
   Button,
   Divider,
   Group,
   ScrollArea,
+  Stack,
   Text,
   Tooltip,
 } from '@mantine/core';
@@ -17,18 +19,12 @@ import type { Role } from '@server/permissions';
 import type { ShellAnnouncement } from '@server/settings-announcement';
 import type { Branding } from '@server/settings-branding';
 import { type ReactNode, useEffect, useState } from 'react';
-import {
-  FiAlertTriangle,
-  FiCornerUpLeft,
-  FiInfo,
-  FiTool,
-  FiXOctagon,
-  FiZap,
-} from 'react-icons/fi';
+import { FiAlertTriangle, FiCornerUpLeft, FiInfo, FiTool, FiXOctagon, FiZap } from 'react-icons/fi';
 import { Link } from 'react-router';
 import type { AppUser } from '~/lib/app-context';
 import { authClient, useSession } from '~/lib/auth-client';
 import { BrandHeader, EnvBadge } from './frame/BrandHeader';
+import { DesktopTopbar } from './frame/DesktopTopbar';
 import { NavList } from './frame/NavList';
 import {
   homePath,
@@ -45,9 +41,10 @@ export type { NavBadge, NavGroup, NavItem } from './frame/nav';
 
 // Written to cookie so the server can read it on next request (no SSR flash).
 const COOKIE = 'mk-sidebar-collapsed';
-// Wide enough for the brand name beside three 44 px header icons (bell, theme, collapse) in /app.
+// Desktop: the sidebar is a card inset 16 px from the window edge. Expanded leaves room for the brand
+// name beside the collapse icon; collapsed fits one 44 px icon plus the card's 8 px padding and border.
 const WIDTH_EXPANDED = 296;
-const WIDTH_COLLAPSED = 72;
+const WIDTH_COLLAPSED = 84;
 /** Footer badge must never eat the name — short labels, full role in the tooltip. */
 const ROLE_SHORT: Record<string, string> = {
   'super-admin': 'Super',
@@ -69,8 +66,10 @@ type Props = {
   consoleLabel?: string;
   /** Live counters keyed by route path, resolved in the layout loader. */
   navBadges?: Record<string, NavBadge>;
-  /** Notification bell: shown beside the theme toggle and in the mobile header; areas without one omit it. */
+  /** Notification bell: shown in the desktop top bar and the mobile header; areas without one omit it. */
   bell?: ReactNode;
+  /** Global search in the desktop top bar; areas without one omit it. */
+  search?: ReactNode;
   env?: string;
   version?: string;
   /** App name/tagline from settings (defaults to Simple PM). */
@@ -106,6 +105,7 @@ export function AppFrame(props: Props) {
     maintenance,
     announcement,
     bell,
+    search,
     initialCollapsed = false,
   } = props;
   const appName = branding?.appName ?? 'Simple PM';
@@ -129,6 +129,26 @@ export function AppFrame(props: Props) {
       return next;
     });
   }
+
+  const roleBadge = (
+    <Tooltip label={`Role: ${role}`} withArrow>
+      <Badge size="xs" variant="light" color={badgeColor} style={{ flexShrink: 0 }}>
+        {ROLE_SHORT[role] ?? role}
+      </Badge>
+    </Tooltip>
+  );
+  // Phones keep bell + theme in the drawer header; desktop moves them to the top bar.
+  const drawerIcons = collapsed ? (
+    <Stack gap={4} align="center" hiddenFrom="sm">
+      {bell}
+      <ThemeToggle collapsed />
+    </Stack>
+  ) : (
+    <Group gap={4} wrap="nowrap" hiddenFrom="sm">
+      {bell}
+      <ThemeToggle collapsed />
+    </Group>
+  );
 
   async function stopImpersonating() {
     await authClient.admin.stopImpersonating();
@@ -172,95 +192,101 @@ export function AppFrame(props: Props) {
         </Group>
       </AppShell.Header>
 
-      <AppShell.Navbar p="sm">
-        <AppShell.Section>
-          <BrandHeader
-            collapsed={collapsed}
-            onToggle={toggleCollapsed}
-            homePath={home}
-            consoleLabel={consoleLabel}
-            env={env}
-            version={version}
-            extra={
-              <>
-                {bell}
-                <ThemeToggle collapsed />
-              </>
-            }
-            appName={appName}
-          />
-        </AppShell.Section>
-
-        {impersonating && (
-          <AppShell.Section mt="sm">
-            {collapsed ? (
-              <Tooltip label="Berhenti impersonasi" position="right" withArrow>
-                <ActionIcon
-                  variant="light"
-                  color="orange"
-                  size="lg"
-                  mx="auto"
-                  display="block"
-                  onClick={stopImpersonating}
-                  aria-label="Berhenti impersonasi"
-                >
-                  <FiCornerUpLeft size="1.25em" />
-                </ActionIcon>
-              </Tooltip>
-            ) : (
-              <Button
-                fullWidth
-                size="xs"
-                variant="light"
-                color="orange"
-                leftSection={<FiCornerUpLeft size="1.25em" />}
-                onClick={stopImpersonating}
-              >
-                Berhenti impersonasi
-              </Button>
-            )}
-          </AppShell.Section>
-        )}
-
-        <AppShell.Section
-          grow
-          my="md"
-          component={ScrollArea}
-          type="hover"
-          scrollbarSize={6}
-          offsetScrollbars={false}
+      <AppShell.Navbar
+        p={{ base: 'sm', sm: 'md' }}
+        pr={{ base: 'sm', sm: 0 }}
+        bg={{ base: 'var(--mantine-color-body)', sm: 'var(--jp-canvas)' }}
+        withBorder={false}
+      >
+        {/* On desktop the nav is a floating card on the canvas; on phones it stays the plain drawer. */}
+        <Box
+          h="100%"
+          bg={{ base: 'transparent', sm: 'var(--mantine-color-body)' }}
+          bd={{ base: 'none', sm: '1px solid var(--jp-line)' }}
+          bdrs={{ base: 0, sm: 'md' }}
+          p={{ base: 0, sm: collapsed ? 'xs' : 'sm' }}
+          style={{ display: 'flex', flexDirection: 'column' }}
         >
-          <NavList groups={groups} collapsed={collapsed} onNavigate={closeMobile} />
-        </AppShell.Section>
-
-        {secondary.length > 0 && (
-          <AppShell.Section mb="sm">
-            <Divider mb="sm" />
-            <NavList
-              groups={[{ label: collapsed ? undefined : 'Area lain', items: secondary[0].items }]}
+          <AppShell.Section>
+            <BrandHeader
               collapsed={collapsed}
-              onNavigate={closeMobile}
+              onToggle={toggleCollapsed}
+              homePath={home}
+              consoleLabel={consoleLabel}
+              env={env}
+              version={version}
+              extra={drawerIcons}
+              appName={appName}
             />
           </AppShell.Section>
-        )}
 
-        <AppShell.Section>
-          <Divider mb={4} />
-          <UserMenu
-            user={user}
-            collapsed={collapsed}
-            roleBadge={
-              <Tooltip label={`Role: ${role}`} withArrow>
-                <Badge size="xs" variant="light" color={badgeColor} style={{ flexShrink: 0 }}>
-                  {ROLE_SHORT[role] ?? role}
-                </Badge>
-              </Tooltip>
-            }
-          />
-        </AppShell.Section>
+          {impersonating && (
+            <AppShell.Section mt="sm">
+              {collapsed ? (
+                <Tooltip label="Berhenti impersonasi" position="right" withArrow>
+                  <ActionIcon
+                    variant="light"
+                    color="orange"
+                    size="lg"
+                    mx="auto"
+                    display="block"
+                    onClick={stopImpersonating}
+                    aria-label="Berhenti impersonasi"
+                  >
+                    <FiCornerUpLeft size="1.25em" />
+                  </ActionIcon>
+                </Tooltip>
+              ) : (
+                <Button
+                  fullWidth
+                  size="xs"
+                  variant="light"
+                  color="orange"
+                  leftSection={<FiCornerUpLeft size="1.25em" />}
+                  onClick={stopImpersonating}
+                >
+                  Berhenti impersonasi
+                </Button>
+              )}
+            </AppShell.Section>
+          )}
+
+          <AppShell.Section
+            grow
+            my="md"
+            component={ScrollArea}
+            type="hover"
+            scrollbarSize={6}
+            offsetScrollbars={false}
+          >
+            <NavList groups={groups} collapsed={collapsed} onNavigate={closeMobile} />
+          </AppShell.Section>
+
+          {secondary.length > 0 && (
+            <AppShell.Section mb="sm">
+              <Divider mb="sm" />
+              <NavList
+                groups={[{ label: collapsed ? undefined : 'Area lain', items: secondary[0].items }]}
+                collapsed={collapsed}
+                onNavigate={closeMobile}
+              />
+            </AppShell.Section>
+          )}
+
+          {/* Desktop shows the account in the top bar; the drawer keeps it at the bottom. */}
+          <AppShell.Section hiddenFrom="sm">
+            <Divider mb={4} />
+            <UserMenu user={user} collapsed={collapsed} roleBadge={roleBadge} />
+          </AppShell.Section>
+        </Box>
       </AppShell.Navbar>
 
       <AppShell.Main>
+        <DesktopTopbar
+          search={search}
+          bell={bell}
+          account={<UserMenu user={user} placement="topbar" roleBadge={roleBadge} />}
+        />
         {/* Announcement first: it is the office-wide message every signed-in reader is meant to
             see (and may be pinned unmissable), while the maintenance banner below is an operational
             note shown only to the privileged roles who can still use the console. */}
@@ -289,7 +315,10 @@ export function AppFrame(props: Props) {
 const ANNOUNCEMENT_DISMISS_KEY = 'mk-announcement-dismissed';
 
 /** Tone → Mantine colour (role-aliased) + icon; the three levels of settings-announcement.ts. */
-const ANNOUNCEMENT_TONE: Record<ShellAnnouncement['level'], { color: string; Icon: typeof FiInfo }> = {
+const ANNOUNCEMENT_TONE: Record<
+  ShellAnnouncement['level'],
+  { color: string; Icon: typeof FiInfo }
+> = {
   info: { color: 'blue', Icon: FiInfo },
   warn: { color: 'yellow', Icon: FiAlertTriangle },
   danger: { color: 'red', Icon: FiXOctagon },
