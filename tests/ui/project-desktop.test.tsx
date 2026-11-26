@@ -59,27 +59,46 @@ describe('ProjectStatTiles', () => {
   });
 });
 
-describe('ProjectTile', () => {
-  it('shows name as a heading link, status and priority, progress, condition, lead and due', async () => {
+describe('ProjectTile (Teamify card)', () => {
+  it('shows mark, days left, name as a heading link, badges, task count, progress and lead', async () => {
     const html = await render(<ProjectTile project={item({ priority: 'high' })} today={TODAY} />);
+    expect(html).toContain('>Re<'); // initials mark of "Renovasi Dapur"
+    expect(html).toContain('24 hari lagi'); // due 31 Oct, today 7 Oct
     expect(html).toMatch(/<h2[^>]*>[\s\S]*Renovasi Dapur[\s\S]*<\/h2>/);
     expect(anchors(html).map((a) => a.href)).toEqual(['/app/projects/p-1']);
-    expect(html).toContain('Berjalan');
-    expect(html).toContain('Tinggi');
-    expect(html).toContain('1 dari 6 tugas selesai');
-    expect(html).toContain('1 tugas penting terlambat');
+    for (const text of ['Berjalan', 'Tinggi', 'Perlu perhatian', '1 tugas penting terlambat']) {
+      expect(html).toContain(text);
+    }
+    expect(html).toContain('Tugas selesai: ');
+    expect(html).toContain('01 / 06');
+    expect(html).toContain('17%');
     expect(html).toContain('Dodi');
-    expect(html).toContain('Tenggat:');
     // The whole card is the click area; the phone card's button is not repeated here.
     expect(html).not.toContain('Buka proyek');
   });
 
-  it('leaves out the condition for a project that is not running', async () => {
-    const html = await render(
+  it('flags a late project in the chip and drops the chip once the project is done', async () => {
+    const late = await render(
+      <ProjectTile project={item({ dueDate: '2026-10-01' })} today={TODAY} />,
+    );
+    expect(late).toContain('terlambat 6 hari');
+    const done = await render(
       <ProjectTile project={item({ status: 'completed', condition: null })} today={TODAY} />,
     );
-    expect(html).not.toContain('Perlu perhatian');
-    expect(html).toContain('Selesai');
+    expect(done).not.toContain('hari lagi');
+    expect(done).not.toContain('Perlu perhatian');
+    expect(done).toContain('Selesai');
+  });
+
+  it('says "Belum ada tugas" instead of 0% for a project without tasks', async () => {
+    const html = await render(
+      <ProjectTile
+        project={item({ progress: { done: 0, total: 0, percent: null } })}
+        today={TODAY}
+      />,
+    );
+    expect(html).toContain('Belum ada tugas');
+    expect(html).toContain('00 / 00');
   });
 });
 

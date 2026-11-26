@@ -1,59 +1,118 @@
 /**
- * Desktop grid card: name, status and priority badges, a tinted progress panel (with the condition of
- * a running project), then Lead and due date in the footer. The whole card is the click area through
- * the stretched name link, so there is no separate "Buka proyek" button here (phones keep it).
+ * Desktop grid card, Teamify style: coloured initials mark with the days-left chip, the name, status and
+ * priority, "Tugas selesai 02 / 56", a thin progress bar coloured by the project's condition, then the
+ * Lead. The whole card is the click area through the stretched name link (phones keep "Buka proyek").
  */
-import { Box, Group, Stack, Text } from '@mantine/core';
+import { Badge, Box, Group, Progress, Stack, Text } from '@mantine/core';
 import type { IsoDate } from '@server/metrics/types';
 import type { ProjectListItem } from '@server/project/project.dto';
+import { FiClock } from 'react-icons/fi';
 import { ConditionPill } from '~/components/pm/ConditionPill';
 import { PriorityBadge } from '~/components/pm/PriorityBadge';
-import { ProgressBar } from '~/components/pm/ProgressBar';
+import { NO_TASKS_LABEL } from '~/components/pm/ProgressBar';
 import { StatusBadge } from '~/components/pm/StatusBadge';
-import { DueCell, LeadCell, ProjectNameLink } from './ProjectCard';
+import { dueNote } from '~/components/ui/DateText';
+import { LeadCell, ProjectNameLink } from './ProjectCard';
+import { markColor, padCount, progressColor, projectInitials } from './project-tile';
 import { HEADER_COPY } from './projects.copy';
+
+export const TILE_COPY = {
+  tasksDone: 'Tugas selesai',
+  progress: 'Progres',
+} as const;
+
+/** Mark size in px: the Teamify tile's square initials badge. */
+const MARK_SIZE = 40;
 
 type Props = { project: ProjectListItem; today: IsoDate };
 
+function DueChip({ project, today }: Props) {
+  const settled = project.status === 'completed' || project.status === 'canceled';
+  if (settled) return null;
+  const due = project.dueDate ? dueNote(project.dueDate, today) : null;
+  return (
+    <Badge
+      variant="light"
+      color={due?.late ? 'danger' : 'gray'}
+      leftSection={<FiClock size="1em" aria-hidden />}
+      flex="0 0 auto"
+    >
+      {due ? due.note : HEADER_COPY.noDue}
+    </Badge>
+  );
+}
+
+function Mark({ project }: { project: ProjectListItem }) {
+  const color = markColor(project.id);
+  return (
+    <Box
+      w={MARK_SIZE}
+      h={MARK_SIZE}
+      bdrs="md"
+      bg={`var(--mantine-color-${color}-light)`}
+      c={`var(--mantine-color-${color}-light-color)`}
+      fw={700}
+      aria-hidden
+      style={{ display: 'grid', placeItems: 'center', flexShrink: 0 }}
+    >
+      {projectInitials(project.name)}
+    </Box>
+  );
+}
+
 export function ProjectTile({ project, today }: Props) {
-  const { condition } = project;
+  const { done, total, percent } = project.progress;
   return (
     <Stack gap="md" h="100%" justify="space-between">
       <Stack gap="sm" miw={0}>
+        {/* nowrap is safe: a fixed 40 px mark and one short chip ("3 hari lagi"). */}
+        <Group justify="space-between" align="flex-start" wrap="nowrap" gap="xs">
+          <Mark project={project} />
+          <DueChip project={project} today={today} />
+        </Group>
         {/* A heading per card (h2 under the page's h1) so screen readers can jump card to card. */}
-        <Text component="h2" lh={1.3} m={0}>
+        <Text component="h2" fz="md" fw={700} lh={1.3} m={0}>
           <ProjectNameLink project={project} />
         </Text>
-        <Group gap="xs" wrap="wrap">
+        <Group gap={6} wrap="wrap">
           <StatusBadge status={project.status} />
           <PriorityBadge priority={project.priority} />
+          {/* The bar colour repeats this; the pill keeps the condition readable without colour. */}
+          {project.condition && <ConditionPill condition={project.condition.level} />}
         </Group>
-        <Box bg="var(--jp-raised)" p="sm" bdrs="md">
-          <Stack gap="xs">
-            <ProgressBar done={project.progress.done} total={project.progress.total} />
-            {condition && (
-              <Group gap="xs" wrap="wrap">
-                <ConditionPill condition={condition.level} />
-                {condition.reason && (
-                  <Text size="xs" c="dimmed">
-                    {condition.reason}
-                  </Text>
-                )}
-              </Group>
-            )}
-          </Stack>
-        </Box>
+        <Text size="sm" c="dimmed">
+          {`${TILE_COPY.tasksDone}: `}
+          <Text span fw={700} c="var(--mantine-color-text)" inherit>
+            {`${padCount(done)} / ${padCount(total)}`}
+          </Text>
+        </Text>
+        <Stack gap={6}>
+          {/* nowrap is safe: two short labels ("Progres", "17%"). */}
+          <Group justify="space-between" gap="xs" wrap="nowrap">
+            <Text size="xs" c="dimmed">
+              {TILE_COPY.progress}
+            </Text>
+            <Text size="xs" fw={700}>
+              {percent === null ? NO_TASKS_LABEL : `${percent}%`}
+            </Text>
+          </Group>
+          <Progress
+            value={percent ?? 0}
+            size="sm"
+            radius="xl"
+            color={progressColor(project)}
+            aria-label={`${TILE_COPY.progress} ${percent ?? 0}%`}
+          />
+          {project.condition?.reason && (
+            <Text size="xs" c="dimmed">
+              {project.condition.reason}
+            </Text>
+          )}
+        </Stack>
       </Stack>
-      <Group justify="space-between" align="center" wrap="nowrap" gap="sm">
-        <Box miw={0}>
-          <LeadCell project={project} />
-        </Box>
-        {/* The due date keeps its width; the Lead beside it truncates instead (miw 0). */}
-        <Group gap={4} wrap="nowrap" flex="0 0 auto">
-          <Text size="sm" c="dimmed">{`${HEADER_COPY.due}:`}</Text>
-          <DueCell project={project} today={today} />
-        </Group>
-      </Group>
+      <Box pt="sm" style={{ borderTop: '1px solid var(--jp-line)' }} miw={0}>
+        <LeadCell project={project} />
+      </Box>
     </Stack>
   );
 }

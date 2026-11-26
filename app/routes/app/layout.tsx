@@ -1,4 +1,5 @@
 import { appCaps } from '@server/access/capabilities';
+import { canCreateProject } from '@server/access/project.policy';
 import { frameInfo } from '@server/app-info';
 import { requireUser } from '@server/guard';
 import { bellCounts } from '@server/notification/notification.bell';
@@ -8,6 +9,7 @@ import { Outlet } from 'react-router';
 import { AppFrame } from '~/components/AppFrame';
 import { AreaErrorBoundary } from '~/components/errors/AreaErrorBoundary';
 import { GlobalSearch } from '~/components/frame/GlobalSearch';
+import { QuickCreateMenu } from '~/components/frame/QuickCreateMenu';
 import { BELL_COPY } from '~/components/inbox/inbox.copy';
 import { NotificationBell } from '~/components/inbox/NotificationBell';
 import type { AppContext } from '~/lib/app-context';
@@ -42,6 +44,8 @@ export async function loader({ request }: Route.LoaderArgs) {
   return {
     ...auth,
     caps,
+    // The "+ Tambah" menu offers a new project only when the server's policy allows it.
+    canCreateProject: canCreateProject(toPrincipal(auth)).ok,
     collapsed: getSidebarCollapsed(request),
     inbox: { counts, loadedAt },
     ...info,
@@ -70,6 +74,7 @@ function Frame({
       }}
       bell={<NotificationBell count={open} />}
       search={<GlobalSearch nav={NAV_GROUPS} scopes={SEARCH_SCOPES} />}
+      actions={<QuickCreateMenu canCreateProject={data.canCreateProject} />}
       secondaryNav={secondaryNav(data.caps)}
       role={data.role}
       user={data.user}

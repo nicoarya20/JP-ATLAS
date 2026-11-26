@@ -41,10 +41,10 @@ export type { NavBadge, NavGroup, NavItem } from './frame/nav';
 
 // Written to cookie so the server can read it on next request (no SSR flash).
 const COOKIE = 'mk-sidebar-collapsed';
-// Desktop: the sidebar is a card inset 16 px from the window edge. Expanded leaves room for the brand
-// name beside the collapse icon; collapsed fits one 44 px icon plus the card's 8 px padding and border.
-const WIDTH_EXPANDED = 296;
-const WIDTH_COLLAPSED = 84;
+// Teamify-style flat white sidebar: expanded fits the brand beside the collapse icon and a nav pill
+// with its arrow; collapsed fits one 34 px icon with the panel padding.
+const WIDTH_EXPANDED = 260;
+const WIDTH_COLLAPSED = 76;
 /** Footer badge must never eat the name — short labels, full role in the tooltip. */
 const ROLE_SHORT: Record<string, string> = {
   'super-admin': 'Super',
@@ -70,6 +70,8 @@ type Props = {
   bell?: ReactNode;
   /** Global search in the desktop top bar; areas without one omit it. */
   search?: ReactNode;
+  /** Primary action(s) in the desktop top bar, e.g. the "+ Tambah" quick-create menu. */
+  actions?: ReactNode;
   env?: string;
   version?: string;
   /** App name/tagline from settings (defaults to Simple PM). */
@@ -106,6 +108,7 @@ export function AppFrame(props: Props) {
     announcement,
     bell,
     search,
+    actions,
     initialCollapsed = false,
   } = props;
   const appName = branding?.appName ?? 'Simple PM';
@@ -192,21 +195,13 @@ export function AppFrame(props: Props) {
         </Group>
       </AppShell.Header>
 
+      {/* Flat white panel against the grey canvas, a hairline on its right (Teamify). */}
       <AppShell.Navbar
-        p={{ base: 'sm', sm: 'md' }}
-        pr={{ base: 'sm', sm: 0 }}
-        bg={{ base: 'var(--mantine-color-body)', sm: 'var(--jp-canvas)' }}
-        withBorder={false}
+        p={collapsed ? 'sm' : 'md'}
+        bg="var(--mantine-color-body)"
+        style={{ borderColor: 'var(--jp-line)' }}
       >
-        {/* On desktop the nav is a floating card on the canvas; on phones it stays the plain drawer. */}
-        <Box
-          h="100%"
-          bg={{ base: 'transparent', sm: 'var(--mantine-color-body)' }}
-          bd={{ base: 'none', sm: '1px solid var(--jp-line)' }}
-          bdrs={{ base: 0, sm: 'md' }}
-          p={{ base: 0, sm: collapsed ? 'xs' : 'sm' }}
-          style={{ display: 'flex', flexDirection: 'column' }}
-        >
+        <Box h="100%" style={{ display: 'flex', flexDirection: 'column' }}>
           <AppShell.Section>
             <BrandHeader
               collapsed={collapsed}
@@ -284,6 +279,7 @@ export function AppFrame(props: Props) {
       <AppShell.Main>
         <DesktopTopbar
           search={search}
+          actions={actions}
           bell={bell}
           account={<UserMenu user={user} placement="topbar" roleBadge={roleBadge} />}
         />

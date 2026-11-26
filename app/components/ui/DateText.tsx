@@ -40,15 +40,22 @@ function instantDay(value: string): IsoDate | null {
   return Number.isNaN(d.getTime()) ? null : isoDateIn(d, METRICS.TIME_ZONE);
 }
 
-/** Due date plus the relative note (K16): "31 Okt 2026 · terlambat 2 hari"; `late` drives the warning colour. */
-export function describeDue(value: IsoDate, today: IsoDate): { text: string; late: boolean } {
-  if (!ISO_DATE_RE.test(value)) return { text: INVALID, late: false };
+/** The relative note alone ("3 hari lagi", "terlambat 2 hari"); null for a malformed date. */
+export function dueNote(value: IsoDate, today: IsoDate): { note: string; late: boolean } | null {
+  if (!ISO_DATE_RE.test(value)) return null;
   const days = diffDays(today, value);
   let note: string;
   if (days === 0) note = DUE_TEXT.today;
   else if (days === 1) note = DUE_TEXT.tomorrow;
   else note = days > 1 ? DUE_TEXT.later(days) : DUE_TEXT.late(-days);
-  return { text: `${formatCalendarDate(value)} · ${note}`, late: days < 0 };
+  return { note, late: days < 0 };
+}
+
+/** Due date plus the relative note (K16): "31 Okt 2026 · terlambat 2 hari"; `late` drives the warning colour. */
+export function describeDue(value: IsoDate, today: IsoDate): { text: string; late: boolean } {
+  const due = dueNote(value, today);
+  if (!due) return { text: INVALID, late: false };
+  return { text: `${formatCalendarDate(value)} · ${due.note}`, late: due.late };
 }
 
 /** One component for every date on screen, rendered the same on the server and after hydration. */

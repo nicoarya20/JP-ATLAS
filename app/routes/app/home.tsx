@@ -13,8 +13,8 @@ import { HomeCounters } from '~/components/home/HomeCounters';
 import { HomeDone } from '~/components/home/HomeDone';
 import { HomeFocus } from '~/components/home/HomeFocus';
 import { HOME_COPY } from '~/components/home/home.copy';
+import { WelcomeBanner } from '~/components/home/WelcomeBanner';
 import { PageContainer } from '~/components/ui/PageContainer';
-import { PageHeader } from '~/components/ui/PageHeader';
 import { type HomeData, type HomeSeed, useHome } from '~/lib/home-api';
 import { toJson } from '~/lib/loader-json';
 import type { Route } from './+types/home';
@@ -40,9 +40,10 @@ export default function AppHome({ loaderData }: Route.ComponentProps) {
   const retry = { onRetry: () => void home.refetch(), retrying: home.isFetching };
   return (
     <PageContainer>
-      <PageHeader
-        title={HOME_COPY.title}
-        description={`${data.now.dateLabel} · Selamat ${data.now.greeting}, ${loaderData.name}`}
+      <WelcomeBanner
+        dateLabel={data.now.dateLabel}
+        greeting={data.now.greeting}
+        name={loaderData.name}
       />
       {home.isError && (
         <Alert color="warn" role="alert" title={HOME_COPY.staleTitle}>

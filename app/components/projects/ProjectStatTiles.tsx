@@ -98,21 +98,23 @@ export function ProjectStatTiles({ stats, filters, onChange }: Props) {
             onClick={() => onChange(t.patch)}
             p="md"
             bdrs="md"
-            bg={`var(--mantine-color-${t.color}-light)`}
-            bd={`2px solid ${on ? `var(--mantine-color-${t.color}-filled)` : 'transparent'}`}
+            bg="var(--mantine-color-body)"
+            bd={`1px solid ${on ? 'var(--mantine-color-atlas-filled)' : 'var(--jp-line)'}`}
           >
-            <Group justify="space-between" align="flex-start" wrap="nowrap" gap="sm">
+            {/* Teamify statistic: tinted icon square on the left, the number and its label beside it.
+                nowrap is safe: the icon keeps its size and the text box shrinks (miw 0). */}
+            <Group gap="md" wrap="nowrap" align="center">
+              <ThemeIcon variant="light" color={t.color} size={48} radius="md" aria-hidden>
+                <t.Icon size="1.5em" />
+              </ThemeIcon>
               <Box miw={0}>
-                <Text fz="h1" fw={700} lh={1.1}>
+                <Text fz={28} fw={800} lh={1.1}>
                   {value}
                 </Text>
-                <Text size="sm" fw={500} mt={4}>
+                <Text size="sm" c="dimmed" fw={500}>
                   {t.label}
                 </Text>
               </Box>
-              <ThemeIcon variant="filled" color={t.color} size="lg" radius="xl" aria-hidden>
-                <t.Icon size="1.25em" />
-              </ThemeIcon>
             </Group>
           </UnstyledButton>
         );

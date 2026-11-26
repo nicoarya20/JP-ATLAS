@@ -12,8 +12,13 @@
 }
 
 .mk-stat-tile:hover {
-  box-shadow: var(--mantine-shadow-sm);
-  transform: translateY(-1px);
+  box-shadow: var(--mantine-shadow-md);
+  transform: translateY(-2px);
+}
+
+/* The pressed tile (its filter is on) gets a two-pixel purple ring, not just a colour change. */
+.mk-stat-tile[aria-pressed="true"] {
+  box-shadow: 0 0 0 1px var(--mantine-color-atlas-filled);
 }
 
 .mk-stat-tile:focus-visible {

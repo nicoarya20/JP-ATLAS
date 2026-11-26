@@ -7,8 +7,10 @@ import {
   NavLink,
   Stack,
   Text,
+  ThemeIcon,
   Tooltip,
 } from '@mantine/core';
+import { FiArrowRight } from 'react-icons/fi';
 import { Link, useLocation } from 'react-router';
 import { isNavActive, type NavGroup, type NavItem } from './nav';
 
@@ -34,6 +36,15 @@ function CountBadge({ item }: { item: NavItem }) {
     >
       {badgeValue(b.value)}
     </Badge>
+  );
+}
+
+/** Teamify's marker on the active item: a white circle with an arrow inside the purple pill. */
+function ActiveArrow() {
+  return (
+    <ThemeIcon variant="white" color="atlas" size={22} radius="xl" aria-hidden>
+      <FiArrowRight size="0.875em" />
+    </ThemeIcon>
   );
 }
 
@@ -69,7 +80,7 @@ function CollapsedItem({
       to={item.to}
       prefetch="intent"
       onClick={onNavigate}
-      variant={active ? 'light' : 'subtle'}
+      variant={active ? 'filled' : 'subtle'}
       color={active ? undefined : 'gray'}
       size="lg"
       mx="auto"
@@ -158,12 +169,17 @@ export function NavList({ groups, collapsed, onNavigate }: Props) {
                     prefetch="intent"
                     label={item.label}
                     leftSection={<item.icon size={18} />}
-                    rightSection={<CountBadge item={item} />}
+                    rightSection={
+                      item.badge ? <CountBadge item={item} /> : active ? <ActiveArrow /> : null
+                    }
                     active={active}
                     aria-current={active ? 'page' : undefined}
                     onClick={onNavigate}
-                    variant="light"
+                    // Active = filled purple pill with white text; the rest stay quiet grey (Teamify).
+                    variant="filled"
+                    c={active ? undefined : 'dimmed'}
                     fw={active ? 600 : 500}
+                    py={10}
                     bdrs="md"
                   />
                 </Tooltip>

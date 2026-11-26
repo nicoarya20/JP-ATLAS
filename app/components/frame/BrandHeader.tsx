@@ -73,8 +73,7 @@ export function BrandHeader({
           <ActionIcon
             component={Link}
             to={homePath}
-            variant="subtle"
-            color="gray"
+            variant="filled"
             size="lg"
             aria-label="Beranda"
           >
@@ -95,12 +94,13 @@ export function BrandHeader({
     <Stack gap={6}>
       <Group justify="space-between" wrap="nowrap" gap="xs" align="center">
         <Anchor component={Link} to={homePath} underline="never" c="inherit" miw={0}>
-          <Group gap="xs" wrap="nowrap" align="center">
-            <FiZap size="1.5em" aria-hidden />
-            <Text fw={700} size="lg" lh={1.2} truncate>
-              {appName}
+          {/* Wordmark with a purple full stop, after Teamify's "Teamify." */}
+          <Text fw={800} fz="xl" lh={1.2} truncate>
+            {appName}
+            <Text span c="atlas" inherit>
+              .
             </Text>
-          </Group>
+          </Text>
         </Anchor>
         <Group gap={4} wrap="nowrap">
           {extra}
