@@ -70,14 +70,21 @@ const results = (view: ViewSlug, over: Partial<Parameters<typeof ProjectResults>
   );
 
 describe('grid view', () => {
-  it('draws one clickable card per project instead of a table', async () => {
+  it('draws one clickable card per project instead of a table, in each layout', async () => {
+    // Desktop tiles (from sm) and phone cards (below sm) are both in the markup; CSS shows one set.
     const html = await results('grid');
     expect(html).not.toContain('<table');
-    expect(html.match(/role="listitem"/g)).toHaveLength(2);
-    expect(html.match(/class="[^"]*mk-click-card/g)).toHaveLength(2);
+    expect(html.match(/role="listitem"/g)).toHaveLength(4);
+    expect(html.match(/class="[^"]*mk-click-card/g)).toHaveLength(4);
     const links = anchors(html).filter((a) => a.className.includes('mk-row-link'));
-    expect(links.map((a) => a.href)).toEqual(['/app/projects/p-1', '/app/projects/p-2']);
-    expect(links.map((a) => a.text)).toEqual(['Renovasi Dapur', 'Audit Gudang']);
+    const perLayout = ['/app/projects/p-1', '/app/projects/p-2'];
+    expect(links.map((a) => a.href)).toEqual([...perLayout, ...perLayout]);
+    expect(links.map((a) => a.text)).toEqual([
+      'Renovasi Dapur',
+      'Audit Gudang',
+      'Renovasi Dapur',
+      'Audit Gudang',
+    ]);
   });
 
   it('shows status, condition with its reason, progress, due date and lead on the card', async () => {

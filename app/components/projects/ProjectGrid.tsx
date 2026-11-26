@@ -1,7 +1,11 @@
-/** Grid view: the same project card as the mobile list, three columns on wide screens; the whole card is clickable. */
+/**
+ * Grid view: from `sm` up the desktop tiles (two, then three columns); phones keep the stacked card
+ * with its "Buka proyek" button. Either way the whole card is clickable through the name link.
+ */
 import { Paper, SimpleGrid, Stack } from '@mantine/core';
 import { CLICK_CARD, ProjectCard } from './ProjectCard';
 import { ProjectMore, type ProjectViewProps } from './ProjectMore';
+import { ProjectTile } from './ProjectTile';
 import { LIST_COPY } from './projects.copy';
 
 export function ProjectGrid({
@@ -17,17 +21,25 @@ export function ProjectGrid({
   return (
     <Stack gap="md">
       <SimpleGrid
+        visibleFrom="sm"
         cols={{ base: 1, sm: 2, lg: 3 }}
-        spacing="sm"
+        spacing="md"
         role="list"
         aria-label={LIST_COPY.gridLabel}
       >
+        {items.map((p) => (
+          <Paper key={p.id} p="md" role="listitem" className={CLICK_CARD}>
+            <ProjectTile project={p} today={today} />
+          </Paper>
+        ))}
+      </SimpleGrid>
+      <Stack hiddenFrom="sm" gap="sm" role="list" aria-label={LIST_COPY.gridLabel}>
         {items.map((p) => (
           <Paper key={p.id} withBorder p="sm" role="listitem" className={CLICK_CARD}>
             <ProjectCard project={p} today={today} />
           </Paper>
         ))}
-      </SimpleGrid>
+      </Stack>
       <ProjectMore
         shown={items.length}
         total={total}

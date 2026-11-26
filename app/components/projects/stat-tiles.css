@@ -1,0 +1,32 @@
+/*
+ * Headline tiles above the project list: a quiet lift on hover so they read as clickable, and a
+ * visible focus ring. Plain global class (CSS modules are not resolved under bun:test).
+ */
+.mk-stat-tile {
+  display: block;
+  width: 100%;
+  text-align: start;
+  transition:
+    box-shadow 150ms ease,
+    transform 150ms ease;
+}
+
+.mk-stat-tile:hover {
+  box-shadow: var(--mantine-shadow-sm);
+  transform: translateY(-1px);
+}
+
+.mk-stat-tile:focus-visible {
+  outline: 2px solid var(--jp-focus);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mk-stat-tile {
+    transition: none;
+  }
+
+  .mk-stat-tile:hover {
+    transform: none;
+  }
+}
