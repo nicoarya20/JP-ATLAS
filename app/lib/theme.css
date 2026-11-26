@@ -21,7 +21,7 @@ body {
   background-color: var(--jp-canvas);
 }
 
-/* Violet on light, lime on dark: both clear 3:1 against their canvas (see tests/theme-contrast). */
+/* Purple in both schemes (lighter in dark): both clear 3:1 against their canvas (see tests/theme-contrast). */
 :root {
   --mk-focus-ring: var(--jp-focus);
 }

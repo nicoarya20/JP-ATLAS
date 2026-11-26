@@ -81,9 +81,9 @@ describe('buildTheme tokens (R11 §3.2)', () => {
     }
   });
 
-  test('sets large control sizes and no manual scale hacks', () => {
+  test('sets the compact Teamify control sizes and no manual scale hacks', () => {
     const components = built.components ?? {};
-    const large = [
+    const compact = [
       'Button',
       'TextInput',
       'Select',
@@ -94,23 +94,23 @@ describe('buildTheme tokens (R11 §3.2)', () => {
       'Radio',
       'Switch',
     ];
-    for (const name of large) {
-      expect(components[name]?.defaultProps?.size).toBe('lg');
+    for (const name of compact) {
+      expect(components[name]?.defaultProps?.size).toBe('sm');
     }
-    expect(components.ActionIcon?.defaultProps?.size).toBe('xl');
+    expect(components.ActionIcon?.defaultProps?.size).toBe('lg');
     // rem() values legitimately read `var(--mantine-scale)`; only a manual declaration is a hack.
     expect(JSON.stringify(built)).not.toMatch(/--mantine-scale"\s*:/);
   });
 
-  test('sets JP Atlas typography, radius and spacing (handoff 2026-10-21)', () => {
+  test('sets the Teamify typography, radius and spacing (Nov 2026 redesign)', () => {
     expect(built.fontFamily).toBe('Manrope, Arial, sans-serif');
     expect(built.headings?.fontFamily).toBe('Manrope, Arial, sans-serif');
-    expect(built.headings?.fontWeight).toBe('600');
+    expect(built.headings?.fontWeight).toBe('700');
     expect(built.lineHeights?.md).toBe('1.5');
-    expect(built.defaultRadius).toBe(10);
-    expect(built.radius?.md).toContain('0.875rem'); // card 14
-    expect(built.radius?.lg).toContain('1rem'); // modal 16
-    expect(built.radius?.xl).toContain('1.25rem'); // identity 20
+    expect(built.defaultRadius).toBe(8);
+    expect(built.radius?.md).toContain('0.75rem'); // card 12
+    expect(built.radius?.lg).toContain('0.875rem'); // modal 14
+    expect(built.radius?.xl).toContain('1rem'); // identity 16
     expect(built.spacing?.xs).toContain('0.5rem');
     expect(built.spacing?.lg).toContain('1.5rem');
   });
@@ -135,7 +135,7 @@ describe('event form inputs follow the theme default', () => {
 
   test('TimeInput and MultiSelect render at the same size as TextInput without a `size` prop', () => {
     const text = size(render(1, el(TextInput, { label: 'a' })));
-    expect(text).toBe('lg');
+    expect(text).toBe('sm');
     expect(size(render(1, el(TimeInput, { label: 'b' })))).toBe(text);
     expect(size(render(1, el(MultiSelect, { label: 'c', data: ['x'] })))).toBe(text);
   });
@@ -144,9 +144,9 @@ describe('event form inputs follow the theme default', () => {
 describe('R11 spike (§3.2.6, four unverified items)', () => {
   test('(4) Badge vars use rem(), so size follows theme.scale: PROVEN', () => {
     const html = render(1.5, el(Badge, null, 'Lancar'));
-    expect(html).toContain('--badge-fz:calc(1rem * var(--mantine-scale))');
-    expect(html).toContain('--badge-height:calc(2rem * var(--mantine-scale))');
-    expect(html).toContain('--badge-padding-x:calc(0.75rem * var(--mantine-scale))');
+    expect(html).toContain('--badge-fz:calc(0.75rem * var(--mantine-scale))');
+    expect(html).toContain('--badge-height:calc(1.5rem * var(--mantine-scale))');
+    expect(html).toContain('--badge-padding-x:calc(0.625rem * var(--mantine-scale))');
   });
 
   test('(3) resolver overrides reach derived variables (dimmed, Button default border)', () => {

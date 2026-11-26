@@ -4,8 +4,8 @@
   "description": "Fullstack base template: Bun, Elysia, React Router SSR, Drizzle, Better Auth.",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#071321",
-  "theme_color": "#071321",
+  "background_color": "#1b1b21",
+  "theme_color": "#1b1b21",
   "icons": [
     { "src": "/favicon.svg", "sizes": "any", "type": "image/svg+xml" },
     { "src": "/apple-touch-icon.png", "sizes": "180x180", "type": "image/png" }

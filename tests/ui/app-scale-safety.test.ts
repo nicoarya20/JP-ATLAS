@@ -93,9 +93,10 @@ describe('app scale safety (S1-16)', () => {
     expect(header).not.toContain('wrap="nowrap"');
   });
 
-  it('keeps touch-sized defaults: Button lg, ActionIcon xl', () => {
-    expect(themeComponents.Button?.defaultProps?.size).toBe('lg');
-    expect(themeComponents.ActionIcon?.defaultProps?.size).toBe('xl');
+  it('keeps the Teamify compact defaults: Button sm (36 px), ActionIcon lg (34 px)', () => {
+    // The Nov 2026 redesign chose desktop density over the old 50/44 px touch sizes on purpose.
+    expect(themeComponents.Button?.defaultProps?.size).toBe('sm');
+    expect(themeComponents.ActionIcon?.defaultProps?.size).toBe('lg');
   });
 
   it.each([1, 1.25, 1.5])('theme at scale %s derives breakpoints from the scale', (scale) => {

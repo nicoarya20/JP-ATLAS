@@ -25,14 +25,14 @@ export function buildTheme(scale: number) {
   return createTheme({
     scale,
     breakpoints: scaleBreakpoints(scale),
-    // Violet is the interaction colour; the lime primary action is set on Button (theme-components.ts).
+    // Purple is the single accent: primary action, links, selection and focus (Teamify redesign).
     primaryColor: 'atlas',
     // One shade drives every filled colour; shade 8 is the first that reaches 4.5:1 with white text.
     primaryShade: { light: 8, dark: 8 },
     colors: STATUS_COLORS,
     fontFamily: FONT_FAMILY,
     lineHeights: { md: TYPE.bodyLeading },
-    // Handoff scale: control 10, card 14 (md), modal 16 (lg), identity 20 (xl).
+    // Teamify scale: control 8, card 12 (md), modal 14 (lg), identity 16 (xl).
     defaultRadius: RADIUS.control,
     radius: {
       xs: rem(4),
@@ -50,15 +50,15 @@ export function buildTheme(scale: number) {
     },
     headings: {
       fontFamily: FONT_FAMILY,
-      fontWeight: '600',
+      fontWeight: '700',
       sizes: {
-        // Page title: 32 px, 26 px on narrow screens (clamp, scaled with the text size).
+        // Page title: 24 px, 22 px on narrow screens (clamp, scaled with the text size).
         h1: {
           fontSize: `clamp(${rem(TYPE.pageMobile)}, 4vw, ${rem(TYPE.page)})`,
           lineHeight: '1.25',
         },
-        h2: { fontSize: rem(26), lineHeight: '1.3' },
-        // Section title: 20 px.
+        h2: { fontSize: rem(19), lineHeight: '1.3' },
+        // Section title: 17 px.
         h3: { fontSize: rem(TYPE.section), lineHeight: '1.3' },
       },
     },
