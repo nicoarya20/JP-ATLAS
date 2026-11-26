@@ -222,6 +222,8 @@ describe('PM routes denied to API keys (D10)', () => {
     expect(requiredScope('POST', '/api/app/tasks/draft')).toBe('app:write');
     expect(requiredScope('post', '/api/app/tasks/draft/')).toBe('app:write');
     expect(requiredScope('GET', '/api/app/projects')).toBe('app:read');
+    // The list tiles' counts are a plain read in the same scope rules as the list.
+    expect(requiredScope('GET', '/api/app/projects/stats')).toBe('app:read');
     expect(requiredScope('GET', '/api/app/tasks')).toBe('app:read');
     // Form options (A12) are a plain read of the kinds and phases the caller may already see, so
     // they need no entry of their own in `scopes.pm.ts`: nothing here changes data or reaches a

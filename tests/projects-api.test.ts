@@ -9,6 +9,7 @@ import { ApiError } from '../app/lib/http';
 import {
   changeProjectMemberRole,
   createProject,
+  fetchProjectStats,
   projectErrorMessage,
   projectKeys,
   removeProjectMember,
@@ -159,6 +160,17 @@ describe('write wrappers (Eden)', () => {
     expect(new URL(url).pathname).toBe('/api/app/projects/p9/members/u1');
     expect(init.method).toBe('PATCH');
     expect(JSON.parse(String(init.body))).toEqual({ role: 'viewer' });
+  });
+});
+
+describe('fetchProjectStats', () => {
+  it('GETs /stats with the scope and returns the counts', async () => {
+    const counts = { total: 4, active: 2, completed: 1, attention: 1 };
+    const spy = stubFetch(json(200, counts));
+    expect(await fetchProjectStats('all')).toEqual(counts);
+    const [url] = spy.mock.calls[0] as [string, RequestInit];
+    expect(new URL(url).pathname).toBe('/api/app/projects/stats');
+    expect(new URL(url).searchParams.get('scope')).toBe('all');
   });
 });
 

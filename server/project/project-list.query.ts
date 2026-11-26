@@ -102,18 +102,16 @@ async function withPlans(
 }
 
 /**
- * Projects the caller may see, one page plus the total. Members only ever get their own projects:
- * `scope=all` from them is quietly narrowed to `mine`. Admin and Project Manager may read all.
+ * Live projects inside the caller's effective scope. Members only ever get their own projects:
+ * `all` from them is quietly narrowed to `mine`. Shared by the list and its headline counts.
  */
-export async function listProjects(
+export function visibleProjectsWhere(
   p: Principal,
-  input: ListProjectsInput,
+  requested: RequestedListScope,
   exec: Executor = db,
-): Promise<{ items: ProjectListItem[]; total: number }> {
-  const scope = clampListScope(input.scope, projectListScope(p));
-  // Only an `active` project has a condition, so asking for attention in any other status is empty.
-  if (input.attention && input.status && input.status !== 'active') return { items: [], total: 0 };
-  const where = and(
+): SQL | undefined {
+  const scope = clampListScope(requested, projectListScope(p));
+  return and(
     isLive(project),
     scope === 'mine'
       ? inArray(
@@ -124,6 +122,22 @@ export async function listProjects(
             .where(eq(projectMember.userId, p.id)),
         )
       : undefined,
+  );
+}
+
+/**
+ * Projects the caller may see, one page plus the total. Members only ever get their own projects:
+ * `scope=all` from them is quietly narrowed to `mine`. Admin and Project Manager may read all.
+ */
+export async function listProjects(
+  p: Principal,
+  input: ListProjectsInput,
+  exec: Executor = db,
+): Promise<{ items: ProjectListItem[]; total: number }> {
+  // Only an `active` project has a condition, so asking for attention in any other status is empty.
+  if (input.attention && input.status && input.status !== 'active') return { items: [], total: 0 };
+  const where = and(
+    visibleProjectsWhere(p, input.scope, exec),
     input.attention ? eq(project.status, 'active') : undefined,
     input.status ? eq(project.status, input.status) : undefined,
     input.q ? ilike(project.name, likePattern(input.q)) : undefined,

@@ -10,18 +10,20 @@ import type {
   ProjectMemberItem,
 } from '@server/project/project.dto';
 import type { ProjectInitialStatus } from '@server/project/project.limits';
+import type { ProjectStats } from '@server/project/project-stats.query';
 import { PROJECT_ERROR_MESSAGES } from '../components/projects/projects.copy';
 import { client } from './eden';
 import { ApiError, type ApiIssue, describeApiError, redirectToSession } from './http';
 import type { ProjectListQuery } from './projects-filters';
 
-export type { ProjectDetail, ProjectListItem, ProjectMemberItem };
+export type { ProjectDetail, ProjectListItem, ProjectMemberItem, ProjectStats };
 export type ProjectPage = { items: ProjectListItem[]; total: number; page: number; limit: number };
 
 /** React-query keys; invalidate `projectKeys.all` after any write so list and detail agree. */
 export const projectKeys = {
   all: ['projects'] as const,
   list: (q: ProjectListQuery) => ['projects', 'list', q] as const,
+  stats: (scope: ProjectListQuery['scope']) => ['projects', 'stats', scope] as const,
   detail: (id: string) => ['projects', 'detail', id] as const,
   members: (id: string) => ['projects', 'detail', id, 'members'] as const,
 };
@@ -77,6 +79,11 @@ const PICKER_PAGE_SIZE = 20;
 
 export async function fetchProjects(query: ProjectListQuery): Promise<ProjectPage> {
   return unwrap(await client.api.app.projects.get({ query }));
+}
+
+/** Headline counts for the list tiles; same scope clamping as the list itself. */
+export async function fetchProjectStats(scope: ProjectListQuery['scope']): Promise<ProjectStats> {
+  return unwrap(await client.api.app.projects.stats.get({ query: { scope } }));
 }
 
 export async function fetchProject(id: string): Promise<ProjectDetail> {

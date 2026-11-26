@@ -5,6 +5,7 @@ import { PAGE_LIMIT_DEFAULT } from '../pm/limits';
 import { fail } from '../pm/respond';
 import { toPrincipal } from '../project/membership.query';
 import { getProjectDetail, listProjects, PROJECT_SORTS } from '../project/project.query';
+import { projectStats } from '../project/project-stats.query';
 import { IdParam, oneOf, PageQuery } from './app-common';
 import { appContext } from './app-context';
 import { projectWriteApi } from './app-projects.write';
@@ -21,6 +22,8 @@ const ListQuery = t.Object({
   perhatian: t.Optional(t.Literal('1')),
   rencana: t.Optional(t.Literal('1')),
 });
+
+const StatsQuery = t.Object({ scope: t.Optional(oneOf(['mine', 'all'])) });
 
 export const projectsApi = new Elysia({ prefix: '/projects' })
   .use(appContext)
@@ -48,6 +51,12 @@ export const projectsApi = new Elysia({ prefix: '/projects' })
       return { items, total, page, limit };
     },
     { query: ListQuery },
+  )
+  /** Headline counts for the list tiles `{ total, active, completed, attention }`, in the same scope rules. */
+  .get(
+    '/stats',
+    ({ actor, query }) => projectStats(toPrincipal(actor), query.scope ?? 'mine', new Date()),
+    { query: StatsQuery },
   )
   /** One project with `can{}`; a missing, trashed or hidden id all answer the same 404. */
   .get(
