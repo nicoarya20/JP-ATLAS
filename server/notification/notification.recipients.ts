@@ -6,7 +6,8 @@
  * The gate drops the actor (nobody is told about their own action), accounts that cannot sign in
  * (pending, rejected or actively banned), people who no longer have access to the project, and —
  * for the `info` lane only — anyone who switched that kind's preference category off ("Kabar
- * terbaru", or the event reminders). An Admin keeps access to
+ * terbaru", or the event reminders). Someone who never chose follows the team default set by
+ * Admin (M09); their own choice, once made, always wins. An Admin keeps access to
  * every project without a membership row (`server/access/level.ts` K6), so they always pass.
  */
 import { and, eq, inArray, isNull, sql } from 'drizzle-orm';
@@ -15,6 +16,7 @@ import { notificationPref, projectMember, task, taskComment, user } from '../db/
 import { isAdminRole, ROLES } from '../permissions';
 import type { NotificationPrefCategory } from '../pm/enums';
 import type { Executor } from '../pm/tx';
+import { categoryDefault, getNotificationDefaults } from '../settings-notification-defaults';
 import type { NotificationLane } from './notification.types';
 
 /**
@@ -112,6 +114,9 @@ export async function filterRecipients(
     ? and(eq(notificationPref.userId, user.id), eq(notificationPref.category, category))
     : sql`false`;
 
+  // No row = no choice of their own, so the team default decides (cached settings row, no query).
+  const teamOn = category ? categoryDefault(await getNotificationDefaults(), category) : true;
+
   const rows = await exec
     .select({
       id: user.id,
@@ -133,8 +138,8 @@ export async function filterRecipients(
           row.memberRole !== null ||
           isAdminRole(row.appRole),
       )
-      // A missing preference row means the category is on, so only an explicit `false` silences it.
-      .filter((row) => row.prefInApp !== false)
+      // An explicit row is the person's own choice and wins; a missing one follows the team.
+      .filter((row) => row.prefInApp ?? teamOn)
       .map((row) => row.id),
   );
   return candidates.filter((id) => allowed.has(id));

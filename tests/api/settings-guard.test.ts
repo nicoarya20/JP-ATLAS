@@ -68,6 +68,11 @@ const BODY: Record<string, unknown> = {
     invitationTtlDays: null,
   },
   'PUT /settings/team-time-zone': { zone: null },
+  'PUT /settings/team-notifications': {
+    news: true,
+    eventReminder: true,
+    eventReminderMinutes: [1440, 30],
+  },
 };
 
 /**
@@ -94,6 +99,9 @@ const ALLOWED: Record<string, readonly string[] | null> = {
   // QC-09: the team time zone is an organisation fact Admin owns, like branding.
   'GET /settings/team-time-zone': [ROLES.ADMIN, ROLES.SUPER_ADMIN],
   'PUT /settings/team-time-zone': [ROLES.ADMIN, ROLES.SUPER_ADMIN],
+  // M09: the team's notification defaults belong to Admin too.
+  'GET /settings/team-notifications': [ROLES.ADMIN, ROLES.SUPER_ADMIN],
+  'PUT /settings/team-notifications': [ROLES.ADMIN, ROLES.SUPER_ADMIN],
 };
 
 type Row = { method: string; path: string };
