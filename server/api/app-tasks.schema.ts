@@ -46,6 +46,22 @@ export const PeopleQuery = t.Object({
 });
 
 /**
+ * Query of `GET /tasks/groups` (TD-03): the list filters without a cursor or a single `due`, plus
+ * the schedule groups whose first page is wanted (one request instead of one per group).
+ */
+export const GroupsQuery = t.Object({
+  limit: ListQuery.properties.limit,
+  scope: ListQuery.properties.scope,
+  projectId: ListQuery.properties.projectId,
+  status: ListQuery.properties.status,
+  assigneeId: ListQuery.properties.assigneeId,
+  priority: ListQuery.properties.priority,
+  q: ListQuery.properties.q,
+  sort: ListQuery.properties.sort,
+  groups: t.Union([oneOf(SCHEDULE_GROUPS), t.Array(oneOf(SCHEDULE_GROUPS), { minItems: 1 })]),
+});
+
+/**
  * Query of `GET /tasks/form-options`. `projectId` is optional: without it the answer carries every
  * project the caller may add a task to, with it only that one.
  */

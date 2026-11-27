@@ -1,13 +1,15 @@
 /**
  * "Tugas saya" in schedule groups: Terlambat / Hari ini / Besok / Minggu ini / Nanti / Tanpa tenggat.
  * Which group a task is in is decided by the server (`due=<group>`, team-zone clock), never by the
- * browser's date; each group loads its own keyset pages.
+ * browser's date; each group loads its own keyset pages, and their first pages leave as one
+ * batched request (`useTaskGroup`, TD-03).
  */
 import { Button, Stack } from '@mantine/core';
 import { SCHEDULE_GROUPS, type ScheduleGroup } from '@server/metrics/schedule';
 import { type ReactNode, useEffect, useState } from 'react';
-import { type TaskCounts, useTaskList } from '~/lib/tasks-api';
+import type { TaskCounts } from '~/lib/tasks-api';
 import type { TaskListQuery } from '~/lib/tasks-filters';
+import { useTaskGroup } from '~/lib/tasks-groups';
 import { ScheduleHeader, scheduleHeadingId } from './ScheduleHeader';
 import { TaskListSkeleton } from './TaskListSkeleton';
 import { TaskLoadError } from './TaskLoadError';
@@ -23,7 +25,9 @@ type SectionProps = {
 };
 
 function GroupSection({ group, query, count, onLoaded }: SectionProps) {
-  const list = useTaskList({ ...query, due: group });
+  // The grouped view has no `due` filter (a due filter shows a flat list), so the query is shared
+  // by every group and their first pages batch together.
+  const list = useTaskGroup(query, group);
   const rows = list.data?.pages.flatMap((p) => p.items) ?? [];
   const loaded = list.isSuccess;
   useEffect(() => {

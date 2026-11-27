@@ -15,6 +15,7 @@ import { listTaskPeople } from '../task/task-people.query';
 import { appContext } from './app-context';
 import { taskDeleteApi } from './app-tasks.delete';
 import { taskDraftApi } from './app-tasks.draft';
+import { taskGroupsApi } from './app-tasks.groups';
 import { asList, FormOptionsQuery, ListQuery, PeopleQuery } from './app-tasks.schema';
 import { taskWriteApi } from './app-tasks.write';
 
@@ -23,6 +24,7 @@ export const tasksApi = new Elysia({ prefix: '/tasks' })
   .use(taskWriteApi)
   .use(taskDeleteApi)
   .use(taskDraftApi)
+  .use(taskGroupsApi)
   /**
    * One page of tasks the caller may see: `{ items, nextCursor, caps }`. `scope=project` needs a
    * `projectId` (422 otherwise); a malformed or foreign cursor answers 400 `BAD_CURSOR`.
