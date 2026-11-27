@@ -22,8 +22,11 @@ import {
   updateEvent,
 } from '../../server/event/events.service';
 import { EVENT_WRITE_MESSAGES } from '../../server/event/events.validate';
-import { EVENT_REMINDER_OFFSETS_MIN } from '../../server/pm/enums';
 import { toPrincipal } from '../../server/project/membership.query';
+import {
+  getNotificationDefaults,
+  upsertNotificationDefaults,
+} from '../../server/settings-notification-defaults';
 import { createCleaner } from '../support/cleanup';
 import { ATLAS_NOW } from '../support/clock';
 import type { TestProject } from '../support/factory.project';
@@ -102,9 +105,27 @@ describe('createEvent', () => {
     if (!res.ok) throw new Error(`refused with ${res.code}`);
     expect(res.event.project?.id).toBe(project.id);
     expect(res.event.creator?.id).toBe(member.id);
-    expect(res.event.remindersMinutes).toEqual([...EVENT_REMINDER_OFFSETS_MIN]);
+    // No reminders sent: the team default applies (G-08), which is [1440, 30] until an Admin changes it.
+    expect(res.event.remindersMinutes).toEqual(
+      (await getNotificationDefaults()).eventReminderMinutes,
+    );
     const ids = (await guestsOf(res.event.id)).map((g) => g.userId).sort();
     expect(ids).toEqual([lead.id, member.id].sort());
+  });
+
+  it('fills the reminders from the team default when the client sends none (G-08)', async () => {
+    const before = await getNotificationDefaults();
+    try {
+      await upsertNotificationDefaults({ ...before, eventReminderMinutes: [60] });
+      const res = await create(member, { projectId: project.id });
+      if (!res.ok) throw new Error(`refused with ${res.code}`);
+      expect(res.event.remindersMinutes).toEqual([60]);
+      const explicit = await create(member, { projectId: project.id, remindersMinutes: [1440] });
+      if (!explicit.ok) throw new Error(`refused with ${explicit.code}`);
+      expect(explicit.event.remindersMinutes).toEqual([1440]);
+    } finally {
+      await upsertNotificationDefaults(before);
+    }
   });
 
   it('lets any signed-in user create a personal event with no project', async () => {

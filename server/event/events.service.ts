@@ -24,9 +24,10 @@ import {
   emitEventInvited,
   emitEventRemindersWithdrawn,
 } from '../notification/emit.event';
-import { EVENT_REMINDER_OFFSETS_MIN, type EventKind, type EventLocationType } from '../pm/enums';
+import type { EventKind, EventLocationType } from '../pm/enums';
 import type { PmCode } from '../pm/errors';
 import { inTx, type Tx } from '../pm/tx';
+import { getNotificationDefaults } from '../settings-notification-defaults';
 import { changesWhatGuestsSee } from './events.changes';
 import type { EventDetail, PersonRef } from './events.dto';
 import { inviteOnto, loadParticipants } from './events.participants';
@@ -109,6 +110,10 @@ export async function createEvent(
   const badUrl = checkMeetingUrl(input.meetingUrl);
   if (badUrl) return badUrl;
 
+  // A client that sends no reminders (API key, older app) gets the team's default, as the web form does (G-08).
+  const reminders =
+    input.remindersMinutes ?? (await getNotificationDefaults()).eventReminderMinutes;
+
   return inTx(async (tx) => {
     const subject = await projectSubjectOf(tx, input.projectId);
     // A project id that does not exist answers like a hidden one: no hint that it might.
@@ -133,7 +138,7 @@ export async function createEvent(
         locationText: input.locationText ?? null,
         meetingUrl: input.meetingUrl ?? null,
         agenda: input.agenda ?? null,
-        remindersMinutes: [...(input.remindersMinutes ?? EVENT_REMINDER_OFFSETS_MIN)],
+        remindersMinutes: [...reminders],
         createdBy: p.id,
       })
       .returning({ id: event.id });
