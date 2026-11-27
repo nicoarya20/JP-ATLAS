@@ -23,9 +23,11 @@ export const TEAM_COPY = {
   overdue: (n: number) => `${n} terlambat`,
   noOverdue: 'tidak ada yang terlambat',
   elsewhere: '· juga di proyek lain',
+  /** H-I7: open tasks the person created that nobody works on yet; never part of "tugas aktif". */
+  createdUnassigned: (n: number) => `${n} dibuat, belum ada pengerja`,
   // QC-10: a task nobody works on yet belongs to no one's load, so the numbers say what they count.
   activeNote:
-    'Tugas aktif = tugas yang ditunjuk ke orang itu. Tugas yang belum ada pengerjanya tidak dihitung.',
+    'Tugas aktif = tugas yang ditunjuk ke orang itu. Tugas buatannya yang belum ada pengerjanya dihitung terpisah.',
   partial: (n: number) => `dari ${n} orang yang tampil`,
   shown: (shown: number, total: number) => `Menampilkan ${shown} dari ${total} orang`,
   more: 'Tampilkan lebih banyak',

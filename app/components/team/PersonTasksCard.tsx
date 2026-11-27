@@ -8,6 +8,7 @@ import { TaskLabelChip } from '~/components/pm/TaskLabelChip';
 import { DateText, describeDue } from '~/components/ui/DateText';
 import { EmptyState } from '~/components/ui/EmptyState';
 import { SectionCard } from '~/components/ui/SectionCard';
+import { TEAM_COPY } from './team.copy';
 import { alsoElsewhereNote, loadSummary, TASKS_COPY, tasksCapped } from './team.detail.copy';
 
 type Props = {
@@ -116,6 +117,11 @@ export function PersonTasksCard(props: Props) {
         {load && (
           <Text size="sm" fw={600}>
             {loadSummary(load.active, load.overdue)}
+          </Text>
+        )}
+        {load?.createdUnassigned !== undefined && (
+          <Text size="sm" c="dimmed">
+            {TEAM_COPY.createdUnassigned(load.createdUnassigned)}
           </Text>
         )}
         <Body {...props} />

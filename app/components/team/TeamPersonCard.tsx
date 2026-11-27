@@ -39,6 +39,11 @@ function LoadBlock({ load }: { load: NonNullable<TeamPerson['load']> }) {
         {load.overdue > 0 ? TEAM_COPY.overdue(load.overdue) : TEAM_COPY.noOverdue}
         {load.alsoElsewhere && ` ${TEAM_COPY.elsewhere}`}
       </Text>
+      {load.createdUnassigned !== undefined && (
+        <Text size="xs" c="dimmed">
+          {TEAM_COPY.createdUnassigned(load.createdUnassigned)}
+        </Text>
+      )}
     </Stack>
   );
 }
