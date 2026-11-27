@@ -99,6 +99,8 @@ export interface EventListItem {
   createdByMe: boolean;
   /** Absent when the event has no minutes yet, so the UI can show "Belum ada". */
   noteStatus: EventNoteStatus | null;
+  /** The minutes have text (a cleared draft has none): the list marks the row, never shows the text. */
+  hasNote: boolean;
   can: Caps<EventCapKey>;
 }
 
@@ -107,7 +109,8 @@ export type ListEventsResult =
   // The keyset decoder calls this VALIDATION (422); the list route maps it to the 400 `BAD_CURSOR` of R04.
   | { ok: false; code: 'BAD_CURSOR' };
 
-export interface EventDetail extends Omit<EventListItem, 'participants' | 'createdByMe'> {
+export interface EventDetail
+  extends Omit<EventListItem, 'participants' | 'createdByMe' | 'hasNote'> {
   agenda: string | null;
   remindersMinutes: number[];
   creator: PersonRef | null;
