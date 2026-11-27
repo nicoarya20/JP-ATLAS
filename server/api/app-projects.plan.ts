@@ -4,16 +4,9 @@
  * project reads; only its managers and Admin write (checked in the services). Mounted through
  * `app-projects.schedule.ts`. Lists are capped per project, so no paging.
  */
-import { Elysia, t } from 'elysia';
-import { PHASE_STATUSES } from '../pm/enums';
+import { Elysia } from 'elysia';
 import { fail } from '../pm/respond';
 import { toPrincipal } from '../project/membership.query';
-import {
-  MILESTONE_DESCRIPTION_MAX,
-  MILESTONE_TITLE_MAX,
-  PHASE_DESCRIPTION_MAX,
-  PHASE_NAME_MAX,
-} from '../project/project.limits';
 import {
   createMilestone,
   deleteMilestone,
@@ -28,48 +21,17 @@ import {
 } from '../project/project-phase.service';
 import { getProjectPlan } from '../project/project-plan.query';
 import { isPlanLimitCode, type PlanResult } from '../project/project-plan.write';
-import { IdParam, oneOf } from './app-common';
+import { IdParam } from './app-common';
 import { appContext } from './app-context';
-
-const strict = { additionalProperties: false } as const;
-const PhaseParams = t.Object({ ...IdParam.properties, phaseId: t.String({ minLength: 1 }) });
-const MilestoneParams = t.Object({ ...IdParam.properties, mid: t.String({ minLength: 1 }) });
-// Shape only; the services reject impossible dates such as 2026-02-30 and an end before the start.
-const date = t.Nullable(t.String({ pattern: '^\\d{4}-\\d{2}-\\d{2}$' }));
-const text = (max: number) => t.Nullable(t.String({ maxLength: max }));
-
-const PhaseFields = {
-  description: t.Optional(text(PHASE_DESCRIPTION_MAX)),
-  startDate: t.Optional(date),
-  endDate: t.Optional(date),
-};
-const PhaseName = t.String({ minLength: 1, maxLength: PHASE_NAME_MAX });
-const CreatePhaseBody = t.Object({ name: PhaseName, ...PhaseFields }, strict);
-const UpdatePhaseBody = t.Object(
-  {
-    name: t.Optional(PhaseName),
-    // null = back to the automatic status derived from the phase's tasks (H-B10).
-    status: t.Optional(t.Union([oneOf(PHASE_STATUSES), t.Null()])),
-    ...PhaseFields,
-  },
-  strict,
-);
-const ReorderBody = t.Object({ ids: t.Array(t.String({ minLength: 1 })) }, strict);
-
-const MilestoneTitle = t.String({ minLength: 1, maxLength: MILESTONE_TITLE_MAX });
-const MilestoneFields = {
-  description: t.Optional(text(MILESTONE_DESCRIPTION_MAX)),
-  phaseId: t.Optional(t.Nullable(t.String({ minLength: 1 }))),
-};
-const dueDate = t.String({ pattern: '^\\d{4}-\\d{2}-\\d{2}$' });
-const CreateMilestoneBody = t.Object(
-  { title: MilestoneTitle, dueDate, ...MilestoneFields },
-  strict,
-);
-const UpdateMilestoneBody = t.Object(
-  { title: t.Optional(MilestoneTitle), dueDate: t.Optional(dueDate), ...MilestoneFields },
-  strict,
-);
+import {
+  CreateMilestoneBody,
+  CreatePhaseBody,
+  MilestoneParams,
+  PhaseParams,
+  ReorderBody,
+  UpdateMilestoneBody,
+  UpdatePhaseBody,
+} from './app-projects.plan.schema';
 
 export const projectPlanApi = new Elysia({ prefix: '/projects' })
   .use(appContext)
