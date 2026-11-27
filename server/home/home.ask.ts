@@ -9,6 +9,7 @@ import type { ProjectCondition } from '../pm/enums';
 import type { LoadFact, OverdueFact } from './home.ask.query';
 import { ASK_COPY, ASK_QUESTIONS } from './home.copy';
 import type { AskAnswer, AskBar, HomeProject } from './home.dto';
+import { isReadyToClose, readyToCloseOf } from './home.summary';
 
 export type AskInput = {
   /** My running projects, as shown in "Proyek saya". */
@@ -24,10 +25,13 @@ const NO_PERCENT = PERCENT_FULL + 1;
 
 const percentOf = (p: HomeProject) => p.progress.percent ?? NO_PERCENT;
 
-/** Most behind: worst condition first, then the lowest progress; projects without tasks cannot be judged. */
+/**
+ * Most behind: worst condition first, then the lowest progress. Projects without tasks cannot be
+ * judged, and a project whose every task is done is not behind even past its due date (QC-04).
+ */
 function mostBehind(projects: readonly HomeProject[]): HomeProject | undefined {
   return projects
-    .filter((p) => p.progress.total > 0)
+    .filter((p) => p.progress.total > 0 && !isReadyToClose(p))
     .sort(
       (a, b) =>
         (a.condition ? CONDITION_RANK[a.condition] : 2) -
@@ -50,14 +54,14 @@ function behind({ projects, today }: AskInput): AskAnswer {
       display: p.progress.percent === null ? ASK_COPY.noTasks : `${p.progress.percent}%`,
     }),
   );
-  if (!worst) return { key, question, answer: ASK_COPY.behindNoTasks(first.name), bars };
+  const ready = readyToCloseOf(projects);
+  const close = ready ? ASK_COPY.readyToClose(ready) : null;
+  if (!worst) {
+    return { key, question, answer: close ?? ASK_COPY.behindNoTasks(first.name), bars };
+  }
   const dueIn = worst.dueDate ? diffDays(today, worst.dueDate) : null;
-  return {
-    key,
-    question,
-    answer: ASK_COPY.behind(worst.name, worst.progress.done, worst.progress.total, dueIn),
-    bars,
-  };
+  const answer = ASK_COPY.behind(worst.name, worst.progress.done, worst.progress.total, dueIn);
+  return { key, question, answer: close ? `${answer} ${close}` : answer, bars };
 }
 
 function stalled({ overdue, today }: AskInput): AskAnswer {

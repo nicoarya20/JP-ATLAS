@@ -79,6 +79,44 @@ describe('composeAsk', () => {
     expect(behind?.answer).toBe('Kosong belum punya tugas, jadi belum bisa dinilai.');
   });
 
+  it('never calls a project whose every task is done the most behind, and suggests closing it (QC-04)', () => {
+    const [behind] = composeAsk({
+      ...NONE,
+      projects: [
+        project({
+          name: 'Beres',
+          condition: 'off_track',
+          dueDate: '2026-09-02',
+          progress: { done: 1, total: 1, percent: 100 },
+        }),
+        project({ name: 'Dapur', progress: { done: 3, total: 10, percent: 30 } }),
+      ],
+    });
+    expect(behind?.answer).toBe(
+      'Dapur paling tertinggal: baru 3 dari 10 tugas selesai. Semua tugas proyek "Beres" sudah selesai — tandai proyek Selesai.',
+    );
+    expect(behind?.answer).not.toContain('Beres paling tertinggal');
+  });
+
+  it('only suggests closing when every judged project is finished', () => {
+    const [behind] = composeAsk({
+      ...NONE,
+      projects: [
+        project({
+          name: 'Beres',
+          condition: 'off_track',
+          dueDate: '2026-09-02',
+          progress: { done: 1, total: 1, percent: 100 },
+        }),
+        project({ name: 'Rampung', progress: { done: 4, total: 4, percent: 100 } }),
+        project({ name: 'Kosong' }),
+      ],
+    });
+    expect(behind?.answer).toBe(
+      'Semua tugas proyek "Beres" dan 1 proyek lain sudah selesai — tandai proyeknya Selesai.',
+    );
+  });
+
   it('names the task overdue longest and how many days', () => {
     const [, stalled] = composeAsk({
       ...NONE,
