@@ -100,6 +100,19 @@ describe('PhaseList', () => {
     expect(html).toMatch(/<svg[^>]*aria-hidden="true"[^>]*>.*?<\/svg><\/span>.*?Selesai/s);
   });
 
+  it('says whether a status follows the tasks or was set by hand (H-B10)', () => {
+    const auto = phaseHtml([phase()], true);
+    expect(auto).toContain(PLAN_COPY.statusAuto);
+    expect(auto).not.toContain(PLAN_COPY.statusBackToAuto);
+    const manual = phaseHtml([phase({ statusSource: 'manual' })], true);
+    expect(manual).toContain(PLAN_COPY.statusManual);
+    expect(manual).toContain(PLAN_COPY.statusBackToAutoOf('Perencanaan'));
+    // A reader sees where the status comes from, but cannot reset it.
+    const reader = phaseHtml([phase({ statusSource: 'manual' })], false);
+    expect(reader).toContain(PLAN_COPY.statusManual);
+    expect(reader).not.toContain(PLAN_COPY.statusBackToAuto);
+  });
+
   it('shows the task progress bar and count per phase', () => {
     expect(html).toContain('2 dari 5 tugas selesai');
     expect(html).toContain('Progres tugas 40%');
