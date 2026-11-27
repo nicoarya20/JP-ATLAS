@@ -11,6 +11,7 @@ import { requestClock } from '../task/task.clock';
 import { type EnabledTaskAction, TASK_CANCEL_NOTE_MAX } from '../task/task.limits';
 import { applyTransition, type TransitionInput } from '../task/task-workflow.service';
 import { appContext } from './app-context';
+import { taskOverdueApi } from './app-tasks.overdue';
 import { Id, oneOf } from './app-tasks.schema';
 
 type Actor = { user: { id: string; name: string } } & Parameters<typeof toPrincipal>[0];
@@ -39,6 +40,7 @@ async function run(
 
 export const taskWorkflowApi = new Elysia({ prefix: '/tasks' })
   .use(appContext)
+  .use(taskOverdueApi)
   /** Mulai kerjakan: todo → in_progress; an unassigned task becomes the caller's. */
   .post('/:ref/start', ({ actor, params, status }) => run(actor, params.ref, 'start', {}, status), {
     params: Params,

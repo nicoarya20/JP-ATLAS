@@ -22,6 +22,11 @@ describe('task route scopes', () => {
     ['GET', '/api/app/tasks/7f1c2d3e-task-id', 'app:read'],
     ['POST', '/api/app/tasks', 'app:write'],
     ['POST', '/api/app/tasks/draft', 'app:write'],
+    // H-C10 "Minta bantuan" on the overdue card writes a comment, so it needs app:write.
+    ['POST', '/api/app/tasks/482/overdue/help', 'app:write'],
+    // T-06 / TD-03: the people filter and the grouped "Tugas saya" page are reads.
+    ['GET', '/api/app/tasks/people?q=ri', 'app:read'],
+    ['GET', '/api/app/tasks/groups', 'app:read'],
     ['PATCH', '/api/app/tasks/482', 'app:write'],
     ['PATCH', '/api/app/tasks/7f1c2d3e-task-id', 'app:write'],
   ] as const)('%s %s needs %s', (method, path, scope) => {
@@ -50,6 +55,8 @@ describe('task route scopes', () => {
         'GET /api/app/tasks/:ref',
         'POST /api/app/tasks/',
         'POST /api/app/tasks/draft',
+        'GET /api/app/tasks/groups',
+        'GET /api/app/tasks/people',
         'PATCH /api/app/tasks/:ref',
         'DELETE /api/app/tasks/:ref',
       ].sort(),
@@ -70,9 +77,13 @@ describe('task workflow route scopes (S2-05)', () => {
     expect(requiredScope('POST', path)).toBe('app:write');
   });
 
-  test('the plugin registers exactly the six verbs, all covered above', () => {
+  test('the plugin registers exactly the six verbs plus the overdue help action, all covered', () => {
     expect(workflow.map((r) => `${r.method} ${r.path}`).sort()).toEqual(
-      ENABLED_TASK_ACTIONS.map((a) => `POST /api/app/tasks/:ref/${a}`).sort(),
+      [
+        ...ENABLED_TASK_ACTIONS.map((a) => `POST /api/app/tasks/:ref/${a}`),
+        // H-C10: "Minta bantuan" of the overdue card rides on the workflow plugin.
+        'POST /api/app/tasks/:ref/overdue/help',
+      ].sort(),
     );
   });
 });
