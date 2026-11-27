@@ -6,7 +6,7 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, spyOn } from 'bun:test';
 import { eq } from 'drizzle-orm';
 import { SOLE_MANAGER_CODE } from '../../server/account/delete-guard';
-import { DEACTIVATED_REASON } from '../../server/api/admin-users.lifecycle';
+import { DEACTIVATED_REASON } from '../../server/api/admin-users.deactivated';
 import * as auditMod from '../../server/audit';
 import { auth } from '../../server/auth';
 import { db } from '../../server/db';
