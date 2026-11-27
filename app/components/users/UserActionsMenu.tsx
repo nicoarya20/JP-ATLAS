@@ -4,7 +4,9 @@ import {
   FiCheck,
   FiEye,
   FiLogIn,
+  FiLogOut,
   FiMoreVertical,
+  FiPower,
   FiShield,
   FiSlash,
   FiTrash2,
@@ -14,6 +16,7 @@ import {
 import { type AdminUser, isBanActive, ROLE_LABEL } from '~/lib/admin-users-api';
 import { hasAnyAction, type UserPermissions, userAccess } from './user-access';
 import { USER_LEAVE_COPY } from './user-leave.copy';
+import { LIFECYCLE_COPY } from './user-lifecycle';
 import type { useUserActions } from './useUserActions';
 
 type Props = {
@@ -95,7 +98,9 @@ export function UserActionsMenu({ user, perms, actions, onOpen }: Props) {
             ))}
           </>
         )}
-        {(can.ban || can.impersonate || can.remove) && <Menu.Divider />}
+        {(can.ban || can.deactivate || can.revokeSessions || can.impersonate || can.remove) && (
+          <Menu.Divider />
+        )}
         {can.impersonate && (
           <Menu.Item leftSection={<FiLogIn size={14} />} onClick={() => actions.impersonate(user)}>
             Masuk sebagai pengguna ini
@@ -118,6 +123,26 @@ export function UserActionsMenu({ user, perms, actions, onOpen }: Props) {
               Blokir akun…
             </Menu.Item>
           ))}
+        {can.revokeSessions && (
+          <Menu.Item
+            leftSection={<FiLogOut size="1.25em" />}
+            disabled={user.activeSessions === 0}
+            onClick={() => actions.revokeSessions(user)}
+          >
+            {user.activeSessions === 0
+              ? LIFECYCLE_COPY.revokeNone
+              : LIFECYCLE_COPY.revoke(user.activeSessions)}
+          </Menu.Item>
+        )}
+        {can.deactivate && (
+          <Menu.Item
+            color="orange"
+            leftSection={<FiPower size="1.25em" />}
+            onClick={() => actions.deactivate(user)}
+          >
+            {LIFECYCLE_COPY.deactivate}
+          </Menu.Item>
+        )}
         {can.remove && (
           <Menu.Item
             color="red"

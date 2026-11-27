@@ -3,6 +3,8 @@ import {
   FiCheck,
   FiClock,
   FiLogIn,
+  FiLogOut,
+  FiPower,
   FiShield,
   FiSlash,
   FiTrash2,
@@ -13,9 +15,11 @@ import { type AdminUser, isBanActive, ROLE_LABEL } from '~/lib/admin-users-api';
 import { useTimeFormat } from '~/lib/time-format';
 import { Copyable, Field, Section } from '../logs/DetailParts';
 import { RoleBadge, StatusBadge } from './UserCells';
+import { UserHistoryPanel } from './UserHistoryPanel';
 import { UserLeavePanel } from './UserLeavePanel';
 import { hasAnyAction, type UserPermissions, userAccess } from './user-access';
 import { USER_LEAVE_COPY } from './user-leave.copy';
+import { LIFECYCLE_COPY } from './user-lifecycle';
 import type { useUserActions } from './useUserActions';
 
 type Props = {
@@ -137,6 +141,11 @@ export function UserDetailDrawer({ user, onClose, perms, actions }: Props) {
           </Section>
           <Divider />
 
+          <Section title={LIFECYCLE_COPY.historyTitle}>
+            <UserHistoryPanel userId={user.id} />
+          </Section>
+          <Divider />
+
           <Section title="Akun">
             <Field label="User ID">
               <Copyable value={user.id} />
@@ -237,6 +246,31 @@ export function UserDetailDrawer({ user, onClose, perms, actions }: Props) {
                       Blokir akun…
                     </Button>
                   ))}
+                {can.revokeSessions && (
+                  <Button
+                    variant="light"
+                    color="orange"
+                    leftSection={<FiLogOut size="1.25em" aria-hidden />}
+                    loading={busy}
+                    disabled={user.activeSessions === 0}
+                    onClick={() => actions.revokeSessions(user)}
+                  >
+                    {user.activeSessions === 0
+                      ? LIFECYCLE_COPY.revokeNone
+                      : LIFECYCLE_COPY.revoke(user.activeSessions)}
+                  </Button>
+                )}
+                {can.deactivate && (
+                  <Button
+                    variant="light"
+                    color="orange"
+                    leftSection={<FiPower size="1.25em" aria-hidden />}
+                    loading={busy}
+                    onClick={() => actions.deactivate(user)}
+                  >
+                    {LIFECYCLE_COPY.deactivate}
+                  </Button>
+                )}
                 {can.remove && (
                   <Button
                     variant="light"

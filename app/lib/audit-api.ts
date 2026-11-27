@@ -92,6 +92,7 @@ const ACTION_META: Record<string, { label: string; color: string }> = {
   'user.impersonate': { label: 'Impersonasi', color: 'grape' },
   'user.approve': { label: 'Setujui user', color: 'teal' },
   'user.reject': { label: 'Tolak user', color: 'red' },
+  'user.deactivate': { label: 'Nonaktifkan user', color: 'orange' },
   'invitation.create': { label: 'Buat undangan', color: 'indigo' },
   'invitation.revoke': { label: 'Cabut undangan', color: 'orange' },
   'invitation.use': { label: 'Undangan dipakai', color: 'teal' },

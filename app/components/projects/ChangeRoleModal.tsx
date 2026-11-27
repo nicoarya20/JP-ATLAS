@@ -1,6 +1,7 @@
 /** Picks a member's new role; "Lanjutkan" hands it to the T2 confirm dialog of `useProjectActions`. */
 import { Button, Group, Modal, Radio, Stack } from '@mantine/core';
 import { PROJECT_MEMBER_ROLES, type ProjectMemberRole } from '@server/pm/enums';
+import { releasesTasks } from '@server/project/member-release.rules';
 import type { ProjectMemberItem } from '@server/project/project.dto';
 import { useEffect, useState } from 'react';
 import { MEMBER_ROLE_HINTS, ROLE_MODAL_COPY } from './members.copy';
@@ -36,7 +37,13 @@ export function ChangeRoleModal({ member, onClose, onSubmit }: Props) {
                 key={r}
                 value={r}
                 label={MEMBER_ROLE_LABELS[r]}
-                description={MEMBER_ROLE_HINTS[r]}
+                description={
+                  current && releasesTasks(current, r)
+                    ? [MEMBER_ROLE_HINTS[r], ROLE_MODAL_COPY.viewerReleases]
+                        .filter(Boolean)
+                        .join('. ')
+                    : MEMBER_ROLE_HINTS[r]
+                }
               />
             ))}
           </Stack>

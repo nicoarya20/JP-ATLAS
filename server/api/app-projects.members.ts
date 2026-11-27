@@ -11,6 +11,7 @@ import {
   type MemberChange,
   removeMember,
 } from '../project/member.service';
+import { countMemberOpenTasks } from '../project/member-open-tasks.query';
 import { toPrincipal } from '../project/membership.query';
 import { listProjectMembers } from '../project/project.query';
 import type { WriteResult } from '../project/project-write.rules';
@@ -40,6 +41,18 @@ export const projectMembersApi = new Elysia({ prefix: '/projects' })
       return items ? { items } : fail(status, 'NOT_FOUND');
     },
     { params: IdParam },
+  )
+  /**
+   * How many open tasks of one member a removal or a move to viewer would release (TD-01); the
+   * T2 dialog states it. A hidden project or a non-member answers 404.
+   */
+  .get(
+    '/:id/members/:userId/open-tasks',
+    async ({ actor, params, status }) => {
+      const count = await countMemberOpenTasks(toPrincipal(actor), params.id, params.userId);
+      return count === null ? fail(status, 'NOT_FOUND') : { count };
+    },
+    { params: MemberParams },
   )
   /** Add an approved person with a role (managers, Admin); an existing member is a 422. */
   .post(

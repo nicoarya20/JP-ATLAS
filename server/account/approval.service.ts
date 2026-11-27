@@ -13,6 +13,8 @@ import { user } from '../db/schema';
 import { emitUserDecided } from '../notification/emit.account';
 import { normalizeRole, type Role } from '../permissions';
 import type { ApprovalStatus } from '../pm/enums';
+import { SOLE_MANAGER_CODE } from './delete-guard';
+import { type DeleteBlockers, getDeleteBlockers } from './delete-precheck';
 import { maskEmail } from './mask-email';
 
 export type ApprovalInput = {
@@ -37,6 +39,11 @@ export type RejectInput = ApprovalInput & {
 export type ApprovalResult =
   | { ok: true; user: { id: string; name: string; approvalStatus: ApprovalStatus; role: Role } }
   | { ok: false; code: DenyCode | 'NOT_FOUND' };
+
+/** `rejectUser` also refuses someone who alone manages live projects (AD-17). */
+export type RejectResult =
+  | ApprovalResult
+  | { ok: false; code: typeof SOLE_MANAGER_CODE; blockers: DeleteBlockers };
 
 type Subject = {
   id: string;
@@ -144,7 +151,7 @@ export async function approveUser(input: ApproveInput): Promise<ApprovalResult> 
 }
 
 /** Rejects a pending account with a mandatory reason; audited as `user.reject`. */
-export async function rejectUser(input: RejectInput): Promise<ApprovalResult> {
+export async function rejectUser(input: RejectInput): Promise<RejectResult> {
   const s = await loadSubject(input.targetId);
   if (!s) return { ok: false, code: 'NOT_FOUND' };
   const decision = canTransitionAccount(s.approvalStatus, 'rejected', {
@@ -153,6 +160,9 @@ export async function rejectUser(input: RejectInput): Promise<ApprovalResult> {
     reason: input.reason,
   });
   if (!decision.ok) return { ok: false, code: decision.code };
+  // Only pending accounts can be rejected and they cannot join projects, so this is a backstop.
+  const blockers = await getDeleteBlockers(s.id);
+  if (blockers.total > 0) return { ok: false, code: SOLE_MANAGER_CODE, blockers };
 
   const reason = (input.reason ?? '').trim();
   const row = await applyDecision(s, 'rejected', input.actor.id, { reason });

@@ -7,6 +7,7 @@ import { useState } from 'react';
 import { notify } from '~/components/ui/notify';
 import { type AdminUser, approveUser, ROLE_LABEL, rejectUser } from '~/lib/admin-users-api';
 import { type RejectHandle, RejectReasonForm } from './RejectReasonForm';
+import { unlessSoleManager } from './SoleManagerWarning';
 
 const roleLabel = (r: string) => ROLE_LABEL[r] ?? r;
 
@@ -95,7 +96,10 @@ export function useApprovalActions({ onDone }: { onDone: () => void }) {
     });
   };
 
-  const reject = (user: AdminUser) => {
+  // AD-17: a sole project manager gets the "alihkan dulu" warning instead of the reject form.
+  const reject = (user: AdminUser) =>
+    void unlessSoleManager(user, 'reject', () => openRejectForm(user), setBusyId);
+  const openRejectForm = (user: AdminUser) => {
     const handle: RejectHandle = { current: null };
     // Stays open on an unusable reason: the form shows the error and the person fixes it in place.
     const id = modals.openConfirmModal({

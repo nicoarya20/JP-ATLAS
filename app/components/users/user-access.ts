@@ -11,7 +11,7 @@ import {
   type Principal,
 } from '@server/access/user.policy';
 import { canImpersonate, normalizeRole, ROLES, type Role } from '@server/permissions';
-import type { AdminUser } from '~/lib/admin-users-api';
+import { type AdminUser, isBanActive } from '~/lib/admin-users-api';
 
 export type UserPermissions = {
   actorRole: string;
@@ -32,6 +32,10 @@ export type UserAccess = {
   approve: boolean;
   reject: boolean;
   ban: boolean;
+  /** Switch the account off for good (AD-16); only while it is not blocked already. */
+  deactivate: boolean;
+  /** End every live session (AD-16); the button is disabled with a reason when there is none. */
+  revokeSessions: boolean;
   impersonate: boolean;
   remove: boolean;
   /**
@@ -83,6 +87,8 @@ export function userAccess(user: AdminUser, p: UserPermissions): UserAccess {
     approve: canTransitionAccount(user.approvalStatus, 'approved', { actor: principal, target }).ok,
     reject: rejectDecision.ok || (!rejectDecision.ok && rejectDecision.code === 'REASON_REQUIRED'),
     ban: canAct,
+    deactivate: canAct && !isBanActive(user),
+    revokeSessions: canAct,
     impersonate: canAct && !p.impersonating && canImpersonate(p.actorRole),
     // The API only lets a super-admin delete accounts (NOT_APP_ROLE for an Admin).
     remove: canAct && principal.appRole === ROLES.SUPER_ADMIN,
@@ -98,5 +104,14 @@ export function userAccess(user: AdminUser, p: UserPermissions): UserAccess {
  * for every target, so counting it would hide the reason an account cannot be changed.
  */
 export function hasAnyAction(a: UserAccess): boolean {
-  return a.roles.length > 0 || a.approve || a.reject || a.ban || a.impersonate || a.remove;
+  return (
+    a.roles.length > 0 ||
+    a.approve ||
+    a.reject ||
+    a.ban ||
+    a.deactivate ||
+    a.revokeSessions ||
+    a.impersonate ||
+    a.remove
+  );
 }

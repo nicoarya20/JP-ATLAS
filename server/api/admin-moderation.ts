@@ -1,4 +1,8 @@
-/** Account moderation under `/api/admin/users/:id`: suspend (ban), lift a suspension, approve and reject. Nested in adminApi. */
+/**
+ * Account moderation under `/api/admin/users/:id`: suspend (ban), lift a suspension, approve and
+ * reject. Nested in adminApi. Ban and reject refuse a sole project manager (409, AD-17);
+ * deactivate, revoke-all-sessions (AD-16) and the per-person history are mounted from here.
+ */
 import { Elysia, t } from 'elysia';
 import { canActOnUser } from '../access/user.policy';
 import { approveUser, rejectUser } from '../account/approval.service';
@@ -9,7 +13,14 @@ import { emitUserDecided } from '../notification/emit.account';
 import { ROLES, type Role } from '../permissions';
 import { fail } from '../pm/respond';
 import { adminContext, callerOf } from './admin-context';
+import { adminUserHistoryApi } from './admin-users.history';
+import { adminUserLifecycleApi } from './admin-users.lifecycle';
 import { findUserTarget } from './admin-users.query';
+import {
+  adminSoleManagerApi,
+  soleManagerBlockers,
+  soleManagerBody,
+} from './admin-users.sole-manager';
 import { revokeUserSessions } from './sessions.query';
 
 const SECONDS_PER_DAY = 86_400;
@@ -19,6 +30,9 @@ const KNOWN_ROLES: readonly string[] = Object.values(ROLES);
 
 export const adminModerationApi = new Elysia()
   .use(adminContext)
+  .use(adminSoleManagerApi)
+  .use(adminUserLifecycleApi)
+  .use(adminUserHistoryApi)
   .post(
     '/users/:id/ban',
     async (ctx) => {
@@ -28,6 +42,8 @@ export const adminModerationApi = new Elysia()
       if (!target) return fail(status, 'NOT_FOUND', NOT_FOUND);
       const decision = canActOnUser(principal, target);
       if (!decision.ok) return fail(status, decision.code);
+      const blockers = await soleManagerBlockers(target.id);
+      if (blockers) return status(409, soleManagerBody(blockers));
       // Better Auth still checks the actor's `user:['ban']` permission (Admin keeps it).
       await auth.api.banUser({
         headers: request.headers,
@@ -120,6 +136,8 @@ export const adminModerationApi = new Elysia()
         reason: body.reason,
         headers: request.headers,
       });
+      if (!result.ok && result.code === 'SOLE_MANAGER')
+        return status(409, soleManagerBody(result.blockers));
       if (!result.ok)
         return fail(status, result.code, result.code === 'NOT_FOUND' ? NOT_FOUND : {});
       return { ok: true, user: result.user };

@@ -77,9 +77,13 @@ export function activityText(entry: Activity): string {
   }
 }
 
-/** Extra line under a reopen or cancel row (the reason or category plus note), plain text. */
+/** Extra line under a reopen, cancel or release row (the reason or category plus note), plain text. */
 export function activityDetail(entry: Activity): string | null {
   const p = (entry.payload ?? {}) as Record<string, unknown>;
+  if (entry.action === 'assignee_changed') {
+    const reason = str(p.reason);
+    return (reason && ACTIVITY_COPY.released[reason]) || null;
+  }
   if (entry.action === 'reopened') {
     const reason = str(p.reason);
     return reason ? ACTIVITY_COPY.reason(reason) : null;

@@ -36,9 +36,25 @@ export const MEMBER_BLOCK_COPY = {
   self: 'Anda tidak bisa mengeluarkan diri sendiri. Minta pengelola lain melakukannya.',
 } as const;
 
+/**
+ * The release line of the T2 dialogs (TD-01): removing someone or making them a viewer takes them
+ * off their open tasks. `null` = the count could not be loaded; 0 says nothing.
+ */
+export function releaseNote(openTasks: number | null): string {
+  if (openTasks === null) return 'Tugas terbukanya di proyek ini akan dilepas dari pengerjanya.';
+  if (openTasks === 0) return '';
+  return `${openTasks} tugas terbuka akan dilepas dari pengerjanya.`;
+}
+
+/** A T2 dialog body plus the release line; `undefined` = the change releases no tasks. */
+export const withReleaseNote = (body: string, openTasks: number | null | undefined) =>
+  openTasks === undefined ? body : [body, releaseNote(openTasks)].filter(Boolean).join(' ');
+
 export const ROLE_MODAL_COPY = {
   title: (name: string) => `Ubah peran ${name}`,
   label: 'Peran baru',
+  /** Under the viewer option when the member works on tasks now (TD-01). */
+  viewerReleases: 'Tugas terbukanya di proyek ini akan dilepas.',
   submit: 'Lanjutkan',
   cancel: 'Batal',
 } as const;

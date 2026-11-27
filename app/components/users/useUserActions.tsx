@@ -15,8 +15,10 @@ import {
 } from '~/lib/admin-users-api';
 import { authClient } from '~/lib/auth-client';
 import { BanUserForm } from './BanUserForm';
+import { unlessSoleManager } from './SoleManagerWarning';
 import { useApprovalActions } from './useApprovalActions';
 import { useLeaveActions } from './useLeaveActions';
+import { useLifecycleActions } from './useLifecycleActions';
 
 const roleLabel = (r: string) => ROLE_LABEL[r] ?? r;
 
@@ -25,6 +27,7 @@ export function useUserActions({ onDone }: { onDone: () => void }) {
   const qc = useQueryClient();
   const approvals = useApprovalActions({ onDone });
   const leave = useLeaveActions({ onDone });
+  const account = useLifecycleActions({ onDone });
   const [busyId, setBusyId] = useState<string | null>(null);
   const invalidate = () =>
     Promise.all([
@@ -102,7 +105,10 @@ export function useUserActions({ onDone }: { onDone: () => void }) {
       onConfirm: () => role.mutate({ user, role: next }),
     });
 
-  const banWithForm = (user: AdminUser) => {
+  // AD-17: a sole project manager gets the "alihkan dulu" warning instead of the form.
+  const banWithForm = (user: AdminUser) =>
+    void unlessSoleManager(user, 'ban', () => openBanForm(user), setBusyId);
+  const openBanForm = (user: AdminUser) => {
     const id = modals.open({
       title: `Blokir ${user.name}?`,
       children: (
@@ -177,6 +183,8 @@ export function useUserActions({ onDone }: { onDone: () => void }) {
     reject: approvals.reject,
     setLeave: leave.setLeave,
     endLeave: leave.endLeave,
-    busyId: busyId ?? approvals.busyId ?? leave.busyId,
+    deactivate: account.deactivate,
+    revokeSessions: account.revokeSessions,
+    busyId: busyId ?? approvals.busyId ?? leave.busyId ?? account.busyId,
   };
 }
