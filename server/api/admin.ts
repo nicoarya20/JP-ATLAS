@@ -23,6 +23,7 @@ import { adminOverviewApi } from './admin-overview';
 import { adminPermissionsApi } from './admin-permissions';
 import { adminProjectsApi } from './admin-projects';
 import { adminUserStats, findUserTarget, listAdminUsers, UserListQuery } from './admin-users.query';
+import { soleManagerBlockers, soleManagerBody } from './admin-users.sole-manager';
 
 const Params = t.Object({ id: t.String() });
 const NOT_FOUND = { error: 'Pengguna tidak ditemukan.' };
@@ -85,6 +86,9 @@ export const adminApi = new Elysia({ prefix: '/admin' })
         return fail(status, 'NOT_APP_ROLE', {
           error: 'Hanya super-admin yang bisa menghapus pengguna.',
         });
+      // G-04 / H-I1: the same sole-manager refusal as self-delete and AD-17, before anything goes.
+      const blockers = await soleManagerBlockers(target.id);
+      if (blockers) return status(409, soleManagerBody(blockers));
       await auth.api.removeUser({ headers: request.headers, body: { userId: target.id } });
       void audit({
         actor: actor.user,
