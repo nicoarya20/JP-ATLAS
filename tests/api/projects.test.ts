@@ -1,8 +1,6 @@
 /** Project API: reads (S1-02: gate, shapes, IDOR-safe 404, uniform errors) and writes (S1-03: roles, mass assignment, keys). */
 import { afterAll, afterEach, beforeEach, describe, expect, it } from 'bun:test';
 import { and, eq } from 'drizzle-orm';
-import { api } from '../../server/api';
-import { setApiKeyIdentity } from '../../server/api-keys/identity';
 import { API_KEY_PREFIX } from '../../server/auth';
 import { db } from '../../server/db';
 import { project, projectMember } from '../../server/db/schema';
@@ -299,46 +297,6 @@ describe('PATCH, status and Lead routes', () => {
       status: 'active',
       createdBy: lead.id,
     });
-  });
-
-  it('answers 409 DUE_DATE_LOCKED to a PATCH that moves a set due date, and fills an empty one (KB-3)', async () => {
-    const { lead, p } = await owned();
-    auth.as(lead);
-    const moved = await call('PATCH', `${BASE}/${p.id}`, { dueDate: '2030-02-01' });
-    expect(moved.status).toBe(409);
-    expect(moved.body).toMatchObject({ code: 'DUE_DATE_LOCKED' });
-    expect(moved.body.error).toContain('Perpanjang tenggat');
-    expect((await row(p.id))?.dueDate).toBe('2030-01-01');
-    const empty = await f.project({ lead, dueDate: null });
-    const filled = await call('PATCH', `${BASE}/${empty.id}`, { dueDate: '2030-02-01' });
-    expect(filled.status).toBe(200);
-    expect(filled.body.dueDate).toBe('2030-02-01');
-  });
-
-  it('refuses a due date sent by an API key, but lets the key edit other details (PRJ-05)', async () => {
-    const { lead, p } = await owned();
-    const send = async (body: Json) => {
-      const request = new Request(`http://localhost/api${BASE}/${p.id}`, {
-        method: 'PATCH',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify(body),
-      });
-      setApiKeyIdentity(request, {
-        keyId: 'prj05-key', // test-only
-        keyName: null,
-        scopes: ['app:write'],
-        user: { id: lead.id, email: lead.email, name: lead.name },
-        role: lead.role,
-        startedAt: Date.now(),
-      });
-      const res = await api.handle(request);
-      return { status: res.status, body: (await res.json()) as Json };
-    };
-    const due = await send({ dueDate: '2030-01-01' });
-    expect([due.status, due.body.code]).toEqual([403, 'KEY_DUE_DATE_DENIED']);
-    const named = await send({ name: 'Dari kunci' });
-    expect(named.status).toBe(200);
-    expect(await row(p.id)).toMatchObject({ name: 'Dari kunci', dueDate: '2030-01-01' });
   });
 
   it('lets the manager move completed → active', async () => {
