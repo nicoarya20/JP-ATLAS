@@ -1,4 +1,4 @@
-/** The Events page body: header, filters and list; everything it shows comes from the loader. */
+/** The Events page body: header, filters, and the list or the calendar; it starts from the loader. */
 import { Stack } from '@mantine/core';
 import { PageContainer } from '~/components/ui/PageContainer';
 import { PageHeader } from '~/components/ui/PageHeader';
@@ -7,6 +7,7 @@ import { clearEventFiltersPatch, parseEventFilters } from '~/lib/events-filters'
 import type { EventsClock } from '~/lib/events-format';
 import { useUrlFilters } from '~/lib/use-url-filters';
 import { CreateEventButton } from './CreateEventButton';
+import { EventCalendar } from './EventCalendar';
 import { EventFilters, type EventOption } from './EventFilters';
 import { EventList } from './EventList';
 import { EVENTS_COPY } from './events.copy';
@@ -30,13 +31,17 @@ export function EventsView({ seed, clock, canCreate, projects }: EventsViewProps
       />
       <Stack gap="lg">
         <EventFilters filters={filters} projects={projects} onChange={setFilters} />
-        <EventList
-          filters={filters}
-          seed={seed}
-          clock={clock}
-          canCreate={canCreate}
-          onResetFilters={() => setFilters(clearEventFiltersPatch())}
-        />
+        {filters.tampilan === 'kalender' ? (
+          <EventCalendar filters={filters} seed={seed} clock={clock} onChange={setFilters} />
+        ) : (
+          <EventList
+            filters={filters}
+            seed={seed}
+            clock={clock}
+            canCreate={canCreate}
+            onResetFilters={() => setFilters(clearEventFiltersPatch())}
+          />
+        )}
       </Stack>
     </PageContainer>
   );

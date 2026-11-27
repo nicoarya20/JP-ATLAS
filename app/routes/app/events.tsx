@@ -1,12 +1,16 @@
 import { appCaps } from '@server/access/capabilities';
 import { requestEventClock } from '@server/event/events.clock';
 import { listEvents } from '@server/event/events.query';
+import { parseEventRange } from '@server/event/events.range';
 import { requireUser } from '@server/guard';
+import type { IsoDate } from '@server/metrics/dates';
 import { toPrincipal } from '@server/project/membership.query';
 import { listProjects } from '@server/project/project.query';
 import { EventsView } from '~/components/events/EventsView';
+import { FIRST_DAY_OF_WEEK } from '~/lib/date-config';
 import type { EventPage, EventsSeed } from '~/lib/events-api';
-import { parseEventFilters, toEventQuery } from '~/lib/events-filters';
+import { calendarWindow, toCalendarQuery, type WeekStart } from '~/lib/events-calendar';
+import { type EventFilters, parseEventFilters, toEventQuery } from '~/lib/events-filters';
 import { toJson } from '~/lib/loader-json';
 import type { Route } from './+types/events';
 
@@ -17,14 +21,36 @@ export function meta() {
   return [{ title: 'Events — Simple PM' }];
 }
 
+/**
+ * The query the page opens on: the list's, or the calendar window the URL names (built by the
+ * same helpers the client uses, so the seed matches the client's first query exactly).
+ */
+function firstQuery(filters: EventFilters, today: IsoDate) {
+  if (filters.tampilan === 'daftar') return toEventQuery(filters);
+  const span = calendarWindow(
+    filters.tanggal || today,
+    filters.skala,
+    FIRST_DAY_OF_WEEK as WeekStart,
+  );
+  return toCalendarQuery(filters, span);
+}
+
 export async function loader({ request }: Route.LoaderArgs) {
   const actor = await requireUser(request);
   const principal = toPrincipal(actor);
   const eventClock = requestEventClock();
-  const query = toEventQuery(parseEventFilters(new URL(request.url).searchParams));
+  const filters = parseEventFilters(new URL(request.url).searchParams);
+  const query = firstQuery(filters, eventClock.today);
   const canCreate = appCaps(principal).createEvent;
+  // The same parser as `GET /events`; the window is built from a validated day, so it always passes.
+  const parsed = parseEventRange(query.from, query.to);
+  const range = parsed.ok ? parsed.range : undefined;
   const [page, projects] = await Promise.all([
-    listEvents(principal, { ...query, kind: query.kind ? [query.kind] : undefined }, eventClock),
+    listEvents(
+      principal,
+      { ...query, range, kind: query.kind ? [query.kind] : undefined },
+      eventClock,
+    ),
     listProjects(principal, {
       scope: 'all',
       sort: 'name',
@@ -62,7 +88,7 @@ export function shouldRevalidate({ currentUrl, nextUrl }: { currentUrl: URL; nex
   return currentUrl.pathname !== nextUrl.pathname;
 }
 
-/** Events: upcoming and past events the viewer may see, grouped by day (list view only). */
+/** Events: upcoming and past events the viewer may see, by day in a list or in a calendar. */
 export default function EventsPage({ loaderData }: Route.ComponentProps) {
   return <EventsView {...loaderData} />;
 }

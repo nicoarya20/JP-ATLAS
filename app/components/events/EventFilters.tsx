@@ -1,19 +1,23 @@
-/** Tab, search, kind and project of the Events list; the state lives in the URL. */
+/** View (Daftar/Kalender), tab, search, kind and project of the Events page; the state lives in the URL. */
 import { Group, SegmentedControl, Select, TextInput } from '@mantine/core';
 import { useDebouncedCallback } from '@mantine/hooks';
 import { EVENT_SEARCH_MAX } from '@server/event/events.dto';
 import { EVENT_KINDS, type EventKind } from '@server/pm/enums';
 import { useEffect, useState } from 'react';
-import { FiSearch } from 'react-icons/fi';
+import { FiCalendar, FiList, FiSearch } from 'react-icons/fi';
+import { type ViewOption, ViewToggle } from '~/components/ui/ViewToggle';
 import {
   EVENT_FILTER_PARAMS,
   type EventTimeSlug,
+  type EventView,
   type EventFilters as Filters,
   timePatch,
+  viewPatch,
 } from '~/lib/events-filters';
 import { EVENT_KIND_LABELS } from '~/lib/events-format';
 import type { FilterPatch } from '~/lib/use-url-filters';
 import { EVENTS_COPY } from './events.copy';
+import { CALENDAR_COPY } from './events-calendar.copy';
 
 /** Typing pauses this long before the URL (and the query) changes. */
 const SEARCH_DEBOUNCE_MS = 350;
@@ -24,6 +28,11 @@ const KIND_OPTIONS = EVENT_KINDS.map((k) => ({ value: k, label: EVENT_KIND_LABEL
 const TAB_OPTIONS: { value: EventTimeSlug; label: string }[] = [
   { value: 'akan-datang', label: EVENTS_COPY.upcoming },
   { value: 'lewat', label: EVENTS_COPY.past },
+];
+
+const VIEW_OPTIONS: ViewOption<EventView>[] = [
+  { value: 'daftar', label: CALENDAR_COPY.list, icon: FiList },
+  { value: 'kalender', label: CALENDAR_COPY.calendar, icon: FiCalendar },
 ];
 
 type Props = {
@@ -45,12 +54,21 @@ export function EventFilters({ filters, projects, onChange }: Props) {
   }, [filters.q]);
   return (
     <Group gap="sm" wrap="wrap" align="center">
-      <SegmentedControl
-        aria-label={EVENTS_COPY.tabLabel}
-        value={filters.waktu}
-        onChange={(v) => onChange(timePatch(v as EventTimeSlug))}
-        data={TAB_OPTIONS}
+      <ViewToggle
+        ariaLabel={CALENDAR_COPY.viewLabel}
+        value={filters.tampilan}
+        onChange={(v) => onChange(viewPatch(v))}
+        options={VIEW_OPTIONS}
       />
+      {/* The calendar shows past and coming days alike, so the time tab belongs to the list only. */}
+      {filters.tampilan === 'daftar' && (
+        <SegmentedControl
+          aria-label={EVENTS_COPY.tabLabel}
+          value={filters.waktu}
+          onChange={(v) => onChange(timePatch(v as EventTimeSlug))}
+          data={TAB_OPTIONS}
+        />
+      )}
       <TextInput
         aria-label={EVENTS_COPY.searchLabel}
         placeholder={EVENTS_COPY.searchPlaceholder}
