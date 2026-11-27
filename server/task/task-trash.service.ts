@@ -27,6 +27,7 @@ import type { PmCode } from '../pm/errors';
 import { getMetrics } from '../pm/metrics-env';
 import { inTx, type Tx } from '../pm/tx';
 import { loadMembership } from '../project/membership.query';
+import { announcePhaseStatus, watchPhaseStatus } from '../project/project-plan.status';
 import { TASK_ACTIVITY } from './task.limits';
 import { loadPeople } from './task.lookup.query';
 import { resolveTaskRef } from './task-detail.query';
@@ -124,7 +125,9 @@ export function trashTask(
     if (!canViewTask(p, subject, membership).ok) return refused('NOT_FOUND');
     const decision = canTrashTask(p, subject, membership);
     if (!decision.ok) return refused(decision.code);
+    const phaseWatch = await watchPhaseStatus(tx, { taskId: row.id }); // H-B10
     await tx.update(task).set({ deletedAt: now, deletedBy: p.id }).where(eq(task.id, row.id));
+    await announcePhaseStatus(tx, p, phaseWatch);
     await logTrashActivity(tx, p, row, TASK_ACTIVITY.trash, now);
     return { ok: true, value: row };
   });
@@ -147,7 +150,9 @@ export function restoreTask(
     const { subject, membership, row } = locked;
     const decision = canRestoreTask(p, subject, membership, now, undefined, metrics);
     if (!decision.ok) return refused(decision.code);
+    const phaseWatch = await watchPhaseStatus(tx, { taskId: row.id }); // H-B10
     await tx.update(task).set({ deletedAt: null, deletedBy: null }).where(eq(task.id, row.id));
+    await announcePhaseStatus(tx, p, phaseWatch);
     await logTrashActivity(tx, p, row, TASK_ACTIVITY.restore, now);
     return { ok: true, value: row };
   });
