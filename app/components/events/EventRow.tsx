@@ -1,4 +1,4 @@
-/** One event as a card: time on the left, title link, kind, status and place; the card opens the detail. */
+/** One event as a card: time on the left, title link, kind, status, minutes mark and place; the card opens the detail. */
 import { Anchor, Group, Paper, Stack, Text } from '@mantine/core';
 import { FiMapPin } from 'react-icons/fi';
 import { Link } from 'react-router';
@@ -6,6 +6,7 @@ import { type EventListItem, eventHref } from '~/lib/events-api';
 import { type EventsClock, eventStatus, formatTimeRange, locationLabel } from '~/lib/events-format';
 import '../projects/project-click.css';
 import { EventKindBadge } from './EventKindBadge';
+import { EventNoteMark } from './EventNoteMark';
 import { EventStatusBadge } from './EventStatusBadge';
 import { ParticipantCount } from './ParticipantList';
 
@@ -38,6 +39,7 @@ export function EventRow({ event, clock }: { event: EventListItem; clock: Events
           <Group gap="xs" wrap="wrap">
             <EventKindBadge kind={event.kind} />
             <EventStatusBadge status={status} />
+            <EventNoteMark event={event} />
           </Group>
           <Group gap="sm" wrap="wrap">
             {place && (

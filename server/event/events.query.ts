@@ -79,7 +79,12 @@ export async function listEvents(
 
   // Query 1: the page. One extra row tells whether another page exists without a count query.
   const rows = await exec
-    .select({ ...eventColumns, noteStatus: eventNote.status })
+    .select({
+      ...eventColumns,
+      noteStatus: eventNote.status,
+      // A cleared draft is a row with only whitespace; only minutes with words mark the row (H-I8).
+      hasNote: sql<boolean>`coalesce(${eventNote.body} ~ '\\S', false)`,
+    })
     .from(event)
     .leftJoin(project, onProject)
     // The minutes are one row per event (unique index), so this join cannot duplicate a page row.
@@ -132,6 +137,7 @@ export async function listEvents(
       participants: summary,
       createdByMe: r.createdBy === p.id,
       noteStatus: r.noteStatus ?? null,
+      hasNote: r.hasNote,
       can: eventCaps(p, subjectOf(r, summary.isParticipant), m),
     };
   });

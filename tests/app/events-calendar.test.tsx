@@ -57,6 +57,7 @@ function item(id: string, startsAt: string, endsAt: string): EventListItem {
     participants: { total: 1, isParticipant: true },
     createdByMe: true,
     noteStatus: null,
+    hasNote: false,
     can: {},
   };
 }

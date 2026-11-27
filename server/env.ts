@@ -48,6 +48,12 @@ const EnvSchema = z.object({
   // API rate limit per client IP (sliding window). Auth + MCP routes are excluded.
   RATE_LIMIT_MAX: z.coerce.number().int().positive().default(100),
   RATE_LIMIT_WINDOW_MS: z.coerce.number().int().positive().default(60_000),
+  // Signed-in callers of /api/app/* are limited per user id (session or API key owner) instead,
+  // so a family or office behind one NAT does not share a quota (H-I6). Same window as above.
+  RATE_LIMIT_USER_MAX: z.coerce.number().int().positive().default(100),
+  // Loose per-IP ceiling for those signed-in /api/app/* requests, checked before any key or
+  // session lookup so a flood of bogus credentials is still turned away early.
+  RATE_LIMIT_APP_IP_MAX: z.coerce.number().int().positive().default(1000),
   TRUSTED_PROXIES: TrustedProxiesSchema,
   MOBILE_TRUSTED_ORIGINS: MobileTrustedOriginsSchema,
 });

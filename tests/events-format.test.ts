@@ -39,6 +39,7 @@ function event(id: string, startsAt: string, endsAt: string, over: Partial<Event
     participants: { total: 1, isParticipant: true },
     createdByMe: false,
     noteStatus: null,
+    hasNote: false,
     can: {},
     ...over,
   } satisfies EventListItem;

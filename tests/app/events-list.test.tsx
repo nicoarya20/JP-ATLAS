@@ -34,6 +34,7 @@ function item(id: string, startsAt: string, endsAt: string, over: Partial<EventL
     participants: { total: 3, isParticipant: false },
     createdByMe: false,
     noteStatus: null,
+    hasNote: false,
     can: {},
     ...over,
   } satisfies EventListItem;
@@ -201,6 +202,25 @@ describe('own events (QC-14a)', () => {
     expect(html).not.toContain('2 peserta · Anda diundang');
     const own = render({ items: [mine] });
     expect(own).not.toContain('Anda diundang');
+  });
+});
+
+describe('minutes mark (H-I8)', () => {
+  const at = (id: string, over: Partial<EventListItem>) =>
+    item(id, '2026-10-20T04:00:00.000Z', '2026-10-20T05:00:00.000Z', over);
+
+  it('marks rows whose minutes have text, with Draf or Dikonfirmasi', () => {
+    const draft = render({ items: [at('draf', { hasNote: true, noteStatus: 'draft' })] });
+    expect(draft).toContain('Notulensi · Draf');
+    const done = render({ items: [at('final', { hasNote: true, noteStatus: 'confirmed' })] });
+    expect(done).toContain('Notulensi · Dikonfirmasi');
+  });
+
+  it('shows nothing for an event without minutes or with a cleared draft', () => {
+    const none = render({ items: [at('kosong', {})] });
+    expect(none).not.toContain('Notulensi');
+    const cleared = render({ items: [at('hapus', { hasNote: false, noteStatus: 'draft' })] });
+    expect(cleared).not.toContain('Notulensi');
   });
 });
 
