@@ -15,6 +15,17 @@ const ROLE_OPTIONS = PROJECT_MEMBER_ROLES.map((r) => {
   return { value: r, label: hint ? `${MEMBER_ROLE_LABELS[r]} (${hint})` : MEMBER_ROLE_LABELS[r] };
 });
 
+const labelOf = (p: PickerPerson) => (p.jobTitle ? `${p.name} · ${p.jobTitle}` : p.name);
+
+/**
+ * The text to search for after the box changed to `text`. Once someone is picked, Mantine writes the
+ * picked label ("Nama · Jabatan") into the box; searching for that matches nobody, so the list would
+ * empty and the pick would vanish from it (PRJ-11). Only what the user typed is a search.
+ */
+export function searchAfter(text: string, pickedLabel: string | null, previous: string): string {
+  return pickedLabel !== null && text === pickedLabel ? previous : text;
+}
+
 type Props = {
   projectId: string;
   opened: boolean;
@@ -25,8 +36,10 @@ type Props = {
 };
 
 export function AddMemberModal({ projectId, opened, loading, onClose, onAdd }: Props) {
+  // `search` is what the box shows, `typed` what the user typed: only the latter is sent as `q`.
   const [search, setSearch] = useState('');
-  const [q] = useDebouncedValue(search, SEARCH_DEBOUNCE_MS);
+  const [typed, setTyped] = useState('');
+  const [q] = useDebouncedValue(typed, SEARCH_DEBOUNCE_MS);
   const [person, setPerson] = useState<PickerPerson | null>(null);
   const [role, setRole] = useState<ProjectMemberRole>('member');
   const [touched, setTouched] = useState(false);
@@ -37,8 +50,13 @@ export function AddMemberModal({ projectId, opened, loading, onClose, onAdd }: P
     enabled: opened,
   });
   const options = people.data ?? [];
+  const onSearch = (text: string) => {
+    setSearch(text);
+    setTyped((prev) => searchAfter(text, person ? labelOf(person) : null, prev));
+  };
   const close = () => {
     setSearch('');
+    setTyped('');
     setPerson(null);
     setRole('member');
     setTouched(false);
@@ -59,13 +77,10 @@ export function AddMemberModal({ projectId, opened, loading, onClose, onAdd }: P
           withAsterisk
           searchable
           searchValue={search}
-          onSearchChange={setSearch}
+          onSearchChange={onSearch}
           // The server already searched; filtering again here would hide matches on job title.
           filter={({ options: all }) => all}
-          data={options.map((p) => ({
-            value: p.id,
-            label: p.jobTitle ? `${p.name} · ${p.jobTitle}` : p.name,
-          }))}
+          data={options.map((p) => ({ value: p.id, label: labelOf(p) }))}
           value={person?.id ?? null}
           onChange={(id) => setPerson(options.find((p) => p.id === id) ?? null)}
           nothingFoundMessage={search.trim() ? ADD_MODAL_COPY.nothingFound : undefined}
