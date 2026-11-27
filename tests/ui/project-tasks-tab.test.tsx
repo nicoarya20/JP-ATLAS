@@ -137,7 +137,7 @@ describe('summary highlights', () => {
       headers: { 'content-type': 'application/json' },
     });
 
-  it('asks the server for overdue and high-priority tasks, overdue first, at most five', async () => {
+  it('asks the server for overdue, due-today and high-priority tasks, overdue first, at most five', async () => {
     const urls: URL[] = [];
     const spy = spyOn(globalThis, 'fetch').mockImplementation((async (input: RequestInfo | URL) => {
       const url = new URL(input instanceof Request ? input.url : String(input));
@@ -158,6 +158,29 @@ describe('summary highlights', () => {
     }
     const urgent = urls.find((u) => u.searchParams.get('due') === null);
     expect(urgent?.searchParams.getAll('priority').sort()).toEqual(['critical', 'high']);
+  });
+
+  it('puts tasks due today between overdue and high-priority ones, each listed once (H-B6)', async () => {
+    const urls: URL[] = [];
+    const byDue: Record<string, string[]> = { overdue: ['a'], today: ['t1', 'a'] };
+    const spy = spyOn(globalThis, 'fetch').mockImplementation((async (input: RequestInfo | URL) => {
+      const url = new URL(input instanceof Request ? input.url : String(input));
+      urls.push(url);
+      const ids = byDue[url.searchParams.get('due') ?? ''] ?? ['b', 't1', 'c', 'd', 'e'];
+      return page(ids.map((id) => task({ id })));
+    }) as unknown as typeof fetch);
+    restore = () => spy.mockRestore();
+
+    const got = await fetchProjectHighlights(PROJECT);
+    expect(got.map((t) => t.id)).toEqual(['a', 't1', 'b', 'c', 'd']);
+    // "Today" is the server's call: the browser only names the group, never a date.
+    const today = urls.filter((u) => u.searchParams.get('due') === 'today');
+    expect(today).toHaveLength(1);
+    expect(today[0]?.searchParams.getAll('priority')).toEqual([]);
+    expect([...(today[0]?.searchParams.keys() ?? [])]).not.toContain('dueDate');
+    // Three bounded reads at most, each capped at the card's size.
+    expect(urls).toHaveLength(3);
+    for (const url of urls) expect(url.searchParams.get('limit')).toBe(String(HIGHLIGHTS_MAX));
   });
 
   it('shows the highlighted tasks and a link to the Tugas tab', async () => {

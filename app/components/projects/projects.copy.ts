@@ -55,7 +55,8 @@ export const SUMMARY_COPY = {
   overdueSome: (n: number) => `${n} tugas melewati tenggat.`,
   highlightsTitle: 'Tugas yang perlu perhatian',
   highlightsEmpty: 'Belum ada tugas yang perlu disorot.',
-  highlightsEmptyHint: 'Tugas yang terlambat atau berprioritas tinggi akan muncul di sini.',
+  highlightsEmptyHint:
+    'Tugas yang terlambat, jatuh tempo hari ini, atau berprioritas tinggi akan muncul di sini.',
 } as const;
 
 export const NOT_FOUND_TEXT = 'Proyek tidak ditemukan atau Anda tidak punya akses.';

@@ -1,7 +1,7 @@
 /**
- * "Tugas yang perlu perhatian" card on the project summary (S2-14, lane L3b): at most five open
- * tasks, overdue first and then high or critical priority. Both come from the task API, so which
- * task is late is the server's call, never the browser's clock.
+ * "Tugas yang perlu perhatian" card on the project summary (S2-14, lane L3b, H-B6): at most five
+ * open tasks — overdue, then due today, then high or critical priority. All come from the task API,
+ * so which task is late or due today is the server's call, never the browser's clock.
  */
 import { Anchor, Center, Loader, Paper, Stack, Text } from '@mantine/core';
 import { FiStar } from 'react-icons/fi';
