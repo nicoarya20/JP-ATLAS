@@ -51,12 +51,16 @@ export const ADMIN_ACTIVITY_CATEGORIES = [
   {
     id: 'setelan',
     label: 'Setelan aplikasi',
-    // Only the three settings an Admin may actually change (P11 AD-03). Rate limit, retensi,
-    // maintenance and demo stay super-admin, so they stay out of the Admin reading too.
+    // Only the settings an Admin may actually change: identity, sign-in, features (P11 AD-03),
+    // the announcement and access policy (AD-05/06) and the team time zone (QC-09). Rate limit,
+    // retensi, maintenance and demo stay super-admin, so they stay out of the Admin reading too.
     actions: [
       AUDIT_ACTIONS.SETTINGS_BRANDING_UPDATE,
       AUDIT_ACTIONS.SETTINGS_AUTH_UPDATE,
       AUDIT_ACTIONS.SETTINGS_FEATURES_UPDATE,
+      AUDIT_ACTIONS.SETTINGS_ANNOUNCEMENT_UPDATE,
+      AUDIT_ACTIONS.SETTINGS_ACCESS_POLICY_UPDATE,
+      AUDIT_ACTIONS.SETTINGS_TEAM_TIME_ZONE_UPDATE,
     ],
   },
   {
