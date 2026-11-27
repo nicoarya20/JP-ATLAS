@@ -149,6 +149,19 @@ describe('query budget', () => {
   });
 });
 
+describe('createdByMe (QC-14a)', () => {
+  it('marks only the events the viewer made, though the creator is also on the guest list', async () => {
+    const asLead = good(await listEvents(principal(lead), { projectId: project.id }, clock));
+    const made = asLead.items.find((i) => i.id === guestOnly.id);
+    expect(made?.participants.isParticipant).toBe(true);
+    expect(made?.createdByMe).toBe(true);
+    const asGuest = good(await listEvents(principal(outsider), {}, clock));
+    const invited = asGuest.items.find((i) => i.id === guestOnly.id);
+    expect(invited?.participants.isParticipant).toBe(true);
+    expect(invited?.createdByMe).toBe(false);
+  });
+});
+
 describe('filters', () => {
   it('finds an event by part of its title, ignoring case', async () => {
     expect(ids(await listEvents(principal(lead), { q: 'mingguan' }, clock))).toContain(soon.id);

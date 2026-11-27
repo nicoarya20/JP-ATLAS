@@ -4,15 +4,21 @@ import { MemberAvatar } from '~/components/ui/MemberAvatar';
 import type { PersonRef } from '~/lib/events-api';
 import { EVENTS_COPY } from './events.copy';
 
-/** "3 peserta" with a users icon; `invited` adds that the viewer is one of them. */
-export function ParticipantCount({ total, invited }: { total: number; invited: boolean }) {
+type CountProps = {
+  total: number;
+  invited: boolean;
+  /** The viewer made the event; wins over `invited`, since the creator is on the guest list too. */
+  creator: boolean;
+};
+
+/** "3 peserta" with a users icon, then whether the viewer made the event or is one of the guests. */
+export function ParticipantCount({ total, invited, creator }: CountProps) {
+  const mark = creator ? EVENTS_COPY.creator : invited ? EVENTS_COPY.invited : null;
   return (
     <Group gap={4} wrap="nowrap" c="dimmed">
       <FiUsers size="1.25em" aria-hidden />
       <Text size="xs" c="inherit">
-        {invited
-          ? `${EVENTS_COPY.participants(total)} · ${EVENTS_COPY.invited}`
-          : EVENTS_COPY.participants(total)}
+        {mark ? `${EVENTS_COPY.participants(total)} · ${mark}` : EVENTS_COPY.participants(total)}
       </Text>
     </Group>
   );

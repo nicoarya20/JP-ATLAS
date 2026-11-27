@@ -129,6 +129,7 @@ export async function listEvents(
       canceledAt: iso(r.canceledAt),
       cancelReason: r.cancelReason,
       participants: summary,
+      createdByMe: r.createdBy === p.id,
       noteStatus: r.noteStatus ?? null,
       can: eventCaps(p, subjectOf(r, summary.isParticipant), m),
     };

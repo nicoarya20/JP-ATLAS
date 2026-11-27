@@ -23,6 +23,7 @@ export const EVENTS_COPY = {
   emptyPastBody: 'Event yang sudah berlalu tampil di sini.',
   participants: (n: number) => (n === 1 ? '1 peserta' : `${n} peserta`),
   invited: 'Anda diundang',
+  creator: 'Anda pembuat',
   noParticipants: 'Belum ada peserta',
   participantsLabel: 'Daftar peserta',
 } as const;

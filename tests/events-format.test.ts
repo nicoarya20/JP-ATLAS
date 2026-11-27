@@ -37,6 +37,7 @@ function event(id: string, startsAt: string, endsAt: string, over: Partial<Event
     canceledAt: null,
     cancelReason: null,
     participants: { total: 1, isParticipant: true },
+    createdByMe: false,
     noteStatus: null,
     can: {},
     ...over,

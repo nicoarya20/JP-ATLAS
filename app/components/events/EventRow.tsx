@@ -56,6 +56,7 @@ export function EventRow({ event, clock }: { event: EventListItem; clock: Events
             <ParticipantCount
               total={event.participants.total}
               invited={event.participants.isParticipant}
+              creator={event.createdByMe}
             />
           </Group>
         </Stack>
