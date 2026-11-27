@@ -9,6 +9,8 @@ import { ColorSchemeScript, MantineProvider, mantineHtmlProps } from '@mantine/c
 import { DatesProvider } from '@mantine/dates';
 import { ModalsProvider } from '@mantine/modals';
 import { Notifications } from '@mantine/notifications';
+import { METRICS } from '@server/metrics/config';
+import { setTeamTimeZone } from '@server/metrics/team-zone';
 import { getBranding } from '@server/settings-branding';
 import { TEXT_SCALE } from '@server/text-size';
 import { resolveTextSize } from '@server/text-size.loader';
@@ -26,10 +28,13 @@ import { DARK, LIGHT } from './lib/theme-tokens';
 import { cssVariablesResolver } from './lib/theme-vars';
 import { rememberTimeZone, requestClock } from './lib/time-format';
 
-/** Branding for the title fallback (cached), the SSR/hydration clock and the user's text size. */
+/**
+ * Branding for the title fallback (cached), the SSR/hydration clock, the user's text size, and the
+ * team time zone (QC-09) so browser-side dates use the zone the server rendered with.
+ */
 export async function loader({ request }: Route.LoaderArgs) {
   const [branding, textSize] = await Promise.all([getBranding(), resolveTextSize(request)]);
-  return { branding, clock: requestClock(request), textSize };
+  return { branding, clock: requestClock(request), textSize, teamTimeZone: METRICS.TIME_ZONE };
 }
 
 export function meta({ loaderData, error }: Route.MetaArgs) {
@@ -106,6 +111,9 @@ html, body { background-color: inherit; }
 }
 
 export default function App({ loaderData }: Route.ComponentProps) {
+  // During render, not in an effect: children format dates in this same pass, and hydration must
+  // print what the server printed. The server's slot is primed at boot, so it is left alone there.
+  if (typeof window !== 'undefined') setTeamTimeZone(loaderData.teamTimeZone);
   useEffect(rememberTimeZone, []);
   // Memoised: a new theme object per render would re-resolve every CSS variable.
   const theme = useMemo(() => buildTheme(TEXT_SCALE[loaderData.textSize]), [loaderData.textSize]);

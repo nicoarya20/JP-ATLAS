@@ -68,6 +68,11 @@ export const appSetting = pgTable('app_setting', {
   defaultSignupRole: text('default_signup_role'),
   /** Invitation lifetime; NULL = INVITATION_TTL_DAYS (server/account/limits.ts). */
   invitationTtlDays: integer('invitation_ttl_days'),
+  /**
+   * Team time zone (QC-09): one of WIB/WITA/WIT, read for "today", reminders and the briefing.
+   * NULL = APP_TIME_ZONE, else Asia/Jakarta (server/settings-team-zone.ts).
+   */
+  teamTimeZone: text('team_time_zone'),
   /** Organisation notification defaults: { news, eventReminder, defaultEventReminderMinutes }. NULL = all on, 30 min. */
   notificationDefaults: jsonb('notification_defaults'),
   // Branding overrides; NULL = built-in defaults.

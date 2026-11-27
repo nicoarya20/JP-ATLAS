@@ -6,13 +6,15 @@
  * Values come from the page loader (one cached settings row, server-rendered so the form never
  * flashes empty) rather than react-query, because `GET /api/settings/all` stays super-admin: an
  * Admin may write this group but may not read the whole settings overview. Saving revalidates the
- * loader, which repaints the sidebar and the tab title too — they read the same row.
+ * loader, which repaints the sidebar and the tab title too — they read the same row. The team
+ * time zone card below it (QC-09) reads its own endpoint, which Admin may read.
  */
-import { Alert } from '@mantine/core';
+import { Alert, Stack } from '@mantine/core';
 import { FiAlertCircle } from 'react-icons/fi';
 import { useRevalidator, useRouteLoaderData } from 'react-router';
 import { BrandingCard } from '~/components/settings/BrandingCard';
 import type { Branding, BrandingSettings } from '~/lib/settings-api';
+import { ZonaWaktuCard } from './zona-waktu.card';
 
 /** What the Pengaturan loader hands this panel. Imported by the route, so the shape cannot drift. */
 export type IdentitasData = { settings: BrandingSettings; defaults: Branding };
@@ -34,10 +36,14 @@ export function IdentitasPanel() {
     );
 
   return (
-    <BrandingCard
-      settings={branding.settings}
-      defaults={branding.defaults}
-      onSaved={() => revalidator.revalidate()}
-    />
+    <Stack gap="md">
+      <BrandingCard
+        settings={branding.settings}
+        defaults={branding.defaults}
+        onSaved={() => revalidator.revalidate()}
+      />
+      {/* QC-09: the team's zone is an organisation fact, so it sits with the name and tagline. */}
+      <ZonaWaktuCard />
+    </Stack>
   );
 }

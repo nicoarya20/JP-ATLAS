@@ -109,6 +109,7 @@ const ACTION_META: Record<string, { label: string; color: string }> = {
   'settings.branding.update': { label: 'Branding', color: 'indigo' },
   'settings.announcement.update': { label: 'Pengumuman', color: 'indigo' },
   'settings.access_policy.update': { label: 'Akses masuk', color: 'indigo' },
+  'settings.team_time_zone.update': { label: 'Zona waktu tim', color: 'indigo' },
   'settings.demo.update': { label: 'Settings demo', color: 'orange' },
   'ops.reset': { label: 'Reset cache', color: 'gray' },
   'post.update': { label: 'Edit post', color: 'blue' },

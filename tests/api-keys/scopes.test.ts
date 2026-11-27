@@ -25,6 +25,9 @@ describe('requiredScope', () => {
     expect(requiredScope('DELETE', '/api/settings/announcement')).toBe('settings:write');
     expect(requiredScope('GET', '/api/settings/access-policy')).toBe('settings:read');
     expect(requiredScope('PUT', '/api/settings/access-policy')).toBe('settings:write');
+    // QC-09: the team time zone rides the same scope (super-admin keys only).
+    expect(requiredScope('GET', '/api/settings/team-time-zone')).toBe('settings:read');
+    expect(requiredScope('PUT', '/api/settings/team-time-zone')).toBe('settings:write');
     expect(requiredScope('POST', '/api/posts')).toBe('posts:write');
     expect(requiredScope('GET', '/api/me/logins')).toBe('me:read');
     expect(requiredScope('GET', '/api/app/whoami')).toBe('app:read');

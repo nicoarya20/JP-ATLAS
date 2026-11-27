@@ -11,6 +11,7 @@ import { rateLimitPlugin } from '../middleware/rate-limiter';
 import { startNotificationPurgeScheduler } from '../notification/notification.scheduler';
 import { applyRateLimitSettings } from '../settings';
 import { startRetentionScheduler } from '../settings-retention';
+import { primeTeamTimeZone } from '../settings-team-zone';
 import { startOverdueCardScheduler } from '../task/task-overdue.scheduler';
 import { startTrashPurgeScheduler } from '../trash/trash.scheduler';
 import { adminApi } from './admin';
@@ -46,6 +47,8 @@ async function getSession(headers: Headers) {
 // and start the daily log-retention job.
 void applyRateLimitSettings();
 if (process.env.NODE_ENV !== 'test') {
+  // Team time zone (QC-09): METRICS.TIME_ZONE reads it; until it resolves, the env/default zone applies.
+  void primeTeamTimeZone();
   startRetentionScheduler();
   startUsageRollupScheduler();
   schedulePurgeLegacyDemoUsers();

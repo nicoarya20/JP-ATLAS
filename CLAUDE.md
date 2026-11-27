@@ -328,12 +328,18 @@ Saat bekerja dengan `bun build --compile --asset`:
 - User test ber-role `super-admin` akan **diturunkan otomatis** oleh `resolveUserRole` (sumber kebenarannya `SUPER_ADMIN_EMAILS`); seed `admin` untuk skenario admin, atau stub `resolveUserRole`.
 - Identitas API key disimulasikan dengan `setApiKeyIdentity(request, {...})` dari `server/api-keys/identity.ts`; hook `onAfterResponse` berjalan setelah `app.handle()` resolve — `await Bun.sleep(20)` sebelum `flushUsage()`.
 - Cleanup: gunakan `beforeEach`/`afterEach` untuk insert/delete row test spesifik (bukan `DELETE FROM table` global)
+- **Tes bersyarat:** suite yang butuh env/runtime memakai `describeIf(requireEnv([...]) | requirement(ok, alasan), nama, fn)` dari `tests/support/conditional.ts` (bukan `describe.skipIf` polos — `tests/conditional-suites.test.ts` menolaknya). Saat dilewati, namanya diberi `[DILEWATI: …]` dan alasannya ditulis ke stderr sebagai `[tes dilewati] …`, jadi bandingkan baris itu, bukan jumlah skip. Yang dibutuhkan:
+  - `MCP_ADMIN_TOKEN` (≥ 32 karakter) — `tests/mcp/mcp-endpoint.test.ts` (10 suite, termasuk `check_file_health`)
+  - `PM_PERF=1` — `tests/perf/pm-load.tasks.test.ts` (ukur waktu, hanya dilaporkan)
+  - runtime PostgreSQL lokal di cache global (`bun run cli init`) — `tests/local-pg/server.test.ts`, `hardening.test.ts`
+  - runtime RustFS terpasang — `tests/local-s3/server.test.ts`
+  - program `zip` di PATH — `tests/local-s3/paths-runtime.test.ts`
 - Smoke test runtime: **jangan** `pkill` dev server user. Jalankan instance sendiri `PORT=3077 bun run server/dev.ts`, simpan PID, kill PID itu saja. Skrip probe sementara di root project (untuk resolusi modul) wajib dihapus setelah dipakai.
 
 ## Konvensi Server (Elysia, API, error)
 
 - **Urutan hook:** `derive` di route berjalan pada fase transform, **sebelum** `onBeforeHandle` global. Plugin yang harus menyuntik identitas untuk route ber-`derive` (contoh: `server/api-keys/plugin.ts`) memakai `onRequest`. Hook lain hanya berlaku untuk route yang didaftarkan **setelahnya** — urutan di `server/api/index.ts` adalah kontrak: `apiErrorPlugin → rateLimitPlugin → maintenancePlugin → apiKeyPlugin → mount auth → router`.
-- **Bentuk error API wajib seragam:** `{ error, code, status, requestId }`. Handler mengembalikan `status(4xx, { error, code? })`; jangan `throw` string atau kirim stack. Error tak tertangkap otomatis jadi 500 JSON ber-`requestId` lewat `server/api-error.ts` (pesan disembunyikan di produksi). Untuk pesan ke user pakai bahasa Indonesia yang actionable.
+- **Bentuk error API wajib seragam:** `{ error, code, status, requestId }`. Handler mengembalikan `status(4xx, { error, code? })`; jangan `throw` string atau kirim stack. Error tak tertangkap otomatis jadi 500 JSON ber-`requestId` lewat `server/api-error.ts` (pesan disembunyikan di produksi). Untuk pesan ke user pakai bahasa Indonesia yang actionable. Guard `requireRole`/`requireAnyRole`/`requireUser` (`server/guard.ts`) membaca path: permintaan `/api/*` ditolak JSON 401 `UNAUTHORIZED` / 403 `FORBIDDEN` (akun tertahan: 403 `ACCOUNT_PENDING`/`ACCOUNT_REJECTED`), halaman dan `.data` tetap redirect.
 - **`.mount(auth.handler)` adalah catch-all** untuk semua `/api/*` yang tidak cocok — mount tetap dibungkus agar hanya `/api/auth/*` yang diteruskan (lihat `index.ts`). Jangan menambah mount lain tanpa pembungkus serupa.
 - **Route API baru wajib dipetakan ke scope** di `server/api-keys/scopes.ts` (`requiredScope`), atau eksplisit `null` bila tidak boleh diakses API key, atau `isPublicRead` bila publik — lalu tambahkan assertion di `tests/api-keys/scopes.test.ts`. Tanpa pemetaan, pemanggil API key mendapat 403.
 - **Gerbang 401 `/api/app/**`** ada di `derive` `appContext` (`server/api/app-context.ts`) dan menjawab lewat `unauthorizedResponse` sebagai `throw Response`; **dilarang `throw status()` di `derive`** (menjadi 500, bukan 4xx). Router `/api/app` baru wajib `.use(appContext)`.

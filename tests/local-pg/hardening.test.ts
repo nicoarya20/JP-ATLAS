@@ -15,9 +15,14 @@ import {
 } from '../../server/local-pg/postmaster';
 import { runtimeInstalled } from '../../server/local-pg/runtime';
 import { startLocalPg, stopLocalPg } from '../../server/local-pg/server';
+import { describeIf, requirement } from '../support/conditional';
 import { fakePostgres } from './fake-postgres';
 
 const installed = await runtimeInstalled();
+const NEEDS_RUNTIME = requirement(
+  installed,
+  'runtime PostgreSQL lokal belum ada di cache global (jalankan `bun run cli init`)',
+);
 const randomPort = () => 55_900 + Math.floor(Math.random() * 90);
 const tmp: string[] = [];
 const mkTmp = async (prefix: string) => {
@@ -96,7 +101,7 @@ describe('lockHolder', () => {
   });
 });
 
-describe.skipIf(!installed)('local Postgres hardening (real runtime)', () => {
+describeIf(NEEDS_RUNTIME, 'local Postgres hardening (real runtime)', () => {
   afterEach(() => stopLocalPg());
 
   const setup = async () => ({

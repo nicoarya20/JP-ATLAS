@@ -2,6 +2,7 @@ import { eq } from 'drizzle-orm';
 import { redirect } from 'react-router';
 import { accountGateResponse } from './account/gate';
 import { type AccountStatusFields, type HeldKind, heldKindOf } from './account/status';
+import { errorResponse, unauthorizedResponse } from './api-error';
 import { getApiKeyIdentity } from './api-keys/identity';
 import { auth } from './auth';
 import { db } from './db';
@@ -13,6 +14,8 @@ import { resolveUserRole } from './roles';
  * Layout guard for strict per-role areas. Enforces an authenticated session and
  * that the resolved role matches the area. A logged-in user hitting the wrong
  * area is bounced to their own home (see homeFor); anonymous users go to /login.
+ * On an `/api/*` request the same refusals are the uniform JSON 401/403 instead
+ * (H-E11), so a `fetch()` never follows a redirect into HTML.
  * Returns the session user + resolved role for the area to render.
  */
 export async function requireRole(request: Request, required: Role) {
@@ -25,9 +28,32 @@ export async function requireRole(request: Request, required: Role) {
  */
 export async function requireAnyRole(request: Request, allowed: readonly Role[]) {
   const actor = await resolveActor(request);
-  if (!actor) throw redirect(signedOutTarget(request));
-  if (!allowed.includes(actor.role)) throw redirect(homeFor(actor.role));
+  const api = isApiRequest(request);
+  if (!actor) throw api ? signedOutApiResponse(request) : redirect(signedOutTarget(request));
+  if (!allowed.includes(actor.role))
+    throw api
+      ? errorResponse(request, 403, FORBIDDEN_MESSAGE, 'FORBIDDEN')
+      : redirect(homeFor(actor.role));
   return actor;
+}
+
+const API_PATH = /^\/api(\/|$)/;
+/** Shown to a signed-in caller whose role may not use the endpoint. */
+export const FORBIDDEN_MESSAGE = 'Kamu tidak punya akses ke fitur ini.';
+
+/** An API call (answered with JSON), as opposed to a page or `.data` loader request (redirected). */
+export function isApiRequest(request: Request): boolean {
+  return API_PATH.test(new URL(request.url).pathname);
+}
+
+/**
+ * The JSON answer to an API caller resolveActor rejected: 403 with the account-gate code for a
+ * pending or rejected account, 401 for anonymous and banned callers (X3 M18), as `/api/app` does.
+ */
+export function signedOutApiResponse(request: Request): Response {
+  const held = getHeldAccount(request);
+  const gate = held && accountGateResponse(held);
+  return gate ? errorResponse(request, 403, gate.error, gate.code) : unauthorizedResponse(request);
 }
 
 /** Any signed-in role — the guard for every /app page loader (loaders run in parallel with the layout's). */
