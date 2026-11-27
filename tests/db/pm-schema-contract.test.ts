@@ -123,6 +123,7 @@ const EXPECTED_COLUMNS: Record<string, string[]> = {
     'start_date date?',
     'end_date date?',
     'status text',
+    'status_manual boolean',
     'started_at timestamptz?',
     'finished_at timestamptz?',
     'created_at timestamptz',

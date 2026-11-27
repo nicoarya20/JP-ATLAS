@@ -3,7 +3,16 @@
  * Same conventions as `schema.project.ts`: singular names, no `relations()`, `timestamptz` columns.
  */
 import { sql } from 'drizzle-orm';
-import { check, date, index, pgTable, smallint, text, timestamp } from 'drizzle-orm/pg-core';
+import {
+  boolean,
+  check,
+  date,
+  index,
+  pgTable,
+  smallint,
+  text,
+  timestamp,
+} from 'drizzle-orm/pg-core';
 import { PHASE_STATUSES } from '../pm/enums';
 import { createdAt, oneOf, pk, updatedAt } from './schema.columns';
 import { project } from './schema.project';
@@ -26,7 +35,11 @@ export const projectPhase = pgTable(
     // Pure calendar dates: string mode avoids timezone shifts.
     startDate: date('start_date', { mode: 'string' }),
     endDate: date('end_date', { mode: 'string' }),
+    // Read only when `status_manual` is true; otherwise the shown status is derived from the phase's
+    // tasks at read time (H-B10, `project/project-plan.status.ts`), like a project's condition.
     status: text('status', { enum: PHASE_STATUSES }).notNull().default('not_started'),
+    // true = a manager overrode the derived status by hand (migration 0030).
+    statusManual: boolean('status_manual').notNull().default(false),
     startedAt: tz('started_at'),
     finishedAt: tz('finished_at'),
     createdAt: createdAt(),
