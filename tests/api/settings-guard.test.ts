@@ -9,16 +9,12 @@
  * Adding a settings endpoint means adding its row to ALLOWED below, or this suite goes red — a
  * new write must state who may call it instead of inheriting the sweep silently.
  *
- * ⚠️ The 302s asserted below are the CURRENT state, not the contract we want. Denial here is a
- * redirect to the caller's own home instead of the uniform JSON 403, because `requireRole` /
- * `requireAnyRole` (`server/guard.ts:28-29`) are the page-loader guards and ten API files have
- * always used them — `analytics`, `analytics-visits`, `analytics-ratelimits`, `api-keys`,
- * `file-health`, `logs`, `ops`, `settings`, `settings-access`, `settings-ops`. Fixing that shape
- * belongs to a `fix` branch of its own (recorded as debt, user decision 23 Oct 2026); it may not
- * ride along in a diff that widens a permission. So read every `toBe(302)` below as "today's
- * denial", expect it to become a JSON 403 when that debt is paid, and do not conclude from this
- * file that redirecting an API caller is right. What the sweep really guards is the escalation
- * risk, and that part is the contract: the call never succeeds and nothing is written.
+ * Denial is the uniform API error (H-E11): an anonymous caller gets a JSON 401 `UNAUTHORIZED`, a
+ * signed-in caller with the wrong role a JSON 403 `FORBIDDEN`, both `{ error, code, status,
+ * requestId }`. Until 27 Nov 2026 it was a 302 to the caller's home, because `requireRole` /
+ * `requireAnyRole` are also the page-loader guards; they now answer by request path, so pages keep
+ * their redirect. The routes are mounted under the real `/api` prefix below for that reason. What
+ * the sweep really guards is the escalation risk: the call never succeeds and nothing is written.
  */
 import { afterAll, beforeEach, describe, expect, test } from 'bun:test';
 import { eq } from 'drizzle-orm';
@@ -29,14 +25,18 @@ import { apiErrorPlugin } from '../../server/api-error';
 import { requiredScope, roleAllowsScope } from '../../server/api-keys/scopes';
 import { db } from '../../server/db';
 import { appSetting } from '../../server/db/schema';
-import { homeFor, ROLES } from '../../server/permissions';
+import { ROLES } from '../../server/permissions';
 import { invalidateSettingsCache } from '../../server/settings.core';
 import { getBranding } from '../../server/settings-branding';
 import { installAuthSpies } from '../support/auth';
 
 // The real error plugin and the real guards run; only the session and role lookups are spied,
 // because replacing the guard module leaks into unrelated files of the same run.
-const app = new Elysia().use(apiErrorPlugin()).use(settingsApi).use(settingsOpsApi);
+// Under the real `/api` prefix: the guard answers JSON only for API paths (H-E11).
+const app = new Elysia({ prefix: '/api' })
+  .use(apiErrorPlugin())
+  .use(settingsApi)
+  .use(settingsOpsApi);
 const authSpies = installAuthSpies();
 
 const EVERY_ROLE = Object.values(ROLES);
@@ -96,6 +96,7 @@ type Row = { method: string; path: string };
 const labelOf = (r: Row) => `${r.method} ${r.path}`;
 const ROUTES: string[] = [...settingsApi.routes, ...settingsOpsApi.routes]
   .map((r) => r as Row)
+  // A route table read off the sub-apps carries no `/api`; the sweep labels stay prefix-free.
   .filter((r) => r.method !== 'HEAD' && r.method !== 'OPTIONS')
   .map(labelOf)
   .sort();
@@ -104,15 +105,26 @@ async function call(label: string) {
   const [method, path] = label.split(' ');
   const body = BODY[label];
   const res = await app.handle(
-    new Request(`http://localhost${path}`, {
+    new Request(`http://localhost/api${path}`, {
       method,
       headers: body === undefined ? {} : { 'Content-Type': 'application/json' },
       body: body === undefined ? undefined : JSON.stringify(body),
-      // A 302 must be observable, not followed into the HTML it points at.
+      // A redirect must be observable (and fail the test), not followed into the HTML it points at.
       redirect: 'manual',
     }),
   );
-  return { status: res.status, location: res.headers.get('location') };
+  return res;
+}
+
+/** The uniform denial body; `location` null proves the API caller is no longer redirected. */
+async function expectJsonDenial(res: Response, status: number, code: string) {
+  expect(res.status).toBe(status);
+  expect(res.headers.get('location')).toBeNull();
+  expect(res.headers.get('content-type')).toContain('application/json');
+  const body = (await res.json()) as Record<string, unknown>;
+  expect(body).toMatchObject({ code, status });
+  expect(typeof body.error).toBe('string');
+  expect(typeof body.requestId).toBe('string');
 }
 
 /** Every route × every role that may not call it. */
@@ -123,10 +135,7 @@ const DENIED: Array<{ label: string; role: string }> = ROUTES.flatMap((label) =>
 });
 
 async function clearSettingsRow() {
-  await db
-    .delete(appSetting)
-    .where(eq(appSetting.id, 'singleton'))
-    .catch(() => {});
+  await db.delete(appSetting).where(eq(appSetting.id, 'singleton'));
   invalidateSettingsCache();
 }
 
@@ -141,18 +150,13 @@ describe('/api/settings guard sweep', () => {
 
   test.each(DENIED)('$label: $role is turned away', async ({ label, role }) => {
     authSpies.as({ id: `u-${role}`, role });
-    const { status, location } = await call(label);
-    // 302 is today's denial shape, not the one we want — see the file header before copying it.
-    expect(status).toBe(302);
-    expect(location).toBe(homeFor(role));
+    await expectJsonDenial(await call(label), 403, 'FORBIDDEN');
   });
 
   test.each(ROUTES.filter((l) => ALLOWED[l] !== null))(
-    '%s: an anonymous caller is sent to /login',
+    '%s: an anonymous caller gets a JSON 401',
     async (label) => {
-      const { status, location } = await call(label);
-      expect(status).toBe(302);
-      expect(location).toBe('/login');
+      await expectJsonDenial(await call(label), 401, 'UNAUTHORIZED');
     },
   );
 });
@@ -171,7 +175,7 @@ describe('RD-02: branding is the only settings group Admin may write', () => {
   const ADMIN = { id: 'u-rd02-admin', email: 'rd02-admin@example.test', role: ROLES.ADMIN }; // test-only
   const put = (path: string, body: unknown) =>
     app.handle(
-      new Request(`http://localhost${path}`, {
+      new Request(`http://localhost/api${path}`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(body),
@@ -198,7 +202,7 @@ describe('RD-02: branding is the only settings group Admin may write', () => {
     const res = await put('/settings/features', {
       flags: [{ key: 'trash', enabled: false, description: 'dimatikan admin' }],
     });
-    expect(res.status).toBe(302);
+    await expectJsonDenial(res, 403, 'FORBIDDEN');
     invalidateSettingsCache();
     const [row] = await db.select().from(appSetting).where(eq(appSetting.id, 'singleton')).limit(1);
     expect(row?.featureFlags ?? null).toBeNull();
@@ -213,8 +217,6 @@ describe('RD-02: branding is the only settings group Admin may write', () => {
     ],
     ['/settings/maintenance', { enabled: true, message: 'x', allowRoles: null }],
   ] as const)('admin stays locked out of %s', async (path, body) => {
-    const res = await put(path, body);
-    expect(res.status).toBe(302);
-    expect(res.headers.get('location')).toBe(homeFor(ROLES.ADMIN));
+    await expectJsonDenial(await put(path, body), 403, 'FORBIDDEN');
   });
 });

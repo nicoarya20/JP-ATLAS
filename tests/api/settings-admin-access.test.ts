@@ -17,12 +17,20 @@ import { apiErrorPlugin } from '../../server/api-error';
 import { db } from '../../server/db';
 import { appSetting } from '../../server/db/schema';
 import { ROLES } from '../../server/permissions';
+import {
+  invalidateSettingsCache,
+  SINGLETON_ID,
+  upsertSettingsRow,
+} from '../../server/settings.core';
 import { getAccessPolicySettings } from '../../server/settings-access-policy';
 import { getShellAnnouncement } from '../../server/settings-announcement';
-import { invalidateSettingsCache, SINGLETON_ID, upsertSettingsRow } from '../../server/settings.core';
 import { installAuthSpies } from '../support/auth';
 
-const app = new Elysia().use(apiErrorPlugin()).use(settingsApi).use(settingsOpsApi);
+// Under the real `/api` prefix, where a refused caller gets the JSON error, not a redirect (H-E11).
+const app = new Elysia({ prefix: '/api' })
+  .use(apiErrorPlugin())
+  .use(settingsApi)
+  .use(settingsOpsApi);
 const authSpies = installAuthSpies();
 
 const ADMIN = { id: 'u-ad03-admin', email: 'ad03-admin@example.test', role: ROLES.ADMIN }; // test-only
@@ -30,7 +38,7 @@ const SUPER = { id: 'u-ad03-super', email: 'ad03-super@example.test', role: ROLE
 
 const send = (method: string, path: string, body?: unknown) =>
   app.handle(
-    new Request(`http://localhost${path}`, {
+    new Request(`http://localhost/api${path}`, {
       method,
       headers: body === undefined ? {} : { 'Content-Type': 'application/json' },
       body: body === undefined ? undefined : JSON.stringify(body),
@@ -39,7 +47,7 @@ const send = (method: string, path: string, body?: unknown) =>
   );
 
 async function clearRow() {
-  await db.delete(appSetting).where(eq(appSetting.id, SINGLETON_ID)).catch(() => {});
+  await db.delete(appSetting).where(eq(appSetting.id, SINGLETON_ID));
   invalidateSettingsCache();
 }
 
@@ -144,7 +152,8 @@ describe('boundary 3: the technical switch next door stays super-admin', () => {
       message: null,
       allowRoles: null,
     });
-    expect(res.status).toBe(302); // denial, not success — see settings-guard.test.ts header
+    expect(res.status).toBe(403);
+    expect((await res.json()).code).toBe('FORBIDDEN');
   });
 });
 
