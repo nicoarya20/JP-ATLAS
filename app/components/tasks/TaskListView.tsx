@@ -103,6 +103,7 @@ export function TaskListView({
     <Stack gap="sm">
       <TaskTable
         rows={list.data.pages.flatMap((p) => p.items)}
+        withKind={lockedProjectId !== undefined}
         empty={empty}
         hasMore={list.hasNextPage}
         loadingMore={list.isFetchingNextPage}

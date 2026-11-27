@@ -9,7 +9,7 @@ import { atLeast, levelOf } from '../access/level';
 import { projectListScope } from '../access/project.policy';
 import type { Principal } from '../access/types';
 import { db } from '../db';
-import { project, projectMember, projectPhase, task } from '../db/schema';
+import { project, projectMember, projectPhase, task, taskKind } from '../db/schema';
 import { SCHEDULE_GROUPS, type ScheduleGroup, scheduleBounds } from '../metrics/schedule';
 import { TASK_STATUSES, type TaskStatus } from '../pm/enums';
 import { decodeCursor, encodeCursor } from '../pm/keyset';
@@ -19,7 +19,6 @@ import { loadMembership } from '../project/membership.query';
 import type {
   ListTasksInput,
   ListTasksResult,
-  TaskCardRow,
   TaskClock,
   TaskCounts,
   TaskListItem,
@@ -31,8 +30,10 @@ import {
   cardColumns,
   groupCase,
   inGroup,
+  kindColumns,
   liveTask,
   mineOf,
+  onTaskKind,
   onTaskPhase,
   orderBy,
   SORTS,
@@ -127,9 +128,10 @@ export async function listTasks(
   }
 
   const rows = await exec
-    .select({ ...cardColumns, sortKey: SORTS[sort].key })
+    .select({ ...cardColumns, ...kindColumns, sortKey: SORTS[sort].key })
     .from(task)
     .innerJoin(project, eq(project.id, task.projectId))
+    .innerJoin(taskKind, onTaskKind)
     .leftJoin(projectPhase, onTaskPhase)
     .where(
       and(liveTask, visibleTo(projectListScope(p)), ...filtersOf(p, input, clock.today), after),
@@ -152,7 +154,7 @@ export async function listTasks(
   ]);
   const caps = await createTaskCap(p, input, memberships, exec);
 
-  const items = page.map((r: TaskCardRow): TaskListItem => {
+  const items = page.map((r): TaskListItem => {
     const { labels, can, primary } = viewOf(
       p,
       r,
@@ -170,6 +172,7 @@ export async function listTasks(
       assignee: r.assigneeId ? (people.get(r.assigneeId) ?? null) : null,
       project: { id: r.projectId, name: r.projectName, status: r.projectStatus },
       phase: phaseOf(r),
+      kind: { id: r.kindId, name: r.kindName, baseKind: r.kindBase },
       labels,
       checklist: { done: r.checklistDone, total: r.checklistTotal },
       primary,

@@ -13,6 +13,7 @@ import { ProjectTaskHighlights } from '../../app/components/projects/ProjectTask
 import { SUMMARY_COPY } from '../../app/components/projects/projects.copy';
 import { newTaskInProject } from '../../app/components/tasks/CreateTaskButton';
 import type { TaskListSeed } from '../../app/components/tasks/TaskListView';
+import { taskColumns } from '../../app/components/tasks/TaskTable';
 import {
   EMPTY_COPY,
   FILTER_COPY,
@@ -60,6 +61,7 @@ const task = (over: Partial<TaskListItem> = {}): TaskListItem => ({
   assignee: { id: 'u-2', name: 'Dodi' },
   project: { id: PROJECT, name: 'Renovasi Dapur', status: 'active' },
   phase: null,
+  kind: { id: 'k-1', name: 'Pekerjaan', baseKind: 'task' },
   labels: [],
   checklist: { done: 0, total: 0 },
   primary: 'start',
@@ -124,6 +126,46 @@ describe('Tugas tab', () => {
     expect(html).toContain(FILTER_COPY.statusDoing);
     expect(html).toMatch(new RegExp(`<label[^>]*>${FILTER_COPY.dueLabel}</label>`));
     expect(html).not.toMatch(/Papan|Kanban|CSV|\bTag\b/);
+  });
+});
+
+describe('Tugas tab — Jenis column (P-03)', () => {
+  it('adds Jenis after Tugas, from md up only, with the kind of each task', async () => {
+    const html = await render(
+      <Tab
+        loaderData={tabData(
+          [task({ kind: { id: 'k-2', name: 'Masalah', baseKind: 'issue' } })],
+          true,
+        )}
+      />,
+    );
+    const headers = [...html.matchAll(/<th(?:\s[^>]*)?>([\s\S]*?)<\/th>/g)].map((m) => m[1]);
+    expect(headers).toEqual([
+      LIST_COPY.colTask,
+      LIST_COPY.colKind,
+      LIST_COPY.colStatus,
+      LIST_COPY.colAssignee,
+      LIST_COPY.colDue,
+      LIST_COPY.colPriority,
+    ]);
+    expect(html).toMatch(
+      new RegExp(
+        `<th[^>]*class="[^"]*mantine-visible-from-md[^"]*"[^>]*>${LIST_COPY.colKind}</th>`,
+      ),
+    );
+    expect(html).toMatch(/<td[^>]*mantine-visible-from-md[^>]*>[\s\S]*?Masalah[\s\S]*?<\/td>/);
+  });
+
+  it('keeps the Tugas page at five columns', () => {
+    expect(taskColumns(false).map((c) => c.key)).not.toContain('kind');
+    expect(taskColumns(true).map((c) => c.key)).toEqual([
+      'task',
+      'kind',
+      'status',
+      'assignee',
+      'due',
+      'priority',
+    ]);
   });
 });
 

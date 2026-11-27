@@ -1,7 +1,8 @@
 /**
  * "Semua tugas" table (P3 §2 Tugas ②): five columns from `sm` up — Tugas · Status+langkah ·
  * Mengerjakan · Tenggat · Prioritas (K15) — and a card per task below it. The number and the
- * phase ride under the title instead of taking columns of their own (H-C12). No kind, tag or CSV.
+ * phase ride under the title instead of taking columns of their own (H-C12). The project tab adds
+ * Jenis from `md` up (P3 §2 Proyek ⑨, audit P-03); the Tugas page keeps five. No tag or CSV.
  */
 import { Button, Group, Stack, Text } from '@mantine/core';
 import type { ReactNode } from 'react';
@@ -69,8 +70,25 @@ export const TASK_COLUMNS: ResponsiveColumn<TaskListItem>[] = [
   },
 ];
 
+/** Jenis, after Tugas as in the wireframe; hidden below `md`, where five columns already fill the row. */
+const KIND_COLUMN: ResponsiveColumn<TaskListItem> = {
+  key: 'kind',
+  header: LIST_COPY.colKind,
+  hideBelow: 'md',
+  cell: (t) => <Text size="sm">{t.kind.name}</Text>,
+};
+
+/** The columns of the table; `withKind` is the project tab's. */
+export function taskColumns(withKind: boolean): ResponsiveColumn<TaskListItem>[] {
+  if (!withKind) return TASK_COLUMNS;
+  const [first, ...rest] = TASK_COLUMNS;
+  return first ? [first, KIND_COLUMN, ...rest] : [KIND_COLUMN];
+}
+
 type Props = {
   rows: TaskListItem[];
+  /** Adds the Jenis column from `md` up (project tab). */
+  withKind?: boolean;
   /** Shown instead of the table when `rows` is empty. */
   empty: ReactNode;
   hasMore: boolean;
@@ -78,11 +96,11 @@ type Props = {
   onMore: () => void;
 };
 
-export function TaskTable({ rows, empty, hasMore, loadingMore, onMore }: Props) {
+export function TaskTable({ rows, withKind = false, empty, hasMore, loadingMore, onMore }: Props) {
   return (
     <Stack gap="sm">
       <ResponsiveTable
-        columns={TASK_COLUMNS}
+        columns={taskColumns(withKind)}
         rows={rows}
         getRowKey={(t) => t.id}
         renderCard={(t) => <TaskCard task={t} />}

@@ -30,6 +30,7 @@ export const SCHEDULE_GROUP_LABELS: Record<ScheduleGroup, string> = {
 export const LIST_COPY = {
   tableLabel: 'Daftar tugas',
   colTask: 'Tugas',
+  colKind: 'Jenis',
   colStatus: 'Status',
   colAssignee: 'Mengerjakan',
   colDue: 'Tenggat',
