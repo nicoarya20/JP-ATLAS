@@ -76,7 +76,6 @@ function StepRow({
     // nowrap is safe: the text takes flex 1 with minWidth 0 and the buttons are two icons.
     <Group gap="xs" wrap="nowrap" align="center">
       <Checkbox
-        size="lg"
         checked={item.isDone}
         disabled={!canEdit || change.loading}
         aria-label={COPY.toggleLabel(item.text)}

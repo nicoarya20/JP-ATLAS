@@ -1,5 +1,5 @@
 /** Project table from `sm` up and cards below it, with "Tampilkan lebih banyak" for the next server page. */
-import { Stack } from '@mantine/core';
+import { Box, Stack } from '@mantine/core';
 import type { IsoDate } from '@server/metrics/types';
 import type { ProjectListItem } from '@server/project/project.dto';
 import { ProgressBar } from '~/components/pm/ProgressBar';
@@ -23,7 +23,12 @@ function columns(today: IsoDate): ResponsiveColumn<ProjectListItem>[] {
     {
       key: 'status',
       header: LIST_COPY.colStatus,
-      cell: (p) => <StatusBadge status={p.status} />,
+      // The badge ellipsizes in a squeezed column ("Berjal…", QC-03); max-content keeps its label whole.
+      cell: (p) => (
+        <Box miw="max-content">
+          <StatusBadge status={p.status} />
+        </Box>
+      ),
     },
     {
       key: 'condition',

@@ -95,6 +95,8 @@ export interface EventListItem {
   cancelReason: string | null;
   /** How many guests the event has, and whether the viewer is one of them. */
   participants: { total: number; isParticipant: boolean };
+  /** The viewer made this event; the creator is also a guest, so the list says "Anda pembuat". */
+  createdByMe: boolean;
   /** Absent when the event has no minutes yet, so the UI can show "Belum ada". */
   noteStatus: EventNoteStatus | null;
   can: Caps<EventCapKey>;
@@ -105,7 +107,7 @@ export type ListEventsResult =
   // The keyset decoder calls this VALIDATION (422); the list route maps it to the 400 `BAD_CURSOR` of R04.
   | { ok: false; code: 'BAD_CURSOR' };
 
-export interface EventDetail extends Omit<EventListItem, 'participants'> {
+export interface EventDetail extends Omit<EventListItem, 'participants' | 'createdByMe'> {
   agenda: string | null;
   remindersMinutes: number[];
   creator: PersonRef | null;

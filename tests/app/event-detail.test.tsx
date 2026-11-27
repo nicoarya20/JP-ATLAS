@@ -1,4 +1,4 @@
-/** Event detail page (S7 E-11): the full read, passive Notulensi, caps-driven menu and the 404. */
+/** Event detail page (S7 E-11): the full read, no unbuilt Notulensi, caps-driven menu and the 404. */
 import { afterEach, describe, expect, it, spyOn } from 'bun:test';
 import { createStaticHandler } from 'react-router';
 import {
@@ -38,10 +38,9 @@ describe('the detail read', () => {
     expect(html).toContain('Peserta (2)');
   });
 
-  it('replaces the minutes with one passive sentence: no Ketik, Foto, Suara or Ubah button', async () => {
+  it('hides the unbuilt minutes entirely: no Notulensi section, no Ketik, Foto or Suara (QC-11)', async () => {
     const html = await view(detail({ can: { cancel: true, trash: true, writeNote: true } }));
-    expect(html).toContain('Notulensi dan rekaman rapat: segera hadir.');
-    for (const word of ['Ketik', 'Foto', 'Suara', 'Simpan notulensi', 'Ubah acara']) {
+    for (const word of ['Notulensi', 'segera hadir', 'Ketik', 'Foto', 'Suara', 'Ubah acara']) {
       expect(html).not.toContain(word);
     }
     // The back link is an anchor, so the ⋯ menu icon is the only button on the page.

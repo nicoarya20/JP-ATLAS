@@ -15,9 +15,6 @@ export const DETAIL_COPY = {
   agenda: 'Agenda',
   noAgenda: 'Belum ada agenda.',
   participants: 'Peserta',
-  notes: 'Notulensi',
-  // Passive on purpose (user decision 20 Okt 2026): no Ketik/Foto/Suara button until the minutes ship.
-  notesSoon: 'Notulensi dan rekaman rapat: segera hadir.',
   menuLabel: 'Aksi acara',
   canceledTitle: 'Acara ini dibatalkan',
   canceledReason: (reason: string) => `Alasan: ${reason}`,

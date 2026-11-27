@@ -1,7 +1,9 @@
-/** The story box of "Tulis saja ✦" (Tugas ⑤): a large text area, its counter, the voice button (soon) and Susun. */
+/**
+ * The story box of "Tulis saja ✦" (Tugas ⑤): a large text area, its counter and Susun. Voice input
+ * is not built, so it has no button at all (QC-11: hide unbuilt features, never show them greyed out).
+ */
 import { Button, Group, Stack, Text, Textarea } from '@mantine/core';
 import { TASK_DRAFT_TEXT_MAX } from '@server/ai/task-draft.limits';
-import { FiMic } from 'react-icons/fi';
 import { storyLength } from './task-draft';
 import { WRITE_COPY as COPY } from './task-draft.copy';
 
@@ -39,20 +41,7 @@ export function TaskWriteBox({ text, onText, blocked, loading, again, onCompose 
       <Text id={COUNTER_ID} size="xs" c={over ? 'danger' : 'dimmed'} ta="right" aria-live="polite">
         {COPY.counter(used, TASK_DRAFT_TEXT_MAX)}
       </Text>
-      <Group justify="space-between" gap="xs" wrap="wrap">
-        {/* Voice input is a later slice; the button is here so the layout matches the wireframe. */}
-        <Button
-          variant="default"
-          disabled
-          leftSection={<FiMic size="1.25em" aria-hidden />}
-          rightSection={
-            <Text span size="xs" c="dimmed">
-              {COPY.voiceSoon}
-            </Text>
-          }
-        >
-          {COPY.voice}
-        </Button>
+      <Group justify="flex-end" gap="xs" wrap="wrap">
         <Button
           onClick={onCompose}
           loading={loading}

@@ -32,6 +32,7 @@ function item(id: string, startsAt: string, endsAt: string, over: Partial<EventL
     canceledAt: null,
     cancelReason: null,
     participants: { total: 3, isParticipant: false },
+    createdByMe: false,
     noteStatus: null,
     can: {},
     ...over,
@@ -180,6 +181,24 @@ describe('Events list — loading and failure', () => {
     expect(html).toContain('Gagal memuat daftar event');
     expect(html).toContain('Halaman daftar tidak dikenali.');
     expect(html).toMatch(/<button[\s\S]*?Coba lagi/);
+  });
+});
+
+describe('own events (QC-14a)', () => {
+  it('says "Anda pembuat" on an event the viewer made, and "Anda diundang" only for a guest', () => {
+    const mine = item('milik', '2026-10-20T04:00:00.000Z', '2026-10-20T05:00:00.000Z', {
+      participants: { total: 2, isParticipant: true },
+      createdByMe: true,
+    });
+    const guest = item('tamu', '2026-10-20T06:00:00.000Z', '2026-10-20T07:00:00.000Z', {
+      participants: { total: 4, isParticipant: true },
+    });
+    const html = render({ items: [mine, guest] });
+    expect(html).toContain('2 peserta · Anda pembuat');
+    expect(html).toContain('4 peserta · Anda diundang');
+    expect(html).not.toContain('2 peserta · Anda diundang');
+    const own = render({ items: [mine] });
+    expect(own).not.toContain('Anda diundang');
   });
 });
 
