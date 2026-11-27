@@ -1,12 +1,15 @@
-/** Guards for deleting your own account through Better Auth `/delete-user`: Super-admin only, never while sole manager. */
+/**
+ * Guards for deleting your own account through Better Auth `/delete-user`: open to every role
+ * (owner decision 28 Nov 2026, P9 P-1), never while impersonating, never while sole manager.
+ */
 import { APIError } from 'better-auth/api';
-import { canAccessDev } from '../permissions';
-import { resolveUserRole } from '../roles';
 import { getDeleteBlockers } from './delete-precheck';
 
+/** Refused while an Admin drives the session: the account is not theirs to delete. */
 export const DELETE_FORBIDDEN = {
   code: 'DELETE_ACCOUNT_FORBIDDEN',
-  message: 'Hanya Super-admin yang bisa menghapus akunnya sendiri. Minta Admin untuk menghapusnya.',
+  message:
+    'Akun tidak bisa dihapus selama impersonasi. Berhenti impersonasi dulu; pemilik akun bisa menghapusnya sendiri.',
 } as const;
 export const SOLE_MANAGER_CODE = 'SOLE_MANAGER';
 
@@ -19,9 +22,20 @@ export function soleManagerMessage(names: readonly string[], total: number): str
 
 type SessionUser = { id: string; email: string; role?: string | null; emailVerified: boolean };
 
+/**
+ * Whether the session behind `request` is an impersonation. `../auth` is imported lazily because
+ * it imports this module for its `beforeDelete` hook.
+ */
+async function isImpersonating(request: Request | undefined): Promise<boolean> {
+  if (!request) return false;
+  const { auth } = await import('../auth');
+  const session = await auth.api.getSession({ headers: request.headers });
+  return Boolean(session?.session.impersonatedBy);
+}
+
 /** `user.deleteUser.beforeDelete`: throws before anything is deleted, so a refusal has no side effect. */
-export async function guardSelfDelete(sessionUser: SessionUser): Promise<void> {
-  if (!canAccessDev(await resolveUserRole(sessionUser))) {
+export async function guardSelfDelete(sessionUser: SessionUser, request?: Request): Promise<void> {
+  if (await isImpersonating(request)) {
     throw new APIError('FORBIDDEN', {
       message: DELETE_FORBIDDEN.message,
       code: DELETE_FORBIDDEN.code,

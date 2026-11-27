@@ -1,10 +1,13 @@
 /**
- * Deleting your own account through Better Auth `/delete-user` (Q4/N03 + P9 A7): only a Super-admin,
- * never while the sole manager of an active project, and a refusal deletes nothing.
+ * Deleting your own account through Better Auth `/delete-user` (P9 A7, owner decision 28 Nov 2026):
+ * open to every role, never while impersonating, never while the sole manager of an active
+ * project, and a refusal deletes nothing.
  */
-import { afterAll, describe, expect, test } from 'bun:test';
+import { afterAll, describe, expect, spyOn, test } from 'bun:test';
 import { eq, inArray } from 'drizzle-orm';
+import { DELETE_FORBIDDEN, guardSelfDelete } from '../../server/account/delete-guard';
 import { api } from '../../server/api';
+import { auth } from '../../server/auth';
 import { db } from '../../server/db';
 import { project, projectMember, user } from '../../server/db/schema';
 import { superAdminEmails } from '../../server/env';
@@ -75,11 +78,19 @@ afterAll(async () => {
 });
 
 describe('POST /api/auth/delete-user', () => {
-  test('a member is refused with 403 DELETE_ACCOUNT_FORBIDDEN and keeps the account', async () => {
+  test('a member who manages nothing alone deletes their own account', async () => {
     const me = await account('member', false);
     const res = await call('/api/auth/delete-user', json(me.cookie, {}));
-    expect(res.status).toBe(403);
-    expect(await res.json()).toMatchObject({ code: 'DELETE_ACCOUNT_FORBIDDEN' });
+    expect(res.status).toBe(200);
+    expect(await exists(me.id)).toBe(false);
+  });
+
+  test('a member who is the only manager of an active project gets 409 SOLE_MANAGER', async () => {
+    const me = await account('member-sole', false);
+    await ownProject(me.id, 'Arisan Desember');
+    const res = await call('/api/auth/delete-user', json(me.cookie, {}));
+    expect(res.status).toBe(409);
+    expect((await res.json()).message).toContain('Arisan Desember');
     expect(await exists(me.id)).toBe(true);
   });
 
@@ -110,5 +121,23 @@ describe('POST /api/auth/delete-user', () => {
     expect(await exists(me.id)).toBe(false);
     const [kept] = await db.select().from(project).where(eq(project.id, proj));
     expect(kept?.leadId).toBeNull();
+  });
+});
+
+describe('guardSelfDelete while impersonating', () => {
+  test('refuses with DELETE_ACCOUNT_FORBIDDEN before looking at projects', async () => {
+    const spy = spyOn(auth.api, 'getSession').mockResolvedValue({
+      session: { impersonatedBy: 'u-admin-driver' },
+      user: { id: 'u-target' },
+    } as never);
+    try {
+      const err = await guardSelfDelete(
+        { id: 'u-target', email: 'target@example.test', emailVerified: true },
+        new Request(`${BASE}/api/auth/delete-user`, { method: 'POST' }),
+      ).catch((e: unknown) => e);
+      expect(err).toMatchObject({ body: { code: DELETE_FORBIDDEN.code } });
+    } finally {
+      spy.mockRestore();
+    }
   });
 });
