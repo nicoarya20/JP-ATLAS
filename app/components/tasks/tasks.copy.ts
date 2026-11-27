@@ -140,6 +140,8 @@ export const FILTER_COPY = {
   personLabel: 'Orang yang mengerjakan',
   personAny: 'Siapa saja',
   personMe: 'Saya',
+  personSearching: 'Mencari orang…',
+  personNotFound: 'Tidak ada orang dengan nama itu di proyek Anda.',
   priorityLabel: 'Prioritas',
   priorityAny: 'Semua prioritas',
   sortLabel: 'Urutkan',

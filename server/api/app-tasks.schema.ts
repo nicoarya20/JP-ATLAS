@@ -38,6 +38,13 @@ export const ListQuery = t.Object({
   sort: t.Optional(oneOf(TASK_SORTS)),
 });
 
+/** Query of `GET /tasks/people` (Orang filter, T-06); any positive limit is clamped by the query. */
+export const PeopleQuery = t.Object({
+  q: t.Optional(t.String({ maxLength: TASK_SEARCH_MAX })),
+  limit: t.Optional(t.Numeric({ minimum: 1 })),
+  include: t.Optional(t.String({ minLength: 1 })),
+});
+
 /**
  * Query of `GET /tasks/form-options`. `projectId` is optional: without it the answer carries every
  * project the caller may add a task to, with it only that one.

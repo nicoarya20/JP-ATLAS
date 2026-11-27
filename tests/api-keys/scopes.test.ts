@@ -230,6 +230,8 @@ describe('PM routes denied to API keys (D10)', () => {
     // person. Only the deny list below holds `DELETE /api/app/tasks/*`.
     expect(requiredScope('GET', '/api/app/tasks/form-options')).toBe('app:read');
     expect(requiredScope('get', '/api/app/tasks/form-options/')).toBe('app:read');
+    // The Orang filter search (T-06) reads names only, so a read key may call it.
+    expect(requiredScope('GET', '/api/app/tasks/people')).toBe('app:read');
     expect(requiredScope('GET', '/api/app/profile')).toBe('app:read');
     // Team is read-only, so both routes stay on app:read (S6 M03/M04).
     expect(requiredScope('GET', '/api/app/team')).toBe('app:read');

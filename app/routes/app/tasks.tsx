@@ -4,7 +4,7 @@ import { toPrincipal } from '@server/project/membership.query';
 import { listProjects } from '@server/project/project.query';
 import { requestClock } from '@server/task/task.clock';
 import { countTasks, listTasks } from '@server/task/task.query';
-import { PICKER_LIMIT_MAX, pickPeople } from '@server/team/picker.query';
+import { listTaskPeople, TASK_PEOPLE_LIMIT_MAX } from '@server/task/task-people.query';
 import {
   CreateTaskButton,
   createTaskState,
@@ -20,6 +20,7 @@ import { toJson } from '~/lib/loader-json';
 import type { TaskCounts, TaskPage } from '~/lib/tasks-api';
 import {
   isGroupedView,
+  PERSON_ME,
   parseTaskFilters,
   TASK_NARROWING_PARAMS,
   toTaskQuery,
@@ -52,8 +53,12 @@ export async function loader({ request }: Route.LoaderArgs) {
       offset: 0,
       now: clock.now,
     }),
-    // Only people who may create projects may search everyone; others filter by "Saya".
-    pickPeople(principal, { limit: PICKER_LIMIT_MAX }),
+    // Members of the projects the viewer sees; typing searches the rest on the server (T-06). The
+    // person in `?orang=` comes along so the filter shows their name.
+    listTaskPeople(principal, {
+      limit: TASK_PEOPLE_LIMIT_MAX,
+      include: filters.orang && filters.orang !== PERSON_ME ? filters.orang : undefined,
+    }),
   ]);
   // No cursor is sent, so BAD_CURSOR cannot happen; an empty page keeps the types honest.
   const ok: TaskPage = page.ok ? page : { items: [], nextCursor: null, caps: {} };
@@ -69,11 +74,7 @@ export async function loader({ request }: Route.LoaderArgs) {
     // `caps.createTask` absent = not a worker in any live project; seeing projects then means "only viewing".
     create: createTaskState(ok.caps.createTask === true, projects.items.length > 0),
     projects: projects.items.map((p): FilterOption => ({ value: p.id, label: p.name })),
-    people: people.ok
-      ? people.items
-          .filter((p) => p.id !== actor.user.id)
-          .map((p): FilterOption => ({ value: p.id, label: p.name }))
-      : [],
+    people: people.map((p): FilterOption => ({ value: p.id, label: p.name })),
   };
 }
 

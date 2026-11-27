@@ -258,6 +258,13 @@ describe('filters', () => {
     expect(html).toContain(FILTER_COPY.personLabel);
   });
 
+  it('the Orang filter names the person in ?orang= that the loader sent along (T-06)', async () => {
+    const page = { ...data('lingkup=semua&orang=u-7', { items: [] }) };
+    page.people = [{ value: 'u-7', label: 'Yanto Teman' }];
+    const html = await render('?lingkup=semua&orang=u-7', page);
+    expect(html).toMatch(/<input[^>]*value="Yanto Teman"/);
+  });
+
   it('offers the Tenggat filter for open statuses only, since finished tasks have no due group', async () => {
     for (const search of ['status=belum', 'status=dikerjakan', 'lingkup=semua']) {
       const html = await render(`?${search}`, data(search, { items: [] }));

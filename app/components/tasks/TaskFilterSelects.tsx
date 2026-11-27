@@ -11,6 +11,7 @@ import {
   TASK_FILTER_PARAMS,
 } from '~/lib/tasks-filters';
 import type { FilterPatch } from '~/lib/use-url-filters';
+import { TaskPersonSelect } from './TaskPersonSelect';
 import { FILTER_COPY, SCHEDULE_GROUP_LABELS } from './tasks.copy';
 
 /** Select value of "any project" / "anyone" / "any due date"; an empty value leaves the URL. */
@@ -37,7 +38,10 @@ type Props = {
   onChange: (patch: FilterPatch) => void;
   /** Projects the viewer may see. */
   projects: FilterOption[];
-  /** People the viewer may pick; "Saya" is always offered first. */
+  /**
+   * People the viewer may pick; "Saya" is always offered first. On the Tugas page these are only the
+   * first ones: typing searches the server (T-06). The project tab passes all its members.
+   */
   people: FilterOption[];
   /** Project tab: the Proyek filter is left out because the list is pinned to one project. */
   locked?: boolean;
@@ -45,10 +49,9 @@ type Props = {
 
 export function TaskFilterSelects({ filters, onChange, projects, people, locked }: Props) {
   const P = TASK_FILTER_PARAMS;
-  const personData = [
+  const personFixed = [
     { value: ANY, label: FILTER_COPY.personAny },
     { value: PERSON_ME, label: FILTER_COPY.personMe },
-    ...people,
   ];
   const projectData = [{ value: ANY, label: FILTER_COPY.projectAny }, ...projects];
   return (
@@ -74,17 +77,25 @@ export function TaskFilterSelects({ filters, onChange, projects, people, locked 
           flex="1 1 12rem"
         />
       )}
-      {personApplies(filters, Boolean(locked)) && (
-        <Select
-          label={FILTER_COPY.personLabel}
-          data={personData}
-          value={filters.orang ?? ANY}
-          searchable
-          allowDeselect={false}
-          onChange={(v) => onChange({ [P.person]: v || null })}
-          flex="1 1 12rem"
-        />
-      )}
+      {personApplies(filters, Boolean(locked)) &&
+        (locked ? (
+          <Select
+            label={FILTER_COPY.personLabel}
+            data={[...personFixed, ...people]}
+            value={filters.orang ?? ANY}
+            searchable
+            allowDeselect={false}
+            onChange={(v) => onChange({ [P.person]: v || null })}
+            flex="1 1 12rem"
+          />
+        ) : (
+          <TaskPersonSelect
+            value={filters.orang ?? ANY}
+            fixed={personFixed}
+            initial={people}
+            onChange={(v) => onChange({ [P.person]: v || null })}
+          />
+        ))}
       <MultiSelect
         label={FILTER_COPY.priorityLabel}
         placeholder={filters.prioritas.length === 0 ? FILTER_COPY.priorityAny : undefined}
