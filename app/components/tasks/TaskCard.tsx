@@ -24,7 +24,12 @@ export function TaskCard({ task }: { task: TaskListItem }) {
         <Group gap="xs" wrap="nowrap" align="center">
           {/* Mantine has no `z-index` style prop; 1 lifts the button above the card's cover link. */}
           <Box pos="relative" flex={1} miw={0} style={{ zIndex: 1 }}>
-            <NextStepButton taskRef={String(task.number)} primary={task.primary} fullWidth />
+            <NextStepButton
+              taskRef={String(task.number)}
+              primary={task.primary}
+              unassigned={!task.assignee}
+              fullWidth
+            />
           </Box>
           <TaskRowMenu task={task} />
         </Group>

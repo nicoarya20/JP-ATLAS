@@ -46,9 +46,11 @@ function useTaskRefresh() {
 export function useNextStep() {
   const { refresh, onError } = useTaskRefresh();
   return useApiMutation({
-    mutationFn: ({ ref, action }: { ref: string; action: NextStepAction }) =>
+    // `claims`: the task has no assignee, so starting it assigns the viewer (QC-10).
+    mutationFn: ({ ref, action }: { ref: string; action: NextStepAction; claims?: boolean }) =>
       STEPS[action].run(ref),
-    successMessage: (_d, { action }) => STEPS[action].done,
+    successMessage: (_d, { action, claims }) =>
+      action === 'start' && claims ? ACTION_COPY.startedClaimed : STEPS[action].done,
     errorTitle: ACTION_COPY.stepFailed,
     onSuccess: refresh,
     onError,

@@ -31,7 +31,8 @@ export const LIST_COPY = {
   colAssignee: 'Mengerjakan',
   colDue: 'Tenggat',
   colPriority: 'Prioritas',
-  noAssignee: 'Belum ada',
+  // QC-10: an unassigned task in "Tugas saya" is one the viewer created; say plainly nobody works on it.
+  noAssignee: 'Belum ada yang mengerjakan',
   noDue: 'Tanpa tenggat',
   showMore: 'Tampilkan lebih banyak',
   loading: 'Memuat daftar tugas',
@@ -65,6 +66,8 @@ export const ACTION_COPY = {
   created: (title: string) => `Tugas "${title}" dibuat.`,
   updated: 'Perubahan tugas disimpan.',
   started: 'Tugas mulai dikerjakan.',
+  // Starting a task nobody works on makes the viewer its assignee (QC-10): the toast says so.
+  startedClaimed: 'Tugas mulai dikerjakan dan kini tercatat atas nama Anda.',
   completed: 'Tugas ditandai selesai.',
   canceled: 'Tugas dibatalkan. Tugas tetap tercatat dan bisa dipulihkan.',
   reopened: 'Tugas dibuka lagi.',
