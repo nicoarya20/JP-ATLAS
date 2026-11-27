@@ -75,7 +75,9 @@ const EXPORT_SNAPSHOT: Record<string, string> = {
     // project plan tables, nothing existing changes.
     // PROJECT_TEMPLATE_SOURCES is an addition for story-mode and template-mode
     // (docs/plans/project-create-story-template.md §2 "menambah"): what a saved template was built from.
-    'APPROVAL_STATUSES ApprovalStatus EVENT_KINDS EVENT_LOCATION_TYPES EVENT_NOTE_STATUSES EVENT_REMINDER_OFFSETS_MIN EXTENSION_REASON_CATEGORIES EventKind EventLocationType EventNoteStatus EventReminderOffset ExtensionReasonCategory PHASE_STATUSES PROJECT_CONDITIONS PROJECT_MEMBER_ROLES PROJECT_PRIORITIES PROJECT_STATUSES PROJECT_TEMPLATE_SOURCES PhaseStatus ProjectCondition ProjectMemberRole ProjectPriority ProjectStatus ProjectTemplateSource TASK_BASE_KINDS TASK_CANCEL_CATEGORIES TASK_STATUSES TEXT_SIZES TaskBaseKind TaskCancelCategory TaskStatus TextSize',
+    // NOTIFICATION_*/RESOLVE_REASONS moved here from schema.notification.ts (HUTANG H-E2, 27 Nov 2026):
+    // same values, same CHECKs, only the home of the tuples changed, so this is an addition to enums.ts.
+    'APPROVAL_STATUSES ApprovalStatus EVENT_KINDS EVENT_LOCATION_TYPES EVENT_NOTE_STATUSES EVENT_REMINDER_OFFSETS_MIN EXTENSION_REASON_CATEGORIES EventKind EventLocationType EventNoteStatus EventReminderOffset ExtensionReasonCategory NOTIFICATION_LANES NOTIFICATION_PREF_CATEGORIES NOTIFICATION_REF_TYPES NotificationLane NotificationPrefCategory NotificationRefType PHASE_STATUSES PROJECT_CONDITIONS PROJECT_MEMBER_ROLES PROJECT_PRIORITIES PROJECT_STATUSES PROJECT_TEMPLATE_SOURCES PhaseStatus ProjectCondition ProjectMemberRole ProjectPriority ProjectStatus ProjectTemplateSource RESOLVE_REASONS ResolveReason TASK_BASE_KINDS TASK_CANCEL_CATEGORIES TASK_STATUSES TEXT_SIZES TaskBaseKind TaskCancelCategory TaskStatus TextSize',
   'server/pm/errors.ts':
     'DENY_CODES DenyCode PM_API_CODES PM_ERRORS PmApiCode PmCode PmErrorEntry PmHttp isDenyCode',
   'server/pm/limits.ts':

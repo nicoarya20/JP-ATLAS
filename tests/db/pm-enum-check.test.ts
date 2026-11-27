@@ -46,6 +46,23 @@ const taskInsert = (p: Parents, set: Record<string, string>) => {
     .join(',');
   return `INSERT INTO "task" (${names}) VALUES (${Object.values(cols).map(lit).join(',')})`;
 };
+/** One Inbox card for the parent user; `dedupe_key` is fresh per row because (recipient, dedupe_key) is unique. */
+const notificationInsert = (p: Parents, set: Record<string, string>) => {
+  const cols = {
+    id: newId(),
+    recipient_id: p.userId,
+    lane: 'info',
+    kind: 'task_changed',
+    ref_type: 'task',
+    ref_id: newId(),
+    dedupe_key: newId(),
+    ...set,
+  }; // test-only
+  const names = Object.keys(cols)
+    .map((c) => `"${c}"`)
+    .join(',');
+  return `INSERT INTO "notification" (${names}) VALUES (${Object.values(cols).map(lit).join(',')})`;
+};
 const eventInsert = (p: Parents, set: Record<string, string>) => {
   const cols = {
     id: newId(),
@@ -214,6 +231,37 @@ const TARGETS: Target[] = [
       setup: [],
       statement: `INSERT INTO "project_template" ("id","name","source")
         VALUES (${lit(newId())},'Template uji',${lit(v)})`, // test-only
+    }),
+  },
+  {
+    tuple: 'NOTIFICATION_LANES',
+    table: 'notification',
+    column: 'lane',
+    plan: (v, p) => ({ setup: [], statement: notificationInsert(p, { lane: v }) }),
+  },
+  {
+    tuple: 'NOTIFICATION_REF_TYPES',
+    table: 'notification',
+    column: 'ref_type',
+    plan: (v, p) => ({ setup: [], statement: notificationInsert(p, { ref_type: v }) }),
+  },
+  {
+    tuple: 'RESOLVE_REASONS',
+    table: 'notification',
+    column: 'resolved_reason',
+    plan: (v, p) => ({
+      setup: [],
+      statement: notificationInsert(p, { resolved_reason: v, resolved_at: '2026-11-02T03:00:00.000Z' }),
+    }),
+  },
+  {
+    tuple: 'NOTIFICATION_PREF_CATEGORIES',
+    table: 'notification_pref',
+    column: 'category',
+    // Primary key (user_id, category): every value is a different category, so one parent user serves them all.
+    plan: (v, p) => ({
+      setup: [],
+      statement: `INSERT INTO "notification_pref" ("user_id","category") VALUES (${lit(p.userId)},${lit(v)})`,
     }),
   },
 ];
