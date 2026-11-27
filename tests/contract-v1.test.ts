@@ -66,6 +66,10 @@ const EXPORT_SNAPSHOT: Record<string, string> = {
     'SCHEDULE_GROUPS ScheduleBounds ScheduleGroup scheduleBounds scheduleGroupOf',
   'server/metrics/task.metrics.ts':
     'ACTIVE_STATUSES TaskLabel TaskLabelContext ageDays isActive isOverdue isStale taskLabels',
+  // QC-09 addition (contract-v1 §2 "menambah", ADR 0006): the team time zone slot that
+  // METRICS.TIME_ZONE now reads; nothing renamed, METRICS keeps its name and shape.
+  'server/metrics/team-zone.ts':
+    'DEFAULT_TIME_ZONE TEAM_TIME_ZONES TEAM_TIME_ZONE_LABELS TeamTimeZone currentTeamTimeZone isKnownTimeZone isTeamTimeZone setTeamTimeZone teamTimeZoneOverride',
   'server/metrics/trash.metrics.ts': 'isRestorable lastRestorableDate purgeBefore trashDaysLeft',
   'server/metrics/types.ts': 'IsoDate MetricsConfig TaskLabel TaskMetricsRow',
   'server/pm/enums.ts':
