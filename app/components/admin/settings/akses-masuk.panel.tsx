@@ -57,7 +57,11 @@ function journey(approval: boolean, role: string): string[] {
 export function AksesMasukPanel() {
   const qc = useQueryClient();
   const q = useQuery({ queryKey: ['access-policy'], queryFn: fetchAccessPolicy });
-  const [form, setForm] = useState<Form>({ approval: DEFAULT_APPROVAL, role: DEFAULT_ROLE, ttl: '' });
+  const [form, setForm] = useState<Form>({
+    approval: DEFAULT_APPROVAL,
+    role: DEFAULT_ROLE,
+    ttl: '',
+  });
   useEffect(() => {
     if (q.isSuccess) setForm(toForm(q.data));
   }, [q.isSuccess, q.data]);

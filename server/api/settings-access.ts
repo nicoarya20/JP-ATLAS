@@ -8,6 +8,7 @@ import { Elysia, t } from 'elysia';
 import { AUDIT_ACTIONS, audit } from '../audit';
 import { requireAnyRole, requireRole } from '../guard';
 import { ROLES } from '../permissions';
+import { fail } from '../pm/respond';
 import {
   type AccessPolicySettings,
   getAccessPolicySettings,
@@ -15,7 +16,6 @@ import {
   upsertAccessPolicy,
 } from '../settings-access-policy';
 import { upsertMaintenance } from '../settings-maintenance';
-import { fail } from '../pm/respond';
 
 const ROLE = t.Union([
   t.Literal(ROLES.MEMBER),

@@ -14,6 +14,7 @@ import {
   MemoryRouter,
   StaticRouterProvider,
 } from 'react-router';
+import { SettingsCard } from '../app/components/settings/SettingsParts';
 import { confirmAction } from '../app/components/ui/confirmAction';
 import { DateText, describeDue, formatCalendarDate } from '../app/components/ui/DateText';
 import { EmptyState } from '../app/components/ui/EmptyState';
@@ -21,7 +22,6 @@ import { ERROR_SECONDS, notify, SUCCESS_SECONDS } from '../app/components/ui/not
 import { PAGE_WIDTHS, PageContainer } from '../app/components/ui/PageContainer';
 import { PageHeader } from '../app/components/ui/PageHeader';
 import { SectionCard } from '../app/components/ui/SectionCard';
-import { SettingsCard } from '../app/components/settings/SettingsParts';
 import type { RenderClock } from '../app/lib/time-format';
 
 const ROOT = path.join(import.meta.dir, '..');

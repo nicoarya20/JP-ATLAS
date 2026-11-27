@@ -38,14 +38,13 @@ export async function loader({ request }: Route.LoaderArgs) {
 export default function AdminProjectsPage({ loaderData }: Route.ComponentProps) {
   return (
     <Stack gap="md" p={{ base: 'sm', md: 'md' }}>
-      <PageHeader
-        title={ADMIN_PROJECTS_COPY.title}
-        description={ADMIN_PROJECTS_COPY.description}
-      />
+      <PageHeader title={ADMIN_PROJECTS_COPY.title} description={ADMIN_PROJECTS_COPY.description} />
       <AdminProjectsView
         first={loaderData.first}
         loadedAt={loaderData.loadedAt}
-        renderManagerAction={(item, onDone) => <ChangeManagerPanel project={item} onDone={onDone} />}
+        renderManagerAction={(item, onDone) => (
+          <ChangeManagerPanel project={item} onDone={onDone} />
+        )}
       />
     </Stack>
   );

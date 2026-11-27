@@ -21,7 +21,6 @@ import type {
 import type { ReactNode } from 'react';
 import { renderToString } from 'react-dom/server';
 import { createStaticHandler, createStaticRouter, StaticRouterProvider } from 'react-router';
-import type { RenderClock } from '../../app/lib/time-format';
 import { AntreanWidget } from '../../app/components/admin/home/antrean';
 import { OVERVIEW_COPY } from '../../app/components/admin/home/overview.copy';
 import {
@@ -32,10 +31,14 @@ import {
   RoleChangesWidget,
 } from '../../app/components/admin/home/overview.widgets';
 import { HOME_COPY } from '../../app/components/home/home.copy';
+import type { RenderClock } from '../../app/lib/time-format';
 
 // Renders under a data router whose root loader supplies the clock, like the real app, so widgets
 // that read the root clock through useTimeFormat (e.g. Perubahan peran) render as they do in app.
-const FIXED_CLOCK: RenderClock = { now: Date.parse('2026-10-27T05:00:00.000Z'), timeZone: 'Asia/Jakarta' };
+const FIXED_CLOCK: RenderClock = {
+  now: Date.parse('2026-10-27T05:00:00.000Z'),
+  timeZone: 'Asia/Jakarta',
+};
 const render = async (node: ReactNode) => {
   const handler = createStaticHandler([
     { id: 'root', path: '/', loader: () => ({ clock: FIXED_CLOCK }), Component: () => node },
@@ -208,7 +211,10 @@ describe('Admin Beranda widgets (empty)', () => {
   it('shows an informative empty state when there are no overdue tasks', async () => {
     const empty: Widget<OverdueTasksSummary> = { ok: true, data: { total: 0, items: [] } };
     expect(
-      shows(await render(<LateTasksWidget widget={empty} retry={retry} />), OVERVIEW_COPY.overdue.empty),
+      shows(
+        await render(<LateTasksWidget widget={empty} retry={retry} />),
+        OVERVIEW_COPY.overdue.empty,
+      ),
     ).toBe(true);
   });
 
@@ -225,7 +231,10 @@ describe('Admin Beranda widgets (empty)', () => {
   it('shows an empty state for no recent role changes', async () => {
     const empty: Widget<RoleChangesSummary> = { ok: true, data: { items: [] } };
     expect(
-      shows(await render(<RoleChangesWidget widget={empty} retry={retry} />), OVERVIEW_COPY.roles.empty),
+      shows(
+        await render(<RoleChangesWidget widget={empty} retry={retry} />),
+        OVERVIEW_COPY.roles.empty,
+      ),
     ).toBe(true);
   });
 });

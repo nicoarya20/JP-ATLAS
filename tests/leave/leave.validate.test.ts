@@ -73,11 +73,9 @@ describe('cleanLeaveInput', () => {
     const ok = cleanLeaveInput({ startDate: TODAY, endDate: TODAY, note: '  ke dokter  ' });
     expect(isLeaveRefusal(ok)).toBe(false);
     expect(ok).toMatchObject({ note: 'ke dokter' });
-    expect(cleanLeaveInput({ startDate: TODAY, endDate: TODAY, note: '   ' })).toMatchObject(
-      {
-        note: null,
-      },
-    );
+    expect(cleanLeaveInput({ startDate: TODAY, endDate: TODAY, note: '   ' })).toMatchObject({
+      note: null,
+    });
     const long = 'x'.repeat(LEAVE_NOTE_MAX + 1);
     const r = refused(cleanLeaveInput({ startDate: TODAY, endDate: TODAY, note: long }));
     expect(r).toMatchObject({ code: 'VALIDATION', error: LEAVE_MESSAGES.noteTooLong });

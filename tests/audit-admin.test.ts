@@ -4,15 +4,15 @@
  * server-side email masking. Pure functions, no DB.
  */
 import { describe, expect, test } from 'bun:test';
+import { actionMeta } from '../app/lib/audit-api';
+import { AUDIT_ACTIONS } from '../server/audit';
 import {
-  actionsOfCategory,
   ADMIN_ACTIVITY_ACTIONS,
   ADMIN_ACTIVITY_CATEGORIES,
+  actionsOfCategory,
   isAdminActivityAction,
   maskEmail,
 } from '../server/audit.admin';
-import { AUDIT_ACTIONS } from '../server/audit';
-import { actionMeta } from '../app/lib/audit-api';
 
 describe('the whitelist', () => {
   const whitelisted = new Set<string>(ADMIN_ACTIVITY_ACTIONS);
@@ -92,9 +92,7 @@ describe('maskEmail', () => {
   });
 
   test('uses a fixed number of dots, so it never leaks the real length', () => {
-    expect(maskEmail('verylonglocalpart@example.com')).toBe(
-      've••••@example.com',
-    );
+    expect(maskEmail('verylonglocalpart@example.com')).toBe('ve••••@example.com');
   });
 
   test('returns null for an empty value and masks a malformed one', () => {

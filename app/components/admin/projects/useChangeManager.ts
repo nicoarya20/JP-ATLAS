@@ -6,7 +6,7 @@
 import { confirmAction } from '~/components/ui/confirmAction';
 import { setProjectManager } from '~/lib/admin-projects-api';
 import { useApiMutation } from '~/lib/use-api-mutation';
-import { managerChangeDialog, MANAGER_COPY } from './projects.copy';
+import { MANAGER_COPY, managerChangeDialog } from './projects.copy';
 
 type Project = {
   id: string;

@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 import { EXTENSION_REASON_CATEGORIES, PHASE_STATUSES } from '../../server/pm/enums';
 import * as limits from '../../server/project/project.limits';
+import { NO_PHASE_TASKS } from '../../server/project/project-plan.derive';
 import {
   type ConditionOverrideRow,
   type DeadlineExtensionRow,
@@ -11,7 +12,6 @@ import {
   toMilestoneDto,
   toPhaseDto,
 } from '../../server/project/project-plan.dto';
-import { NO_PHASE_TASKS } from '../../server/project/project-plan.derive';
 
 // Frozen contract: the key lists below are written out so a field added or renamed is a deliberate edit,
 // because the plan API, the UI and later workers all read these shapes.

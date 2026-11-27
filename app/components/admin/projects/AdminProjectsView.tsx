@@ -1,9 +1,9 @@
 /** Filters + paginated table + detail drawer for /dashboard/projects (P11 AD-12). */
 import { Alert, Button, Group, Select, Stack, Text, TextInput } from '@mantine/core';
+import { PROJECT_STATUSES } from '@server/pm/enums';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { FiAlertCircle, FiSearch } from 'react-icons/fi';
-import { PROJECT_STATUS_LABELS } from '~/lib/pm-labels';
 import {
   ADMIN_PROJECTS_LIMIT,
   type AdminProjectFilters,
@@ -15,10 +15,10 @@ import {
   hasActiveAdminProjectFilters,
   type ProjectListItem,
 } from '~/lib/admin-projects-api';
-import { PROJECT_STATUSES } from '@server/pm/enums';
+import { PROJECT_STATUS_LABELS } from '~/lib/pm-labels';
 import { AdminProjectsTable } from './AdminProjectsTable';
-import { ADMIN_PROJECTS_COPY, SORT_OPTIONS } from './projects.copy';
 import { ProjectDrawer } from './ProjectDrawer';
+import { ADMIN_PROJECTS_COPY, SORT_OPTIONS } from './projects.copy';
 
 type Props = {
   first: AdminProjectsResponse;
@@ -45,7 +45,8 @@ export function AdminProjectsView({ first, loadedAt, renderManagerAction }: Prop
   const params = paramsOf(filters, page);
 
   // The SSR page only seeds the exact query the loader ran (defaults, page 1).
-  const seeded = JSON.stringify(params) === JSON.stringify(paramsOf(DEFAULT_ADMIN_PROJECT_FILTERS, 1));
+  const seeded =
+    JSON.stringify(params) === JSON.stringify(paramsOf(DEFAULT_ADMIN_PROJECT_FILTERS, 1));
   const query = useQuery({
     queryKey: adminProjectKeys.list(params),
     queryFn: () => fetchAdminProjects(params),

@@ -6,12 +6,17 @@
  */
 import { Elysia, t } from 'elysia';
 import { PROJECT_STATUSES, type ProjectStatus } from '../pm/enums';
-import { listProjectMembers, listProjects, PROJECT_SORTS, type ProjectSort } from '../project/project.query';
 import { fail } from '../pm/respond';
-import { IdParam } from './app-common';
-import { parsePaging } from './analytics-paging';
+import {
+  listProjectMembers,
+  listProjects,
+  PROJECT_SORTS,
+  type ProjectSort,
+} from '../project/project.query';
 import { adminContext, callerOf } from './admin-context';
 import { adminProjectsManagerApi } from './admin-projects.manager';
+import { parsePaging } from './analytics-paging';
+import { IdParam } from './app-common';
 
 const SEARCH_MAX_LENGTH = 100;
 

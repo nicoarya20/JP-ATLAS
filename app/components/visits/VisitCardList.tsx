@@ -27,10 +27,7 @@ export function VisitCardList({ rows, loading, empty, selected, deletingId, ...h
       </Stack>
     );
   }
-  if (rows.length === 0)
-    return (
-      <Paper withBorder>{empty}</Paper>
-    );
+  if (rows.length === 0) return <Paper withBorder>{empty}</Paper>;
 
   return (
     <Stack gap="xs">

@@ -7,7 +7,12 @@
 import { describe, expect, test } from 'bun:test';
 import { type Announcement, shellAnnouncement } from '../server/settings-announcement';
 
-const base: Announcement = { text: 'Kantor libur Jumat.', level: 'warn', active: true, dismissibleUntil: null };
+const base: Announcement = {
+  text: 'Kantor libur Jumat.',
+  level: 'warn',
+  active: true,
+  dismissibleUntil: null,
+};
 
 describe('shellAnnouncement', () => {
   test('nothing to show when absent or inactive', () => {
@@ -26,9 +31,9 @@ describe('shellAnnouncement', () => {
     expect(shellAnnouncement(future, now)?.dismissible).toBe(true);
     expect(shellAnnouncement(past, now)?.dismissible).toBe(false);
     // Exactly at the boundary the reader may still close it (<=, not <).
-    expect(shellAnnouncement({ ...base, dismissibleUntil: now.toISOString() }, now)?.dismissible).toBe(
-      true,
-    );
+    expect(
+      shellAnnouncement({ ...base, dismissibleUntil: now.toISOString() }, now)?.dismissible,
+    ).toBe(true);
   });
 
   test('an unparseable window degrades to closable rather than trapping the reader', () => {

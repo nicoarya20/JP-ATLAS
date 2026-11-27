@@ -1,7 +1,7 @@
 /** Status, condition and priority badges for the Admin project list — icon + text, never colour alone. */
 import { Badge, Text } from '@mantine/core';
-import type { ProjectConditionDto } from '@server/project/project.dto';
 import type { ProjectPriority, ProjectStatus } from '@server/pm/enums';
+import type { ProjectConditionDto } from '@server/project/project.dto';
 import { CONDITION_LABELS, PRIORITY_LABELS, PROJECT_STATUS_LABELS } from '~/lib/pm-labels';
 import { ADMIN_PROJECTS_COPY } from './projects.copy';
 

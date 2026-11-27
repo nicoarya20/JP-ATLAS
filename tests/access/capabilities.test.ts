@@ -138,7 +138,7 @@ describe('taskCaps: named cases', () => {
     });
   });
 
-  it('lets a manager remove anyone\'s comment, never a plain member or an observer (T-07, D6)', () => {
+  it("lets a manager remove anyone's comment, never a plain member or an observer (T-07, D6)", () => {
     expect(caps12(nico).moderateComment).toBe(true);
     expect('moderateComment' in caps12(personaNamed('Rina'))).toBe(false);
     expect('moderateComment' in caps12(persona('PT'))).toBe(false);

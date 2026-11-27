@@ -2,8 +2,8 @@ import { Button, CloseButton, Group, Paper, Select, Text, TextInput } from '@man
 import { FiSearch, FiX } from 'react-icons/fi';
 import {
   type ActivityCategory,
-  type AdminActivityFilters as Filters,
   DEFAULT_ACTIVITY_FILTERS,
+  type AdminActivityFilters as Filters,
   hasActiveActivityFilters,
 } from '~/lib/admin-activity-api';
 

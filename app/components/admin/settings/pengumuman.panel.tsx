@@ -49,7 +49,12 @@ const EMPTY: Form = { text: '', level: 'info', active: false, until: null };
 /** Stored banner → form; `dismissibleUntil` is an ISO instant but the DateInput wants `YYYY-MM-DD`. */
 function toForm(a: Announcement | null): Form {
   if (!a) return EMPTY;
-  return { text: a.text, level: a.level, active: a.active, until: a.dismissibleUntil?.slice(0, 10) ?? null };
+  return {
+    text: a.text,
+    level: a.level,
+    active: a.active,
+    until: a.dismissibleUntil?.slice(0, 10) ?? null,
+  };
 }
 
 export function PengumumanPanel() {
@@ -90,7 +95,10 @@ export function PengumumanPanel() {
     mutationFn: clearAnnouncement,
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['announcement'] });
-      notifications.show({ color: 'teal', message: 'Pengumuman dihapus. Banner tidak lagi tayang.' });
+      notifications.show({
+        color: 'teal',
+        message: 'Pengumuman dihapus. Banner tidak lagi tayang.',
+      });
     },
     onError: (e: Error) =>
       notifications.show({ color: 'red', title: 'Gagal menghapus pengumuman', message: e.message }),

@@ -170,8 +170,7 @@ async function requestMsg<T>(url: string, init?: RequestInit): Promise<T> {
   return res.json() as Promise<T>;
 }
 
-export const fetchAnnouncement = () =>
-  requestMsg<Announcement | null>(`${BASE}/announcement`);
+export const fetchAnnouncement = () => requestMsg<Announcement | null>(`${BASE}/announcement`);
 export const saveAnnouncement = (a: Announcement) =>
   requestMsg<Announcement | null>(`${BASE}/announcement`, json('PUT', a));
 export const clearAnnouncement = () =>

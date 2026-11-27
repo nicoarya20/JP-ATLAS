@@ -40,7 +40,10 @@ const table = (items: ProjectListItem[], filtered = false) =>
 
 describe('AdminProjectsTable', () => {
   it('renders each project with its name, status and Pengelola name', () => {
-    const html = table([item(), item({ id: 'p-2', name: 'Migrasi Server', lead: { id: 'u-2', name: 'Rina' } })]);
+    const html = table([
+      item(),
+      item({ id: 'p-2', name: 'Migrasi Server', lead: { id: 'u-2', name: 'Rina' } }),
+    ]);
     expect(html).toContain('Renovasi Dapur');
     expect(html).toContain('Migrasi Server');
     // Lead names (both desktop table and mobile card render them).

@@ -46,9 +46,7 @@ async function team(people: number) {
   if (away.length > 0) {
     await db
       .insert(leavePeriod)
-      .values(
-        away.map((m) => ({ userId: m.id, startDate: '2026-10-06', endDate: '2026-10-09' })),
-      );
+      .values(away.map((m) => ({ userId: m.id, startDate: '2026-10-06', endDate: '2026-10-09' })));
   }
   return { mk, boss, mates, away };
 }

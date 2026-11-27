@@ -74,13 +74,7 @@ export function ResponsiveTable<T>({
       </Box>
       <Stack gap="xs" hiddenFrom="sm" aria-label={label} role="list">
         {rows.map((row) => (
-          <Paper
-            key={getRowKey(row)}
-            withBorder
-            p="sm"
-            role="listitem"
-            className={cardClassName}
-          >
+          <Paper key={getRowKey(row)} withBorder p="sm" role="listitem" className={cardClassName}>
             {renderCard(row)}
           </Paper>
         ))}

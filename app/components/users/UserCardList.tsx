@@ -18,10 +18,7 @@ export function UserCardList({ rows, loading, perms, actions, onOpen, empty }: U
       </Stack>
     );
   }
-  if (rows.length === 0)
-    return (
-      <Paper withBorder>{empty}</Paper>
-    );
+  if (rows.length === 0) return <Paper withBorder>{empty}</Paper>;
   return (
     <Stack gap="xs">
       {rows.map((u) => (

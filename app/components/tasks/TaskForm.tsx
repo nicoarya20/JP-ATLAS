@@ -24,8 +24,8 @@ import { useEffect, useState } from 'react';
 import { FiChevronDown, FiChevronUp } from 'react-icons/fi';
 import { Link } from 'react-router';
 import { PRIORITY_LABELS } from '~/lib/pm-labels';
-import { useLeaveClick } from '~/lib/tasks-return';
 import { fetchProjectMembers, type ProjectMemberItem, projectKeys } from '~/lib/projects-api';
+import { useLeaveClick } from '~/lib/tasks-return';
 import { useUnsavedGuard } from '~/lib/use-unsaved-guard';
 import { TASK_DATE_FORMAT, TaskFormMore } from './TaskFormMore';
 import {

@@ -16,8 +16,6 @@ import { Elysia } from 'elysia';
 import { AdminActivityQuery, listAdminActivity } from './admin-activity.query';
 import { adminContext } from './admin-context';
 
-export const adminActivityApi = new Elysia().use(adminContext).get(
-  '/activity',
-  ({ query }) => listAdminActivity(query),
-  { query: AdminActivityQuery },
-);
+export const adminActivityApi = new Elysia()
+  .use(adminContext)
+  .get('/activity', ({ query }) => listAdminActivity(query), { query: AdminActivityQuery });

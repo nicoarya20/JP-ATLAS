@@ -38,7 +38,13 @@ export const SMOKE_CHECKS: SmokeCheck[] = [
     contentType: 'application/json',
     bodyIncludes: '"version"',
   },
-  { name: 'login di root SSR', path: '/', status: 200, contentType: 'text/html', bodyIncludes: '<html' },
+  {
+    name: 'login di root SSR',
+    path: '/',
+    status: 200,
+    contentType: 'text/html',
+    bodyIncludes: '<html',
+  },
   { name: 'halaman login', path: '/login', status: 200, contentType: 'text/html' },
   {
     // Pins the cookie → theme.scale chain through the real SSR build. Mantine writes `name: value;`
