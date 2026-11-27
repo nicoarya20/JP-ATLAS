@@ -1,6 +1,7 @@
 /**
- * /app/settings (S1-14): the loader decides who may delete their account (Q4/N03: Super-admin only,
- * never while impersonating) and the "Keamanan dan perangkat" section does not render the card for anyone else.
+ * /app/settings (S1-14): the loader decides who may delete their account (P9 P-1, 28 Nov 2026: every
+ * role, never while impersonating) and who sees the team settings link (Admin and Super-admin, M09);
+ * the "Keamanan dan perangkat" section renders the delete card only when the server allows it.
  */
 import { afterAll, afterEach, describe, expect, it } from 'bun:test';
 import { MantineProvider } from '@mantine/core';
@@ -68,7 +69,7 @@ const FLAGS: AdvancedFlags = {
 };
 
 describe('settings loader', () => {
-  it('returns the profile and the active text size, and hides account deletion from a member', async () => {
+  it('returns the profile and the active text size, and lets a member delete their account', async () => {
     const me = await users.user({ role: 'member' });
     await db.insert(profile).values({ userId: me.id, jobTitle: 'Bendahara', textSize: 'besar' });
     auth.as(me);
@@ -76,7 +77,7 @@ describe('settings loader', () => {
     expect(data.profile.userId).toBe(me.id);
     expect(data.profile.jobTitle).toBe('Bendahara');
     expect(data.textSize).toBe('besar');
-    expect(data.flags.canDeleteAccount).toBe(false);
+    expect(data.flags.canDeleteAccount).toBe(true);
   });
 
   it('hands the page both notification switches, on until the user opts out', async () => {
@@ -98,17 +99,25 @@ describe('settings loader', () => {
     expect(data.profile.textSize).toBe('normal');
   });
 
-  it.each(['project_manager', 'admin'] as const)('hides account deletion from %s', async (role) => {
-    auth.as(await users.user({ role }));
-    expect((await runLoader()).flags.canDeleteAccount).toBe(false);
-  });
+  it.each(['member', 'project_manager', 'admin', 'super-admin'] as const)(
+    'lets %s delete their own account, but not while impersonated',
+    async (role) => {
+      const me = await users.user({ role });
+      auth.as(me);
+      expect((await runLoader()).flags.canDeleteAccount).toBe(true);
+      auth.as(me, { impersonatedBy: 'someone-else' });
+      expect((await runLoader()).flags.canDeleteAccount).toBe(false);
+    },
+  );
 
-  it('lets a Super-admin delete their account, but not while impersonating', async () => {
-    const boss = await users.user({ role: 'super-admin' });
-    auth.as(boss);
-    expect((await runLoader()).flags.canDeleteAccount).toBe(true);
-    auth.as(boss, { impersonatedBy: 'someone-else' });
-    expect((await runLoader()).flags.canDeleteAccount).toBe(false);
+  it.each([
+    ['member', false],
+    ['project_manager', false],
+    ['admin', true],
+    ['super-admin', true],
+  ] as const)('the team settings link for %s: %p', async (role, shown) => {
+    auth.as(await users.user({ role }));
+    expect((await runLoader()).flags.canManageTeam).toBe(shown);
   });
 
   it('turns an anonymous visitor away before reading anything', async () => {

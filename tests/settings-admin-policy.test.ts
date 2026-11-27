@@ -29,12 +29,14 @@ import {
   upsertAnnouncement,
 } from '../server/settings-announcement';
 import {
+  categoryDefault,
   getNotificationDefaults,
   NOTIFICATION_DEFAULTS,
   normalizeNotificationDefaults,
   parseNotificationDefaults,
   upsertNotificationDefaults,
 } from '../server/settings-notification-defaults';
+import { TEAM_REMINDER_CHOICES_MIN } from '../server/settings-notification-defaults.choices';
 
 /** Drops only the singleton row this file writes, never the whole table. */
 async function resetSettings(): Promise<void> {
@@ -168,43 +170,78 @@ describe('access policy', () => {
 });
 
 describe('notification defaults', () => {
-  test('NULL column means both categories on and a 30-minute reminder', async () => {
+  test('NULL column means both categories on and reminders a day and half an hour before', async () => {
     expect(parseNotificationDefaults(null)).toEqual(NOTIFICATION_DEFAULTS);
     expect(await getNotificationDefaults()).toEqual({
       news: true,
       eventReminder: true,
-      defaultEventReminderMinutes: 30,
+      eventReminderMinutes: [1440, 30],
     });
   });
 
-  test('stores the switches and the reminder minutes', async () => {
+  test('stores the switches and the reminder list, deduplicated and longest first', async () => {
     const saved = await upsertNotificationDefaults({
       news: false,
       eventReminder: true,
-      defaultEventReminderMinutes: 0,
+      eventReminderMinutes: [15, 2880, 15],
     });
-    expect(saved).toEqual({ news: false, eventReminder: true, defaultEventReminderMinutes: 0 });
+    expect(saved).toEqual({ news: false, eventReminder: true, eventReminderMinutes: [2880, 15] });
     expect(await getNotificationDefaults()).toEqual(saved);
   });
 
-  test('refuses negative, fractional and out-of-range reminder minutes', () => {
-    for (const minutes of [-1, -30, 1.5, EVENT_REMINDER_MINUTES_MAX + 1]) {
+  test('an empty reminder list is kept: new events then start without a reminder', async () => {
+    const saved = await upsertNotificationDefaults({
+      news: true,
+      eventReminder: true,
+      eventReminderMinutes: [],
+    });
+    expect(saved.eventReminderMinutes).toEqual([]);
+  });
+
+  test('refuses offsets outside the offered list, and more than one event can carry', () => {
+    for (const minutes of [-1, 0, 1.5, 45, EVENT_REMINDER_MINUTES_MAX + 1]) {
       expect(() =>
         normalizeNotificationDefaults({
           news: true,
           eventReminder: true,
-          defaultEventReminderMinutes: minutes,
+          eventReminderMinutes: [minutes],
         }),
       ).toThrow(/Pengingat acara bawaan/);
     }
+    expect(() =>
+      normalizeNotificationDefaults({
+        news: true,
+        eventReminder: true,
+        eventReminderMinutes: [...TEAM_REMINDER_CHOICES_MIN],
+      }),
+    ).toThrow(/paling banyak/);
+  });
+
+  test('every offered offset is one POST /api/app/events accepts', () => {
+    for (const minutes of TEAM_REMINDER_CHOICES_MIN) {
+      expect(Number.isInteger(minutes)).toBe(true);
+      expect(minutes).toBeGreaterThan(0);
+      expect(minutes).toBeLessThanOrEqual(EVENT_REMINDER_MINUTES_MAX);
+    }
+  });
+
+  test('a row from before M09 reads its single number as a one-item list', () => {
+    const row = { notificationDefaults: { news: true, defaultEventReminderMinutes: 60 } } as never;
+    expect(parseNotificationDefaults(row).eventReminderMinutes).toEqual([60]);
   });
 
   test('a half-written row falls back per field, not wholesale', () => {
-    const row = { notificationDefaults: { news: false, defaultEventReminderMinutes: -5 } } as never;
+    const row = { notificationDefaults: { news: false, eventReminderMinutes: [-5] } } as never;
     expect(parseNotificationDefaults(row)).toEqual({
       news: false,
       eventReminder: true,
-      defaultEventReminderMinutes: 30,
+      eventReminderMinutes: [1440, 30],
     });
+  });
+
+  test('categoryDefault maps each preference category to its switch', () => {
+    const d = { news: false, eventReminder: true, eventReminderMinutes: [] };
+    expect(categoryDefault(d, 'news')).toBe(false);
+    expect(categoryDefault(d, 'event_reminder')).toBe(true);
   });
 });

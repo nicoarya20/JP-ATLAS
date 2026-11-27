@@ -65,7 +65,7 @@ export const SETTINGS_TABS: readonly SettingsTab[] = [
     icon: FiBell,
     title: 'Saklar pemberitahuan',
     description:
-      'Jenis pemberitahuan yang dikirim aplikasi. Tempatnya sudah disiapkan, isinya datang dari tugas P9 G-02.',
+      'Bawaan pemberitahuan untuk orang yang belum memilih sendiri, dan pengingat untuk acara baru.',
     owner: 'P9 G-02',
   },
   {

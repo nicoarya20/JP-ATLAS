@@ -38,7 +38,7 @@ export type EventFormValues = {
   projectId: string | null;
   agenda: string;
   meetingUrl: string;
-  /** Minutes before the start, from `EVENT_REMINDER_OFFSETS_MIN`. */
+  /** Minutes before the start; a new event starts with the team default (M09, G-08). */
   reminders: number[];
 };
 
@@ -53,8 +53,14 @@ export const hasDetailError = (errors: EventFieldErrors): boolean =>
 /** Length of the event when the end time is left for the form to fill in after the start time. */
 export const DEFAULT_DURATION_MINUTES = 60;
 
-/** A blank event on the server's `today`, with the stage-2 defaults the server applies as well. */
-export const newEventValues = (today: string): EventFormValues => ({
+/**
+ * A blank event on the server's `today`. `reminders` is the team default the loader read
+ * (`getNotificationDefaults`); the server still validates whatever is sent.
+ */
+export const newEventValues = (
+  today: string,
+  reminders: readonly number[] = EVENT_REMINDER_OFFSETS_MIN,
+): EventFormValues => ({
   title: '',
   date: today,
   startTime: '',
@@ -66,7 +72,7 @@ export const newEventValues = (today: string): EventFormValues => ({
   projectId: null,
   agenda: '',
   meetingUrl: '',
-  reminders: [...EVENT_REMINDER_OFFSETS_MIN],
+  reminders: [...reminders],
 });
 
 /** Whether `text` is an http(s) link; a `javascript:` or bare word would be rendered as a link later. */

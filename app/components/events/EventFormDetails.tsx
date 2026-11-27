@@ -5,7 +5,8 @@
 import { Checkbox, Group, Select, SimpleGrid, Stack, Textarea, TextInput } from '@mantine/core';
 import type { UseFormReturnType } from '@mantine/form';
 import { EVENT_AGENDA_MAX, EVENT_MEETING_URL_MAX } from '@server/event/events.dto';
-import { EVENT_KINDS, EVENT_REMINDER_OFFSETS_MIN } from '@server/pm/enums';
+import { EVENT_KINDS } from '@server/pm/enums';
+import { reminderOptions } from '@server/settings-notification-defaults.choices';
 import type { EventFormValues, ProjectOption } from '~/lib/event-form';
 import { EVENT_FORM_COPY as COPY } from '~/lib/event-form.copy';
 import { EVENT_KIND_LABELS } from '~/lib/events-format';
@@ -23,6 +24,9 @@ type Props = {
 
 export function EventFormDetails({ form, projects, locked }: Props) {
   const noProjects = projects.length === 0;
+  // From the starting values, not the live ones: the team default (new event) or the saved offsets
+  // (edit) each get a box, and unticking one never makes its box disappear.
+  const reminderChoices = reminderOptions(form.getInitialValues().reminders);
   return (
     <Stack gap="md" id="event-form-details" data-event-stage="details">
       <SimpleGrid cols={{ base: 1, sm: 2 }}>
@@ -72,7 +76,7 @@ export function EventFormDetails({ form, projects, locked }: Props) {
         onChange={(picked) => form.setFieldValue('reminders', picked.map(Number))}
       >
         <Group mt="xs" gap="md" wrap="wrap">
-          {EVENT_REMINDER_OFFSETS_MIN.map((minutes) => (
+          {reminderChoices.map((minutes) => (
             <Checkbox key={minutes} value={String(minutes)} label={COPY.reminderLabel(minutes)} />
           ))}
         </Group>

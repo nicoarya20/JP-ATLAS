@@ -16,12 +16,11 @@ import { db } from '../db';
 import { emitUserDecided } from '../notification/emit.account';
 import { fail } from '../pm/respond';
 import { adminContext, callerOf } from './admin-context';
+import { DEACTIVATED_REASON } from './admin-users.deactivated';
 import { findUserTarget } from './admin-users.query';
 import { soleManagerBlockers, soleManagerBody } from './admin-users.sole-manager';
 import { revokeUserSessions } from './sessions.query';
 
-/** Stored as the ban reason, so the drawer says why the account is off. */
-export const DEACTIVATED_REASON = 'Dinonaktifkan oleh Admin';
 const Params = t.Object({ id: t.String() });
 const NOT_FOUND = { error: 'Pengguna tidak ditemukan.' };
 

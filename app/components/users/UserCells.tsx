@@ -1,4 +1,5 @@
 import { Avatar, Badge, Group, Stack, Text, Tooltip } from '@mantine/core';
+import { isDeactivated } from '@server/api/admin-users.deactivated';
 import { isAdminRole, normalizeRole, ROLES } from '@server/permissions';
 import { FiCheckCircle } from 'react-icons/fi';
 import { type AdminUser, ROLE_LABEL, userStatus } from '~/lib/admin-users-api';
@@ -31,9 +32,23 @@ export function RoleBadge({
   );
 }
 
+export const DEACTIVATED_LABEL = 'Nonaktif';
+const DEACTIVATED_HINT =
+  'Akun dinonaktifkan oleh Admin: tidak bisa masuk dan tidak muncul di pilihan anggota. Aktifkan lagi lewat "Buka blokir".';
+
 export function StatusBadge({ user, size = 'sm' }: { user: AdminUser; size?: 'xs' | 'sm' }) {
   const { dateTime: formatDateTime } = useTimeFormat();
   const status = userStatus(user);
+  // H-I2: switched off through "Nonaktifkan akun" (AD-16) reads apart from a block.
+  if (status.key === 'banned' && isDeactivated(user)) {
+    return (
+      <Tooltip label={DEACTIVATED_HINT} withArrow multiline maw={280}>
+        <Badge color="gray" variant="light" size={size} flex="0 0 auto">
+          {DEACTIVATED_LABEL}
+        </Badge>
+      </Tooltip>
+    );
+  }
   if (status.key === 'banned') {
     const until = user.banExpires ? `sampai ${formatDateTime(user.banExpires)}` : 'permanen';
     return (

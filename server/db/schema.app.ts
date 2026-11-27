@@ -73,7 +73,7 @@ export const appSetting = pgTable('app_setting', {
    * NULL = APP_TIME_ZONE, else Asia/Jakarta (server/settings-team-zone.ts).
    */
   teamTimeZone: text('team_time_zone'),
-  /** Organisation notification defaults: { news, eventReminder, defaultEventReminderMinutes }. NULL = all on, 30 min. */
+  /** Organisation notification defaults: { news, eventReminder, eventReminderMinutes[] }. NULL = all on, [1440, 30]. */
   notificationDefaults: jsonb('notification_defaults'),
   // Branding overrides; NULL = built-in defaults.
   appName: text('app_name'),

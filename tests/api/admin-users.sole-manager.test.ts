@@ -1,7 +1,8 @@
 /**
  * AD-17 / M08 through the real router: `/dashboard/users` asks who alone manages live projects
- * before a ban or a rejection, and the writes refuse a sole manager with 409 `SOLE_MANAGER`.
- * Better Auth's ban is stubbed: this layer decides before it is ever called.
+ * before a ban, a rejection or a deletion, and the writes refuse a sole manager with 409
+ * `SOLE_MANAGER`. Better Auth's ban and removeUser are stubbed: this layer decides before either
+ * is ever called.
  */
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, spyOn } from 'bun:test';
 import { SOLE_MANAGER_CODE } from '../../server/account/delete-guard';
@@ -18,10 +19,13 @@ const cleaner = createCleaner();
 const f = createFactory(cleaner, { tag: 'solemgr' });
 const stubs: Array<{ mockRestore(): void; mockClear(): void }> = [];
 let ban: ReturnType<typeof spyOn>;
+let removeUser: ReturnType<typeof spyOn>;
 beforeAll(() => {
   ban = spyOn(auth.api, 'banUser').mockImplementation((async () => ({})) as never);
+  removeUser = spyOn(auth.api, 'removeUser').mockImplementation((async () => ({})) as never);
   stubs.push(
     ban,
+    removeUser,
     spyOn(auditMod, 'audit').mockImplementation(async () => {}),
   );
 });
@@ -117,5 +121,34 @@ describe('POST /admin/users/:id/reject', () => {
       reason: 'Bukan karyawan', // test-only
     });
     expect(res.status).toBe(200);
+  });
+});
+
+describe('DELETE /admin/users/:id (G-04 / H-I1)', () => {
+  it('refuses to delete a sole manager with 409 and the projects, before Better Auth is called', async () => {
+    const s = await scene();
+    const boss = await f.user({ role: 'super-admin' });
+    authAs.as(boss);
+    const res = await call('DELETE', `/admin/users/${s.pm.id}`);
+    expectApiError(res, 409, SOLE_MANAGER_CODE);
+    expect(res.body.projects).toEqual([{ id: s.solo.id, name: s.solo.name }]);
+    expect(res.body.total).toBe(1);
+    expect(removeUser).not.toHaveBeenCalled();
+  });
+
+  it('deletes someone who shares every project with another manager', async () => {
+    const s = await scene();
+    const boss = await f.user({ role: 'super-admin' });
+    authAs.as(boss);
+    const res = await call('DELETE', `/admin/users/${s.other.id}`);
+    expect(res.status).toBe(200);
+    expect(removeUser).toHaveBeenCalledTimes(1);
+  });
+
+  it('an Admin is still refused for not being Super-admin, before the projects are read', async () => {
+    const s = await scene();
+    authAs.as(s.admin);
+    expect((await call('DELETE', `/admin/users/${s.pm.id}`)).status).toBe(403);
+    expect(removeUser).not.toHaveBeenCalled();
   });
 });

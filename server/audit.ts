@@ -35,6 +35,7 @@ export const AUDIT_ACTIONS = {
   SETTINGS_ANNOUNCEMENT_UPDATE: 'settings.announcement.update',
   SETTINGS_ACCESS_POLICY_UPDATE: 'settings.access_policy.update',
   SETTINGS_TEAM_TIME_ZONE_UPDATE: 'settings.team_time_zone.update',
+  SETTINGS_TEAM_NOTIFICATIONS_UPDATE: 'settings.team_notifications.update',
   SETTINGS_DEMO_UPDATE: 'settings.demo.update',
   OPS_RESET: 'ops.reset',
   POST_UPDATE: 'post.update',

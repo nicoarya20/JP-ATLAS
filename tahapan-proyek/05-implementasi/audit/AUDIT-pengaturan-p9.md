@@ -9,15 +9,15 @@
 |---|---|---|---|
 | G-01 | Lanjutan → "Keamanan dan perangkat" | **ada** | judul, urutan, kartu sesi/riwayat/kunci API sudah sesuai |
 | G-02 | Pra-cek pengelola tunggal (server) | **ada** | satu query agregat, rute `GET /api/app/profile/delete-check` |
-| G-03 | UI hapus akun (T3) | **sebagian** | alur lengkap ada, masih Super-admin saja (keputusan P9 §10 P-1 belum dijawab) |
-| G-04 | Penegakan server semua jalur | **sebagian** | self-delete dijaga `beforeDelete`; jalur admin `DELETE /api/admin/users/:id` tidak memanggil pra-cek |
+| G-03 | UI hapus akun (T3) | **ada** (28 Nov) | semua peran (keputusan pemilik 28 Nov), kecuali saat impersonasi; T3 + pra-cek tetap |
+| G-04 | Penegakan server semua jalur | **ada** (28 Nov) | self-delete dan `DELETE /api/admin/users/:id` sama-sama menolak `409 SOLE_MANAGER` |
 | G-05 | Saklar Pemberitahuan | **ada** | dua saklar, optimistik, kunci API ditolak untuk PUT |
 | G-06 | Efek saklar di Inbox | **ada** | kartu `info` membaca preferensi; kartu `action` tidak bisa dimatikan |
-| G-07 | Pengaturan tim: pengingat bawaan (A8) | **sebagian** | penyimpanan server ada, tetapi panel Admin masih PRATINJAU dan tidak ada API/kartu tautan |
-| G-08 | Form Event membaca bawaan tim | **belum** | form memakai konstanta `[1440, 30]` |
-| G-09 | QA tiga ukuran teks + dokumen | **belum** | belum ada `docs/qa/pengaturan-lanjutan.md`; QC browser 27 Nov tidak menguji saklar |
+| G-07 | Pengaturan tim: pengingat bawaan (A8) | **ada** (28 Nov) | API + panel nyata + kartu tautan; pengingat = daftar menit; saklar = bawaan saja |
+| G-08 | Form Event membaca bawaan tim | **ada** (28 Nov) | loader `event-new` membaca bawaan tim; server tetap memvalidasi |
+| G-09 | QA tiga ukuran teks + dokumen | **sebagian** (28 Nov) | dokumen + tes DOM ada; uji manual di layar nyata belum dijalankan |
 
-Skor: 4 ada · 3 sebagian · 2 belum.
+Skor awal 27 Nov: 4 ada · 3 sebagian · 2 belum. Setelah 28 Nov: 8 ada · 1 sebagian (G-09, tinggal dijalankan manual).
 
 ## Rincian
 
@@ -75,3 +75,10 @@ Di luar G-01..G-09 (P9 menganggap "Akun saya" sudah ada). Pemeriksaan singkat: `
 - `tests/dom/text-size-picker.test.tsx` (baru): perilaku klik pemilih ukuran teks (bagian dari G-09).
 
 Selisih G-03/G-04/G-07/G-08 tidak dikerjakan: ada di berkas `server/*` atau `app/components/admin/*` (milik worker lain di gelombang ini) atau butuh keputusan pemilik (G-03 P-1, bentuk data G-07).
+
+## Penutupan 28 Nov 2026 (gelombang SISA-SEDANG, worker R2)
+- **G-03:** `canDeleteAccount = !auth.impersonatedBy` (`app/routes/app/settings.tsx`); `guardSelfDelete` menolak impersonasi dengan `DELETE_ACCOUNT_FORBIDDEN` dan tidak lagi memeriksa peran (`server/account/delete-guard.ts`). Tes: `tests/account/self-delete.test.ts`, `tests/ui/settings-page.test.tsx`.
+- **G-04 / H-I1:** `DELETE /api/admin/users/:id` memanggil `soleManagerBlockers` sebelum `removeUser` → `409 SOLE_MANAGER` + daftar proyek; dialog `/dashboard/users` menampilkan peringatan AD-17 lebih dulu dan kini T3 (ketik email). Tes: `tests/api/admin-users.sole-manager.test.ts`, `tests/dom/delete-user-form.test.tsx`.
+- **G-07:** `GET/PUT /api/settings/team-notifications` (Admin + Super-admin, `audit()` `settings.team_notifications.update`, scope `settings:read/write`), panel `app/components/admin/settings/pemberitahuan.panel.tsx`, kartu "Pengaturan tim" di `/app/settings`. Bentuk data: `eventReminderMinutes: number[]` di kolom JSONB yang sama (tanpa migrasi; baris lama `defaultEventReminderMinutes` dibaca sebagai daftar satu isi). Butir 3 di atas (aturan gabung) diganti keputusan pemilik 28 Nov: saklar Admin **bawaan saja** — berlaku untuk yang belum memilih, pilihan pribadi menang (`notification.recipients.ts` + `notification-prefs.service.ts`, satu fungsi `categoryDefault`).
+- **G-08:** `app/routes/app/event-new.tsx` meneruskan `team.eventReminderMinutes` ke `newEventValues`; kotak pengingat = pasangan bawaan + nilai awal form, jadi bawaan tim selalu bisa dicopot.
+- **G-09:** `docs/qa/pengaturan-lanjutan.md` + `tests/dom/settings-account.test.tsx`, `tests/dom/team-notifications-form.test.tsx`, `tests/dom/event-form-reminders.test.tsx`. Sisa: menjalankan skenario manual di 375/768/1024 px.

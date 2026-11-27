@@ -1,8 +1,9 @@
-/** Own notification switches (Pengaturan › Pemberitahuan): read and write `notification_pref`, no row = on. */
+/** Own notification switches (Pengaturan › Pemberitahuan): read and write `notification_pref`, no row = the team default (M09). */
 import { eq } from 'drizzle-orm';
 import { db } from '../db';
 import { notificationPref } from '../db/schema';
 import type { NotificationPrefCategory } from '../db/schema.notification';
+import { categoryDefault, getNotificationDefaults } from '../settings-notification-defaults';
 
 /** What the two switches mean; the cards that must always reach the user are not listed on purpose. */
 export type NotificationPrefs = { eventReminder: boolean; inboxNews: boolean };
@@ -14,17 +15,22 @@ const CATEGORY_OF: Record<keyof NotificationPrefs, NotificationPrefCategory> = {
 };
 const SWITCHES = Object.keys(CATEGORY_OF) as (keyof NotificationPrefs)[];
 
-/** Both switches for `userId`; a category without a row is on (the table stays empty until an opt-out). */
+/**
+ * Both switches for `userId`. A row is the person's own choice and wins; a category without one
+ * follows the team default — the same rule `filterRecipients` sends by, so screen and Inbox agree.
+ */
 export async function getNotificationPrefs(userId: string): Promise<NotificationPrefs> {
-  const rows = await db
-    .select({ category: notificationPref.category, inApp: notificationPref.inApp })
-    .from(notificationPref)
-    .where(eq(notificationPref.userId, userId));
-  const off = new Set(rows.filter((r) => !r.inApp).map((r) => r.category));
-  return {
-    eventReminder: !off.has(CATEGORY_OF.eventReminder),
-    inboxNews: !off.has(CATEGORY_OF.inboxNews),
-  };
+  const [rows, team] = await Promise.all([
+    db
+      .select({ category: notificationPref.category, inApp: notificationPref.inApp })
+      .from(notificationPref)
+      .where(eq(notificationPref.userId, userId)),
+    getNotificationDefaults(),
+  ]);
+  const own = new Map(rows.map((r) => [r.category, r.inApp]));
+  const on = (category: NotificationPrefCategory) =>
+    own.get(category) ?? categoryDefault(team, category);
+  return { eventReminder: on(CATEGORY_OF.eventReminder), inboxNews: on(CATEGORY_OF.inboxNews) };
 }
 
 /** Sets only the switches present in `patch` (idempotent upsert per category), returns both switches. */

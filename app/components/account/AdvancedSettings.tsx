@@ -15,7 +15,7 @@ export type AdvancedFlags = {
   /** Email sign-in is on, so the password and linked-account cards make sense. */
   emailAuthEnabled: boolean;
   googleEnabled: boolean;
-  /** Server decision (Q4/N03): only a Super-admin may delete their own account here. */
+  /** Server decision (P9 P-1, 28 Nov 2026): anyone may delete their own account, never while impersonating. */
   canDeleteAccount: boolean;
 };
 

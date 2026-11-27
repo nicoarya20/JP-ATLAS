@@ -143,7 +143,7 @@ describe.each(['pending', 'rejected'] as const)(
       await db.delete(apikey).where(eq(apikey.referenceId, acc.id));
     });
 
-    test('N04/N05 closed: /delete-user is Super-admin only, so a held account cannot delete itself', async () => {
+    test('N04/N05 closed: /delete-user refuses a held account, so it cannot delete itself', async () => {
       const acc = await heldAccount(`${status}-del`, status);
       const res = await call('/api/auth/delete-user', json(acc.cookie, {}));
       expect(res.status).toBe(403);

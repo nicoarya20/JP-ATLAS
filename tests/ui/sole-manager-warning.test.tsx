@@ -1,4 +1,4 @@
-/** AD-17 dialog on /dashboard/users: the sole-manager warning and the gate in front of ban/reject. */
+/** AD-17 dialog on /dashboard/users: the sole-manager warning and the gate in front of ban/reject/delete. */
 import { afterAll, afterEach, describe, expect, it, spyOn } from 'bun:test';
 import { modals } from '@mantine/modals';
 import {
@@ -33,6 +33,14 @@ describe('SoleManagerWarning', () => {
       <SoleManagerWarning check={blocked} action="reject" onClose={() => {}} />,
     );
     expect(html).toContain('lalu tolak lagi');
+  });
+
+  it('words the delete case for a Super-admin deleting the person (G-04)', async () => {
+    const html = await renderUi(
+      <SoleManagerWarning check={blocked} action="delete" onClose={() => {}} />,
+    );
+    expect(html).toContain('Bila dihapus sekarang');
+    expect(html).toContain('lalu hapus lagi');
   });
 });
 

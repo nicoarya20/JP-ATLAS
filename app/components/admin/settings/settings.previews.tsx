@@ -11,8 +11,6 @@
  * until all three are done together.
  */
 import type { ComponentType } from 'react';
-import { PemberitahuanPreview } from './pemberitahuan';
 
-export const SETTINGS_PREVIEWS: Partial<Record<string, ComponentType>> = {
-  pemberitahuan: PemberitahuanPreview,
-};
+/** Empty since M09 filled Pemberitahuan; kept so the next unfinished tab has a place to land. */
+export const SETTINGS_PREVIEWS: Partial<Record<string, ComponentType>> = {};

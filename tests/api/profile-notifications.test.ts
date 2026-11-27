@@ -1,9 +1,11 @@
-/** GET/PUT /api/app/profile/notifications: defaults, per-switch upsert, validation, isolation and the effect on the Inbox. */
+/** GET/PUT /api/app/profile/notifications: defaults, per-switch upsert, validation, isolation, team defaults and the effect on the Inbox. */
 import { afterAll, afterEach, describe, expect, test } from 'bun:test';
 import { eq } from 'drizzle-orm';
 import { db } from '../../server/db';
 import { notificationPref } from '../../server/db/schema';
 import { filterRecipients } from '../../server/notification/notification.recipients';
+import { upsertSettingsRow } from '../../server/settings.core';
+import { upsertNotificationDefaults } from '../../server/settings-notification-defaults';
 import { call, expectApiError } from '../support/api';
 import { installAuthSpies } from '../support/auth';
 import { createCleaner } from '../support/cleanup';
@@ -131,5 +133,29 @@ describe('what the switches do to the Inbox', () => {
     expect(await filterRecipients(db, input(me.id, 'info', 'news'))).toEqual([me.id]);
     await call('PUT', PATH, { eventReminder: true });
     expect(await filterRecipients(db, input(me.id, 'info', 'event_reminder'))).toEqual([me.id]);
+  });
+});
+
+describe('team defaults (M09): the screen and the Inbox read the same rule', () => {
+  afterEach(() => upsertSettingsRow({ notificationDefaults: null }));
+  const TEAM_OFF = { news: false, eventReminder: false, eventReminderMinutes: [] };
+
+  test('without a choice of their own, a user sees the team default and is sent by it', async () => {
+    const me = await users.user();
+    auth.as(me);
+    await upsertNotificationDefaults(TEAM_OFF);
+    expect((await call('GET', PATH)).body).toEqual({ eventReminder: false, inboxNews: false });
+    expect(await filterRecipients(db, { ids: [me.id], projectId: null, lane: 'info' })).toEqual([]);
+  });
+
+  test('a choice the user made wins over the team default, on screen and in the Inbox', async () => {
+    const me = await users.user();
+    auth.as(me);
+    await upsertNotificationDefaults(TEAM_OFF);
+    await call('PUT', PATH, { inboxNews: true });
+    expect((await call('GET', PATH)).body).toEqual({ eventReminder: false, inboxNews: true });
+    expect(await filterRecipients(db, { ids: [me.id], projectId: null, lane: 'info' })).toEqual([
+      me.id,
+    ]);
   });
 });

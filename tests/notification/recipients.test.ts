@@ -11,6 +11,8 @@ import {
   filterRecipients,
   followersOf,
 } from '../../server/notification/notification.recipients';
+import { upsertSettingsRow } from '../../server/settings.core';
+import { upsertNotificationDefaults } from '../../server/settings-notification-defaults';
 import { createCleaner } from '../support/cleanup';
 import type { TestProject } from '../support/factory.project';
 import { createFactory } from '../support/factory.task';
@@ -226,6 +228,59 @@ describe('filterRecipients', () => {
     expect(await filterRecipients(db, { ids: [loud.id], projectId: null, lane: 'info' })).toEqual([
       loud.id,
     ]);
+  });
+
+  describe('team defaults (M09): they decide only for people without a choice of their own', () => {
+    afterAll(() => upsertSettingsRow({ notificationDefaults: null }));
+
+    it('Admin switching "Kabar terbaru" off silences only who never chose', async () => {
+      const undecided = await f.user();
+      const keepsOn = await f.user();
+      await db
+        .insert(notificationPref)
+        .values({ userId: keepsOn.id, category: 'news', inApp: true });
+      await upsertNotificationDefaults({
+        news: false,
+        eventReminder: true,
+        eventReminderMinutes: [],
+      });
+      const ids = [undecided.id, keepsOn.id];
+
+      expect(await filterRecipients(db, { ids, projectId: null, lane: 'info' })).toEqual([
+        keepsOn.id,
+      ]);
+      // The other category keeps its own default, and the work queue ignores defaults entirely.
+      expect(
+        await filterRecipients(db, {
+          ids,
+          projectId: null,
+          lane: 'info',
+          category: 'event_reminder',
+        }),
+      ).toEqual(ids);
+      expect(await filterRecipients(db, { ids, projectId: null, lane: 'action' })).toEqual(ids);
+    });
+
+    it('a team default that is on does not override a person who switched off', async () => {
+      const quiet = await f.user();
+      await db
+        .insert(notificationPref)
+        .values({ userId: quiet.id, category: 'event_reminder', inApp: false });
+      await upsertNotificationDefaults({
+        news: true,
+        eventReminder: true,
+        eventReminderMinutes: [],
+      });
+
+      expect(
+        await filterRecipients(db, {
+          ids: [quiet.id, worker.id],
+          projectId: null,
+          lane: 'info',
+          category: 'event_reminder',
+        }),
+      ).toEqual([worker.id]);
+    });
   });
 
   it('costs one query for account status, project access and the preference together', async () => {
