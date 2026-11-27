@@ -121,6 +121,25 @@ describe('listProjects search, filter, order and paging', () => {
     ]);
   });
 
+  it('puts Selesai and Dibatalkan projects after every open one in the due-date order (PRJ-08)', async () => {
+    const mk = marker();
+    const lead = await f.user({ role: 'project_manager' });
+    await f.project({ lead, name: `${mk} lama selesai`, status: 'completed', dueDate: '2025-03-01' });
+    await f.project({ lead, name: `${mk} lama batal`, status: 'canceled', dueDate: '2025-01-01' });
+    await f.project({ lead, name: `${mk} berjalan`, dueDate: '2026-11-15' });
+    await f.project({ lead, name: `${mk} tertunda`, status: 'on_hold', dueDate: '2026-12-01' });
+    await f.project({ lead, name: `${mk} tanpa tenggat` });
+    expect(names(await list(lead, mk, { sort: 'due' }))).toEqual([
+      `${mk} berjalan`,
+      `${mk} tertunda`,
+      `${mk} tanpa tenggat`,
+      `${mk} lama batal`,
+      `${mk} lama selesai`,
+    ]);
+    // Only the due-date order moves them; by name they stay in place.
+    expect(names(await list(lead, mk, { sort: 'name' }))[0]).toBe(`${mk} berjalan`);
+  });
+
   it('carries startDate and dueDate on every list item (null when unset), for the Gantt view', async () => {
     const mk = marker();
     const lead = await f.user({ role: 'project_manager' });
