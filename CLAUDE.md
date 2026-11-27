@@ -328,6 +328,12 @@ Saat bekerja dengan `bun build --compile --asset`:
 - User test ber-role `super-admin` akan **diturunkan otomatis** oleh `resolveUserRole` (sumber kebenarannya `SUPER_ADMIN_EMAILS`); seed `admin` untuk skenario admin, atau stub `resolveUserRole`.
 - Identitas API key disimulasikan dengan `setApiKeyIdentity(request, {...})` dari `server/api-keys/identity.ts`; hook `onAfterResponse` berjalan setelah `app.handle()` resolve — `await Bun.sleep(20)` sebelum `flushUsage()`.
 - Cleanup: gunakan `beforeEach`/`afterEach` untuk insert/delete row test spesifik (bukan `DELETE FROM table` global)
+- **Tes bersyarat:** suite yang butuh env/runtime memakai `describeIf(requireEnv([...]) | requirement(ok, alasan), nama, fn)` dari `tests/support/conditional.ts` (bukan `describe.skipIf` polos — `tests/conditional-suites.test.ts` menolaknya). Saat dilewati, namanya diberi `[DILEWATI: …]` dan alasannya ditulis ke stderr sebagai `[tes dilewati] …`, jadi bandingkan baris itu, bukan jumlah skip. Yang dibutuhkan:
+  - `MCP_ADMIN_TOKEN` (≥ 32 karakter) — `tests/mcp/mcp-endpoint.test.ts` (10 suite, termasuk `check_file_health`)
+  - `PM_PERF=1` — `tests/perf/pm-load.tasks.test.ts` (ukur waktu, hanya dilaporkan)
+  - runtime PostgreSQL lokal di cache global (`bun run cli init`) — `tests/local-pg/server.test.ts`, `hardening.test.ts`
+  - runtime RustFS terpasang — `tests/local-s3/server.test.ts`
+  - program `zip` di PATH — `tests/local-s3/paths-runtime.test.ts`
 - Smoke test runtime: **jangan** `pkill` dev server user. Jalankan instance sendiri `PORT=3077 bun run server/dev.ts`, simpan PID, kill PID itu saja. Skrip probe sementara di root project (untuk resolusi modul) wajib dihapus setelah dipakai.
 
 ## Konvensi Server (Elysia, API, error)

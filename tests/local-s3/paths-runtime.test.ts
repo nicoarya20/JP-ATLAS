@@ -20,6 +20,7 @@ import {
   S3_ARCHIVES,
   s3RuntimeInstalled,
 } from '../../server/local-s3/runtime';
+import { describeIf, requirement } from '../support/conditional';
 
 const KEYS = ['XDG_CACHE_HOME', 'LOCAL_S3_DIR', 'LOCAL_S3_PORT'];
 const saved = { ...process.env };
@@ -86,7 +87,8 @@ describe('local-s3 paths', () => {
   });
 });
 
-describe.skipIf(!Bun.which('zip'))('ensureS3Runtime (fake zip)', () => {
+const NEEDS_ZIP = requirement(Boolean(Bun.which('zip')), 'program `zip` tidak ada di PATH');
+describeIf(NEEDS_ZIP, 'ensureS3Runtime (fake zip)', () => {
   let root: string;
   let archive: string;
   let sha256: string;

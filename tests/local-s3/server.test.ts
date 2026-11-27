@@ -1,5 +1,5 @@
 /** Real RustFS boot against the installed runtime (skipped when `init`/dev has not installed it). */
-import { afterAll, beforeAll, describe, expect, it } from 'bun:test';
+import { afterAll, beforeAll, expect, it } from 'bun:test';
 import { statSync } from 'node:fs';
 import fs from 'node:fs/promises';
 import os from 'node:os';
@@ -9,11 +9,16 @@ import { currentS3Platform } from '../../server/local-s3/paths';
 import { s3RuntimeInstalled } from '../../server/local-s3/runtime';
 import { boot, type LocalS3, s3Healthy } from '../../server/local-s3/server';
 import { ensureBucket } from '../../server/storage/bucket';
+import { describeIf, requirement } from '../support/conditional';
 
 const PORT = 54431; // test-only
 const installed = currentS3Platform() !== null && (await s3RuntimeInstalled());
+const NEEDS_RUNTIME = requirement(
+  installed,
+  'runtime RustFS belum terpasang (jalankan `bun run cli init` atau `bun run dev` sekali)',
+);
 
-describe.skipIf(!installed)('local RustFS', () => {
+describeIf(NEEDS_RUNTIME, 'local RustFS', () => {
   let dir: string;
   let s3: LocalS3;
 

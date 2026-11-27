@@ -9,9 +9,10 @@
  * "JSON framing" block below asserts the whole body parses as one JSON value.
  *
  * Requires MCP_ADMIN_TOKEN (>= 32 chars) in the environment. Without it the
- * plugin returns 503 for everything, so the suite skips rather than false-fail.
+ * plugin returns 503 for everything, so the suite skips rather than false-fail —
+ * and each skipped suite's name says so (`describeIf`, H-E13).
  */
-import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
+import { afterAll, beforeAll, expect, test } from 'bun:test';
 import { eq } from 'drizzle-orm';
 import Elysia from 'elysia';
 import { db } from '../../server/db';
@@ -19,6 +20,7 @@ import { post, session, user } from '../../server/db/schema';
 import { mcpPlugin } from '../../server/mcp/index';
 import { logBuffer } from '../../server/mcp/log-buffer';
 import { testUser } from '../support/accounts';
+import { describeIf, requireEnv } from '../support/conditional';
 
 const TOKEN = process.env.MCP_ADMIN_TOKEN;
 const app = new Elysia().use(mcpPlugin);
@@ -58,7 +60,9 @@ const activeSessionId = `mcp-sess-active-${runId}`;
 const expiredSessionId = `mcp-sess-expired-${runId}`;
 const errorSentinel = `MCP-ENDPOINT-SENTINEL-${runId}`;
 
-const describeIf = TOKEN ? describe : describe.skip;
+/** Same minimum as `server/env.ts`; a shorter token disables the plugin just like a missing one. */
+const MCP_TOKEN_MIN = 32;
+const NEEDS_TOKEN = requireEnv(['MCP_ADMIN_TOKEN'], { minLength: MCP_TOKEN_MIN });
 
 /**
  * Open a fresh MCP session (initialize + notifications/initialized) and return
@@ -157,7 +161,7 @@ async function callTool(name: string, args: Record<string, unknown> = {}) {
 
 // ─── Auth gate ────────────────────────────────────────────────────────────────
 
-describeIf('MCP auth gate', () => {
+describeIf(NEEDS_TOKEN, 'MCP auth gate', () => {
   test('missing token → 401', async () => {
     const res = await rpc(INIT, { token: null });
     expect(res.status).toBe(401);
@@ -176,7 +180,7 @@ describeIf('MCP auth gate', () => {
 
 // ─── Streamable HTTP handshake + JSON framing regression guard ────────────────
 
-describeIf('MCP handshake & JSON framing', () => {
+describeIf(NEEDS_TOKEN, 'MCP handshake & JSON framing', () => {
   test('initialize returns application/json (not SSE) with a session id', async () => {
     const res = await rpc(INIT);
     expect(res.status).toBe(200);
@@ -198,7 +202,7 @@ describeIf('MCP handshake & JSON framing', () => {
 
 // ─── tools/list ───────────────────────────────────────────────────────────────
 
-describeIf('MCP tools/list', () => {
+describeIf(NEEDS_TOKEN, 'MCP tools/list', () => {
   test('exposes exactly the 8 debug tools', async () => {
     const sid = await openSession();
     const res = await rpc({ jsonrpc: '2.0', id: 2, method: 'tools/list' }, { sid });
@@ -221,7 +225,7 @@ describeIf('MCP tools/list', () => {
 
 // ─── tools/call: runtime tools ────────────────────────────────────────────────
 
-describeIf('tool: check_file_health', () => {
+describeIf(NEEDS_TOKEN, 'tool: check_file_health', () => {
   test('summarizes repo file health with context hazards', async () => {
     const { status, text } = await callTool('check_file_health', { limit: 5 });
     expect(status).toBe(200);
@@ -262,7 +266,7 @@ describeIf('tool: check_file_health', () => {
   });
 });
 
-describeIf('tool: get_app_status', () => {
+describeIf(NEEDS_TOKEN, 'tool: get_app_status', () => {
   test('reports env, port and memory numbers', async () => {
     const { status, text } = await callTool('get_app_status');
     expect(status).toBe(200);
@@ -277,7 +281,7 @@ describeIf('tool: get_app_status', () => {
   });
 });
 
-describeIf('tool: get_recent_errors / search_logs', () => {
+describeIf(NEEDS_TOKEN, 'tool: get_recent_errors / search_logs', () => {
   test('get_recent_errors surfaces the buffered sentinel', async () => {
     const { status, text } = await callTool('get_recent_errors', { limit: 200 });
     expect(status).toBe(200);
@@ -297,7 +301,7 @@ describeIf('tool: get_recent_errors / search_logs', () => {
 
 // ─── tools/call: database tools (read-only) ───────────────────────────────────
 
-describeIf('tool: get_db_stats', () => {
+describeIf(NEEDS_TOKEN, 'tool: get_db_stats', () => {
   test('returns numeric row counts for core tables', async () => {
     const { status, text } = await callTool('get_db_stats');
     expect(status).toBe(200);
@@ -309,7 +313,7 @@ describeIf('tool: get_db_stats', () => {
   });
 });
 
-describeIf('tool: list_users', () => {
+describeIf(NEEDS_TOKEN, 'tool: list_users', () => {
   test('includes the seeded user and its role', async () => {
     const { text } = await callTool('list_users', { limit: 100 });
     const rows = JSON.parse(text) as Array<{ id: string; email: string; role: string }>;
@@ -325,7 +329,7 @@ describeIf('tool: list_users', () => {
   });
 });
 
-describeIf('tool: get_active_sessions', () => {
+describeIf(NEEDS_TOKEN, 'tool: get_active_sessions', () => {
   test('returns the non-expired session and excludes the expired one', async () => {
     const { text } = await callTool('get_active_sessions', { limit: 100 });
     const rows = JSON.parse(text) as Array<{ id: string }>;
@@ -335,7 +339,7 @@ describeIf('tool: get_active_sessions', () => {
   });
 });
 
-describeIf('tool: get_recent_posts', () => {
+describeIf(NEEDS_TOKEN, 'tool: get_recent_posts', () => {
   test('includes the seeded post', async () => {
     const { text } = await callTool('get_recent_posts', { limit: 100 });
     const rows = JSON.parse(text) as Array<{ id: string; title: string }>;

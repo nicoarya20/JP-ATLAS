@@ -1,5 +1,5 @@
 // Real Postgres start/stop; skipped unless the runtime is in the global cache (`<name> init` or ensureRuntime()).
-import { afterAll, describe, expect, it } from 'bun:test';
+import { afterAll, expect, it } from 'bun:test';
 import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
@@ -8,8 +8,13 @@ import { pgClient } from '../../server/local-pg/client';
 import { localDatabaseUrl, localPgDb } from '../../server/local-pg/paths';
 import { runtimeInstalled } from '../../server/local-pg/runtime';
 import { startLocalPg, stopLocalPg } from '../../server/local-pg/server';
+import { describeIf, requirement } from '../support/conditional';
 
 const installed = await runtimeInstalled();
+const NEEDS_RUNTIME = requirement(
+  installed,
+  'runtime PostgreSQL lokal belum ada di cache global (jalankan `bun run cli init`)',
+);
 const randomPort = () => 55_100 + Math.floor(Math.random() * 800);
 const journal = (await Bun.file('server/db/migrations/meta/_journal.json').json()) as {
   entries: unknown[];
@@ -25,7 +30,7 @@ async function scalar(url: string, q: string): Promise<unknown> {
   }
 }
 
-describe.skipIf(!installed)('local Postgres (real runtime)', () => {
+describeIf(NEEDS_RUNTIME, 'local Postgres (real runtime)', () => {
   const tmp: string[] = [];
   const mkData = async () => {
     const d = await fs.mkdtemp(path.join(os.tmpdir(), 'local-pg-data-'));

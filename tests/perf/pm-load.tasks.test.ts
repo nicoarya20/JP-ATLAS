@@ -15,6 +15,7 @@ import { call, resetApiLimiters } from '../support/api';
 import { installAuthSpies } from '../support/auth';
 import { createCleaner } from '../support/cleanup';
 import { ATLAS_NOW } from '../support/clock';
+import { describeIf, requireEnv } from '../support/conditional';
 import type { TestProject } from '../support/factory.project';
 import { createFactory } from '../support/factory.task';
 import type { TestUser } from '../support/factory.user';
@@ -169,14 +170,14 @@ describe('GET /tasks?limit=50: query budget', () => {
 });
 
 // R09 §3.5: 1,000 tasks over 20 projects and 30 people; median of 5 timed calls after one warm-up.
-const PERF = Boolean(process.env.PM_PERF);
+const PERF = requireEnv(['PM_PERF']);
 const PERF_TASKS = 1_000;
 const PERF_PROJECTS = 20;
 const PERF_PEOPLE = 30;
 const PERF_RUNS = 5;
 const PERF_MEDIAN_MS = 200;
 
-describe.skipIf(!PERF)('GET /tasks?limit=50 on 1,000 tasks (PM_PERF=1, reported only)', () => {
+describeIf(PERF, 'GET /tasks?limit=50 on 1,000 tasks (PM_PERF=1, reported only)', () => {
   it('reports the median time of "Tugas saya" and "Semua tugas"', async () => {
     const lead = await f.user({ role: 'project_manager' });
     const me = await f.user();
