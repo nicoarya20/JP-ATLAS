@@ -7,6 +7,7 @@ Semua perubahan penting di project ini dicatat di sini. Format mengikuti
 ## [Unreleased]
 
 ### Added
+- Log "draft composed" untuk **Tulis saja** dan **Ceritakan proyeknya** kini mencatat penyedia, model, serta jumlah token masuk dan keluar, sehingga biaya per draf AI bisa dihitung dari log (tanpa isi cerita).
 - **Isian Tenggat di Pakai template.** Terisi otomatis dari rentang tahapan template, tetap bisa diubah atau dikosongkan; tenggat tidak boleh sebelum tanggal mulai. Lewat API: `POST /api/app/projects/templates/:id/use` kini menerima `dueDate`.
 - **Nama tahapan tampil di batang Gantt** bila potongannya cukup lebar (sebelumnya hanya lewat tooltip).
 - **Kartu "Tugas yang perlu perhatian" memuat tugas yang jatuh tempo hari ini**, setelah yang terlambat dan sebelum yang berprioritas tinggi.
@@ -260,6 +261,8 @@ Semua perubahan penting di project ini dicatat di sini. Format mengikuti
 - **Layar Admin (`/dashboard`) dirapikan ke jalur token tema** — tidak ada perilaku yang berubah: tidak ada tombol yang hilang atau bertambah, tidak ada data dan izin yang bergeser. Judul kelima halaman Admin (Dashboard, Pengguna, Pengaturan, Peran & izin, Ekspor data) kini memakai satu komponen judul halaman yang sama, sehingga semuanya 32 px — sebelumnya **Pengguna** memakai ukuran judul bagian (20 px) dan terlihat lebih kecil dari tetangganya tanpa alasan. Jarak, lebar, dan bingkai di halaman-halaman itu kini disusun lewat prop Mantine dan skala jarak JP Atlas (4/8/12/16/24/32), bukan gaya yang disetel satu per satu di tempat: semua jarak yang tadinya 2 px atau 6 px kini jatuh ke skala, dan lebar minimum tabel ikut membesar saat skala teks pengguna dinaikkan ke 1,25 atau 1,5 — yang sebelumnya tidak terjadi karena angkanya terkunci dalam piksel. Email undangan yang panjang di kartu HP sekarang dipotong dengan elipsis alih-alih dipaksa patah di tengah, jadi tinggi tiap kartu dalam daftar sama; di layar detail teks tetap ditampilkan utuh. Perapihan yang sama diterapkan pada komponen bersama konsol (petak statistik, panel rincian, sel log dan kunjungan, kartu Pengaturan, dan halaman error) tanpa mengubah satu pun nama atau tipe propertinya.
 
 ### Fixed
+- Pencarian tamu acara di aplikasi mobile (`GET /api/app/events/people`) kini bisa dipakai Member dan menampilkan rekan satu proyek. Sebelumnya Member ditolak, dan bila proyek dipilih yang muncul justru orang di luar proyek itu.
+- Dua kerentanan tingkat tinggi pada dependensi tidak langsung ditambal: `zod` (memori habis saat validasi koleksi besar) dan `body-parser` (DoS lewat body terkompresi).
 - Layar **Buat proyek baru** tidak lagi menyarankan "Ceritakan proyeknya" saat AI belum diaktifkan: kartunya nonaktif dengan alasan, "Disarankan" pindah ke "Isi form sendiri", dan tautan langsung `?cara=cerita` menjelaskan alasannya.
 - Proyek dari template kini menampilkan prioritas bawaan "Sedang", bukan isian kosong.
 - Kartu pengingat acara yang belum dibaca hilang dari "Kabar terbaru" saat acara dibatalkan atau dihapus ke Sampah, dan tidak muncul lagi saat acara dipulihkan. Kartu pembatalan tetap dikirim.
