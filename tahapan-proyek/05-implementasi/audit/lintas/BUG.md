@@ -16,7 +16,9 @@
 - **Perbaikan:** `PageHeader`, `ProjectHeader`, `TaskHeader`: `<Title order={1} size="h3">` (tampilan tetap sama); bagian di bawahnya `h2`/`h3` berurutan.
 
 ### LK-04 — Baris pemilih peran anggota mungkin meluber di 375 px skala 150%
-**Tingkat:** Rendah · **Bukti:** **Dugaan** · **Status:** terbuka · **Ukuran:** S
+**Tingkat:** Rendah · **Bukti:** **Dugaan, tidak terbukti** · **Status:** selesai (`199325ca`, pengaman) · **Ukuran:** S
+
+> **Hasil cek 27 Nov 2026:** `w="10rem"` dirender `width:10rem` (tidak dikali `--mantine-scale`, dan `html{font-size}` tidak diubah skala teks), jadi pada skala 1,5 baris = 160 + 12 (gap) + 51 (ActionIcon `lg`) ≈ 223 px dari ±301 px lebar isi: muat. Tetap dipasang pengaman: baris dibatasi `maw="100%"` dan kotak peran boleh menyusut (`flex="0 1 auto"`, `miw={0}`); tes `tests/ui/member-picker-row.test.tsx`.
 
 - **Gejala:** di Tambah proyek → bagian anggota, baris "pemilih peran + ✕" bisa melebihi lebar layar pada skala teks besar.
 - **Penyebab:** grup `wrap="nowrap"` berisi `Select w="10rem"` (160 px, diduga ikut `theme.scale` lewat `rem()` Mantine) + `ActionIcon` 44 px di dalam `Paper p="sm"`. Skala 1: ±215 px, muat di 375. Skala 1,5: ±320 px + gap, melebihi lebar isi (±300 px).
