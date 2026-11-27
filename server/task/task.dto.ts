@@ -48,6 +48,9 @@ export type ProjectRef = { id: string; name: string; status: ProjectStatus };
 /** The phase of a project a task belongs to; the same shape in the list and in the detail (H-B5). */
 export type PhaseRef = { id: string; name: string };
 
+/** The kind of a task (Pekerjaan, Rapat, …); the same shape in the list and in the detail (audit P-03). */
+export type TaskKindRef = { id: string; name: string; baseKind: TaskBaseKind };
+
 export interface TaskListItem {
   id: string;
   /** Global task number, the human-friendly handle in `/app/tasks/:number`. */
@@ -61,6 +64,7 @@ export interface TaskListItem {
   project: ProjectRef;
   /** The phase of the task's project it belongs to (H-B5), or null. */
   phase: PhaseRef | null;
+  kind: TaskKindRef;
   /** Every badge the task carries, most important first. */
   labels: TaskLabel[];
   checklist: { done: number; total: number };
@@ -97,7 +101,6 @@ export interface ChecklistItemDto {
 export interface TaskDetail extends Omit<TaskListItem, 'checklist'> {
   description: string | null;
   startDate: string | null;
-  kind: { id: string; name: string; baseKind: TaskBaseKind };
   creator: PersonRef | null;
   reviewer: PersonRef | null;
   needsReview: boolean;

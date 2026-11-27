@@ -6,7 +6,14 @@
 import { and, eq, gt, ilike, inArray, isNull, or, type SQL, sql } from 'drizzle-orm';
 import type { ProjectListScope } from '../access/project.policy';
 import { db } from '../db';
-import { project, projectMember, projectPhase, task, taskChecklistItem } from '../db/schema';
+import {
+  project,
+  projectMember,
+  projectPhase,
+  task,
+  taskChecklistItem,
+  taskKind,
+} from '../db/schema';
 import type { ScheduleBounds, ScheduleGroup } from '../metrics/schedule';
 import { ACTIVE_STATUSES } from '../metrics/task.metrics';
 import { PROJECT_PRIORITIES } from '../pm/enums';
@@ -185,6 +192,16 @@ export function afterCursor(sort: TaskSort, at: { sortValue: CursorSortValue; id
 
 /** The condition every task read joins the phase on; a left join, because most tasks carry none. */
 export const onTaskPhase = eq(projectPhase.id, task.phaseId);
+
+/** The condition the list joins the kind on; an inner join, because every task has one (kinds are archived, never deleted). */
+export const onTaskKind = eq(taskKind.id, task.kindId);
+
+/** Kind of the task as read by the list (audit P-03), joined on `onTaskKind` in the page query. */
+export const kindColumns = {
+  kindId: taskKind.id,
+  kindName: taskKind.name,
+  kindBase: taskKind.baseKind,
+};
 
 /**
  * Columns of every task read (`TaskCardRow`). A reader must join `project` (inner) and

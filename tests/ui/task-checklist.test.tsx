@@ -48,4 +48,10 @@ describe('TaskChecklist', () => {
     expect(await show(true, [])).toContain(CHECKLIST_COPY.empty);
     expect(await show(false, [])).toContain(CHECKLIST_COPY.emptyReadOnly);
   });
+
+  it('titles the section as an h2 under the task h1, at section size (D-04)', async () => {
+    expect(await show(true)).toMatch(
+      new RegExp(`<h2[^>]*data-order="2"[^>]*>${CHECKLIST_COPY.title}</h2>`),
+    );
+  });
 });

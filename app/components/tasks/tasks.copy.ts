@@ -5,6 +5,9 @@ import type { PmCode } from '@server/pm/errors';
 
 export const NOT_FOUND_TEXT = 'Tugas tidak ditemukan atau Anda tidak punya akses.';
 
+/** The one name of "create a task", on the Tugas page, its empty state and the project tab (UX §6). */
+export const NEW_TASK_LABEL = 'Tugas baru';
+
 /** Shown, and followed by an automatic reload, when someone else changed the task first (409). */
 export const STATE_CONFLICT_TEXT = 'Tugas ini baru saja diubah orang lain.';
 
@@ -27,6 +30,7 @@ export const SCHEDULE_GROUP_LABELS: Record<ScheduleGroup, string> = {
 export const LIST_COPY = {
   tableLabel: 'Daftar tugas',
   colTask: 'Tugas',
+  colKind: 'Jenis',
   colStatus: 'Status',
   colAssignee: 'Mengerjakan',
   colDue: 'Tenggat',
@@ -57,8 +61,7 @@ export const EMPTY_COPY = {
   filteredTitle: 'Tidak ada tugas yang cocok dengan saringan ini.',
   filteredHint: 'Ubah atau hapus saringan, lalu lihat lagi.',
   resetFilters: 'Hapus saringan',
-  create: 'Tugas baru',
-  createInProject: 'Tambah tugas',
+  create: NEW_TASK_LABEL,
 } as const;
 
 /** Toast texts for `useTaskActions`. */
@@ -83,11 +86,11 @@ export const ACTION_COPY = {
 } as const;
 
 /**
- * "Hapus tugas" (S6 D1, T1): no dialog, the task goes to the Trash and the toast offers "Urungkan".
- * The hint is honest about what happens: it moves to the Trash page, nothing is erased yet.
+ * "Hapus ke Sampah" (S6 D1, T1): no dialog, the task goes to the Trash and the toast offers "Urungkan".
+ * The verb names where it goes (wireframe Tugas ⑧); the hint adds that nothing is erased yet.
  */
 export const DELETE_COPY = {
-  menuItem: 'Hapus tugas',
+  menuItem: 'Hapus ke Sampah',
   rowMenuLabel: (number: number) => `Aksi lain untuk tugas #${number}`,
   hint: 'Dipindah ke Sampah. Bisa dipulihkan dari halaman Sampah.',
   deleted: 'Tugas dihapus.',
@@ -117,7 +120,7 @@ export const TASK_ERROR_MESSAGES: Partial<Record<PmCode, string>> = {
 export const PAGE_COPY = {
   title: 'Tugas',
   description: 'Tugas yang perlu Anda kerjakan dan tugas dari proyek yang Anda ikuti.',
-  create: 'Tugas baru',
+  create: NEW_TASK_LABEL,
   // Q5: every task belongs to a project, so someone outside every project cannot create one yet.
   createBlocked:
     'Anda belum masuk proyek apa pun, jadi belum bisa membuat tugas. Minta Pengelola proyek menambahkan Anda.',
@@ -130,6 +133,10 @@ export const FILTER_COPY = {
   scopeLabel: 'Tampilan daftar',
   scopeMine: 'Tugas saya',
   scopeAll: 'Semua tugas',
+  presetLabel: 'Saringan cepat',
+  presetAll: 'Semua',
+  presetMine: 'Tugas saya',
+  presetOverdue: 'Terlambat',
   statusLabel: 'Status tugas',
   statusActive: 'Aktif',
   statusTodo: 'Belum dikerjakan',
@@ -157,7 +164,7 @@ export const FILTER_COPY = {
 /** The Tugas tab of a project (S2-14, P3 §2 Proyek ⑨). */
 export const PROJECT_TAB_COPY = {
   title: 'Tugas proyek',
-  create: 'Tambah tugas',
+  create: NEW_TASK_LABEL,
   allTasks: 'Lihat semua tugas proyek',
 } as const;
 
@@ -171,6 +178,12 @@ export const DETAIL_COPY = {
   noAssignee: 'Belum ada',
   due: 'Tenggat',
   noDue: 'Tanpa tenggat',
+  phase: 'Tahapan',
+  start: 'Mulai',
+  creator: 'Dibuat oleh',
+  // The account that created the task was removed (`created_by` is set null on delete).
+  deletedUser: 'Pengguna dihapus',
+  factsLabel: 'Rincian tugas',
   description: 'Deskripsi',
   noDescription: 'Belum ada deskripsi.',
   menuLabel: 'Aksi lain untuk tugas ini',

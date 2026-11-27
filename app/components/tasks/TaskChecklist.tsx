@@ -158,7 +158,9 @@ export function TaskChecklist({ taskRef, checklist, canEdit }: Props) {
     <Paper withBorder p={{ base: 'sm', md: 'md' }}>
       <Stack gap="sm">
         <Group justify="space-between" wrap="wrap" gap="xs">
-          <Title order={3}>{COPY.title}</Title>
+          <Title order={2} size="h3">
+            {COPY.title}
+          </Title>
           {total > 0 && (
             <Text size="sm" c="dimmed" aria-label={COPY.progressLabel(done, total)}>
               {COPY.progress(done, total)}

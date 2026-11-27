@@ -1,5 +1,5 @@
 /**
- * The "Hapus tugas" entry shared by the detail menu and the list-row menu (S6 D1). It is danger
+ * The "Hapus ke Sampah" entry shared by the detail menu and the list-row menu (S6 D1). It is danger
  * coloured and says where the task goes; when the server's `can.trash` is a deny code the item stays
  * visible but greyed out, with the reason under it.
  */

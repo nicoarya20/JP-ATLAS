@@ -21,7 +21,9 @@ export function TaskTimeline({ taskRef, viewerId, canComment, canModerate }: Pro
   return (
     <Paper withBorder p={{ base: 'sm', md: 'md' }}>
       <Stack gap="sm">
-        <Title order={3}>{COPY.title}</Title>
+        <Title order={2} size="h3">
+          {COPY.title}
+        </Title>
         {canComment && <CommentBox taskRef={taskRef} />}
         {q.isPending && (
           <Text c="dimmed" role="status">

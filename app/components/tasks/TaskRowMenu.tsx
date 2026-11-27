@@ -1,5 +1,5 @@
 /**
- * The ⋯ menu of a list row or card (S6 D1): today it holds "Hapus tugas" only, shown when the
+ * The ⋯ menu of a list row or card (S6 D1): today it holds "Hapus ke Sampah" only, shown when the
  * server's `can.trash` says the viewer may delete (creator, project manager, Admin). It sits above
  * the row's covering link, so tapping it never opens the task.
  */

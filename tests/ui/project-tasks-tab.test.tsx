@@ -1,6 +1,6 @@
 /**
  * Tugas tab of a project and the summary highlights (S2-14, P3 §2 Proyek ⑧⑨): the shared list pinned
- * to the project, "Tambah tugas" to the form with `?proyek=` only when the server allows it (a
+ * to the project, "Tugas baru" to the form with `?proyek=` only when the server allows it (a
  * Pemantau gets none), and at most five overdue or high-priority tasks taken from the task API.
  */
 import { afterEach, describe, expect, it, spyOn } from 'bun:test';
@@ -13,6 +13,7 @@ import { ProjectTaskHighlights } from '../../app/components/projects/ProjectTask
 import { SUMMARY_COPY } from '../../app/components/projects/projects.copy';
 import { newTaskInProject } from '../../app/components/tasks/CreateTaskButton';
 import type { TaskListSeed } from '../../app/components/tasks/TaskListView';
+import { taskColumns } from '../../app/components/tasks/TaskTable';
 import {
   EMPTY_COPY,
   FILTER_COPY,
@@ -60,6 +61,7 @@ const task = (over: Partial<TaskListItem> = {}): TaskListItem => ({
   assignee: { id: 'u-2', name: 'Dodi' },
   project: { id: PROJECT, name: 'Renovasi Dapur', status: 'active' },
   phase: null,
+  kind: { id: 'k-1', name: 'Pekerjaan', baseKind: 'task' },
   labels: [],
   checklist: { done: 0, total: 0 },
   primary: 'start',
@@ -94,7 +96,7 @@ const Tab = ProjectTasksPage as unknown as (props: { loaderData: TabData }) => R
 const createHref = newTaskInProject(PROJECT).replace('?', '\\?');
 
 describe('Tugas tab', () => {
-  it('empty: says the project has no tasks and offers "Tambah tugas" with the project filled in', async () => {
+  it('empty: says the project has no tasks and offers "Tugas baru" with the project filled in', async () => {
     const html = await render(<Tab loaderData={tabData([], true)} />);
     expect(html).toContain(EMPTY_COPY.projectTitle);
     expect(html).toContain(EMPTY_COPY.projectHint);
@@ -102,6 +104,9 @@ describe('Tugas tab', () => {
       new RegExp(`href="${createHref}"[^>]*>[\\s\\S]*?${PROJECT_TAB_COPY.create}`),
     );
     expect(newTaskInProject(PROJECT)).toBe('/app/tasks/new?proyek=p-1');
+    // P-01: the same name as the Tugas page and the "+ Tambah" menu, for the same action.
+    expect(PROJECT_TAB_COPY.create).toBe('Tugas baru');
+    expect(html).not.toContain('Tambah tugas');
   });
 
   it('a Pemantau (no caps.createTask) sees the empty state without any button', async () => {
@@ -111,16 +116,77 @@ describe('Tugas tab', () => {
     expect(html).not.toContain('/app/tasks/new');
   });
 
-  it('lists the project tasks in the five-column table, without scope toggle or Proyek filter', async () => {
+  it('lists the project tasks in the table, without scope toggle or Proyek filter', async () => {
     const html = await render(<Tab loaderData={tabData([task()], true)} />);
     expect(html).toContain('Pasang keramik dapur');
     expect(html).toContain(LIST_COPY.colAssignee);
-    expect(html).not.toContain(FILTER_COPY.scopeMine);
+    // "Tugas saya" is a quick filter here (P-02), never the Tugas page's scope toggle.
+    expect(html).not.toContain(`aria-label="${FILTER_COPY.scopeLabel}"`);
+    expect(html).not.toContain(FILTER_COPY.scopeAll);
     expect(html).not.toContain(FILTER_COPY.projectLabel);
     expect(html).toContain(FILTER_COPY.personLabel);
     expect(html).toContain(FILTER_COPY.statusDoing);
     expect(html).toMatch(new RegExp(`<label[^>]*>${FILTER_COPY.dueLabel}</label>`));
     expect(html).not.toMatch(/Papan|Kanban|CSV|\bTag\b/);
+  });
+});
+
+describe('Tugas tab — Jenis column (P-03)', () => {
+  it('adds Jenis after Tugas, from md up only, with the kind of each task', async () => {
+    const html = await render(
+      <Tab
+        loaderData={tabData(
+          [task({ kind: { id: 'k-2', name: 'Masalah', baseKind: 'issue' } })],
+          true,
+        )}
+      />,
+    );
+    const headers = [...html.matchAll(/<th(?:\s[^>]*)?>([\s\S]*?)<\/th>/g)].map((m) => m[1]);
+    expect(headers).toEqual([
+      LIST_COPY.colTask,
+      LIST_COPY.colKind,
+      LIST_COPY.colStatus,
+      LIST_COPY.colAssignee,
+      LIST_COPY.colDue,
+      LIST_COPY.colPriority,
+    ]);
+    expect(html).toMatch(
+      new RegExp(
+        `<th[^>]*class="[^"]*mantine-visible-from-md[^"]*"[^>]*>${LIST_COPY.colKind}</th>`,
+      ),
+    );
+    expect(html).toMatch(/<td[^>]*mantine-visible-from-md[^>]*>[\s\S]*?Masalah[\s\S]*?<\/td>/);
+  });
+
+  it('keeps the Tugas page at five columns', () => {
+    expect(taskColumns(false).map((c) => c.key)).not.toContain('kind');
+    expect(taskColumns(true).map((c) => c.key)).toEqual([
+      'task',
+      'kind',
+      'status',
+      'assignee',
+      'due',
+      'priority',
+    ]);
+  });
+});
+
+describe('Tugas tab — quick filters (P-02)', () => {
+  it('offers Semua / Tugas saya / Terlambat, with Semua lit on a clean link', async () => {
+    const html = await render(<Tab loaderData={tabData([task()], true)} />);
+    expect(html).toContain(`aria-label="${FILTER_COPY.presetLabel}"`);
+    for (const label of [
+      FILTER_COPY.presetAll,
+      FILTER_COPY.presetMine,
+      FILTER_COPY.presetOverdue,
+    ]) {
+      expect(html).toContain(`>${label}</span></label>`);
+    }
+    expect(html).toMatch(
+      /<input[^>]*value="semua"[^>]*checked=""|<input[^>]*checked=""[^>]*value="semua"/,
+    );
+    // Not built until the review flow (S4).
+    expect(html).not.toContain('Menunggu diperiksa');
   });
 });
 

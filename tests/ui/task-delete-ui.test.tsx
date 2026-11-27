@@ -1,4 +1,4 @@
-/** Hapus tugas (S6 D1, T1): no dialog, an "Urungkan" toast that restores, menu per can.trash. */
+/** Hapus ke Sampah (S6 D1, T1): no dialog, an "Urungkan" toast that restores, menu per can.trash. */
 import { afterEach, describe, expect, it, spyOn } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
@@ -35,6 +35,13 @@ async function render(node: ReactNode): Promise<string> {
     </QueryClientProvider>,
   );
 }
+
+describe('delete wording (D-06)', () => {
+  it('names where the task goes: "Hapus ke Sampah", not a bare "Hapus tugas"', () => {
+    expect(DELETE_COPY.menuItem).toBe('Hapus ke Sampah');
+    expect(DELETE_COPY.hint).toContain('Sampah');
+  });
+});
 
 describe('menu items follow the server can.trash', () => {
   it('offers delete last when can.trash is true or a deny code, hides it when absent', () => {

@@ -1,5 +1,5 @@
 /**
- * "Hapus tugas" and "Urungkan" (S6 D1, CLAUDE.md UX T1): the delete runs at once, without a dialog,
+ * "Hapus ke Sampah" and "Urungkan" (S6 D1, CLAUDE.md UX T1): the delete runs at once, without a dialog,
  * and the toast carries an "Urungkan" button for the metrics undo window that restores the task from
  * the Trash. Tasks, projects (progress) and the Trash refresh after either, so no list keeps a ghost.
  * The mutation options are built from injected calls (`TrashFlow`) so the flow is testable without a DOM.
@@ -42,7 +42,7 @@ export function restoreOptions(
 }
 
 /**
- * Options of "Hapus tugas": no confirmation, the call goes out at once. On success `afterDelete`
+ * Options of "Hapus ke Sampah": no confirmation, the call goes out at once. On success `afterDelete`
  * runs first (a detail page leaves the task it just removed), then the toast offers "Urungkan",
  * which calls `undoRun` with the task's id.
  */

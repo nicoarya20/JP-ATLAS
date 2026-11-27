@@ -44,6 +44,7 @@ const task = (over: Partial<TaskListItem> = {}): TaskListItem => ({
   assignee: { id: 'u-1', name: 'Dodi' },
   project: { id: 'p-1', name: 'Renovasi Dapur', status: 'active' },
   phase: null,
+  kind: { id: 'k-1', name: 'Pekerjaan', baseKind: 'task' },
   labels: [],
   checklist: { done: 0, total: 0 },
   primary: 'start',

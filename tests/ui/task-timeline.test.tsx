@@ -6,7 +6,9 @@
 import { describe, expect, it } from 'bun:test';
 import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
+import { TaskTimeline } from '../../app/components/tasks/TaskTimeline';
 import { commentActions, TimelineItem } from '../../app/components/tasks/TimelineItem';
+import { TIMELINE_COPY } from '../../app/components/tasks/task-body.copy';
 import {
   activityDetail,
   activityText,
@@ -138,6 +140,15 @@ describe('timeline text', () => {
     expect(activityText(activity('dibekukan', null))).toBe('mengubah tugas ini');
     expect(activityDetail(activity('dibekukan', 'bukan objek'))).toBe(null);
     expect(await show(activity('dibekukan', null))).toContain('mengubah tugas ini');
+  });
+});
+
+describe('TaskTimeline heading', () => {
+  it('is an h2 under the task h1, at section size (D-04)', async () => {
+    const html = await renderUi(<TaskTimeline taskRef="7" viewerId="u-1" canComment={false} />);
+    expect(html).toMatch(
+      new RegExp(`<h2[^>]*data-order="2"[^>]*>${TIMELINE_COPY.title.replace('&', '&amp;')}</h2>`),
+    );
   });
 });
 
