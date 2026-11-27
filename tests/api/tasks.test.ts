@@ -25,6 +25,8 @@ const ITEM_KEYS = [
   'checklist',
   'dueDate',
   'id',
+  // H-C1 P-03: the project Tasks tab shows the kind, so the list carries it (additive).
+  'kind',
   'labels',
   'number',
   'phase',
@@ -42,7 +44,6 @@ const DETAIL_KEYS = [
   'createdAt',
   'creator',
   'description',
-  'kind',
   'needsReview',
   'reopenCount',
   'reviewer',
