@@ -4,7 +4,6 @@ import { describe, expect, mock, test } from 'bun:test';
 import {
   DELETE_USER_COPY as COPY,
   DeleteUserForm,
-  emailMatches,
 } from '../../app/components/users/DeleteUserForm';
 import type { AdminUser } from '../../app/lib/admin-users-api';
 import { fireEvent, renderDom, settle, setupDomFile } from '../support/dom-render';
@@ -45,10 +44,5 @@ describe('DeleteUserForm', () => {
     await settle();
     expect(onCancel).toHaveBeenCalledTimes(1);
     expect(onConfirm).not.toHaveBeenCalled();
-  });
-
-  test('emailMatches ignores case and outer spaces only', () => {
-    expect(emailMatches(' A@B.test ', 'a@b.test')).toBe(true);
-    expect(emailMatches('a@b.tes', 'a@b.test')).toBe(false);
   });
 });

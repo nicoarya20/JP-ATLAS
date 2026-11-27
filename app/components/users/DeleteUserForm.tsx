@@ -5,6 +5,7 @@
 import { Button, Group, Stack, Text, TextInput } from '@mantine/core';
 import { useState } from 'react';
 import type { AdminUser } from '~/lib/admin-users-api';
+import { canConfirmDelete } from '~/lib/profile-api';
 
 export const DELETE_USER_COPY = {
   title: 'Hapus user permanen?',
@@ -15,15 +16,12 @@ export const DELETE_USER_COPY = {
   confirm: 'Hapus permanen',
 } as const;
 
-/** Case and surrounding spaces do not count, the address itself does. */
-export const emailMatches = (typed: string, email: string) =>
-  typed.trim().toLowerCase() === email.trim().toLowerCase();
-
 type Props = { user: AdminUser; onConfirm: () => void; onCancel: () => void };
 
 export function DeleteUserForm({ user, onConfirm, onCancel }: Props) {
   const [typed, setTyped] = useState('');
-  const ready = emailMatches(typed, user.email);
+  // Same rule as deleting your own account: case and outer spaces do not count, no password here.
+  const ready = canConfirmDelete({ typed, email: user.email, needsPassword: false, password: '' });
   return (
     <Stack gap="sm">
       <Text size="sm">
