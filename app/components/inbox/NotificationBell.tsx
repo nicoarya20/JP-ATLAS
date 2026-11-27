@@ -1,26 +1,47 @@
-/** The bell in the shell: a link to the Inbox with the number of open "Perlu Anda tanggapi" cards. */
+/**
+ * The bell in the shell: a link to the Inbox with the number of open "Perlu Anda tanggapi" cards,
+ * or a dot when only unread "Kabar terbaru" waits (QC-08); the accessible name says which.
+ */
 import { ActionIcon, Indicator, Tooltip } from '@mantine/core';
 import { FiBell } from 'react-icons/fi';
 import { Link } from 'react-router';
 import { INBOX_PATH } from '~/lib/inbox-api';
-import { BELL_COPY, BELL_MAX } from './inbox.copy';
+import { bellMark } from './bell.view';
+import { BELL_COPY } from './inbox.copy';
 
-/** The number on the bell: `99+` past the limit, nothing at zero (the dot disappears). */
-export const bellLabel = (count: number): string | null =>
-  count <= 0 ? null : count > BELL_MAX ? `${BELL_MAX}+` : String(count);
+export { bellLabel } from './bell.view';
 
-export function NotificationBell({ count }: { count: number }) {
-  const label = bellLabel(count);
+/** Diameter of the news dot; smaller than the number badge so the two read differently. */
+const DOT_SIZE = 10;
+const COUNT_SIZE = 18;
+
+export function NotificationBell({
+  count,
+  infoUnread = 0,
+}: {
+  count: number;
+  infoUnread?: number;
+}) {
+  const mark = bellMark({ action: count, infoUnread });
+  const name = BELL_COPY.label(count, infoUnread);
   return (
-    <Tooltip label={BELL_COPY.label(count)} withArrow>
-      <Indicator label={label} disabled={label === null} color="red" size={18} offset={6} inline>
+    <Tooltip label={name} withArrow>
+      <Indicator
+        label={mark.kind === 'count' ? mark.label : undefined}
+        disabled={mark.kind === 'none'}
+        // Red is for "needs your answer"; the news dot keeps the quieter accent colour.
+        color={mark.kind === 'count' ? 'red' : undefined}
+        size={mark.kind === 'dot' ? DOT_SIZE : COUNT_SIZE}
+        offset={mark.kind === 'dot' ? 8 : 6}
+        inline
+      >
         <ActionIcon
           component={Link}
           to={INBOX_PATH}
           prefetch="intent"
           variant="subtle"
           color="gray"
-          aria-label={BELL_COPY.label(count)}
+          aria-label={name}
         >
           <FiBell size="1.25em" aria-hidden />
         </ActionIcon>

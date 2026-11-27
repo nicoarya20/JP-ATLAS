@@ -5,6 +5,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { createStaticHandler, createStaticRouter, StaticRouterProvider } from 'react-router';
+import { bellMark, inboxNavBadge } from '../../app/components/inbox/bell.view';
 import { InboxCard } from '../../app/components/inbox/InboxCard';
 import { InboxEmpty } from '../../app/components/inbox/InboxEmpty';
 import { InboxList } from '../../app/components/inbox/InboxList';
@@ -218,6 +219,43 @@ describe('NotificationBell', () => {
     expect(bellLabel(0)).toBeNull();
     expect(bellLabel(99)).toBe('99');
     expect(bellLabel(100)).toBe('99+');
+  });
+
+  it('lights a dot, not a number, when only unread news waits, and says so (QC-08)', async () => {
+    const html = await render(<NotificationBell count={0} infoUnread={2} />);
+    expect(html).toContain('aria-label="Inbox, 2 kabar belum dibaca"');
+    expect(html).toContain('mantine-Indicator-indicator');
+    expect(html).not.toMatch(/mantine-Indicator-indicator[^>]*>\d/);
+  });
+
+  it('keeps the number for action cards and names both kinds', async () => {
+    const html = await render(<NotificationBell count={3} infoUnread={2} />);
+    expect(html).toContain(
+      'aria-label="Inbox, 3 hal perlu Anda tanggapi dan 2 kabar belum dibaca"',
+    );
+    expect(html).toContain('>3<');
+  });
+});
+
+describe('bell marks', () => {
+  it('prefers the action count, then the news dot, then nothing', () => {
+    expect(bellMark({ action: 4, infoUnread: 9 })).toEqual({ kind: 'count', label: '4' });
+    expect(bellMark({ action: 0, infoUnread: 1 })).toEqual({ kind: 'dot' });
+    expect(bellMark({ action: 0, infoUnread: 0 })).toEqual({ kind: 'none' });
+  });
+
+  it('gives the menu a red action badge, else a quiet grey news count', () => {
+    expect(inboxNavBadge({ action: 2, infoUnread: 5 })).toMatchObject({
+      value: 2,
+      tone: 'alert',
+      tooltip: '2 hal perlu Anda tanggapi.',
+    });
+    expect(inboxNavBadge({ action: 0, infoUnread: 5 })).toMatchObject({
+      value: 5,
+      tone: 'info',
+      tooltip: '5 kabar belum dibaca.',
+    });
+    expect(inboxNavBadge({ action: 0, infoUnread: 0 }).value).toBe(0);
   });
 });
 

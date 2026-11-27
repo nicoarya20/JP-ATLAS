@@ -10,7 +10,7 @@ import { AppFrame } from '~/components/AppFrame';
 import { AreaErrorBoundary } from '~/components/errors/AreaErrorBoundary';
 import { GlobalSearch } from '~/components/frame/GlobalSearch';
 import { QuickCreateMenu } from '~/components/frame/QuickCreateMenu';
-import { BELL_COPY } from '~/components/inbox/inbox.copy';
+import { inboxNavBadge } from '~/components/inbox/bell.view';
 import { NotificationBell } from '~/components/inbox/NotificationBell';
 import type { AppContext } from '~/lib/app-context';
 import { NAV_GROUPS, SEARCH_SCOPES, secondaryNav } from '~/lib/app-nav';
@@ -60,19 +60,12 @@ function Frame({
   children: React.ReactNode;
 }) {
   // The loader's numbers are the first render; the hook then polls, so bell and badge never disagree.
-  const open = useInboxCounts(data.inbox).data?.action ?? 0;
+  const counts = useInboxCounts(data.inbox).data ?? data.inbox.counts;
   return (
     <AppFrame
       navItems={NAV_GROUPS}
-      navBadges={{
-        [INBOX_PATH]: {
-          value: open,
-          color: 'red',
-          tone: 'alert',
-          tooltip: BELL_COPY.badgeTooltip(open),
-        },
-      }}
-      bell={<NotificationBell count={open} />}
+      navBadges={{ [INBOX_PATH]: inboxNavBadge(counts) }}
+      bell={<NotificationBell count={counts.action} infoUnread={counts.infoUnread} />}
       search={<GlobalSearch nav={NAV_GROUPS} scopes={SEARCH_SCOPES} />}
       actions={<QuickCreateMenu canCreateProject={data.canCreateProject} />}
       secondaryNav={secondaryNav(data.caps)}
