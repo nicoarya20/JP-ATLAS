@@ -15,6 +15,10 @@
 
 **Di luar lingkup gerbang ini:** area `/dashboard` (Admin) dan `/dev` (Super-admin). Tujuh layar Admin masih pratinjau dengan angka contoh (lihat `../rencana/P13-admin-data-nyata.md`), jadi tidak boleh ikut dinilai.
 
+## Demo S1 digabung ke sini
+
+*Ditambahkan 27 Nov 2026 atas keputusan user.* Gerbang **SP-G1** (demo S1, [`demo-s1.md`](demo-s1.md) §4) dijalankan **dalam sesi uji mandiri ini**, bukan sesi terpisah. Langkah demo 1, 2, dan sebagian 3 dan 6 sudah tercakup baris UM-3 yang ada; sisanya ditambahkan sebagai baris bertanda *(demo S1 langkah N)* di UM-3 dan UM-8. SP-G1 dianggap diterima bila semua baris bertanda itu `lulus`.
+
 ## Cara mengisi
 
 Kolom **Hasil**: `lulus` / `gagal`. Bila gagal, tulis satu baris apa yang terjadi di kolom Catatan, lalu daftarkan sebagai bug di [`../audit/`](../audit/) folder yang sesuai. **Gerbang lulus bila UM-1..UM-8 semuanya `lulus`** — satu `gagal` berarti MVP 1 belum ditutup.
@@ -57,6 +61,10 @@ Jalankan di **dua lebar layar**: desktop dan HP (atau jendela browser dipersempi
 | Buka keempat tab: Ringkasan, Tugas, Tahapan, Anggota | Tiap tab berisi data proyek itu, bukan kosong atau salah proyek | | |
 | Tambah anggota, lalu keluarkan anggota | Dialog konfirmasi muncul; daftar anggota berubah | | |
 | Hapus proyek (akun PM-Pengelola/Admin) | Dialog menyebut dampaknya (jumlah tugas dan acara); proyek pindah ke Sampah | | |
+| *(demo S1 langkah 3)* Di tab Anggota: ubah peran seseorang; coba turunkan **pengelola terakhir**; coba keluarkan **Pengelola utama** | Ubah peran berhasil dengan dialog; dua percobaan terakhir **ditolak dengan alasan tertulis** | | |
+| *(demo S1 langkah 4)* Sebagai **member**, buka URL proyek yang bukan miliknya | Muncul "tidak ditemukan", bukan isi proyek | | |
+| *(demo S1 langkah 4)* Sebagai **PM yang bukan anggota**, buka proyek orang lain | Hanya baca: tanpa menu Ubah, ada catatan "Anda hanya bisa melihat proyek ini." | | |
+| *(demo S1 langkah 6)* Setelah hapus proyek, tekan **Urungkan**; hapus lagi lalu pulihkan dari Sampah | Proyek kembali utuh dua-duanya | | |
 
 ## UM-4 · Tugas (`/app/tasks`)
 
@@ -108,6 +116,8 @@ Jalankan di **dua lebar layar**: desktop dan HP (atau jendela browser dipersempi
 | Buka **Ubah profil**, ganti nama panggilan, simpan | Sapaan di Beranda ikut berubah | | |
 | Ganti foto profil | Foto baru tampil di sidebar dan menu Tim | | |
 | Ganti ukuran teks (Normal / Besar / Sangat besar) | Seluruh `/app` ikut membesar, tidak ada tombol yang terpotong atau meluber | | |
+| *(demo S1 langkah 5)* Pilih **Sangat besar**, muat ulang, lalu masuk dari peramban lain | Ukuran bertahan tanpa kilatan ukuran lama; modal dan notifikasi ikut membesar | | |
+| *(demo S1 langkah 6)* Buka `/profile` | Dialihkan ke `/app/settings` | | |
 | Geser saklar **Pemberitahuan**, lalu picu kabar jenis itu | Kabar yang dimatikan benar-benar **tidak** masuk Inbox | | |
 | Tekan **Keluar** | Dialog konfirmasi muncul lebih dulu, lalu benar-benar keluar | | |
 | *(sementara)* Buka bagian **Cuti** | Catat saja apa adanya — alur ini akan dibongkar oleh `../rencana/P14-cuti-status-admin.md`, jadi **tidak menggugurkan gerbang** | | |
