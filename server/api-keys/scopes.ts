@@ -145,6 +145,9 @@ const READ = new Set(['GET', 'HEAD']);
 const ACCOUNT_GRANT_ROUTE =
   /^\/api\/admin\/(?:users\/.*\/(?:approve|reject|role)\/?$|invitations(?:\/|$))/i;
 
+/** `/api/admin/users/:id/sole-manager`; any id segment, so an odd one cannot fall through to `users:read`. */
+const SOLE_MANAGER_CHECK = /^\/api\/admin\/users\/.*\/sole-manager(?:\/.*)?$/i;
+
 function isAccountGrantRoute(pathname: string): boolean {
   return ACCOUNT_GRANT_ROUTE.test(pathname);
 }
@@ -191,6 +194,9 @@ export function requiredScope(method: string, pathname: string): Scope | null {
   // The Admin project console (P11 AD-11..AD-13) is a management view, not a data feed: no scope
   // reaches it, and handing a project to another Pengelola is also in PM_KEY_DENY. Session only.
   if (p.startsWith('/api/admin/projects')) return null;
+  // The sole-manager pre-check (P11 AD-17) lists the projects a person alone manages: a slice of
+  // the project console above, so session only as well, never under `users:read`.
+  if (SOLE_MANAGER_CHECK.test(p)) return null;
   if (p.startsWith('/api/admin/users')) return read ? 'users:read' : 'users:write';
   if (p.startsWith('/api/sessions')) return read ? 'sessions:read' : 'sessions:write';
   if (p.startsWith('/api/audit')) return read ? 'audit:read' : null;

@@ -62,6 +62,13 @@ describe('requiredScope', () => {
     expect(requiredScope('GET', '/api/admin/users/u1/leaves')).toBe('users:read');
     expect(requiredScope('GET', '/api/admin/users')).toBe('users:read');
   });
+  it('keeps the sole-manager pre-check session only, like the project console (AD-17)', () => {
+    for (const method of ['GET', 'HEAD', 'POST']) {
+      expect(requiredScope(method, '/api/admin/users/u1/sole-manager')).toBeNull();
+      expect(requiredScope(method, '/api/admin/users/a/b/sole-manager')).toBeNull();
+    }
+    expect(requiredScope('POST', '/api/admin/users/u1/ban')).toBe('users:write');
+  });
   it('lets a key read the role matrix with settings:read, and never write it (AD-09)', () => {
     expect(requiredScope('GET', '/api/admin/permissions-matrix')).toBe('settings:read');
     expect(requiredScope('HEAD', '/api/admin/permissions-matrix')).toBe('settings:read');
