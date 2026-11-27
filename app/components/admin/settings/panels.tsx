@@ -2,6 +2,7 @@ import type { ComponentType } from 'react';
 import { AksesMasukPanel } from './akses-masuk.panel';
 import { FiturPanel } from './fitur.panel';
 import { IdentitasPanel } from './identitas.panel';
+import { PemberitahuanPanel } from './pemberitahuan.panel';
 import { PengumumanPanel } from './pengumuman.panel';
 
 /**
@@ -12,13 +13,14 @@ import { PengumumanPanel } from './pengumuman.panel';
  *
  * Emptied by AD-20 — the only two panels that had landed, Peran & izin and Ekspor data, are now
  * menus of their own (/dashboard/permissions, /dashboard/export) — and refilled one task at a
- * time since: Identitas by RD-03, Fitur by RD-09, and Pengumuman + Akses masuk by AD-05/AD-06.
- * Only Pemberitahuan (P9 G-02) is still a preview.
+ * time since: Identitas by RD-03, Fitur by RD-09, Pengumuman + Akses masuk by AD-05/AD-06, and
+ * Pemberitahuan by M09 (P9 G-07). No tab is a preview any more.
  */
 export const SETTINGS_PANELS: Partial<Record<string, ComponentType>> = {
   identitas: IdentitasPanel,
   pengumuman: PengumumanPanel,
   'akses-masuk': AksesMasukPanel,
+  pemberitahuan: PemberitahuanPanel,
   fitur: FiturPanel,
 };
 

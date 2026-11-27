@@ -21,9 +21,7 @@ const SCAN = 'app/components/admin/**/*.{ts,tsx}';
 const MARKER = /^\/\/ PRATINJAU\(([^)]+)\): .+$/m;
 
 /** Every marked file, with the task that owns it. Delete a line here when its preview goes. */
-const PREVIEW_FILES: Record<string, string> = {
-  'app/components/admin/settings/pemberitahuan.tsx': 'P9 G-02',
-};
+const PREVIEW_FILES: Record<string, string> = {};
 
 const read = (file: string) => readFileSync(path.join(ROOT, file), 'utf8');
 const markedFiles = () =>

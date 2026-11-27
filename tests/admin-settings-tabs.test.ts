@@ -76,6 +76,11 @@ describe('/dashboard/settings tabs', () => {
     expect(isPlaceholderTab('identitas')).toBe(false);
   });
 
+  test('Pemberitahuan is a real panel now, not a preview (M09 / P9 G-07)', () => {
+    expect(SETTINGS_PANELS.pemberitahuan).toBeDefined();
+    expect(isPlaceholderTab('pemberitahuan')).toBe(false);
+  });
+
   test('the owners are the tasks assigned by the plan', () => {
     expect(SETTINGS_TABS.map((t) => t.owner)).toEqual([
       'AD-04',
