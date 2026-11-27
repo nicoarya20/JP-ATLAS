@@ -91,8 +91,6 @@ export function TaskFilterSelects({ filters, onChange, projects, people, locked 
         data={PRIORITIES}
         value={filters.prioritas}
         clearable
-        // The theme sizes the other inputs `lg` but has no MultiSelect default, so match them here.
-        size="lg"
         onChange={(v) => onChange({ [P.priority]: v })}
         flex="1 1 12rem"
       />

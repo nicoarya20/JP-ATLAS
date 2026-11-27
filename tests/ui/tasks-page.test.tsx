@@ -221,10 +221,13 @@ describe('filters', () => {
     }
   });
 
-  it('makes the status chips and the scope toggle large enough to tap', async () => {
+  it('sizes the status chips and the scope toggle like the other Teamify controls (QC-01)', async () => {
     const html = await render('?', data('', { counts: counts({ today: 1 }) }));
-    expect(html.match(/mantine-Chip-root"[^>]*data-size="xl"/g)).toHaveLength(5);
-    expect(html).toMatch(/mantine-SegmentedControl-root"[^>]*data-size="lg"/);
+    const chips = html.match(/<[^>]*mantine-Chip-root"[^>]*>/g) ?? [];
+    const toggle = html.match(/<[^>]*mantine-SegmentedControl-root"[^>]*>/g) ?? [];
+    expect(chips).toHaveLength(5);
+    expect(toggle).toHaveLength(1);
+    for (const tag of [...chips, ...toggle]) expect(tag).not.toMatch(/data-size="(lg|xl)"/);
   });
 
   it('"Tugas saya" has no Orang filter, since every task there is already mine', async () => {
