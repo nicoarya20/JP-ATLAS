@@ -4,6 +4,8 @@
  * other and the "last manager" guard always sees the other's result. There is no "leave" route:
  * members cannot leave a project by themselves (`MEMBER_CAN_LEAVE_PROJECT=false`, D3).
  * No `audit()`: like other project changes these are recorded in `project_activity`.
+ * Removing someone or moving them to viewer also releases their open tasks in the same `tx`
+ * (TD-01/PRJ-09, `task-release.write`), so nobody stays the assignee of work they cannot do.
  */
 import { and, eq } from 'drizzle-orm';
 import { canChangeManagerSet } from '../access/members.policy';
@@ -17,6 +19,7 @@ import {
   emitProjectRoleChanged,
 } from '../notification/emit.project';
 import { inTx, type Tx } from '../pm/tx';
+import { RELEASE_REASONS, type ReleaseReason, releaseOpenTasks } from '../task/task-release.write';
 import { type LockedProject, lockProject, logActivity } from './project.service';
 import { refused, type WriteResult } from './project-write.rules';
 
@@ -49,6 +52,28 @@ const memberKey = (projectId: string, userId: string) =>
   and(eq(projectMember.projectId, projectId), eq(projectMember.userId, userId));
 
 const invalid = (error: string): WriteResult<never> => ({ ok: false, code: 'VALIDATION', error });
+
+/** Roles that may be a task's assignee; anyone leaving this set gives up their open tasks. */
+const WORKS_ON_TASKS: Record<ProjectRole, boolean> = { manager: true, member: true, viewer: false };
+
+/** Releases `userId`'s open tasks in the project; the caller's name goes into each task's history. */
+async function releaseTasksOf(
+  tx: Tx,
+  p: Principal,
+  projectId: string,
+  userId: string,
+  reason: ReleaseReason,
+): Promise<void> {
+  const [me] = await tx.select({ name: user.name }).from(user).where(eq(user.id, p.id));
+  await releaseOpenTasks(tx, {
+    projectId,
+    userId,
+    reason,
+    by: { id: p.id, name: me?.name ?? null },
+    // A removed member's cards for the project are deleted below; a viewer still reads them.
+    notify: reason === RELEASE_REASONS.demoted,
+  });
+}
 
 /**
  * Locks the project, loads its members (the caller's own membership among them, one query) and
@@ -120,7 +145,10 @@ export function addMember(
   });
 }
 
-/** Changes a member's role; the last manager and the Lead cannot be moved off `manager` (409). */
+/**
+ * Changes a member's role; the last manager and the Lead cannot be moved off `manager` (409).
+ * Moving to viewer releases their open tasks in the project.
+ */
 export function changeMemberRole(
   p: Principal,
   projectId: string,
@@ -133,6 +161,9 @@ export function changeMemberRole(
     if (!targetRole) return { ok: false, code: 'NOT_FOUND' };
     if (targetRole === role) return { ok: true, value: { userId, role } };
     await tx.update(projectMember).set({ role }).where(memberKey(row.id, userId));
+    if (WORKS_ON_TASKS[targetRole] && !WORKS_ON_TASKS[role]) {
+      await releaseTasksOf(tx, p, row.id, userId, RELEASE_REASONS.demoted);
+    }
     await logActivity(tx, p, row.id, 'member_role_changed', { userId, from: targetRole, to: role });
     await emitProjectRoleChanged(tx, row.id, { userId, role, by: p.id });
     return { ok: true, value: { userId, role } };
@@ -140,8 +171,9 @@ export function changeMemberRole(
 }
 
 /**
- * Removes a member; the last manager and the Lead stay (409). Removing yourself is leaving,
- * which `MEMBER_CAN_LEAVE_PROJECT` forbids, so it is refused even for a manager.
+ * Removes a member and releases their open tasks; the last manager and the Lead stay (409).
+ * Removing yourself is leaving, which `MEMBER_CAN_LEAVE_PROJECT` forbids, so it is refused even
+ * for a manager.
  */
 export function removeMember(
   p: Principal,
@@ -157,6 +189,7 @@ export function removeMember(
       return { ok: false, code: 'SELF_TARGET', error: MEMBER_WRITE_MESSAGES.NO_SELF_LEAVE };
     }
     await tx.delete(projectMember).where(memberKey(row.id, userId));
+    await releaseTasksOf(tx, p, row.id, userId, RELEASE_REASONS.removed);
     await logActivity(tx, p, row.id, 'member_removed', { userId, role: targetRole });
     await emitProjectMemberRemoved(tx, row.id, userId);
     return { ok: true, value: { userId, role: null } };

@@ -56,6 +56,7 @@ describe('member routes are session-only', () => {
 
   test.each([
     ['GET', '/api/app/projects/p1/members'],
+    ['GET', '/api/app/projects/p1/members/u1/open-tasks'],
     ['POST', '/api/app/projects/p1/members'],
     ['PATCH', '/api/app/projects/p1/members/u1'],
     ['DELETE', '/api/app/projects/p1/members/u1'],
@@ -64,7 +65,7 @@ describe('member routes are session-only', () => {
   });
 
   test('every route of the member plugin is denied to keys', () => {
-    expect(routes.length).toBe(4);
+    expect(routes.length).toBe(5);
     for (const r of routes) expect(isPmKeyDenied(r.method, r.path)).toBe(true);
   });
 
