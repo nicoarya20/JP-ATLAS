@@ -13,11 +13,11 @@
 import { Elysia } from 'elysia';
 import { appCaps } from '../access/capabilities';
 import { requestEventClock } from '../event/events.clock';
+import { eventGuestCandidates } from '../event/events.people.query';
 import { agendaFor, getEvent, listEvents } from '../event/events.query';
 import { parseEventRange } from '../event/events.range';
 import { fail } from '../pm/respond';
 import { toPrincipal } from '../project/membership.query';
-import { pickPeople } from '../team/picker.query';
 import { IdParam } from './app-common';
 import { appContext } from './app-context';
 import { eventNotesApi } from './app-events.notes';
@@ -74,14 +74,14 @@ export const eventsApi = new Elysia({ prefix: '/events' })
     items: await agendaFor(toPrincipal(actor), requestEventClock()),
   }))
   /**
-   * Guest candidates for the event form: names and job titles only (Q8). Delegates to the team
-   * picker unchanged, so one policy decides who may be listed; with `projectId` the project's own
-   * people are offered, and an unscoped search follows the picker's existing rule.
+   * Guest candidates for the event form: names and job titles only (Q8), with the Team list's
+   * visibility — people who share a project with the caller, or that project's people with
+   * `projectId`; open to every role (H-D3h).
    */
   .get(
     '/people',
     async ({ actor, query, status }) => {
-      const r = await pickPeople(toPrincipal(actor), query);
+      const r = await eventGuestCandidates(toPrincipal(actor), query);
       return r.ok ? { items: r.items } : fail(status, r.code);
     },
     { query: PeopleQuery },
