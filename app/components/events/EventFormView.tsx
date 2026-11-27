@@ -102,7 +102,6 @@ export function EventFormView({
               description={COPY.endDateHint}
               valueFormat={EVENT_DATE_FORMAT}
               minDate={form.values.date ?? undefined}
-              data-event-end-date
               value={endDayOf(form.values)}
               onChange={(value) =>
                 form.setFieldValue('endDate', value && value !== form.values.date ? value : null)
