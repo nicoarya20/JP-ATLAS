@@ -1,19 +1,17 @@
 /**
- * People of the Orang filter on the Tugas page (T-06): approved, unbanned members of the live
- * projects the viewer may see, found by name on the server. Everyone who sees a project sees its
- * members, so a Member can pick a teammate and a large team is searched instead of cut at 50.
- * Only `{ id, name }` leaves this file (Q8).
+ * People of the Orang filter on the Tugas page (T-06), found by name on the server. The rule is the
+ * Team list's own (`teamContext` + `peopleVisibleTo`, like `GET /events/people`): a Member finds the
+ * people they share a live project with, an Admin anyone active. A large team is searched instead of
+ * cut at 50. Only `{ id, name }` leaves this file (Q8).
  */
-import { and, asc, eq, exists, ilike, inArray, ne, type SQL, sql } from 'drizzle-orm';
-import { alias } from 'drizzle-orm/pg-core';
-import { projectListScope } from '../access/project.policy';
+import { and, asc, eq, ilike, ne, type SQL } from 'drizzle-orm';
 import type { Principal } from '../access/types';
 import { db } from '../db';
-import { profile, project, projectMember, user } from '../db/schema';
-import { isLive } from '../pm/soft-delete';
+import { profile, user } from '../db/schema';
 import type { Executor } from '../pm/tx';
 import { displayNameSql } from '../profile/profile.name';
 import { accountActive, likeText } from '../team/account-active';
+import { peopleVisibleTo, teamContext } from '../team/team.sql';
 
 export const TASK_PEOPLE_LIMIT_DEFAULT = 20;
 /** One answer holds at most this many people; typing narrows the rest. */
@@ -35,30 +33,6 @@ export function taskPeopleLimit(limit: number | undefined): number {
   return Math.min(Math.max(Math.floor(limit), 1), TASK_PEOPLE_LIMIT_MAX);
 }
 
-const shared = alias(projectMember, 'shared');
-const mine = alias(projectMember, 'mine');
-
-/** `user` is a member of a live project the viewer may see (the twin of the task list's `visibleTo`). */
-function memberOfVisibleProject(p: Principal, exec: Executor): SQL {
-  const scope = projectListScope(p);
-  const conds: SQL[] = [eq(shared.userId, user.id), isLive(project)];
-  if (scope.kind === 'memberOf') {
-    conds.push(
-      inArray(
-        shared.projectId,
-        exec.select({ id: mine.projectId }).from(mine).where(eq(mine.userId, scope.userId)),
-      ),
-    );
-  }
-  return exists(
-    exec
-      .select({ one: sql`1` })
-      .from(shared)
-      .innerJoin(project, eq(project.id, shared.projectId))
-      .where(and(...conds)),
-  );
-}
-
 async function select(exec: Executor, where: SQL[], limit: number): Promise<TaskPerson[]> {
   return exec
     .select({ id: user.id, name: displayNameSql })
@@ -75,7 +49,9 @@ export async function listTaskPeople(
   input: TaskPeopleInput,
   exec: Executor = db,
 ): Promise<TaskPerson[]> {
-  const base: SQL[] = [accountActive, ne(user.id, p.id), memberOfVisibleProject(p, exec)];
+  const ctx = await teamContext(p, undefined, exec);
+  const visible = peopleVisibleTo(p, ctx);
+  const base: SQL[] = [accountActive, ne(user.id, p.id), ...(visible ? [visible] : [])];
   const q = input.q?.trim();
   const items = await select(
     exec,

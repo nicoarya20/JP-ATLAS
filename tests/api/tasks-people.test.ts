@@ -1,7 +1,7 @@
 /**
- * `GET /api/app/tasks/people` (T-06): the Orang filter of the Tugas page searches the members of the
- * projects the caller may see on the server, instead of the first 50 accounts that only people who
- * may create projects got. A Member finds teammates; nobody finds people of a hidden project.
+ * `GET /api/app/tasks/people` (T-06): the Orang filter of the Tugas page searches on the server with
+ * the Team rule (like `GET /events/people`), instead of the first 50 accounts that only people who
+ * may create projects got. A Member finds teammates; an Admin anyone active.
  */
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'bun:test';
 import { eq } from 'drizzle-orm';
@@ -89,7 +89,7 @@ describe('GET /tasks/people', () => {
     expect(names(await call('GET', `${PATH}?q=${TAG}`))).toEqual([lead.name, mate.name]);
   });
 
-  it('leaves out banned accounts, hidden projects and projects in the Trash', async () => {
+  it('leaves out banned accounts, other projects and projects in the Trash', async () => {
     auth.as(mate);
     const res = await call('GET', `${PATH}?q=${TAG}`);
     expect(names(res)).not.toContain(banned.name);
@@ -97,10 +97,10 @@ describe('GET /tasks/people', () => {
     expect(names(res)).not.toContain(trashedOnly.name);
   });
 
-  it('gives an Admin the members of every live project', async () => {
+  it('gives an Admin anyone active, banned accounts still left out', async () => {
     auth.as(admin);
     expect(names(await call('GET', `${PATH}?q=${TAG}`))).toEqual(
-      [lead.name, mate.name, stranger.name, watcher.name].sort(),
+      [lead.name, mate.name, stranger.name, trashedOnly.name, watcher.name].sort(),
     );
   });
 
