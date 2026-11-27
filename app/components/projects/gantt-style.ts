@@ -63,6 +63,31 @@ export function stageStyle(status: PhaseStatus, color: string): CSSProperties {
   return { background: BODY, border: `1px dashed ${edge}` };
 }
 
+/** A stage piece shows its name only when at least this wide; narrower ones keep `title`/`aria-label` (H-B11). */
+export const STAGE_LABEL_MIN_REM = 3;
+
+/** True when a stage piece of `widthPct` percent of a `timelineRem`-wide timeline can carry its name. */
+export const stageLabelFits = (widthPct: number, timelineRem: number) =>
+  (widthPct / 100) * timelineRem >= STAGE_LABEL_MIN_REM;
+
+/**
+ * The name chip inside a stage piece: body text on the surface colour (a pair `theme-contrast` checks
+ * in both schemes), so it reads on the solid, striped and hollow pieces alike; cut with an ellipsis.
+ */
+export const STAGE_LABEL_STYLE: CSSProperties = {
+  maxWidth: '100%',
+  padding: '0 0.3em',
+  borderRadius: '0.15em',
+  background: BODY,
+  color: 'var(--mantine-color-text)',
+  fontSize: '0.7em',
+  fontWeight: 600,
+  lineHeight: 1.2,
+  whiteSpace: 'nowrap',
+  overflow: 'hidden',
+  textOverflow: 'ellipsis',
+};
+
 /** Reached = filled diamond, not reached = hollow; the text colour keeps it visible on both themes. */
 export function milestoneStyle(reached: boolean): CSSProperties {
   return {

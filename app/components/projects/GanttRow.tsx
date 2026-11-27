@@ -207,7 +207,12 @@ export function GanttRow({ project, row, months, todayPct, timelineRem }: Props)
           />
         )}
         <Track project={project} row={row} />
-        <GanttSegments segments={row.segments} color={ganttColor(project)} href={href} />
+        <GanttSegments
+          segments={row.segments}
+          color={ganttColor(project)}
+          href={href}
+          timelineRem={timelineRem}
+        />
         <GanttMilestones milestones={row.milestones} hasStages={hasStages} href={href} />
       </Box>
     </Box>
