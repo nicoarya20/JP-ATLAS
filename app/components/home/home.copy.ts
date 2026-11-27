@@ -1,4 +1,4 @@
-/** Indonesian copy of the Beranda widgets; titles keep the wireframe's words (R07 §3.1). */
+/** Indonesian copy of the Beranda widgets; the wireframe's English titles (R07 §3.1) are translated (QC-02). */
 export const HOME_COPY = {
   title: 'Beranda',
   error: 'Bagian ini belum bisa dimuat.',
@@ -6,14 +6,20 @@ export const HOME_COPY = {
   retry: 'Coba lagi',
   more: 'Lihat semua',
   briefing: {
-    title: 'Daily Briefing',
+    title: 'Ringkasan Harian',
     subtitle: 'Apa yang perlu saya tahu hari ini?',
     footnote: (time: string) => `Disusun otomatis dari data proyek · diperbarui ${time}`,
   },
   counters: {
-    unassigned: { label: 'Unassigned', hint: 'tanpa penanggung jawab di proyek yang Anda kelola' },
-    inProgress: { label: 'In Progress', hint: 'sedang dikerjakan di proyek yang Anda kelola' },
-    completed: { label: 'Completed', hint: 'selesai di proyek yang Anda kelola' },
+    unassigned: {
+      label: 'Belum ada yang mengerjakan',
+      hint: 'belum diberikan ke siapa pun di proyek yang Anda kelola',
+    },
+    inProgress: {
+      label: 'Sedang dikerjakan',
+      hint: 'sedang dikerjakan di proyek yang Anda kelola',
+    },
+    completed: { label: 'Selesai', hint: 'selesai di proyek yang Anda kelola' },
     unit: 'tugas',
     notManager:
       'Kartu ini menghitung tugas di proyek yang Anda kelola. Anda belum mengelola proyek apa pun.',
@@ -21,7 +27,7 @@ export const HOME_COPY = {
       'Kartu ini menghitung tugas di proyek yang Anda kelola. Anda belum masuk proyek apa pun.',
   },
   focus: {
-    title: 'My Focus',
+    title: 'Fokus Saya',
     subtitle: 'Apa yang harus saya kerjakan sekarang?',
     done: 'Selesai',
     start: 'Mulai kerjakan',
@@ -39,18 +45,18 @@ export const HOME_COPY = {
     failed: 'Gagal mengubah status tugas',
   },
   done: {
-    title: 'Tasks Completed This Week',
+    title: 'Selesai Pekan Ini',
     empty: 'Belum ada tugas selesai pekan ini.',
     more: (total: number) => `Lihat semua (${total})`,
   },
   ask: {
-    title: 'Ask Data',
+    title: 'Tanya Data',
     subtitle: 'Pilih pertanyaan tentang proyek Anda',
     note: 'Jawaban disusun dari data proyek Anda. Tanya bebas belum tersedia.',
     list: 'Pertanyaan',
   },
   agenda: {
-    title: 'Agenda & Projects',
+    title: 'Agenda & Proyek',
     subtitle: 'Ada acara apa? Proyek saya bagaimana?',
     today: 'Hari ini',
     tomorrow: 'Besok',
@@ -62,7 +68,7 @@ export const HOME_COPY = {
     due: (day: string) => `tenggat ${day}`,
   },
   activity: {
-    title: 'Latest Activity',
+    title: 'Aktivitas Terbaru',
     empty: 'Belum ada aktivitas di proyek Anda.',
   },
 } as const;

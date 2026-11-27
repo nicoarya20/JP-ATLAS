@@ -23,16 +23,33 @@ describe('Beranda page', () => {
   it('shows every block of the wireframe in reading order', async () => {
     const html = await renderUi(<AppHome {...props()} />);
     const blocks = [
+      'Ringkasan Harian',
+      'Belum ada yang mengerjakan',
+      'Fokus Saya',
+      'Selesai Pekan Ini',
+      'Tanya Data',
+      'Agenda &amp; Proyek',
+      'Aktivitas Terbaru',
+    ].map((b) => html.indexOf(b));
+    expect(blocks.every((i) => i >= 0)).toBe(true);
+    expect([...blocks].sort((a, b) => a - b)).toEqual(blocks);
+  });
+
+  it('titles every block in Indonesian, with none of the wireframe English left (QC-02)', async () => {
+    const html = await renderUi(<AppHome {...props()} />);
+    for (const english of [
       'Daily Briefing',
       'Unassigned',
+      'In Progress',
+      'Completed',
       'My Focus',
       'Tasks Completed This Week',
       'Ask Data',
       'Agenda &amp; Projects',
       'Latest Activity',
-    ].map((b) => html.indexOf(b));
-    expect(blocks.every((i) => i >= 0)).toBe(true);
-    expect([...blocks].sort((a, b) => a - b)).toEqual(blocks);
+    ]) {
+      expect(html).not.toContain(english);
+    }
   });
 
   it('keeps no sample data: only what the loader sent is on the page', async () => {

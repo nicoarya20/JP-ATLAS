@@ -38,7 +38,14 @@ describe('Daily Briefing', () => {
 describe('counter tiles', () => {
   it('shows the three numbers with what they count', async () => {
     const html = await renderUi(<HomeCounters widget={BUSY.counters} retry={RETRY} />);
-    for (const word of ['Unassigned', 'In Progress', 'Completed', '>3<', '>8<', '>12<']) {
+    for (const word of [
+      'Belum ada yang mengerjakan',
+      'Sedang dikerjakan',
+      'Selesai',
+      '>3<',
+      '>8<',
+      '>12<',
+    ]) {
       expect(html).toContain(word);
     }
     expect(html).toContain('di proyek yang Anda kelola');
@@ -49,7 +56,7 @@ describe('counter tiles', () => {
       <HomeCounters widget={withCounters({ managedProjects: 0 })} retry={RETRY} />,
     );
     expect(none).toContain('Anda belum mengelola proyek apa pun');
-    expect(none).not.toContain('Unassigned');
+    expect(none).not.toContain('Belum ada yang mengerjakan');
     const lone = await renderUi(
       <HomeCounters
         widget={withCounters({ managedProjects: 0, memberProjects: 0 })}
