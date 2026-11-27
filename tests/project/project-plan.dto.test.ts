@@ -11,6 +11,7 @@ import {
   toMilestoneDto,
   toPhaseDto,
 } from '../../server/project/project-plan.dto';
+import { NO_PHASE_TASKS } from '../../server/project/project-plan.derive';
 
 // Frozen contract: the key lists below are written out so a field added or renamed is a deliberate edit,
 // because the plan API, the UI and later workers all read these shapes.
@@ -25,13 +26,15 @@ const phaseRow: PhaseRow = {
   startDate: '2026-10-01',
   endDate: null,
   status: 'in_progress',
+  // Set by hand, so the stored status and stamps are what the DTO shows (H-B10).
+  statusManual: true,
   startedAt: AT,
   finishedAt: null,
 };
 
 describe('toPhaseDto', () => {
   test('keeps exactly the frozen keys and adds the task counters', () => {
-    const dto = toPhaseDto(phaseRow, { taskCount: 5, doneCount: 2 });
+    const dto = toPhaseDto(phaseRow, { ...NO_PHASE_TASKS, taskCount: 5, doneCount: 2 });
     expect(Object.keys(dto).sort()).toEqual(
       [
         'id',
@@ -42,18 +45,20 @@ describe('toPhaseDto', () => {
         'startDate',
         'endDate',
         'status',
+        'statusSource',
         'startedAt',
         'finishedAt',
         'taskCount',
         'doneCount',
       ].sort(),
     );
+    expect(dto.statusSource).toBe('manual');
     expect(dto.taskCount).toBe(5);
     expect(dto.doneCount).toBe(2);
   });
 
   test('turns instants into ISO strings and keeps nulls as null', () => {
-    const dto = toPhaseDto(phaseRow, { taskCount: 0, doneCount: 0 });
+    const dto = toPhaseDto(phaseRow);
     expect(dto.startedAt).toBe('2026-10-07T05:00:00.000Z');
     expect(dto.finishedAt).toBeNull();
     expect(dto.endDate).toBeNull();

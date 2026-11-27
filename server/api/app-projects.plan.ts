@@ -46,7 +46,12 @@ const PhaseFields = {
 const PhaseName = t.String({ minLength: 1, maxLength: PHASE_NAME_MAX });
 const CreatePhaseBody = t.Object({ name: PhaseName, ...PhaseFields }, strict);
 const UpdatePhaseBody = t.Object(
-  { name: t.Optional(PhaseName), status: t.Optional(oneOf(PHASE_STATUSES)), ...PhaseFields },
+  {
+    name: t.Optional(PhaseName),
+    // null = back to the automatic status derived from the phase's tasks (H-B10).
+    status: t.Optional(t.Union([oneOf(PHASE_STATUSES), t.Null()])),
+    ...PhaseFields,
+  },
   strict,
 );
 const ReorderBody = t.Object({ ids: t.Array(t.String({ minLength: 1 })) }, strict);

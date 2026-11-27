@@ -4,12 +4,11 @@
  * (`PHASES_PER_PROJECT`, `MILESTONES_PER_PROJECT`), so the lists are returned whole, not paged.
  * Task counts come from one grouped query for all phases, never one query per phase.
  */
-import { and, asc, eq, inArray, ne, sql } from 'drizzle-orm';
+import { and, asc, eq } from 'drizzle-orm';
 import { canViewProject } from '../access/project.policy';
 import type { Principal } from '../access/types';
 import { db } from '../db';
-import { project, projectMilestone, projectPhase, task } from '../db/schema';
-import { isLive } from '../pm/soft-delete';
+import { project, projectMilestone, projectPhase } from '../db/schema';
 import type { Executor } from '../pm/tx';
 import { loadMembership } from './membership.query';
 import {
@@ -19,6 +18,7 @@ import {
   toMilestoneDto,
   toPhaseDto,
 } from './project-plan.dto';
+import { loadPhaseTaskStats } from './project-plan.status';
 
 /** What `GET /projects/:id/plan` answers: one call for the Phases tab and the Summary card. */
 export type ProjectPlan = {
@@ -30,7 +30,8 @@ export type ProjectPlan = {
 
 /**
  * Phases of a project in display order (or just `onlyId`), each with the tasks that point at it.
- * Counted tasks are live and not canceled, the same pool as project progress; `doneCount` is the done ones.
+ * Counted tasks are live and not canceled, the same pool as project progress; `doneCount` is the done
+ * ones. The status is derived from those tasks unless a manager set it by hand (H-B10).
  */
 export async function loadPhases(
   exec: Executor,
@@ -47,31 +48,11 @@ export async function loadPhases(
     )
     .orderBy(asc(projectPhase.position), asc(projectPhase.createdAt), asc(projectPhase.id));
   if (rows.length === 0) return [];
-  const counts = await exec
-    .select({
-      phaseId: task.phaseId,
-      total: sql<number>`count(*)::int`,
-      done: sql<number>`(count(*) filter (where ${task.status} = 'done'))::int`,
-    })
-    .from(task)
-    .where(
-      and(
-        inArray(
-          task.phaseId,
-          rows.map((r) => r.id),
-        ),
-        isLive(task),
-        ne(task.status, 'canceled'),
-      ),
-    )
-    .groupBy(task.phaseId);
-  const byPhase = new Map(counts.map((c) => [c.phaseId, c]));
-  return rows.map((r) =>
-    toPhaseDto(r, {
-      taskCount: byPhase.get(r.id)?.total ?? 0,
-      doneCount: byPhase.get(r.id)?.done ?? 0,
-    }),
+  const stats = await loadPhaseTaskStats(
+    exec,
+    rows.map((r) => r.id),
   );
+  return rows.map((r) => toPhaseDto(r, stats.get(r.id)));
 }
 
 /** Milestones of a project, earliest due date first (ties: oldest first, then id, so the order is stable). */

@@ -5,9 +5,14 @@
  */
 import type { ConditionMilestone, ConditionOverride } from '../metrics/condition';
 import type { ExtensionReasonCategory, PhaseStatus, ProjectCondition } from '../pm/enums';
+import {
+  effectivePhaseStatus,
+  NO_PHASE_TASKS,
+  type PhaseStatusSource,
+  type PhaseTaskStats,
+} from './project-plan.derive';
 
-/** Counters the service computes per phase: live tasks that point at it, and how many of those are done. */
-export type PhaseCounts = { taskCount: number; doneCount: number };
+export type { PhaseStatusSource } from './project-plan.derive';
 
 export type PhaseDto = {
   id: string;
@@ -18,7 +23,10 @@ export type PhaseDto = {
   position: number;
   startDate: string | null; // YYYY-MM-DD
   endDate: string | null; // YYYY-MM-DD
+  /** What the phase shows: derived from its tasks, unless `statusSource` is `manual` (H-B10). */
   status: PhaseStatus;
+  /** `auto` = from the tasks; `manual` = a manager set it by hand (send `status: null` to go back). */
+  statusSource: PhaseStatusSource;
   startedAt: string | null; // ISO instant
   finishedAt: string | null; // ISO instant
   taskCount: number;
@@ -41,6 +49,7 @@ export type ProjectListPhase = {
   name: string;
   startDate: string | null; // YYYY-MM-DD
   endDate: string | null; // YYYY-MM-DD
+  /** Same rule as `PhaseDto.status`: derived from the tasks unless set by hand. */
   status: PhaseStatus;
 };
 
@@ -82,7 +91,11 @@ export type ConditionOverrideDto = {
 };
 
 // Row shapes are written out (not `$inferSelect`) so this file never imports the DB schema.
-export type PhaseRow = Omit<PhaseDto, 'startedAt' | 'finishedAt' | 'taskCount' | 'doneCount'> & {
+export type PhaseRow = Omit<
+  PhaseDto,
+  'startedAt' | 'finishedAt' | 'taskCount' | 'doneCount' | 'statusSource'
+> & {
+  statusManual: boolean;
   startedAt: Date | null;
   finishedAt: Date | null;
 };
@@ -115,7 +128,9 @@ export const NO_CONDITION_PLAN: ConditionPlanInput = { milestones: [], overrides
 
 const iso = (d: Date | null): string | null => (d ? d.toISOString() : null);
 
-export function toPhaseDto(row: PhaseRow, counts: PhaseCounts): PhaseDto {
+/** The wire phase; its status is resolved here (`effectivePhaseStatus`), never by the caller. */
+export function toPhaseDto(row: PhaseRow, stats: PhaseTaskStats = NO_PHASE_TASKS): PhaseDto {
+  const shown = effectivePhaseStatus(row, stats);
   return {
     id: row.id,
     projectId: row.projectId,
@@ -124,11 +139,12 @@ export function toPhaseDto(row: PhaseRow, counts: PhaseCounts): PhaseDto {
     position: row.position,
     startDate: row.startDate,
     endDate: row.endDate,
-    status: row.status,
-    startedAt: iso(row.startedAt),
-    finishedAt: iso(row.finishedAt),
-    taskCount: counts.taskCount,
-    doneCount: counts.doneCount,
+    status: shown.status,
+    statusSource: shown.statusSource,
+    startedAt: iso(shown.startedAt),
+    finishedAt: iso(shown.finishedAt),
+    taskCount: stats.taskCount,
+    doneCount: stats.doneCount,
   };
 }
 

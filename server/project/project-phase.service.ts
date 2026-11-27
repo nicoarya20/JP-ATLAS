@@ -12,6 +12,7 @@ import type { Tx } from '../pm/tx';
 import { PHASE_DESCRIPTION_MAX, PHASE_NAME_MAX, PHASES_PER_PROJECT } from './project.limits';
 import { logActivity } from './project.service';
 import { type PhaseDto, toPhaseDto } from './project-plan.dto';
+import { type StatusMove, statusPatch } from './project-plan.override';
 import { loadPhases } from './project-plan.query';
 import {
   cleanOptional,
@@ -31,8 +32,11 @@ export type CreatePhaseInput = {
   endDate?: string | null;
 };
 
-/** A partial edit; `undefined` keeps the stored value, `null` clears an optional one. */
-export type UpdatePhaseInput = Partial<CreatePhaseInput> & { status?: PhaseStatus };
+/**
+ * A partial edit; `undefined` keeps the stored value, `null` clears an optional one. `status` set by
+ * hand overrides the automatic one (H-B10); `status: null` hands the phase back to its tasks.
+ */
+export type UpdatePhaseInput = Partial<CreatePhaseInput> & { status?: PhaseStatus | null };
 
 /** A deleted phase and how many live tasks it was detached from (they stay, with no phase). */
 export type PhaseDeleted = { id: string; affectedTasks: number };
@@ -98,20 +102,8 @@ export function createPhase(
       .returning();
     if (!row) throw new Error(`Phase insert returned no row for project ${proj.id}`);
     await logActivity(tx, p, proj.id, 'phase.created', { phaseId: row.id, name });
-    return { ok: true, value: toPhaseDto(row, { taskCount: 0, doneCount: 0 }) };
+    return { ok: true, value: toPhaseDto(row) };
   });
-}
-
-/**
- * Timestamps a status move implies: `startedAt` is set the first time the phase leaves "not started"
- * and cleared when it goes back; `finishedAt` is set on "done" and cleared when it is reopened.
- */
-function statusStamps(cur: { startedAt: Date | null }, next: PhaseStatus, now: Date) {
-  return {
-    status: next,
-    startedAt: next === 'not_started' ? null : (cur.startedAt ?? now),
-    finishedAt: next === 'done' ? now : null,
-  };
 }
 
 /** Edits name, description, dates and status of a phase of this project (managers, Admin). */
@@ -141,18 +133,30 @@ export function updatePhase(
     if (input.description !== undefined) patch.description = cleanOptional(input.description);
     if (input.startDate !== undefined) patch.startDate = input.startDate;
     if (input.endDate !== undefined) patch.endDate = input.endDate;
-    const nextStatus =
-      input.status !== undefined && input.status !== cur.status ? input.status : null;
-    if (nextStatus) Object.assign(patch, statusStamps(cur, nextStatus, now));
-
     const fields = Object.keys(patch);
-    if (fields.length > 0) {
+    const move: StatusMove | null =
+      input.status === undefined ? null : await statusPatch(tx, cur, input.status, now);
+    if (move) Object.assign(patch, move.patch);
+
+    if (Object.keys(patch).length > 0) {
       await tx.update(projectPhase).set(patch).where(eq(projectPhase.id, cur.id));
-      await logActivity(tx, p, proj.id, 'phase.updated', {
-        phaseId: cur.id,
-        fields,
-        ...(nextStatus ? { status: { from: cur.status, to: nextStatus } } : {}),
-      });
+      const name = patch.name ?? cur.name;
+      if (fields.length > 0 || (move && !move.activity)) {
+        await logActivity(tx, p, proj.id, 'phase.updated', {
+          phaseId: cur.id,
+          name,
+          fields: move && !move.activity ? [...fields, 'status'] : fields,
+        });
+      }
+      if (move?.activity) {
+        const { action, from, to, source } = move.activity;
+        await logActivity(tx, p, proj.id, action, {
+          phaseId: cur.id,
+          name,
+          status: { from, to },
+          source,
+        });
+      }
     }
     const [dto] = await loadPhases(tx, proj.id, cur.id);
     if (!dto) throw new Error(`Phase ${cur.id} vanished inside its own transaction`);

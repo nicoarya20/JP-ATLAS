@@ -153,6 +153,7 @@ describe('create and edit a phase', () => {
         'startDate',
         'startedAt',
         'status',
+        'statusSource',
         'taskCount',
       ].sort(),
     );
