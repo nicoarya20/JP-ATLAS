@@ -251,7 +251,10 @@ const TARGETS: Target[] = [
     column: 'resolved_reason',
     plan: (v, p) => ({
       setup: [],
-      statement: notificationInsert(p, { resolved_reason: v, resolved_at: '2026-11-02T03:00:00.000Z' }),
+      statement: notificationInsert(p, {
+        resolved_reason: v,
+        resolved_at: '2026-11-02T03:00:00.000Z',
+      }),
     }),
   },
   {
