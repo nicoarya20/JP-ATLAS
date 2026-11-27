@@ -9,7 +9,11 @@ import { SCHEDULE_GROUPS } from '@server/metrics/schedule';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { createStaticHandler, createStaticRouter, StaticRouterProvider } from 'react-router';
-import { NEW_TASK_PATH } from '../../app/components/tasks/CreateTaskButton';
+import {
+  type CreateTaskState,
+  createTaskState,
+  NEW_TASK_PATH,
+} from '../../app/components/tasks/CreateTaskButton';
 import type { TaskListSeed } from '../../app/components/tasks/TaskListView';
 import {
   EMPTY_COPY,
@@ -28,7 +32,7 @@ const VIEWER = 'u-me'; // test-only
 type LoaderData = {
   seed: TaskListSeed;
   viewerId: string;
-  canCreate: boolean;
+  create: CreateTaskState;
   projects: { value: string; label: string }[];
   people: { value: string; label: string }[];
 };
@@ -85,7 +89,7 @@ const task = (over: Partial<TaskListItem> = {}): TaskListItem => ({
 /** Loader data for `search`, seeded the way the real loader does it. */
 function data(
   search: string,
-  over: { counts?: TaskCounts; items?: TaskListItem[]; canCreate?: boolean } = {},
+  over: { counts?: TaskCounts; items?: TaskListItem[]; create?: CreateTaskState } = {},
 ): LoaderData {
   const filters = parseTaskFilters(new URLSearchParams(search));
   return {
@@ -96,7 +100,7 @@ function data(
       loadedAt: Date.now(),
     },
     viewerId: VIEWER,
-    canCreate: over.canCreate ?? true,
+    create: over.create ?? 'allowed',
     projects: [{ value: 'p-1', label: 'Renovasi Dapur' }],
     people: [],
   };
@@ -162,10 +166,24 @@ describe('"+ Tugas baru" (caps.createTask, Q5)', () => {
   });
 
   it('is turned off with the reason when the viewer is in no project yet', async () => {
-    const html = await render('?', data('', { counts: counts(), canCreate: false }));
+    const html = await render('?', data('', { counts: counts(), create: 'none' }));
     expect(html).toContain(PAGE_COPY.createBlocked);
     expect(html).toMatch(/<button[^>]*disabled[^>]*aria-describedby="create-task-blocked"/);
     expect(html).not.toContain(`href="${NEW_TASK_PATH}"`);
+  });
+
+  it('is not shown at all to someone who only views projects (Pemantau, PM outside them, T-03)', async () => {
+    const html = await render('?', data('', { counts: counts({ today: 1 }), create: 'viewer' }));
+    expect(html).not.toContain(PAGE_COPY.create);
+    expect(html).not.toContain(PAGE_COPY.createBlocked);
+    expect(html).not.toContain(`href="${NEW_TASK_PATH}"`);
+  });
+
+  it('tells "only viewing" from "in no project" the way the task-new loader does', () => {
+    expect(createTaskState(true, true)).toBe('allowed');
+    expect(createTaskState(true, false)).toBe('allowed');
+    expect(createTaskState(false, true)).toBe('viewer');
+    expect(createTaskState(false, false)).toBe('none');
   });
 });
 

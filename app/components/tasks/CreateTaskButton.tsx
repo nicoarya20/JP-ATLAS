@@ -1,4 +1,7 @@
-/** "+ Tugas baru" of the Tugas page, or the same button turned off with the reason beside it (Q5). */
+/**
+ * "+ Tugas baru" of the Tugas page, the same button turned off with the reason beside it (Q5), or
+ * nothing for someone who only views projects (Pemantau, PM outside them: P3 §2 Tugas ④).
+ */
 import { Button, Stack, Text } from '@mantine/core';
 import { FiPlus } from 'react-icons/fi';
 import { Link } from 'react-router';
@@ -13,10 +16,22 @@ export const newTaskInProject = (projectId: string) =>
 
 const BLOCKED_ID = 'create-task-blocked';
 
-/** `canCreate` comes from the server's `caps.createTask`; the page never compares a role. */
-export function CreateTaskButton({ canCreate }: { canCreate: boolean }) {
+/** May create (`allowed`), sees projects without writing any (`viewer`), or sees none yet (`none`, Q5). */
+export type CreateTaskState = 'allowed' | 'viewer' | 'none';
+
+/**
+ * The same split as the `task-new` loader: `canCreate` is the server's `caps.createTask`, and
+ * `seesProjects` whether any project is visible at all. The page never compares a role.
+ */
+export function createTaskState(canCreate: boolean, seesProjects: boolean): CreateTaskState {
+  if (canCreate) return 'allowed';
+  return seesProjects ? 'viewer' : 'none';
+}
+
+export function CreateTaskButton({ state }: { state: CreateTaskState }) {
   const icon = <FiPlus size="1.25em" aria-hidden />;
-  if (canCreate) {
+  if (state === 'viewer') return null;
+  if (state === 'allowed') {
     return (
       <Button component={Link} to={NEW_TASK_PATH} leftSection={icon}>
         {PAGE_COPY.create}
