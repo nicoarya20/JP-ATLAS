@@ -11,6 +11,7 @@ import { rateLimitPlugin } from '../middleware/rate-limiter';
 import { startNotificationPurgeScheduler } from '../notification/notification.scheduler';
 import { applyRateLimitSettings } from '../settings';
 import { startRetentionScheduler } from '../settings-retention';
+import { startOverdueCardScheduler } from '../task/task-overdue.scheduler';
 import { startTrashPurgeScheduler } from '../trash/trash.scheduler';
 import { adminApi } from './admin';
 import { analyticsApi } from './analytics';
@@ -51,6 +52,7 @@ if (process.env.NODE_ENV !== 'test') {
   startNotificationPurgeScheduler();
   startEventReminderScheduler();
   startTrashPurgeScheduler();
+  startOverdueCardScheduler();
 }
 
 /**

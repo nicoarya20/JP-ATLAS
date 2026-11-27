@@ -33,6 +33,9 @@ const SHIPPED: NotificationKind[] = [
   'event_changed',
   'event_canceled',
   'leave_recorded',
+  // H-C10: the daily overdue card and the help request it sends to the managers.
+  'task_overdue',
+  'task_help_requested',
 ];
 // Reserved on purpose: the feature behind them lands in S4 (Periksa, mention).
 const RESERVED: NotificationKind[] = [

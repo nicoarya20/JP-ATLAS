@@ -52,6 +52,10 @@ export const NOTIFICATION_KINDS: Readonly<Record<NotificationKind, KindMeta>> = 
   task_returned: { lane: 'action', category: 'action', shipped: false },
   // S4 (mention): needs the comment composer to send user ids.
   mention: { lane: 'action', category: 'action', ttlDays: MENTION_TTL_DAYS, shipped: false },
+  // H-C10: overdue work. Both close when the task is done or canceled; `task_overdue` also when its
+  // due date moves or someone else takes the task, `task_help_requested` once that manager comments.
+  task_overdue: { lane: 'action', category: 'action', shipped: true },
+  task_help_requested: { lane: 'action', category: 'action', shipped: true },
   // S7 (Events). All four are news: an invitation has no "respond" step in this scope (no RSVP), so
   // an `action` card would stay open and inflate the bell count forever (R07 §3.2 files it as info).
   event_reminder: { lane: 'info', category: 'event_reminder', shipped: true },
@@ -136,6 +140,17 @@ export const NOTIFICATION_COPY: Readonly<Record<NotificationKind, KindCopy>> = O
     sentence: '{actor} menyebut nama Anda di #{number}',
     system: 'Nama Anda disebut di #{number}',
     button: 'Balas',
+  },
+  // The scheduler writes it, so there is never an actor: both wordings say the same.
+  task_overdue: {
+    sentence: '#{number} sudah lewat tenggat',
+    system: '#{number} sudah lewat tenggat',
+    button: 'Lihat tugas',
+  },
+  task_help_requested: {
+    sentence: '{actor} minta bantuan untuk #{number}',
+    system: 'Ada yang minta bantuan untuk #{number}',
+    button: 'Lihat tugas',
   },
   event_reminder: {
     sentence: 'Pengingat acara {title}',

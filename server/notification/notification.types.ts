@@ -27,6 +27,12 @@ export type TaskCardPayload = {
   excerpt?: string;
 };
 
+/**
+ * The daily "Terlambat" card (H-C10): the task snapshot plus the due date it missed, so the card can
+ * say how late it is without a second request.
+ */
+export type OverdueCardPayload = TaskCardPayload & { dueDate: string };
+
 /** A project card: membership and role changes name the project, not the task. */
 export type ProjectCardPayload = { projectName: string; role?: ProjectMemberRole };
 
@@ -70,6 +76,10 @@ export type NotificationPayloadByKind = {
   task_review_fallback: TaskCardPayload;
   task_returned: TaskCardPayload;
   mention: TaskCardPayload;
+  // Overdue work (H-C10): the daily card for whoever works on a late task, and the help request
+  // it can send to the project's managers.
+  task_overdue: OverdueCardPayload;
+  task_help_requested: TaskCardPayload;
   // Shipped in S7 (Events).
   event_reminder: EventCardPayload;
   event_invited: EventCardPayload;

@@ -12,8 +12,11 @@
  */
 import { eq } from 'drizzle-orm';
 import { project, task } from '../db/schema';
+import { isoDateIn } from '../metrics/dates';
+import { getMetrics } from '../pm/metrics-env';
 import type { Executor } from '../pm/tx';
 import { type EnabledTaskAction, TASK_ACTIVITY } from '../task/task.limits';
+import { answerHelpRequests, HELP_KIND, OVERDUE_KIND, settleOverdueCards } from './emit.overdue';
 import { kindsByLane } from './notification.catalog';
 import { notify } from './notification.notify';
 import { followersOf } from './notification.recipients';
@@ -66,6 +69,15 @@ const cardOf = (snap: Snapshot): TaskCardPayload => ({
   projectName: snap.projectName,
 });
 
+/** Edits after which a "Terlambat" card may no longer hold: a new due date or another worker. */
+const OVERDUE_RELEVANT = new Set<string>([
+  TASK_ACTIVITY.dueDateChanged,
+  TASK_ACTIVITY.assigneeChanged,
+]);
+
+/** The team-zone day of `at`, read per call so a changed zone applies at once. */
+const teamDay = (at: Date) => isoDateIn(at, getMetrics().TIME_ZONE);
+
 /** The row that names an assignment event: the reassignment row, else the one `createTask` wrote. */
 const assignSub = (acts: TaskEmit['acts']) =>
   (acts?.find((a) => a.action === TASK_ACTIVITY.assigneeChanged) ?? acts?.[0])?.id;
@@ -81,6 +93,12 @@ export async function emitTaskAssigned(
   id: string,
   i: TaskEmit & { was?: string | null },
 ): Promise<void> {
+  // `updateTask` calls this hook after every edit that wrote activity, so it is also where a moved
+  // due date or a new worker closes the "Terlambat" card, whatever client made the edit (H-C10).
+  if (i.acts?.some((a) => OVERDUE_RELEVANT.has(a.action))) {
+    const at = i.at ?? new Date();
+    await settleOverdueCards(exec, teamDay(at), at, id);
+  }
   // An edit that left the assignee alone writes no `assignee_changed` row, so it needs no lookup.
   const reassigned = i.acts?.some((a) => a.action === TASK_ACTIVITY.assigneeChanged);
   if (i.was !== undefined && !reassigned) return;
@@ -144,7 +162,7 @@ const closeAssigned = (exec: Executor, id: string, i: TaskEmit, reason: ResolveR
   resolveNotifications(exec, { ref: taskRef(id), kinds: ['task_assigned'], reason, at: i.at });
 
 /**
- * The task is finished: its open card is answered and the two people who were waiting for it —
+ * The task is finished: its open cards are answered and the two people who were waiting for it —
  * whoever created it and whoever was meant to do it — are told, whoever pressed the button. The
  * card closes for the assignee even when somebody else completed the task, which is the point of
  * resolving by ref rather than by recipient.
@@ -152,7 +170,13 @@ const closeAssigned = (exec: Executor, id: string, i: TaskEmit, reason: ResolveR
 export async function emitTaskDone(exec: Executor, id: string, i: TaskEmit): Promise<void> {
   const snap = await snapshotOf(exec, id);
   if (!snap) return;
-  await closeAssigned(exec, id, i, 'acted');
+  // Done answers the assignment, the overdue card and every help request about the task (H-C10).
+  await resolveNotifications(exec, {
+    ref: taskRef(id),
+    kinds: ['task_assigned', OVERDUE_KIND, HELP_KIND],
+    reason: 'acted',
+    at: i.at,
+  });
   await notify(exec, {
     kind: 'task_done',
     recipients: [snap.createdBy, snap.assigneeId].filter((who): who is string => who !== null),
@@ -227,6 +251,8 @@ export async function emitTaskCommented(
 ): Promise<void> {
   const snap = await snapshotOf(exec, id);
   if (!snap) return;
+  // A manager who asked for help answers it by writing on the task; their card closes (H-C10).
+  await answerHelpRequests(exec, id, i.by, i.at ?? new Date());
   await notify(exec, {
     kind: 'task_commented',
     recipients: await followersOf(exec, id),

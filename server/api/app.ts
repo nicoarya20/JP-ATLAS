@@ -19,6 +19,7 @@ import { projectTemplatesApi } from './app-projects.templates';
 import { projectTrashApi } from './app-projects.trash';
 import { tasksApi } from './app-tasks';
 import { taskDetailApi } from './app-tasks.detail';
+import { taskOverdueApi } from './app-tasks.overdue';
 import { taskWorkflowApi } from './app-tasks.workflow';
 import { teamApi } from './app-team';
 import { teamPickerApi } from './app-team.picker';
@@ -46,6 +47,7 @@ export const appApi = new Elysia({ prefix: '/app' })
   .use(tasksApi)
   .use(taskWorkflowApi)
   .use(taskDetailApi)
+  .use(taskOverdueApi)
   /** Upload/replace the caller's profile photo (multipart field `file`, PNG/JPEG/WEBP/GIF ≤ 2 MB). */
   .post(
     '/avatar',

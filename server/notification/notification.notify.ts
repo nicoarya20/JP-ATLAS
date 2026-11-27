@@ -44,6 +44,8 @@ const PAYLOAD_FIELDS: Readonly<Record<string, number | null>> = Object.freeze({
   name: TASK_TITLE_MAX,
   role: null,
   startsAt: null,
+  // `task_overdue`: the missed due date (YYYY-MM-DD), so the card can say how late the task is.
+  dueDate: null,
   // Leave cards: the range and the numbers the approver decides on, and the outcome the requester reads.
   startDate: null,
   endDate: null,
