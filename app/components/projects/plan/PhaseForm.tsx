@@ -82,6 +82,7 @@ export function PhaseFormBody({ phase, loading, onClose, onSubmit }: Omit<Props,
         {phase && (
           <Select
             label={COPY.status}
+            description={COPY.statusHint}
             data={STATUS_OPTIONS}
             allowDeselect={false}
             key={form.key('status')}

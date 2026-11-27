@@ -17,6 +17,7 @@ const phase = (over: Partial<PhaseDto> = {}): PhaseDto => ({
   startDate: '2026-10-01',
   endDate: '2026-10-15',
   status: 'not_started',
+  statusSource: 'auto',
   startedAt: null,
   finishedAt: null,
   taskCount: 0,
@@ -54,7 +55,7 @@ const build = phase({
 const test = phase({ id: 'ph-3', name: 'Pengujian', position: 2, startDate: null, endDate: null });
 
 const noop = () => {};
-const handlers = { onMove: noop, onEdit: noop, onRemove: noop, onAdd: noop };
+const handlers = { onMove: noop, onEdit: noop, onRemove: noop, onAutoStatus: noop, onAdd: noop };
 const phaseHtml = (phases: PhaseDto[], canManage: boolean) =>
   renderToStaticMarkup(
     <MantineProvider>

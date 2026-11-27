@@ -28,6 +28,11 @@ export const PLAN_COPY = {
   remove: 'Hapus',
   removeOf: (name: string) => `Hapus tahapan ${name}`,
   position: (n: number, total: number) => `Tahap ${n} dari ${total}`,
+  /** H-B10: where the shown status comes from. */
+  statusAuto: 'Status otomatis dari tugas',
+  statusManual: 'Status diatur manual',
+  statusBackToAuto: 'Kembali ke otomatis',
+  statusBackToAutoOf: (name: string) => `Kembalikan status tahapan ${name} ke otomatis`,
 
   milestonesTitle: 'Milestone',
   milestonesHint: 'Tanggal penting yang ingin dicapai, misalnya serah terima atau peluncuran.',
@@ -74,6 +79,8 @@ export const PHASE_FORM_COPY = {
   datePlaceholder: 'Pilih tanggal',
   endBeforeStart: 'Tanggal selesai tidak boleh sebelum tanggal mulai. Ubah salah satunya.',
   status: 'Status',
+  statusHint:
+    'Status mengikuti tugas tahapan ini. Memilih status lain berarti mengaturnya manual; kembalikan ke otomatis dari kartu tahapan.',
   createSubmit: 'Simpan tahapan',
   editSubmit: 'Simpan perubahan',
   cancel: 'Batal',
@@ -103,6 +110,7 @@ export const PLAN_ACTION_COPY = {
   phaseCreateFailed: 'Gagal menambah tahapan',
   phaseUpdated: (name: string) => `Tahapan "${name}" disimpan.`,
   phaseUpdateFailed: 'Gagal menyimpan tahapan',
+  phaseStatusAuto: (name: string) => `Status tahapan "${name}" kembali mengikuti tugas.`,
   phaseMoved: (name: string) => `Urutan tahapan "${name}" diubah.`,
   phaseMoveFailed: 'Gagal mengubah urutan tahapan',
   phaseRemoved: (name: string, tasks: number) =>

@@ -1,4 +1,7 @@
-/** One phase of the plan: name, status, dates, task progress and, for managers, move/edit/remove. */
+/**
+ * One phase of the plan: name, status (and whether it follows the tasks or was set by hand, H-B10),
+ * dates, task progress and, for managers, move/edit/remove and "back to automatic".
+ */
 import { ActionIcon, Button, Group, Paper, Stack, Text } from '@mantine/core';
 import type { PhaseDto } from '@server/project/project-plan.dto';
 import { FiArrowDown, FiArrowUp, FiCalendar, FiEdit2, FiTrash2 } from 'react-icons/fi';
@@ -11,6 +14,8 @@ export type PhaseHandlers = {
   onMove: (phase: PhaseDto, direction: MoveDirection) => void;
   onEdit: (phase: PhaseDto) => void;
   onRemove: (phase: PhaseDto) => void;
+  /** Hands a status set by hand back to the tasks. */
+  onAutoStatus: (phase: PhaseDto) => void;
 };
 
 type Props = PhaseHandlers & {
@@ -38,7 +43,9 @@ export function PhaseCard({
   onMove,
   onEdit,
   onRemove,
+  onAutoStatus,
 }: Props) {
+  const manual = phase.statusSource === 'manual';
   const mine = busy?.id === phase.id ? busy.action : null;
   // One reorder at a time: each one saves the whole order, so two in flight would overwrite each other.
   const reordering = busy?.action === 'move';
@@ -66,6 +73,21 @@ export function PhaseCard({
                 {phase.name}
               </Text>
               <PhaseStatusBadge status={phase.status} />
+            </Group>
+            <Group gap="xs" wrap="wrap">
+              <Text size="xs" c="dimmed">
+                {manual ? PLAN_COPY.statusManual : PLAN_COPY.statusAuto}
+              </Text>
+              {manual && canManage && (
+                <Button
+                  variant="subtle"
+                  aria-label={PLAN_COPY.statusBackToAutoOf(phase.name)}
+                  loading={mine === 'auto'}
+                  onClick={() => onAutoStatus(phase)}
+                >
+                  {PLAN_COPY.statusBackToAuto}
+                </Button>
+              )}
             </Group>
             <Text size="xs" c="dimmed">
               {PLAN_COPY.position(index + 1, total)}

@@ -75,7 +75,8 @@ export type PhaseInput = {
   startDate?: string | null;
   endDate?: string | null;
 };
-export type PhasePatch = Partial<PhaseInput> & { status?: PhaseDto['status'] };
+/** `status: null` hands the phase back to the status derived from its tasks (H-B10). */
+export type PhasePatch = Partial<PhaseInput> & { status?: PhaseDto['status'] | null };
 /** What deleting a phase answers: how many tasks were detached from it. */
 export type PhaseDeleted = { id: string; affectedTasks: number };
 

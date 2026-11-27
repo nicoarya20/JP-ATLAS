@@ -54,6 +54,13 @@ export function usePlanActions(projectId: string, phases: readonly PhaseDto[]) {
     errorTitle: COPY.phaseUpdateFailed,
     onSuccess: refresh,
   });
+  const autoPhase = useApiMutation({
+    mutationFn: ({ phase }: { phase: PhaseDto }) =>
+      updatePhase(projectId, phase.id, { status: null }),
+    successMessage: (saved) => COPY.phaseStatusAuto(saved.name),
+    errorTitle: COPY.phaseUpdateFailed,
+    onSuccess: refresh,
+  });
   const reorder = useApiMutation({
     mutationFn: ({ ids }: { phase: PhaseDto; ids: string[] }) => reorderPhases(projectId, ids),
     successMessage: (_d, { phase }) => COPY.phaseMoved(phase.name),
@@ -114,6 +121,10 @@ export function usePlanActions(projectId: string, phases: readonly PhaseDto[]) {
     movePhase(phase: PhaseDto, direction: MoveDirection) {
       const ids = movedOrder(phases, phase.id, direction);
       if (ids) void track({ id: phase.id, action: 'move' }, () => reorder.run({ phase, ids }));
+    },
+    /** Hands a phase set by hand back to the status its tasks give (H-B10); reversible, so no dialog. */
+    autoPhaseStatus(phase: PhaseDto) {
+      void track({ id: phase.id, action: 'auto' }, () => autoPhase.run({ phase }));
     },
     /** Opens the T2 dialog; the phase is deleted only after the user confirms. */
     confirmRemovePhase(phase: PhaseDto) {

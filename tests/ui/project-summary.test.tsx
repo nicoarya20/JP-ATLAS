@@ -55,6 +55,7 @@ const phase = (over: Partial<PhaseDto> = {}): PhaseDto => ({
   startDate: null,
   endDate: null,
   status: 'not_started',
+  statusSource: 'auto',
   startedAt: null,
   finishedAt: null,
   taskCount: 0,
