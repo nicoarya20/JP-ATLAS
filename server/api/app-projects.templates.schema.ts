@@ -65,6 +65,8 @@ export const UseTemplateBody = t.Object(
   {
     name: t.Optional(t.String({ minLength: 1, maxLength: PROJECT_NAME_MAX })),
     startDate: t.String({ pattern: '^\\d{4}-\\d{2}-\\d{2}$' }),
+    /** The new project's due date; null or absent = none. `createProject()` checks due ≥ start. */
+    dueDate: t.Optional(t.Nullable(t.String({ pattern: '^\\d{4}-\\d{2}-\\d{2}$' }))),
     leadId: t.Optional(t.String({ minLength: 1 })),
     priority: t.Optional(oneOf(PROJECT_PRIORITIES)),
     members: t.Optional(
