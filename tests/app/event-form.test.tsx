@@ -147,6 +147,20 @@ describe('Event form — stage 2', () => {
     expect(html.match(/type="checkbox"[^>]*checked/g)).toHaveLength(2);
   });
 
+  it('starts from the team default the loader passed, with a box for every ticked offset (G-08)', () => {
+    const html = render({ more: true, values: newEventValues(TODAY, [2880, 60]) });
+    // The built-in pair stays on offer unticked; the team's two offsets are ticked.
+    expect(html.match(/type="checkbox"/g)).toHaveLength(4);
+    expect(html.match(/type="checkbox"[^>]*checked/g)).toHaveLength(2);
+    expect(html).toContain(COPY.reminderLabel(2880));
+    expect(html).toContain(COPY.reminderLabel(60));
+  });
+
+  it('a team default of no reminders opens with every box unticked', () => {
+    expect(newEventValues(TODAY, []).reminders).toEqual([]);
+    expect(newEventValues(TODAY).reminders).toEqual([1440, 30]);
+  });
+
   it('says why Proyek is disabled when the user has no project to offer', () => {
     const html = render({ more: true, projects: [] });
     expect(html).toContain(COPY.projectNone);
