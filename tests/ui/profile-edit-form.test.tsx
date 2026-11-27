@@ -60,6 +60,12 @@ describe('ProfileEditForm', () => {
     expect(html).not.toContain(PHONE_FORMAT_ERROR);
   });
 
+  it('the page title is the one <h1> of the screen (LK-02)', async () => {
+    const html = await render(PROFILE);
+    const h1 = [...html.matchAll(/<h1[^>]*>(.*?)<\/h1>/gs)].map((m) => m[1]);
+    expect(h1).toEqual([PROFILE_FORM_COPY.title]);
+  });
+
   it('labels every field and offers the way back, Batal and a Simpan that waits for a change', async () => {
     const html = await render(PROFILE);
     for (const label of [

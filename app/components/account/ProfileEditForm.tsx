@@ -1,4 +1,4 @@
-import { Anchor, Box, Button, Group, SimpleGrid, Stack, TextInput, Title } from '@mantine/core';
+import { Button, Group, SimpleGrid, Stack, TextInput } from '@mantine/core';
 import { notifications } from '@mantine/notifications';
 import {
   isPhoneFormat,
@@ -11,9 +11,9 @@ import {
 } from '@server/profile/profile.rules';
 import { useMutation } from '@tanstack/react-query';
 import { useState } from 'react';
-import { FiArrowLeft } from 'react-icons/fi';
 import { Link, useNavigate } from 'react-router';
 import { notify } from '~/components/ui/notify';
+import { PageHeader } from '~/components/ui/PageHeader';
 import { type MyProfile, patchMyProfile } from '~/lib/profile-api';
 import { AvatarField } from '../profile/AvatarField';
 import { PROFILE_FORM_COPY as COPY } from './account.copy';
@@ -76,16 +76,8 @@ export function ProfileEditForm({
 
   return (
     <Stack gap="md">
-      <Box>
-        <Anchor component={Link} to={SETTINGS_PATH} size="sm" display="inline-block">
-          {/* A Group carries the icon/label gap, so it comes off the spacing scale, like PageHeader. */}
-          <Group component="span" gap="xs">
-            <FiArrowLeft size="1.25em" aria-hidden />
-            {COPY.back}
-          </Group>
-        </Anchor>
-        <Title order={2}>{COPY.title}</Title>
-      </Box>
+      {/* The shared header makes the title this page's <h1> (LK-02) and keeps the back link. */}
+      <PageHeader title={COPY.title} back={{ to: SETTINGS_PATH, label: COPY.back }} />
       <AvatarField
         image={image}
         name={form.displayName.trim() || profile.name}
