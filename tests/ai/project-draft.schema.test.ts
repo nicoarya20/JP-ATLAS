@@ -1,5 +1,6 @@
 /** Model output validation ("Ceritakan proyeknya"): the answer is untrusted, shape errors reject it. */
 import { describe, expect, it } from 'bun:test';
+import { PROJECT_DRAFT_PEOPLE_MAX } from '../../server/ai/project-draft.limits';
 import { parseModelOutput } from '../../server/ai/project-draft.schema';
 import { PHASE_NAME_MAX, PROJECT_NAME_MAX } from '../../server/project/project.limits';
 import { TASK_TITLE_MAX } from '../../server/task/task.limits';
@@ -67,6 +68,7 @@ describe('parseModelOutput', () => {
       looseTasks: [
         { title: 'Pasang listrik', description: null, priority: null, kindName: null, due: null },
       ],
+      people: [],
       question: null,
     });
   });
@@ -87,6 +89,7 @@ describe('parseModelOutput', () => {
         'priority',
         'phases',
         'looseTasks',
+        'people',
         'question',
       ].sort(),
     );
@@ -143,6 +146,7 @@ describe('parseModelOutput', () => {
       priority: null,
       phases: [],
       looseTasks: [],
+      people: [],
       question: 'Proyek apa maksudnya?',
     });
   });
@@ -179,5 +183,25 @@ describe('parseModelOutput', () => {
   it('collapses line breaks in names and titles into one line', () => {
     const out = parseModelOutput(answer({ name: 'Renovasi\n\n  Dapur' }));
     expect(out?.name).toBe('Renovasi Dapur');
+  });
+});
+
+describe('people (QC-06): named people are only a suggestion, so their list is read leniently', () => {
+  it('keeps the names as written, cleaned and without repeats', () => {
+    const out = parseModelOutput(answer({ people: ['Budi', '  Bu Rina\n', 'budi', 'BUDI'] }));
+    expect(out?.people).toEqual(['Budi', 'Bu Rina']);
+  });
+
+  it('turns a missing or malformed list into none instead of refusing the draft', () => {
+    expect(parseModelOutput(answer())?.people).toEqual([]);
+    expect(parseModelOutput(answer({ people: 'Budi' }))?.people).toEqual([]);
+    expect(parseModelOutput(answer({ people: [1, null, '', 'Sari'] }))?.people).toEqual(['Sari']);
+  });
+
+  it('drops names past the limit instead of refusing the draft', () => {
+    const many = Array.from({ length: PROJECT_DRAFT_PEOPLE_MAX + 3 }, (_, i) => `Orang ${i}`);
+    const out = parseModelOutput(answer({ people: many }));
+    expect(out).not.toBeNull();
+    expect(out?.people).toHaveLength(PROJECT_DRAFT_PEOPLE_MAX);
   });
 });

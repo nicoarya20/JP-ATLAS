@@ -16,11 +16,13 @@ import {
 } from '../project/project.limits';
 import { TASK_DESCRIPTION_MAX, TASK_TITLE_MAX } from '../task/task.limits';
 import {
+  PROJECT_DRAFT_PEOPLE_MAX,
   PROJECT_DRAFT_PHASES_MAX,
   PROJECT_DRAFT_QUESTION_MAX,
   PROJECT_DRAFT_TASKS_MAX,
 } from './project-draft.limits';
 import { WEEKDAYS } from './task-draft.dates';
+import { TASK_DRAFT_NAME_MAX } from './task-draft.limits';
 
 export const DRAFT_TOOL_NAME = 'susun_draf_proyek';
 
@@ -83,6 +85,11 @@ export const DRAFT_TOOL = {
         },
       },
       looseTasks: { type: 'array', maxItems: PROJECT_DRAFT_TASKS_MAX, items: TASK_SCHEMA },
+      people: {
+        type: 'array',
+        maxItems: PROJECT_DRAFT_PEOPLE_MAX,
+        items: { type: 'string', maxLength: TASK_DRAFT_NAME_MAX },
+      },
       question: nullable({ type: 'string', maxLength: PROJECT_DRAFT_QUESTION_MAX }),
     },
     required: [
@@ -93,6 +100,7 @@ export const DRAFT_TOOL = {
       'priority',
       'phases',
       'looseTasks',
+      'people',
       'question',
     ],
   },
@@ -111,6 +119,7 @@ Rules:
 - looseTasks: tasks the story mentions that do not clearly belong to any phase. The total number of tasks across every phase plus looseTasks must never exceed ${PROJECT_DRAFT_TASKS_MAX}; if the story describes more, keep only the clearest ones.
 - Each task has title (short phrase, at most ${TASK_TITLE_MAX} characters, without a date), description (extra detail only if given, else null), priority (same rule as the project's), kindName (one name from the jenis list, only when the story clearly fits it, e.g. a bug or error: the bug kind; otherwise null) and due (a date token, same rules as startDate/dueDate).
 - due date tokens: {"kind":"offset","days":N} for hari ini (0), besok (1), lusa (2), minggu depan (7), N hari/minggu lagi (days). {"kind":"months","months":N} for any span said in months: bulan depan or sebulan lagi (1), 3 bulan dari sekarang (3); never turn months into days. {"kind":"weekday","weekday":"fri","next":false} for "Jumat" or "sebelum Jumat"; "next":true for "Jumat depan". {"kind":"monthday","day":15,"month":null} for "tanggal 15"; give "month" (1-12) when the story names it. {"kind":"date","iso":"YYYY-MM-DD"} only when the story writes a full date with its year. null when no date is said.
+- people: the names of the people the story says take part in the project (e.g. "Budi yang desain", "dibantu Bu Rina"), written exactly as in the story, at most ${PROJECT_DRAFT_PEOPLE_MAX}. Never invent a name, never include the writer (saya, aku, kami), and give an empty list when the story names nobody. The app matches the names itself; they are only proposed.
 - question: normally null. A short Indonesian question only when the story is too unclear to draft any project at all (then name must be null, phases and looseTasks empty). Do not ask about anything the app can fix itself.
 
 Example. Story: "Mau renovasi dapur. Minggu pertama beli material, minggu kedua bongkar dan pasang, deadline sebulan dari sekarang, prioritas tinggi."

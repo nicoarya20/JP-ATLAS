@@ -35,6 +35,7 @@ const out = (over: Partial<ModelOutput> = {}): ModelOutput => ({
   priority: null,
   phases: [],
   looseTasks: [],
+  people: [],
   question: null,
   ...over,
 });
@@ -177,5 +178,25 @@ describe('composeProjectDraft', () => {
       story: STORY,
     });
     expect(res.draft?.dueDate).toBe('2027-02-02');
+  });
+});
+
+describe('member suggestions (QC-06)', () => {
+  it('answers no suggestions when no people were matched', () => {
+    const res = composeProjectDraft(out({ people: ['Budi'] }), CTX);
+    expect(res.draft?.memberSuggestions).toEqual([]);
+    expect(res.draft?.unmatchedNames).toEqual([]);
+  });
+
+  it('carries the matched people and the unmatched names into the draft unchanged', () => {
+    const people = {
+      memberSuggestions: [
+        { id: 'u1', name: 'Rina Wulandari', jobTitle: null, image: null, mentionedAs: 'Bu Rina' },
+      ],
+      unmatchedNames: ['Budi'],
+    };
+    const res = composeProjectDraft(out(), { ...CTX, people });
+    expect(res.draft?.memberSuggestions).toEqual(people.memberSuggestions);
+    expect(res.draft?.unmatchedNames).toEqual(['Budi']);
   });
 });
