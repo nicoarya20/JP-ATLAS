@@ -1,4 +1,4 @@
-import { Alert, Box, Button, Stack } from '@mantine/core';
+import { Button } from '@mantine/core';
 import { canCreateProject, projectListScope } from '@server/access/project.policy';
 import { requireUser } from '@server/guard';
 import { METRICS } from '@server/metrics/config';
@@ -7,27 +7,18 @@ import { toPrincipal } from '@server/project/membership.query';
 import { listProjects } from '@server/project/project.query';
 import { projectStats } from '@server/project/project-stats.query';
 import { useEffect } from 'react';
-import { FiAlertCircle, FiPlus } from 'react-icons/fi';
+import { FiPlus } from 'react-icons/fi';
 import { Link, useLocation } from 'react-router';
 import { rememberProjectList } from '~/components/projects/list-return';
-import {
-  allProjectsHref,
-  clearFiltersHref,
-  emptyKind,
-  ProjectEmpty,
-} from '~/components/projects/ProjectEmpty';
-import { ProjectFilters } from '~/components/projects/ProjectFilters';
-import { ProjectResults } from '~/components/projects/ProjectResults';
+import { ProjectListPanel } from '~/components/projects/ProjectListPanel';
 import { ProjectStatTiles } from '~/components/projects/ProjectStatTiles';
-import { mergeProjectPages } from '~/components/projects/project-pages';
 import { LIST_COPY } from '~/components/projects/projects.copy';
 import { PageContainer } from '~/components/ui/PageContainer';
 import { PageHeader } from '~/components/ui/PageHeader';
 import { toJson } from '~/lib/loader-json';
-import { type ProjectPage, projectErrorMessage } from '~/lib/projects-api';
+import type { ProjectPage } from '~/lib/projects-api';
 import {
   type ProjectFilters as Filters,
-  hasProjectFilters,
   type ProjectListQuery,
   parseProjectFilters,
   toProjectQuery,
@@ -90,9 +81,6 @@ export default function ProjectsPage({ loaderData }: Route.ComponentProps) {
   const query = firstPageQuery(filters);
   const pages = useProjectPages(query, loaderData);
   const stats = useProjectStats(query.scope, loaderData);
-  const list = pages.data?.pages ?? [];
-  const items = mergeProjectPages(list);
-  const total = list.at(-1)?.total ?? 0;
   const create = loaderData.canCreate && (
     <Button
       component={Link}
@@ -107,53 +95,15 @@ export default function ProjectsPage({ loaderData }: Route.ComponentProps) {
     <PageContainer>
       <PageHeader title={LIST_COPY.title} description={LIST_COPY.description} actions={create} />
       <ProjectStatTiles stats={stats.data} filters={filters} onChange={setFilters} />
-      {/* Desktop: filters and results share one card on the canvas; phones keep the open layout. */}
-      <Box
-        bg={{ base: 'transparent', sm: 'var(--mantine-color-body)' }}
-        bd={{ base: 'none', sm: '1px solid var(--jp-line)' }}
-        bdrs={{ base: 0, sm: 'md' }}
-        p={{ base: 0, sm: 'lg' }}
-      >
-        <Stack gap="lg">
-          <ProjectFilters
-            filters={filters}
-            canSeeAll={loaderData.canSeeAll}
-            onChange={setFilters}
-          />
-          {pages.isError && (
-            <Alert
-              color="red"
-              variant="light"
-              title={LIST_COPY.loadFailed}
-              icon={<FiAlertCircle size="1.25em" aria-hidden />}
-            >
-              {projectErrorMessage(pages.error)}
-            </Alert>
-          )}
-          <ProjectResults
-            view={filters.tampilan}
-            items={items}
-            total={total}
-            today={loaderData.today}
-            hasMore={pages.hasNextPage}
-            loadingMore={pages.isFetchingNextPage}
-            onMore={() => void pages.fetchNextPage()}
-            empty={
-              <ProjectEmpty
-                kind={emptyKind(
-                  hasProjectFilters(filters),
-                  loaderData.canCreate,
-                  filters.perhatian && filters.q.trim() === '',
-                  loaderData.canSeeAll && filters.lingkup === 'saya',
-                )}
-                createTo={NEW_PROJECT_PATH}
-                clearTo={clearFiltersHref(filters)}
-                allTo={allProjectsHref(filters)}
-              />
-            }
-          />
-        </Stack>
-      </Box>
+      <ProjectListPanel
+        filters={filters}
+        onChange={setFilters}
+        pages={pages}
+        canSeeAll={loaderData.canSeeAll}
+        canCreate={loaderData.canCreate}
+        today={loaderData.today}
+        createTo={NEW_PROJECT_PATH}
+      />
     </PageContainer>
   );
 }
