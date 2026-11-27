@@ -1,4 +1,4 @@
-/** QC-01: the Tugas filter controls take their size from the Teamify theme, so none is written by hand. */
+/** QC-01: the Tugas filter controls and checklist box take their size from the Teamify theme, never by hand. */
 import { describe, expect, it } from 'bun:test';
 import { readFileSync } from 'node:fs';
 
@@ -6,6 +6,7 @@ const FILTER_FILES = [
   'app/components/tasks/TaskFilters.tsx',
   'app/components/tasks/TaskFilterSelects.tsx',
 ];
+const CHECKLIST_FILE = 'app/components/tasks/TaskChecklist.tsx';
 
 /** Every `size=` prop in a file except icon sizes, which follow the text (`1.25em`). */
 function controlSizes(file: string): string[] {
@@ -24,6 +25,12 @@ describe('Tugas filter sizes (QC-01)', () => {
     for (const file of FILTER_FILES) {
       expect(controlSizes(file)).toEqual([]);
     }
+  });
+
+  it('leaves the checklist checkbox at the theme size too', () => {
+    const source = readFileSync(CHECKLIST_FILE, 'utf8');
+    expect(source).toContain('<Checkbox');
+    expect(controlSizes(CHECKLIST_FILE).filter((s) => /"(lg|xl)"/.test(s))).toEqual([]);
   });
 
   it('still finds the controls it guards, so an emptied file cannot pass by accident', () => {
