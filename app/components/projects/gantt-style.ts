@@ -80,7 +80,7 @@ export const STAGE_LABEL_STYLE: CSSProperties = {
   borderRadius: '0.15em',
   background: BODY,
   color: 'var(--mantine-color-text)',
-  fontSize: '0.7em',
+  fontSize: 'var(--mantine-font-size-xs)',
   fontWeight: 600,
   lineHeight: 1.2,
   whiteSpace: 'nowrap',
