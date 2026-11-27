@@ -98,8 +98,10 @@ describe('ProjectCreateChooser', () => {
 
   it('keeps the wireframe wording of the two ways it describes', async () => {
     const html = await render(<ProjectCreateChooser aiEnabled />);
-    expect(html).toContain('AI menyusun draf tahapan dan tugasnya.');
-    expect(html).toContain('Anda tetap memeriksa draf sebelum proyek dibuat.');
+    // QC-06: the story card only promises what the prompt does: the phases and tasks the user names.
+    expect(html).toContain('AI menyusun tahapan dan tugas yang Anda sebut');
+    expect(html).toContain('AI tidak menambah tugas yang tidak Anda sebut.');
+    expect(html).not.toContain('tahapan dan tugasnya');
     expect(html).toContain('Mulai dari struktur proyek yang pernah dibuat.');
     expect(html).toContain('Cocok untuk proyek yang mirip dengan sebelumnya.');
   });
