@@ -18,6 +18,7 @@ export const PROJECT_TABS = {
   tasks: 'Tugas',
   phases: 'Tahapan',
   members: 'Anggota',
+  activity: 'Aktivitas',
 } as const;
 
 export const HEADER_COPY = {

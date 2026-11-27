@@ -1,11 +1,14 @@
-/** "Aktivitas terakhir" card: who did what, newest first, with a keyset "Muat lebih banyak". */
-import { Box, Button, Group, Paper, Stack, Text } from '@mantine/core';
+/** "Aktivitas terakhir" card: who did what, newest first, a keyset "Muat lebih banyak" and a link to the full history. */
+import { Anchor, Box, Button, Group, Paper, Stack, Text } from '@mantine/core';
 import type { ActivityItemDto } from '@server/project/project-activity.dto';
 import { FiActivity } from 'react-icons/fi';
+import { Link } from 'react-router';
 import { DateText } from '~/components/ui/DateText';
 import { EmptyState } from '~/components/ui/EmptyState';
 import { MemberAvatar } from '~/components/ui/MemberAvatar';
 import type { ActivityPage } from '~/lib/project-deadline-api';
+import { HISTORY_COPY } from '../history/history.copy';
+import { historyHref } from '../history/history-kind';
 import { ACTIVITY_COPY } from './summary.copy';
 import { useProjectActivity } from './useProjectActivity';
 
@@ -70,7 +73,13 @@ export function ActivityCard({ projectId, first }: { projectId: string; first: A
   return (
     <Paper withBorder p="md">
       <Stack gap="xs">
-        <Text fw={600}>{ACTIVITY_COPY.title}</Text>
+        <Group justify="space-between" gap="xs" wrap="wrap">
+          <Text fw={600}>{ACTIVITY_COPY.title}</Text>
+          {/* The full history with a filter (H-B12); the card stays a glance. */}
+          <Anchor component={Link} to={historyHref(projectId)} size="sm">
+            {HISTORY_COPY.seeAll}
+          </Anchor>
+        </Group>
         <ActivityList
           items={items}
           hasMore={feed.hasNextPage}

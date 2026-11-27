@@ -67,6 +67,7 @@ describe('page stubs', () => {
       'app/routes/app/layout.tsx',
       'app/routes/app/profile.tsx',
       'app/routes/app/project-new.tsx',
+      'app/routes/app/project/activity.tsx',
       'app/routes/app/project/layout.tsx',
       'app/routes/app/project/members.tsx',
       'app/routes/app/project/phases.tsx',

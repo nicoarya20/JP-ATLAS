@@ -135,8 +135,14 @@ describe('milestone form', () => {
 });
 
 describe('project tabs', () => {
-  it('names the tabs Ringkasan · Tugas · Tahapan · Anggota', () => {
-    expect(Object.values(PROJECT_TABS)).toEqual(['Ringkasan', 'Tugas', 'Tahapan', 'Anggota']);
+  it('names the tabs Ringkasan · Tugas · Tahapan · Anggota · Aktivitas', () => {
+    expect(Object.values(PROJECT_TABS)).toEqual([
+      'Ringkasan',
+      'Tugas',
+      'Tahapan',
+      'Anggota',
+      'Aktivitas',
+    ]);
   });
 
   it('puts Tahapan between Tugas and Anggota in the layout, at the phases path', () => {
@@ -151,6 +157,7 @@ describe('project tabs', () => {
       ['tasks', 'tasks'],
       ['phases', 'phases'],
       ['members', 'members'],
+      ['activity', 'activity'],
     ]);
     const routes = readFileSync('app/routes.ts', 'utf8');
     expect(routes).toContain("route('phases', 'routes/app/project/phases.tsx')");
