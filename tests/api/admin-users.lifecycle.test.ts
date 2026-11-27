@@ -69,7 +69,8 @@ describe('POST /admin/users/:id/deactivate', () => {
     expect(res.status).toBe(200);
     expect(res.body).toEqual({ ok: true, revokedSessions: 2 });
     expect(ban).toHaveBeenCalledTimes(1);
-    const body = (ban.mock.calls[0]?.[0] as { body: Record<string, unknown> }).body;
+    const [call0] = ban.mock.calls[0] ?? [];
+    const body = (call0 as { body: Record<string, unknown> }).body;
     expect(body).toEqual({ userId: member.id, banReason: DEACTIVATED_REASON });
     expect(await liveSessions(member)).toBe(0);
     const entry = auditSpy.mock.calls[0]?.[0] as { action: string; targetId: string };
