@@ -15,6 +15,7 @@ import {
   ProjectEmpty,
 } from '~/components/projects/ProjectEmpty';
 import { ProjectFilters } from '~/components/projects/ProjectFilters';
+import { mergeProjectPages } from '~/components/projects/project-pages';
 import { ProjectResults } from '~/components/projects/ProjectResults';
 import { ProjectStatTiles } from '~/components/projects/ProjectStatTiles';
 import { LIST_COPY } from '~/components/projects/projects.copy';
@@ -85,7 +86,7 @@ export default function ProjectsPage({ loaderData }: Route.ComponentProps) {
   const pages = useProjectPages(query, loaderData);
   const stats = useProjectStats(query.scope, loaderData);
   const list = pages.data?.pages ?? [];
-  const items = list.flatMap((p) => p.items);
+  const items = mergeProjectPages(list);
   const total = list.at(-1)?.total ?? 0;
   const create = loaderData.canCreate && (
     <Button
