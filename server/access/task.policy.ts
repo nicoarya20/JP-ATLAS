@@ -144,6 +144,23 @@ export function canComment(
   return taskOpen(task);
 }
 
+/**
+ * Whether `p` may remove a comment someone else wrote (moderation, D6): a project manager or an
+ * Admin, while the task is open. The author's own comments go through `canComment`. The UI reads
+ * it as `can.moderateComment`; `removeComment` applies the same rule on the server.
+ */
+export function canModerateComment(
+  p: Principal,
+  task: TaskSubject,
+  m: Membership,
+  rules: AccessRules = ACCESS_RULES,
+): TaskDecision {
+  const level = levelOf(p, m, rules);
+  if (level === 'none') return NOT_VISIBLE;
+  if (!atLeast(level, 'manager')) return deny('NOT_MANAGER');
+  return taskOpen(task);
+}
+
 /** Whether `p` may add, rename or remove the project's task kinds: managers and Admin only. */
 export function canManageKinds(
   p: Principal,

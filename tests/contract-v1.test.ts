@@ -40,7 +40,7 @@ const EXPORT_SNAPSHOT: Record<string, string> = {
   // Split out of trash.policy so capabilities can use it without an import cycle (D1); trash.policy re-exports it.
   'server/access/task-trash.policy.ts': 'canTrashTask',
   'server/access/task.policy.ts':
-    'NeedsReviewOnCreate NotVisible TaskActor TaskDecision authorizeTask canComment canCreateTask canEditTask canManageKinds canToggleNeedsReview canViewTask guardTask resolveNeedsReviewOnCreate taskOpen',
+    'NeedsReviewOnCreate NotVisible TaskActor TaskDecision authorizeTask canComment canCreateTask canModerateComment canEditTask canManageKinds canToggleNeedsReview canViewTask guardTask resolveNeedsReviewOnCreate taskOpen',
   'server/access/team.policy.ts': 'LoadScope canSortByLoad loadScopeFor scopeCovers',
   'server/access/trash.policy.ts':
     'TrashItemCapKey TrashItemCaps TrashListScope canPurge canRestoreTask canTrashTask canViewTrashItem trashItemCaps trashListScope',

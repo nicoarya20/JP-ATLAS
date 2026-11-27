@@ -38,6 +38,8 @@ export const TIMELINE_COPY = {
   deleteComment: 'Hapus komentar',
   deleteTitle: 'Hapus komentar ini?',
   deleteBody: 'Data ini akan dihapus permanen.',
+  moderateDeleteBody: (name: string) =>
+    `Komentar dari ${name} akan dihapus permanen untuk semua orang. Riwayat mencatat penghapusannya.`,
   deleted: 'Komentar dihapus.',
   editFailed: 'Gagal mengubah komentar',
   deleteFailed: 'Gagal menghapus komentar',

@@ -1,4 +1,7 @@
-/** One entry of the task timeline: a comment (own ones can be changed or removed) or an activity line. */
+/**
+ * One entry of the task timeline: a comment (own ones can be changed or removed; a project manager
+ * or Admin may also remove other people's, from `can.moderateComment`, T-07) or an activity line.
+ */
 import { ActionIcon, Button, Group, Menu, Paper, Stack, Text, Textarea } from '@mantine/core';
 import { useState } from 'react';
 import { FiEdit2, FiMoreHorizontal, FiTrash2 } from 'react-icons/fi';
@@ -11,7 +14,22 @@ import { COMMENT_COPY, TIMELINE_COPY as COPY } from './task-body.copy';
 import { activityDetail, activityText } from './task-timeline';
 import { useCommentActions } from './useTaskBodyActions';
 
-type Props = { entry: TimelineEntry; taskRef: string; viewerId: string; canComment: boolean };
+type Props = {
+  entry: TimelineEntry;
+  taskRef: string;
+  viewerId: string;
+  canComment: boolean;
+  /** From `can.moderateComment`: may remove a comment someone else wrote. */
+  canModerate?: boolean;
+};
+
+export type CommentAction = 'edit' | 'delete';
+
+/** What the ⋯ menu of a comment offers: change and remove for the author, remove only for a moderator. */
+export function commentActions(own: boolean, canModerate: boolean): CommentAction[] {
+  if (own) return ['edit', 'delete'];
+  return canModerate ? ['delete'] : [];
+}
 
 function Byline({ entry, extra }: { entry: TimelineEntry; extra?: string }) {
   return (
@@ -32,12 +50,13 @@ function Byline({ entry, extra }: { entry: TimelineEntry; extra?: string }) {
 function CommentView({
   entry,
   taskRef,
-  own,
+  actions,
 }: {
   entry: Extract<TimelineEntry, { kind: 'comment' }>;
   taskRef: string;
-  own: boolean;
+  actions: CommentAction[];
 }) {
+  const ownComment = actions.includes('edit');
   const { edit, remove } = useCommentActions(taskRef);
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(entry.body);
@@ -48,7 +67,8 @@ function CommentView({
   const askRemove = () =>
     confirmAction({
       title: COPY.deleteTitle,
-      body: COPY.deleteBody,
+      // Someone else's words: say whose, so the moderator knows the whole team loses them (T2).
+      body: ownComment ? COPY.deleteBody : COPY.moderateDeleteBody(entry.author.name),
       confirmLabel: COPY.deleteComment,
       danger: true,
       onConfirm: () => void remove.run(entry.id),
@@ -59,7 +79,7 @@ function CommentView({
         {/* nowrap is safe: the byline wraps itself beside one 44px icon button. */}
         <Group justify="space-between" wrap="nowrap" align="flex-start" gap="xs">
           <Byline entry={entry} extra={entry.editedAt ? COPY.edited : undefined} />
-          {own && !editing && (
+          {actions.length > 0 && !editing && (
             <Menu position="bottom-end" withinPortal>
               <Menu.Target>
                 <ActionIcon
@@ -72,12 +92,14 @@ function CommentView({
                 </ActionIcon>
               </Menu.Target>
               <Menu.Dropdown>
-                <Menu.Item
-                  leftSection={<FiEdit2 size="1.25em" aria-hidden />}
-                  onClick={() => setEditing(true)}
-                >
-                  {COPY.editComment}
-                </Menu.Item>
+                {ownComment && (
+                  <Menu.Item
+                    leftSection={<FiEdit2 size="1.25em" aria-hidden />}
+                    onClick={() => setEditing(true)}
+                  >
+                    {COPY.editComment}
+                  </Menu.Item>
+                )}
                 <Menu.Item
                   color="danger"
                   leftSection={<FiTrash2 size="1.25em" aria-hidden />}
@@ -122,10 +144,11 @@ function CommentView({
   );
 }
 
-export function TimelineItem({ entry, taskRef, viewerId, canComment }: Props) {
+export function TimelineItem({ entry, taskRef, viewerId, canComment, canModerate }: Props) {
   if (entry.kind === 'comment') {
     const own = canComment && entry.author.id !== null && entry.author.id === viewerId;
-    return <CommentView entry={entry} taskRef={taskRef} own={own} />;
+    const actions = commentActions(own, canModerate === true);
+    return <CommentView entry={entry} taskRef={taskRef} actions={actions} />;
   }
   const detail = activityDetail(entry);
   return (

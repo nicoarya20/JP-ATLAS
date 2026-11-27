@@ -11,9 +11,11 @@ type Props = {
   viewerId: string;
   /** From `can.comment`: shows the box and lets the viewer change their own comments. */
   canComment: boolean;
+  /** From `can.moderateComment`: a project manager or Admin may remove other people's comments (T-07). */
+  canModerate?: boolean;
 };
 
-export function TaskTimeline({ taskRef, viewerId, canComment }: Props) {
+export function TaskTimeline({ taskRef, viewerId, canComment, canModerate }: Props) {
   const q = useTimeline(taskRef);
   const entries = q.data?.pages.flatMap((p) => p.items) ?? [];
   return (
@@ -51,6 +53,7 @@ export function TaskTimeline({ taskRef, viewerId, canComment }: Props) {
               taskRef={taskRef}
               viewerId={viewerId}
               canComment={canComment}
+              canModerate={canModerate}
             />
           ))}
         </Stack>
