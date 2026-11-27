@@ -65,3 +65,22 @@ export const TRASH_CONFIRM_COPY = {
     `${tasks > 0 ? `${tasks} tugas di dalamnya ikut dipindah ke Sampah. ` : ''}Proyek ini bisa dipulihkan dari halaman Sampah sampai ${until}.`,
   confirmLabel: 'Hapus proyek',
 } as const;
+
+/**
+ * "Hapus permanen" (QC-12, T3 in CLAUDE.md UX §1): the impact per kind, the name typed back and the
+ * toasts. "event", not "acara", because every other line of the Trash page says "event".
+ */
+export const TRASH_PURGE_COPY = {
+  button: 'Hapus permanen',
+  title: (kind: string, name: string) => `Hapus permanen ${kind} "${name}"?`,
+  impactProject: (tasks: number, events: number) =>
+    `Proyek ini akan dihapus permanen beserta ${tasks} tugas dan ${events} event di dalamnya.`,
+  impactTask: 'Tugas ini beserta komentar, checklist, dan riwayatnya akan dihapus permanen.',
+  impactEvent: 'Event ini beserta peserta dan catatannya akan dihapus permanen.',
+  irreversible: 'Tindakan ini tidak bisa dibatalkan dan datanya tidak bisa dipulihkan lagi.',
+  typeName: 'Ketik namanya persis untuk memastikan:',
+  inputLabel: 'Nama item',
+  confirm: 'Hapus permanen',
+  done: (name: string) => `"${name}" dihapus permanen dari Sampah.`,
+  failed: 'Gagal menghapus permanen',
+} as const;
