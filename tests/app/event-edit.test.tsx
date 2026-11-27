@@ -78,12 +78,23 @@ describe('editEventValues', () => {
     expect(values).toMatchObject({ location: '', agenda: '', meetingUrl: '', projectId: null });
   });
 
-  it('keeps an event that runs past midnight on its start day', () => {
+  it('keeps the end day of an event that runs past midnight (H-D3k)', () => {
     const values = editEventValues(
       detail({ startsAt: '2026-10-21T16:00:00.000Z', endsAt: '2026-10-21T18:00:00.000Z' }),
       WIB,
     );
-    expect(values).toMatchObject({ date: '2026-10-21', startTime: '23:00', endTime: '01:00' });
+    expect(values).toMatchObject({
+      date: '2026-10-21',
+      startTime: '23:00',
+      endTime: '01:00',
+      endDate: '2026-10-22',
+    });
+    // Saved unchanged, it keeps exactly the instants it had.
+    expect(toUpdateEventBody(values, WIB)).toMatchObject({
+      startsAt: '2026-10-21T16:00:00.000Z',
+      endsAt: '2026-10-21T18:00:00.000Z',
+    });
+    expect(editEventValues(detail(), WIB).endDate).toBeNull();
   });
 });
 

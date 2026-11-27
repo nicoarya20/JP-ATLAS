@@ -152,11 +152,13 @@ describe('Events list — create button and views', () => {
     expect(render({ canCreate: false })).not.toContain('/app/events/new');
   });
 
-  it('has no Daftar/Kalender switch while the calendar is parked', () => {
+  it('offers the Daftar/Kalender switch, on Daftar by default (H-D3c)', () => {
     const html = render({ canCreate: true });
-    expect(html).not.toContain('Kalender');
-    expect(html).not.toContain('Pilih tampilan');
-    expect(html).not.toMatch(/>Daftar</);
+    expect(html).toContain('aria-label="Pilih tampilan acara"');
+    expect(html).toMatch(/>Daftar</);
+    expect(html).toMatch(/>Kalender</);
+    // The list keeps its time tab; the calendar has none.
+    expect(html).toContain('Sudah lewat');
   });
 });
 
