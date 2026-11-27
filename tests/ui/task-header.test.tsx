@@ -126,6 +126,29 @@ describe('TaskHeader buttons', () => {
     expect(b).toEqual([NEXT_STEP_LABELS.complete]);
   });
 
+  it('offers Batal mulai beside Tandai selesai while the task is being worked on (T-04)', async () => {
+    const b = buttons(
+      await header({ status: 'in_progress', primary: 'complete', can: { unstart: true } }),
+    );
+    expect(b).toEqual([NEXT_STEP_LABELS.complete, DETAIL_COPY.unstart]);
+  });
+
+  it('greys out Batal mulai with the reason when can.unstart carries a code', async () => {
+    const html = await header({
+      status: 'in_progress',
+      primary: null,
+      can: { unstart: 'NOT_OWNER' },
+    });
+    expect(buttons(html)).toEqual([DETAIL_COPY.unstart]);
+    expect(html).toMatch(/<button[^>]*disabled[^>]*>[\s\S]*?Batal mulai/);
+  });
+
+  it('offers no Batal mulai outside Sedang dikerjakan, even if can{} lists it', async () => {
+    expect(buttons(await header({ can: { start: true, unstart: true } }))).toEqual([
+      NEXT_STEP_LABELS.start,
+    ]);
+  });
+
   it('a finished task offers Buka lagi', async () => {
     const b = buttons(await header({ status: 'done', primary: 'reopen', can: { reopen: true } }));
     expect(b).toEqual([DETAIL_COPY.reopen]);

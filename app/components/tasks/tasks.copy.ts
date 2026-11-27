@@ -69,12 +69,14 @@ export const ACTION_COPY = {
   canceled: 'Tugas dibatalkan. Tugas tetap tercatat dan bisa dipulihkan.',
   reopened: 'Tugas dibuka lagi.',
   uncanceled: 'Tugas dipulihkan.',
+  unstarted: 'Tugas kembali ke Belum dikerjakan.',
   createFailed: 'Gagal membuat tugas',
   updateFailed: 'Gagal menyimpan tugas',
   stepFailed: 'Gagal mengubah status tugas',
   cancelFailed: 'Gagal membatalkan tugas',
   reopenFailed: 'Gagal membuka lagi tugas',
   uncancelFailed: 'Gagal memulihkan tugas',
+  unstartFailed: 'Gagal membatalkan mulai tugas',
 } as const;
 
 /**
@@ -170,6 +172,8 @@ export const DETAIL_COPY = {
   edit: 'Ubah tugas',
   reopen: 'Buka lagi',
   uncancel: 'Pulihkan',
+  // Undoes "Mulai kerjakan" only: the task goes back to Belum dikerjakan, nothing is lost.
+  unstart: 'Batal mulai',
   // Canceling keeps the task, so the menu says so in plain words (deleting is DELETE_COPY).
   cancel: 'Batalkan tugas',
   cancelReason: 'Alasan dibatalkan',

@@ -18,6 +18,7 @@ import {
   type TaskPatch,
   taskKeys,
   uncancelTask,
+  unstartTask,
   updateTask,
 } from '~/lib/tasks-api';
 import { useApiMutation } from '~/lib/use-api-mutation';
@@ -96,5 +97,14 @@ export function useTaskActions() {
     onError,
   });
 
-  return { nextStep: useNextStep(), create, update, cancel, reopen, uncancel };
+  // "Batal mulai" (T-04): back to Belum dikerjakan; nothing is lost, so no dialog.
+  const unstart = useApiMutation({
+    mutationFn: ({ ref }: { ref: string }) => unstartTask(ref),
+    successMessage: ACTION_COPY.unstarted,
+    errorTitle: ACTION_COPY.unstartFailed,
+    onSuccess: refresh,
+    onError,
+  });
+
+  return { nextStep: useNextStep(), create, update, cancel, reopen, uncancel, unstart };
 }
