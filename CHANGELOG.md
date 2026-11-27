@@ -7,6 +7,18 @@ Semua perubahan penting di project ini dicatat di sini. Format mengikuti
 ## [Unreleased]
 
 ### Added
+- **Status tahapan otomatis.** Tahapan menjadi Berjalan begitu ada tugasnya yang dikerjakan dan Selesai bila semua tugasnya selesai. Pengelola tetap bisa mengaturnya manual lalu mengembalikannya ke otomatis dari kartu tahapan (migrasi `0030`).
+- **Zona waktu tim** bisa dipilih Admin dan Super-admin di Pengaturan › Identitas (WIB, WITA, atau WIT). Zona ini menentukan "hari ini", jam di formulir acara, jam kartu pengingat, dan pergantian briefing harian. Bawaan tetap WIB, atau `APP_TIME_ZONE` bila diisi (migrasi `0029`).
+- **Tab Aktivitas di setiap proyek:** seluruh riwayat perubahan proyek, terbaru di atas, dengan saringan Semua / Proyek & tahapan / Anggota dan "Muat lebih banyak".
+- **Notulensi di detail acara:** bisa ditulis, disimpan sebagai draf, lalu ditandai final. Bila orang lain mengubahnya lebih dulu, tulisan Anda tidak hilang.
+- **Kalender di halaman Events** (Bulan dan Minggu) di samping Daftar; pilihan tampilan, bulan, dan hari tersimpan di alamat halaman.
+- **Acara lewat tengah malam:** form acara menawarkan "Tanggal selesai" begitu jam selesai tidak setelah jam mulai.
+- **Kartu Terlambat di Inbox:** muncul sekali sehari untuk pengerja tugas yang lewat tenggat, dengan tombol Sudah selesai, Geser tenggat, dan Minta bantuan. "Minta bantuan" menulis komentar dan memberi tahu pengelola proyek. Lewat API: `POST /api/app/tasks/:ref/overdue/help`.
+- **Hapus permanen di Sampah** untuk Admin: dialog menyebut dampaknya dan meminta nama item diketik persis.
+- **Pengguna (`/dashboard/users`):** Admin bisa menonaktifkan akun orang yang sudah keluar, mencabut semua sesi aktif seseorang, dan melihat riwayat akun per orang (email pelaku disamarkan). Sebelum memblokir, menonaktifkan, atau menolak akun, Admin diperingatkan bila orang itu Pengelola tunggal di proyek aktif.
+- **Ceritakan proyeknya:** orang yang disebut di cerita diusulkan sebagai anggota (dicentang sendiri), dan tanggal serta deskripsi tahapan bisa diubah di layar tinjau.
+- Tombol **Batal mulai** di detail tugas, dan Pengelola proyek serta Admin bisa menghapus komentar orang lain.
+- (pengembang) Tes perilaku antarmuka dengan happy-dom + Testing Library: `bun run test:dom`.
 - Log "draft composed" untuk **Tulis saja** dan **Ceritakan proyeknya** kini mencatat penyedia, model, serta jumlah token masuk dan keluar, sehingga biaya per draf AI bisa dihitung dari log (tanpa isi cerita).
 - **Isian Tenggat di Pakai template.** Terisi otomatis dari rentang tahapan template, tetap bisa diubah atau dikosongkan; tenggat tidak boleh sebelum tanggal mulai. Lewat API: `POST /api/app/projects/templates/:id/use` kini menerima `dueDate`.
 - **Nama tahapan tampil di batang Gantt** bila potongannya cukup lebar (sebelumnya hanya lewat tooltip).
@@ -181,6 +193,14 @@ Semua perubahan penting di project ini dicatat di sini. Format mengikuti
 - **Dua cara baru membuat proyek di `/app/projects/new`: "Ceritakan proyeknya" dan "Pakai template".** Di kartu **Ceritakan proyeknya**, tulis cerita bebas tentang proyeknya — AI menyusun draf nama, tanggal, tahapan, dan tugas, yang bisa Anda ubah judulnya atau hapus sebelum proyeknya benar-benar dibuat; draf yang sama juga bisa disimpan sebagai template lewat satu kotak centang. Bila AI belum aktif atau sedang gagal, Anda langsung diarahkan ke form biasa dengan cerita Anda tersimpan di kolom Deskripsi, jadi tidak ada yang hilang. Di kartu **Pakai template**, pilih salah satu template milik Anda sendiri (template bersifat privat, tidak dibagikan ke siapa pun) lalu isi tanggal mulai — semua tahapan dan tugasnya otomatis mengikuti tanggal itu — atau buat template baru secara manual (nama, tahapan dengan hari ke-berapa mulai/selesai, dan tugas per tahapan). Template bisa diubah atau dihapus permanen (dengan konfirmasi) dari daftar yang sama. Lewat API: `POST /api/app/projects/draft` (berbagi kuota 10 permintaan/menit dengan Tulis saja ✦), dan `GET/POST/PATCH/DELETE /api/app/projects/templates` beserta `POST /api/app/projects/templates/:id/use`.
 
 ### Changed
+- **Tenggat proyek yang sudah terisi hanya bisa diubah lewat Perpanjang tenggat**, supaya perubahan dan alasannya tercatat; "Ubah proyek" hanya mengisi tenggat yang masih kosong (409 `DUE_DATE_LOCKED`). API key tidak bisa lagi mengubah status atau tenggat proyek.
+- Filter **Orang** di halaman Tugas mencari nama di server: Member bisa memilih rekan satu proyek dan tim besar tidak terpotong di 50 orang (`GET /api/app/tasks/people`). "Tugas saya" dimuat dalam satu permintaan (`GET /api/app/tasks/groups`).
+- Tugas tanpa pengerja di "Tugas saya" ditandai "Belum ada yang mengerjakan"; angka tugas aktif di menu Tim menjelaskan bahwa hanya tugas yang ditunjuk yang dihitung.
+- Beranda: proyek yang semua tugasnya selesai tidak lagi disebut "paling tertinggal" atau "terlambat"; Briefing dan Tanya Data menyarankan menandainya Selesai.
+- Teks kartu "Ceritakan proyeknya" kini menyebut bahwa AI menyusun tahapan dan tugas yang Anda sebut, tanpa menambah tugas sendiri.
+- Pengaturan memakai istilah "Inbox", sama dengan menu.
+- Aktivitas Admin kini juga menampilkan perubahan Pengumuman, Akses masuk, dan Zona waktu tim.
+- (pengembang) `bun run lint` tidak lagi memeriksa folder dokumen dan prototipe, dan kini lulus; tes bersyarat yang dilewati menyebut env yang kurang.
 - **Judul kartu Beranda kini berbahasa Indonesia:** Ringkasan Harian, Fokus Saya, Selesai Pekan Ini, Tanya Data, Agenda & Proyek, Aktivitas Terbaru, serta penghitung Belum ada yang mengerjakan / Sedang dikerjakan / Selesai.
 - Notifikasi kini muncul di kanan bawah sehingga tidak lagi menutupi tombol **+ Tambah** di bilah atas.
 - Daftar Acara menulis **"Anda pembuat"** untuk acara yang Anda buat sendiri, bukan "Anda diundang". Lewat API: item `GET /api/app/events` membawa `createdByMe`.
@@ -261,6 +281,12 @@ Semua perubahan penting di project ini dicatat di sini. Format mengikuti
 - **Layar Admin (`/dashboard`) dirapikan ke jalur token tema** — tidak ada perilaku yang berubah: tidak ada tombol yang hilang atau bertambah, tidak ada data dan izin yang bergeser. Judul kelima halaman Admin (Dashboard, Pengguna, Pengaturan, Peran & izin, Ekspor data) kini memakai satu komponen judul halaman yang sama, sehingga semuanya 32 px — sebelumnya **Pengguna** memakai ukuran judul bagian (20 px) dan terlihat lebih kecil dari tetangganya tanpa alasan. Jarak, lebar, dan bingkai di halaman-halaman itu kini disusun lewat prop Mantine dan skala jarak JP Atlas (4/8/12/16/24/32), bukan gaya yang disetel satu per satu di tempat: semua jarak yang tadinya 2 px atau 6 px kini jatuh ke skala, dan lebar minimum tabel ikut membesar saat skala teks pengguna dinaikkan ke 1,25 atau 1,5 — yang sebelumnya tidak terjadi karena angkanya terkunci dalam piksel. Email undangan yang panjang di kartu HP sekarang dipotong dengan elipsis alih-alih dipaksa patah di tengah, jadi tinggi tiap kartu dalam daftar sama; di layar detail teks tetap ditampilkan utuh. Perapihan yang sama diterapkan pada komponen bersama konsol (petak statistik, panel rincian, sel log dan kunjungan, kartu Pengaturan, dan halaman error) tanpa mengubah satu pun nama atau tipe propertinya.
 
 ### Fixed
+- Anggota yang dikeluarkan dari proyek atau diturunkan jadi Pemantau dilepas dari tugas terbukanya; riwayat tugas menyebut alasannya dan dialog menyebut berapa tugas yang dilepas.
+- Lonceng memberi titik bila ada kabar belum dibaca (mis. pengingat rapat), jadi pengingat tidak lagi mudah terlewat.
+- Panggilan API yang ditolak kini dijawab JSON 401/403 dengan pesan jelas, bukan dialihkan ke halaman login.
+- Daftar proyek: "Tenggat terdekat" menaruh proyek Selesai/Dibatalkan di bawah; "Tampilkan lebih banyak" tidak lagi menampilkan proyek ganda; "Kembali ke daftar proyek" mempertahankan saringan dan tampilan; Admin/PM tanpa proyek diarahkan ke Semua proyek; modal Tambah anggota tidak lagi kehilangan pilihan.
+- Tugas: Pemantau tidak lagi melihat tombol "Tugas baru" mati; tombol Kembali setelah menyimpan tidak lagi membuka form; judul tugas di ponsel tidak terpotong tombol "Mulai kerjakan".
+- Halaman Ubah profil kini punya judul halaman (`<h1>`) untuk pembaca layar.
 - Pencarian tamu acara di aplikasi mobile (`GET /api/app/events/people`) kini bisa dipakai Member dan menampilkan rekan satu proyek. Sebelumnya Member ditolak, dan bila proyek dipilih yang muncul justru orang di luar proyek itu.
 - Dua kerentanan tingkat tinggi pada dependensi tidak langsung ditambal: `zod` (memori habis saat validasi koleksi besar) dan `body-parser` (DoS lewat body terkompresi).
 - Layar **Buat proyek baru** tidak lagi menyarankan "Ceritakan proyeknya" saat AI belum diaktifkan: kartunya nonaktif dengan alasan, "Disarankan" pindah ke "Isi form sendiri", dan tautan langsung `?cara=cerita` menjelaskan alasannya.
