@@ -3,7 +3,8 @@
  * OpenRouter, whose Messages endpoint takes the same body with a bearer key. It forces one tool
  * call and returns that call's input as untrusted JSON. Every failure is an `AiUnavailableError`
  * whose message carries only a reason and a status number: never the prompt, the answer or the
- * provider's error body, so nothing the user wrote can reach a log through here.
+ * provider's error body, so nothing the user wrote can reach a log through here. Token counts are
+ * handed to an optional `onUsage` so the draft services can log what each call cost (H-C14).
  */
 import type { AiConfig } from './ai.config';
 
@@ -39,10 +40,23 @@ export type ToolCall = {
   tool: { name: string; description: string; input_schema: unknown };
 };
 
+/** Billed tokens of one call, as the provider reported them. */
+export type AiUsage = { inputTokens: number; outputTokens: number };
+
 type MessagesResponse = {
   stop_reason?: unknown;
   content?: Array<{ type?: unknown; name?: unknown; input?: unknown }>;
+  usage?: { input_tokens?: unknown; output_tokens?: unknown };
 };
+
+/** The usage block when both counts are numbers; a provider that omits it reports nothing. */
+function usageOf(data: MessagesResponse | null | undefined): AiUsage | null {
+  const inputTokens = data?.usage?.input_tokens;
+  const outputTokens = data?.usage?.output_tokens;
+  return typeof inputTokens === 'number' && typeof outputTokens === 'number'
+    ? { inputTokens, outputTokens }
+    : null;
+}
 
 function failureOfStatus(code: number): AiFailure {
   if (code === HTTP_RATE_LIMITED) return 'rate_limited';
@@ -56,8 +70,16 @@ function authHeader(cfg: AiConfig): Record<string, string> {
     : { 'x-api-key': cfg.apiKey };
 }
 
-/** Sends one request and returns the `input` of the forced tool call; throws `AiUnavailableError` otherwise. */
-export async function callTool(cfg: AiConfig, call: ToolCall): Promise<unknown> {
+/**
+ * Sends one request and returns the `input` of the forced tool call; throws `AiUnavailableError`
+ * otherwise. `onUsage` hears the billed tokens before the answer is judged, so a truncated call is
+ * counted too.
+ */
+export async function callTool(
+  cfg: AiConfig,
+  call: ToolCall,
+  onUsage?: (usage: AiUsage) => void,
+): Promise<unknown> {
   let res: Response;
   try {
     res = await fetch(`${cfg.baseUrl}${MESSAGES_PATH}`, {
@@ -91,6 +113,8 @@ export async function callTool(cfg: AiConfig, call: ToolCall): Promise<unknown> 
     const timedOut = e instanceof Error && (e.name === 'TimeoutError' || e.name === 'AbortError');
     throw new AiUnavailableError(timedOut ? 'timeout' : 'bad_response');
   }
+  const usage = usageOf(data);
+  if (usage) onUsage?.(usage);
   // A cut-off tool input is half a JSON object at best; never read it.
   if (data?.stop_reason === 'max_tokens') throw new AiUnavailableError('truncated');
   const block = Array.isArray(data?.content)

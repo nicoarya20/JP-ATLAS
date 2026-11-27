@@ -16,7 +16,7 @@ import type { PmCode } from '../pm/errors';
 import type { TaskClock } from '../task/task.dto';
 import { aiConfig } from './ai.config';
 import { logProviderFailure } from './ai.failure-log';
-import { AiUnavailableError, callTool } from './anthropic.client';
+import { AiUnavailableError, type AiUsage, callTool } from './anthropic.client';
 import { composeProjectDraft } from './project-draft.compose';
 import { PROJECT_DRAFT_CODES, PROJECT_DRAFT_TEXT_MAX } from './project-draft.limits';
 import { buildPrompt, DRAFT_TOOL } from './project-draft.prompt';
@@ -66,8 +66,12 @@ export async function draftProject(
   const started = performance.now();
   const log = { userId: principal.id };
   const latency = () => Math.round(performance.now() - started);
+  // Billed tokens of this call, logged with the outcome so the cost per draft can be read from the logs (H-C14).
+  const spent: { usage?: AiUsage } = {};
   try {
-    const answer = await callTool(cfg, { ...prompt, tool: DRAFT_TOOL });
+    const answer = await callTool(cfg, { ...prompt, tool: DRAFT_TOOL }, (u) => {
+      spent.usage = u;
+    });
     const parsed = parseModelOutput(answer);
     if (!parsed) {
       logger.warn(
@@ -82,6 +86,9 @@ export async function draftProject(
         ...log,
         latencyMs: latency(),
         outcome: 'ok',
+        provider: cfg.provider,
+        model: cfg.model,
+        ...spent.usage,
         phases: body.draft?.phases.length ?? 0,
         tasks:
           (body.draft?.phases.reduce((n, p) => n + p.tasks.length, 0) ?? 0) +

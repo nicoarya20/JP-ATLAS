@@ -11,7 +11,7 @@ import { RateLimiter } from '../rate-limit';
 import type { TaskClock } from '../task/task.dto';
 import { aiConfig } from './ai.config';
 import { logProviderFailure } from './ai.failure-log';
-import { AiUnavailableError, callTool } from './anthropic.client';
+import { AiUnavailableError, type AiUsage, callTool } from './anthropic.client';
 import { composeDrafts } from './task-draft.compose';
 import {
   TASK_DRAFT_CODES,
@@ -71,8 +71,12 @@ export async function draftTasks(
   const started = performance.now();
   const log = { userId: principal.id, projectId: input.projectId };
   const latency = () => Math.round(performance.now() - started);
+  // Billed tokens of this call, logged with the outcome so the cost per draft can be read from the logs (H-C14).
+  const spent: { usage?: AiUsage } = {};
   try {
-    const answer = await callTool(cfg, { ...prompt, tool: DRAFT_TOOL });
+    const answer = await callTool(cfg, { ...prompt, tool: DRAFT_TOOL }, (u) => {
+      spent.usage = u;
+    });
     const parsed = parseModelOutput(answer);
     if (!parsed) {
       logger.warn({ ...log, latencyMs: latency(), outcome: 'bad_output' }, 'task draft unusable');
@@ -89,6 +93,9 @@ export async function draftTasks(
         ...log,
         latencyMs: latency(),
         outcome: 'ok',
+        provider: cfg.provider,
+        model: cfg.model,
+        ...spent.usage,
         drafts: body.drafts.length,
         asked: body.question !== null,
       },
