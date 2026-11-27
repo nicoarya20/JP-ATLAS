@@ -1,6 +1,6 @@
 /**
  * The ⋯ menu of a task detail: "Batalkan tugas" with a plain note that canceling is not deleting,
- * and "Hapus tugas" (S6 D1, T1: no dialog, the toast offers "Urungkan"). "Ubah tugas" opens the edit
+ * and "Hapus ke Sampah" (S6 D1, T1: no dialog, the toast offers "Urungkan"). "Ubah tugas" opens the edit
  * page and is offered only when the server's `can.update` is true; each item follows its own `can`.
  */
 import { ActionIcon, Menu, Stack, Text } from '@mantine/core';

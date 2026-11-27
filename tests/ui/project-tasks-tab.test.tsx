@@ -1,6 +1,6 @@
 /**
  * Tugas tab of a project and the summary highlights (S2-14, P3 §2 Proyek ⑧⑨): the shared list pinned
- * to the project, "Tambah tugas" to the form with `?proyek=` only when the server allows it (a
+ * to the project, "Tugas baru" to the form with `?proyek=` only when the server allows it (a
  * Pemantau gets none), and at most five overdue or high-priority tasks taken from the task API.
  */
 import { afterEach, describe, expect, it, spyOn } from 'bun:test';
@@ -94,7 +94,7 @@ const Tab = ProjectTasksPage as unknown as (props: { loaderData: TabData }) => R
 const createHref = newTaskInProject(PROJECT).replace('?', '\\?');
 
 describe('Tugas tab', () => {
-  it('empty: says the project has no tasks and offers "Tambah tugas" with the project filled in', async () => {
+  it('empty: says the project has no tasks and offers "Tugas baru" with the project filled in', async () => {
     const html = await render(<Tab loaderData={tabData([], true)} />);
     expect(html).toContain(EMPTY_COPY.projectTitle);
     expect(html).toContain(EMPTY_COPY.projectHint);
@@ -102,6 +102,9 @@ describe('Tugas tab', () => {
       new RegExp(`href="${createHref}"[^>]*>[\\s\\S]*?${PROJECT_TAB_COPY.create}`),
     );
     expect(newTaskInProject(PROJECT)).toBe('/app/tasks/new?proyek=p-1');
+    // P-01: the same name as the Tugas page and the "+ Tambah" menu, for the same action.
+    expect(PROJECT_TAB_COPY.create).toBe('Tugas baru');
+    expect(html).not.toContain('Tambah tugas');
   });
 
   it('a Pemantau (no caps.createTask) sees the empty state without any button', async () => {

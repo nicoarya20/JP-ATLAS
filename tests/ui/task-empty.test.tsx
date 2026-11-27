@@ -5,7 +5,7 @@ import type { ReactNode } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { MemoryRouter } from 'react-router';
 import { TaskEmpty, type TaskEmptyVariant } from '../../app/components/tasks/TaskEmpty';
-import { EMPTY_COPY } from '../../app/components/tasks/tasks.copy';
+import { EMPTY_COPY, NEW_TASK_LABEL } from '../../app/components/tasks/tasks.copy';
 
 const render = (node: ReactNode) =>
   renderToStaticMarkup(
@@ -42,10 +42,10 @@ describe('TaskEmpty — first use', () => {
     expect(hidden).not.toContain('<a');
   });
 
-  it('uses the project wording on a project tab', () => {
-    expect(empty('project', false, '/app/projects/p-1/tasks/baru')).toContain(
-      EMPTY_COPY.createInProject,
-    );
+  it('uses the same "Tugas baru" name on a project tab (P-01: one name for one action)', () => {
+    const html = empty('project', false, '/app/projects/p-1/tasks/baru');
+    expect(html).toContain(NEW_TASK_LABEL);
+    expect(html).not.toContain('Tambah tugas');
   });
 });
 

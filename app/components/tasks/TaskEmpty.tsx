@@ -35,12 +35,11 @@ export function TaskEmpty({ variant, filtered, onResetFilters, createTo }: Props
       />
     );
   }
-  const label = variant === 'project' ? EMPTY_COPY.createInProject : EMPTY_COPY.create;
   return (
     <EmptyState
       icon={FiCheckSquare}
       {...FIRST_USE[variant]}
-      action={createTo ? { label, to: createTo } : undefined}
+      action={createTo ? { label: EMPTY_COPY.create, to: createTo } : undefined}
     />
   );
 }
