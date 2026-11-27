@@ -17,6 +17,13 @@ export const PROJECT_DRAFT_TEXT_MAX = 4000;
 export const PROJECT_DRAFT_PHASES_MAX = 6;
 export const PROJECT_DRAFT_TASKS_MAX = 20;
 
+/** Most people one story may name as proposed members; extra names are dropped, not refused (the
+ * people are only a suggestion the user ticks, so a long cast must not cost the whole draft). */
+export const PROJECT_DRAFT_PEOPLE_MAX = 10;
+
+/** Most accounts proposed for one name that fits several people ("Rina"); the rest are left out. */
+export const PROJECT_DRAFT_MATCHES_PER_NAME = 5;
+
 /** Longest open question that leaves the server when the story is too unclear to draft anything. */
 export const PROJECT_DRAFT_QUESTION_MAX = 200;
 

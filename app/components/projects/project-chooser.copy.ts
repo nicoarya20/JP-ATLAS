@@ -18,8 +18,8 @@ export const CHOOSER_COPY = {
   },
   story: {
     title: 'Ceritakan proyeknya',
-    body: 'Ceritakan proyek seperti bercerita ke teman. AI menyusun draf tahapan dan tugasnya.',
-    note: 'Anda tetap memeriksa draf sebelum proyek dibuat.',
+    body: 'Ceritakan proyek seperti bercerita ke teman. AI menyusun tahapan dan tugas yang Anda sebut, dan mengusulkan orang yang disebut sebagai anggota.',
+    note: 'AI tidak menambah tugas yang tidak Anda sebut. Anda memeriksa draf sebelum proyek dibuat.',
   },
   template: {
     title: 'Pakai template',

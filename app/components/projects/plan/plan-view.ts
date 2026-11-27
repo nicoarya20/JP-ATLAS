@@ -6,7 +6,7 @@ import { PLAN_COPY } from './plan.copy';
 /** The row whose write is running, so only its button spins; ids are unique across phases and milestones. */
 export type PlanBusy = {
   id: string;
-  action: 'move' | 'remove' | 'reach';
+  action: 'move' | 'remove' | 'reach' | 'auto';
 } | null;
 
 export type MoveDirection = 'up' | 'down';

@@ -9,13 +9,12 @@ import type {
   ProjectDraftTask,
 } from '@server/ai/project-draft.types';
 import type { ProjectPriority } from '@server/pm/enums';
-import { formatCalendarDate } from '~/components/ui/DateText';
 import type {
   ProjectCreateInput,
   ProjectCreatePhaseInput,
   ProjectCreateTaskInput,
 } from '~/lib/projects-api';
-import { STORY_COPY } from './story-create.copy';
+import { type DraftSuggestion, suggestionsOf } from './project-draft.members';
 
 export type EditableTask = ProjectDraftTask & { key: string };
 export type EditablePhase = Omit<ProjectDraftPhase, 'tasks'> & {
@@ -30,6 +29,9 @@ export type EditableDraft = {
   priority: ProjectPriority | null;
   phases: EditablePhase[];
   looseTasks: EditableTask[];
+  /** People the story names, proposed unticked; see `project-draft.members.ts`. */
+  suggestions: DraftSuggestion[];
+  unmatchedNames: string[];
 };
 
 let seq = 0;
@@ -50,17 +52,10 @@ export function editableDraftOf(draft: ProjectDraft): EditableDraft {
       tasks: phase.tasks.map((t) => ({ ...t, key: nextKey() })),
     })),
     looseTasks: draft.looseTasks.map((t) => ({ ...t, key: nextKey() })),
+    suggestions: suggestionsOf(draft),
+    // A server from before member suggestions sends no list: nothing to report then.
+    unmatchedNames: draft.unmatchedNames ?? [],
   };
-}
-
-/** The phase's dates as one review line ("7 Okt 2026 – 13 Okt 2026"), so they are seen before saving. */
-export function phaseDatesLabel(p: Pick<EditablePhase, 'startDate' | 'endDate'>): string {
-  const start = p.startDate ? formatCalendarDate(p.startDate) : null;
-  const end = p.endDate ? formatCalendarDate(p.endDate) : null;
-  if (start && end) return STORY_COPY.phaseDates(start, end);
-  if (start) return STORY_COPY.phaseFrom(start);
-  if (end) return STORY_COPY.phaseUntil(end);
-  return STORY_COPY.phaseNoDates;
 }
 
 /** Removes the phase `key`; its tasks go with it (shown to the user as one row, same as the server treats it). */
@@ -80,6 +75,15 @@ export function removeTask(d: EditableDraft, key: string): EditableDraft {
 /** Renames the phase `key` (the inline edit the review screen offers). */
 export function renamePhase(d: EditableDraft, key: string, name: string): EditableDraft {
   return { ...d, phases: d.phases.map((p) => (p.key === key ? { ...p, name } : p)) };
+}
+
+/** Edits one field of the phase `key`: dates (`YYYY-MM-DD` or null) or description. */
+export function editPhase(
+  d: EditableDraft,
+  key: string,
+  patch: Partial<Pick<EditablePhase, 'startDate' | 'endDate' | 'description'>>,
+): EditableDraft {
+  return { ...d, phases: d.phases.map((p) => (p.key === key ? { ...p, ...patch } : p)) };
 }
 
 /** Renames the task `key`'s title, wherever it is. */
@@ -102,7 +106,7 @@ const taskInputOf = (t: EditableTask): ProjectCreateTaskInput => ({
 
 const phaseInputOf = (p: EditablePhase): ProjectCreatePhaseInput => ({
   name: p.name,
-  description: p.description,
+  description: p.description?.trim() || null,
   startDate: p.startDate,
   endDate: p.endDate,
   tasks: p.tasks.map(taskInputOf),

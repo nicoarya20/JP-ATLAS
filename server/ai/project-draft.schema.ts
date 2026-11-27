@@ -13,12 +13,14 @@ import {
 } from '../project/project.limits';
 import { TASK_DESCRIPTION_MAX, TASK_TITLE_MAX } from '../task/task.limits';
 import {
+  PROJECT_DRAFT_PEOPLE_MAX,
   PROJECT_DRAFT_PHASES_MAX,
   PROJECT_DRAFT_QUESTION_MAX,
   PROJECT_DRAFT_TASKS_MAX,
 } from './project-draft.limits';
 import type { DueToken } from './task-draft.dates';
 import { TASK_DRAFT_NAME_MAX } from './task-draft.limits';
+import { cleanName, normalizeName } from './task-draft.members';
 import { cleanText, parseDue } from './task-draft.schema';
 
 /** A task as the model wrote it, before the kind name is matched to an id and the due token to a date. */
@@ -50,6 +52,8 @@ export type ModelOutput = {
   phases: RawProjectPhase[];
   /** Tasks the story mentions without a clear phase. */
   looseTasks: RawProjectTask[];
+  /** Names of the people the story says take part, as written; matched to accounts by code. */
+  people: string[];
   question: string | null;
 };
 
@@ -104,6 +108,27 @@ function parsePhase(v: unknown): RawProjectPhase | null {
 }
 
 /**
+ * The named people, cleaned and without repeats. Lenient on purpose, unlike phases and tasks: the
+ * names are only a suggestion, so a missing or odd list becomes empty and extra names are dropped
+ * instead of costing the whole draft.
+ */
+function parsePeople(v: unknown): string[] {
+  if (!Array.isArray(v)) return [];
+  const seen = new Set<string>();
+  const people: string[] = [];
+  for (const item of v) {
+    if (typeof item !== 'string') continue;
+    const name = cleanName(item);
+    const key = normalizeName(name);
+    if (!key || seen.has(key)) continue;
+    seen.add(key);
+    people.push(name);
+    if (people.length >= PROJECT_DRAFT_PEOPLE_MAX) break;
+  }
+  return people;
+}
+
+/**
  * The validated answer, or null when it must not be used: wrong shape, more phases/tasks than the
  * limits allow, or neither a usable name nor a question to show instead.
  */
@@ -138,6 +163,7 @@ export function parseModelOutput(raw: unknown): ModelOutput | null {
     priority,
     phases,
     looseTasks,
+    people: parsePeople(raw.people),
     question,
   };
 }

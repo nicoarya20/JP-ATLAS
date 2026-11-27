@@ -1,6 +1,7 @@
 /** Prompt ("Ceritakan proyeknya"): the story is data in its own block; only static vocabularies leave the server. */
 import { describe, expect, it } from 'bun:test';
 import {
+  PROJECT_DRAFT_PEOPLE_MAX,
   PROJECT_DRAFT_PHASES_MAX,
   PROJECT_DRAFT_TASKS_MAX,
 } from '../../server/ai/project-draft.limits';
@@ -39,9 +40,11 @@ describe('buildPrompt', () => {
       'priority',
       'phases',
       'looseTasks',
+      'people',
       'question',
     ]);
     expect(DRAFT_TOOL.input_schema.properties.phases.maxItems).toBe(PROJECT_DRAFT_PHASES_MAX);
+    expect(DRAFT_TOOL.input_schema.properties.people.maxItems).toBe(PROJECT_DRAFT_PEOPLE_MAX);
     expect(DRAFT_TOOL.input_schema.properties.looseTasks.maxItems).toBe(PROJECT_DRAFT_TASKS_MAX);
   });
 });
@@ -52,5 +55,19 @@ describe('month spans', () => {
     expect(system).toContain('{"kind":"months","months":N}');
     expect(system).toContain('never turn months into days');
     expect(JSON.stringify(DRAFT_TOOL.input_schema)).toContain('"months"');
+  });
+});
+
+describe('people and tasks (QC-06)', () => {
+  it('asks for the named people only, never invented, without the writer', () => {
+    const { system } = buildPrompt({ text: 'x' });
+    expect(system).toContain('people: the names of the people the story says take part');
+    expect(system).toContain('Never invent a name');
+    expect(system).toContain('never include the writer');
+  });
+
+  it('still only takes the tasks the story mentions (the card promises no more)', () => {
+    const { system } = buildPrompt({ text: 'x' });
+    expect(system).toContain('looseTasks: tasks the story mentions');
   });
 });

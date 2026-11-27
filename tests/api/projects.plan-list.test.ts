@@ -44,6 +44,8 @@ beforeAll(async () => {
           startDate: '2030-01-01',
           endDate: '2030-01-31',
           status: 'done',
+          // Set by hand (H-B10): a phase without tasks only shows a stored status when it is pinned.
+          statusManual: true,
         },
       ]) // test-only
       .returning({ id: projectPhase.id });

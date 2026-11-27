@@ -45,6 +45,20 @@ export type ProjectDraftPhase = {
   tasks: ProjectDraftTask[];
 };
 
+/**
+ * An account the story seems to name ("Budi yang desain"), proposed as a project member. Only a
+ * proposal: the client shows it unticked and adds it only when the user ticks it. Same fields as the
+ * people picker (`team/picker.query.ts`, Q8): never email or phone.
+ */
+export type ProjectDraftMemberSuggestion = {
+  id: string;
+  name: string;
+  jobTitle: string | null;
+  image: string | null;
+  /** The name as the story wrote it, so the screen can say why this person is proposed. */
+  mentionedAs: string;
+};
+
 export type ProjectDraft = {
   /** 1 to `PROJECT_NAME_MAX` characters. */
   name: string;
@@ -56,6 +70,14 @@ export type ProjectDraft = {
   phases: ProjectDraftPhase[];
   /** Tasks the story mentions without a clear phase; same shape and budget as a phase's tasks. */
   looseTasks: ProjectDraftTask[];
+  /**
+   * Approved, unbanned accounts whose name fits a person the story names (matched by code, never by
+   * the model; the caller is left out). A name that fits several people proposes each of them, at
+   * most `PROJECT_DRAFT_MATCHES_PER_NAME`. Added after the first release: older clients ignore it.
+   */
+  memberSuggestions: ProjectDraftMemberSuggestion[];
+  /** Names the story mentions that fit no account that may be added, as written ("Budi"). */
+  unmatchedNames: string[];
 };
 
 export type ProjectDraftResponse = {

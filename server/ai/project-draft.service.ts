@@ -19,6 +19,7 @@ import { logProviderFailure } from './ai.failure-log';
 import { AiUnavailableError, type AiUsage, callTool } from './anthropic.client';
 import { composeProjectDraft } from './project-draft.compose';
 import { PROJECT_DRAFT_CODES, PROJECT_DRAFT_TEXT_MAX } from './project-draft.limits';
+import { matchDraftPeople } from './project-draft.people';
 import { buildPrompt, DRAFT_TOOL } from './project-draft.prompt';
 import { parseModelOutput } from './project-draft.schema';
 import type { ProjectDraftResponse } from './project-draft.types';
@@ -80,7 +81,9 @@ export async function draftProject(
       );
       return refused(PROJECT_DRAFT_CODES.unavailable);
     }
-    const body = composeProjectDraft(parsed, { today: clock.today, story: text });
+    // Names become accounts by code, after the model answered: no account data ever reaches it.
+    const people = parsed.name ? await matchDraftPeople(principal.id, parsed.people) : undefined;
+    const body = composeProjectDraft(parsed, { today: clock.today, story: text, people });
     logger.info(
       {
         ...log,
@@ -94,6 +97,8 @@ export async function draftProject(
           (body.draft?.phases.reduce((n, p) => n + p.tasks.length, 0) ?? 0) +
           (body.draft?.looseTasks.length ?? 0),
         asked: body.question !== null,
+        suggested: body.draft?.memberSuggestions.length ?? 0,
+        unmatched: body.draft?.unmatchedNames.length ?? 0,
       },
       'project draft composed',
     );

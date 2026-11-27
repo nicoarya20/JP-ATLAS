@@ -18,8 +18,14 @@ import type {
 import { resolveDue } from './task-draft.dates';
 import { normalizeName } from './task-draft.members';
 
-/** `story` is the writer's text as sent (trimmed): the description when the model gives none. */
-export type ComposeContext = { today: IsoDate; story: string };
+/** The people side of a draft, matched to accounts beforehand by `project-draft.people.ts`. */
+export type DraftPeople = Pick<ProjectDraft, 'memberSuggestions' | 'unmatchedNames'>;
+
+/**
+ * `story` is the writer's text as sent (trimmed): the description when the model gives none.
+ * `people` defaults to none: the matching needs the database, this file does not.
+ */
+export type ComposeContext = { today: IsoDate; story: string; people?: DraftPeople };
 
 /** The earliest phase start, or null when no phase has one: "minggu pertama" anchors the project. */
 function earliestPhaseStart(phases: ProjectDraftPhase[]): IsoDate | null {
@@ -70,6 +76,8 @@ export function composeProjectDraft(out: ModelOutput, ctx: ComposeContext): Proj
     priority: out.priority,
     phases,
     looseTasks: out.looseTasks.map((t) => composeTask(t, ctx.today)),
+    memberSuggestions: ctx.people?.memberSuggestions ?? [],
+    unmatchedNames: ctx.people?.unmatchedNames ?? [],
   };
   // A draft always answers with no question: §4.2 of the plan keeps the two mutually exclusive.
   return { draft, question: null };

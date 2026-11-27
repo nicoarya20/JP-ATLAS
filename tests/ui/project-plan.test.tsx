@@ -17,6 +17,7 @@ const phase = (over: Partial<PhaseDto> = {}): PhaseDto => ({
   startDate: '2026-10-01',
   endDate: '2026-10-15',
   status: 'not_started',
+  statusSource: 'auto',
   startedAt: null,
   finishedAt: null,
   taskCount: 0,
@@ -54,7 +55,7 @@ const build = phase({
 const test = phase({ id: 'ph-3', name: 'Pengujian', position: 2, startDate: null, endDate: null });
 
 const noop = () => {};
-const handlers = { onMove: noop, onEdit: noop, onRemove: noop, onAdd: noop };
+const handlers = { onMove: noop, onEdit: noop, onRemove: noop, onAutoStatus: noop, onAdd: noop };
 const phaseHtml = (phases: PhaseDto[], canManage: boolean) =>
   renderToStaticMarkup(
     <MantineProvider>
@@ -97,6 +98,19 @@ describe('PhaseList', () => {
     for (const label of Object.values(PHASE_STATUS_LABELS)) expect(html).toContain(label);
     // The badge label is preceded by its aria-hidden icon.
     expect(html).toMatch(/<svg[^>]*aria-hidden="true"[^>]*>.*?<\/svg><\/span>.*?Selesai/s);
+  });
+
+  it('says whether a status follows the tasks or was set by hand (H-B10)', () => {
+    const auto = phaseHtml([phase()], true);
+    expect(auto).toContain(PLAN_COPY.statusAuto);
+    expect(auto).not.toContain(PLAN_COPY.statusBackToAuto);
+    const manual = phaseHtml([phase({ statusSource: 'manual' })], true);
+    expect(manual).toContain(PLAN_COPY.statusManual);
+    expect(manual).toContain(PLAN_COPY.statusBackToAutoOf('Perencanaan'));
+    // A reader sees where the status comes from, but cannot reset it.
+    const reader = phaseHtml([phase({ statusSource: 'manual' })], false);
+    expect(reader).toContain(PLAN_COPY.statusManual);
+    expect(reader).not.toContain(PLAN_COPY.statusBackToAuto);
   });
 
   it('shows the task progress bar and count per phase', () => {

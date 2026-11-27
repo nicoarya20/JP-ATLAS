@@ -20,6 +20,7 @@ import type { ProjectPriority } from '../pm/enums';
 import type { PmCode } from '../pm/errors';
 import { inTx } from '../pm/tx';
 import { loadMembership } from '../project/membership.query';
+import { announcePhaseStatus, watchPhaseStatus } from '../project/project-plan.status';
 import type { TaskClock, TaskDetail } from './task.dto';
 import { TASK_ACTIVITY, TASK_WRITE_MESSAGES } from './task.limits';
 import { getTaskDetail, resolveTaskRef } from './task-detail.query';
@@ -124,6 +125,8 @@ export async function createTask(
       level: levelOf(p, m),
     }).value;
 
+    // H-B10: a new task may move its phase's automatic status (e.g. a finished phase reopens).
+    const phaseWatch = await watchPhaseStatus(tx, { phaseIds: [input.phaseId] });
     const [row] = await tx
       .insert(task)
       .values({
@@ -158,6 +161,7 @@ export async function createTask(
       })
       .returning({ id: taskActivity.id, action: taskActivity.action });
     await emitTaskAssigned(tx, row.id, { by: p.id, acts, at: clock.now });
+    await announcePhaseStatus(tx, p, phaseWatch);
     logger.info({ taskId: row.id, projectId: proj.id, actorId: p.id }, 'task created');
     return { ok: true, id: row.id };
   });
@@ -249,10 +253,15 @@ export async function updateTask(
       changes.push([TASK_ACTIVITY.phaseChanged, moved]);
     }
 
+    const movesPhase = input.phaseId !== undefined && input.phaseId !== cur.phaseId;
+    const phaseWatch = movesPhase
+      ? await watchPhaseStatus(tx, { phaseIds: [cur.phaseId, input.phaseId] })
+      : [];
     await tx
       .update(task)
       .set({ ...set, lastActivityAt: clock.now })
       .where(eq(task.id, cur.id));
+    await announcePhaseStatus(tx, p, phaseWatch);
     if (changes.length > 0) {
       const acts = await tx
         .insert(taskActivity)

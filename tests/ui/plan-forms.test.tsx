@@ -23,6 +23,7 @@ const phase: PhaseDto = {
   startDate: '2026-10-01',
   endDate: '2026-10-15',
   status: 'in_progress',
+  statusSource: 'auto',
   startedAt: null,
   finishedAt: null,
   taskCount: 0,

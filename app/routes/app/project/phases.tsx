@@ -95,6 +95,7 @@ export default function ProjectPhasesPage({ loaderData }: Route.ComponentProps) 
         onEdit={(item) => setPhaseForm({ open: true, item })}
         onMove={actions.movePhase}
         onRemove={actions.confirmRemovePhase}
+        onAutoStatus={actions.autoPhaseStatus}
       />
       <MilestoneList
         milestones={milestones}

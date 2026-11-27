@@ -27,6 +27,7 @@ import type { TaskCancelCategory, TaskStatus } from '../pm/enums';
 import type { PmCode } from '../pm/errors';
 import { inTx } from '../pm/tx';
 import { loadMembership, loadReviewerPool } from '../project/membership.query';
+import { announcePhaseStatus, watchPhaseStatus } from '../project/project-plan.status';
 import type { TaskClock } from './task.dto';
 import { ENABLED_TASK_ACTIONS, type EnabledTaskAction, TASK_ACTIVITY } from './task.limits';
 import type { TaskAuthor } from './task.service';
@@ -158,6 +159,7 @@ export async function applyTransition(
     if (!step) throw new Error(`Policy allowed ${action} from ${cur.status} without a transition`);
 
     const takesOver = 'effects' in decision && decision.effects?.includes('BECOMES_ASSIGNEE');
+    const phaseWatch = await watchPhaseStatus(tx, { taskId: cur.id }); // H-B10
     const [row] = await tx
       .update(task)
       .set({
@@ -169,6 +171,7 @@ export async function applyTransition(
       .where(and(eq(task.id, cur.id), eq(task.status, step.from), isNull(task.deletedAt)))
       .returning();
     if (!row) return refused('STATE_CONFLICT');
+    await announcePhaseStatus(tx, p, phaseWatch);
 
     const acts = await tx
       .insert(taskActivity)
