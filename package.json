@@ -16,6 +16,7 @@
     "start": "NODE_ENV=production bun run server/binary-entry.ts start",
     "cli": "bun run server/binary-entry.ts",
     "smoke:prod": "bun run build && bun scripts/smoke-server.ts bun run server/prod.ts",
+    "smoke:prod:local": "bun scripts/smoke-prod-local.ts",
     "smoke:binary": "bun run build:binary && bun scripts/smoke-server.ts ./simple-pm",
     "build:binary": "react-router build && bun scripts/build-binary.ts",
     "build:binary:all": "react-router build && bun scripts/build-binary.ts --all",
