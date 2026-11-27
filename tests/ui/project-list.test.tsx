@@ -84,6 +84,16 @@ describe('ProjectList', () => {
     }
   });
 
+  it('keeps the whole status label in the table column, never "Berjal…" (QC-03)', async () => {
+    const html = await list([item()]);
+    const label = PROJECT_STATUS_LABELS.active.label;
+    expect(html).toMatch(
+      new RegExp(
+        `<td[^>]*><div style="min-width:max-content"[^>]*><div[^>]*mantine-Badge-root[\\s\\S]*?${label}`,
+      ),
+    );
+  });
+
   it('renders the condition as icon plus text plus reason', async () => {
     const html = await render(<ConditionCell project={item()} />);
     const label = CONDITION_LABELS.at_risk.label;
