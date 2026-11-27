@@ -11,6 +11,7 @@ import { StatusBadge } from '~/components/pm/StatusBadge';
 import { WRAP_ANYWHERE } from '~/components/pm/text-wrap';
 import { DateText } from '~/components/ui/DateText';
 import { PROJECT_STATUS_LABELS } from '~/lib/pm-labels';
+import { useProjectListHref } from './list-return';
 import { BANNER_COPY, HEADER_COPY, LABEL_LEAD } from './projects.copy';
 import { DeadlineBadge } from './summary/DeadlineBadge';
 import { openExtendDeadlineModal } from './summary/ExtendDeadlineModal';
@@ -63,12 +64,14 @@ export function ProjectHeader({ project, today }: Props) {
   const closed = CLOSED_STATUSES.includes(project.status);
   const settled = project.status === 'completed' || project.status === 'canceled';
   const { dueDate } = project;
+  const listHref = useProjectListHref();
   return (
     <Stack gap="sm">
-      {/* Always the list, never `navigate(-1)`: from a tab, "back" would otherwise land on the previous tab. */}
+      {/* Always the list, never `navigate(-1)`: from a tab, "back" would otherwise land on the
+          previous tab. The list's last filters and view come back with it (PD-04). */}
       <Button
         component={Link}
-        to="/app/projects"
+        to={listHref}
         variant="subtle"
         size="sm"
         px="xs"

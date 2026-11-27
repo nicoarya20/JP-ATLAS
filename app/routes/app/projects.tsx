@@ -7,7 +7,8 @@ import { toPrincipal } from '@server/project/membership.query';
 import { listProjects } from '@server/project/project.query';
 import { projectStats } from '@server/project/project-stats.query';
 import { FiAlertCircle, FiPlus } from 'react-icons/fi';
-import { Link } from 'react-router';
+import { useEffect } from 'react';
+import { Link, useLocation } from 'react-router';
 import {
   allProjectsHref,
   clearFiltersHref,
@@ -15,6 +16,7 @@ import {
   ProjectEmpty,
 } from '~/components/projects/ProjectEmpty';
 import { ProjectFilters } from '~/components/projects/ProjectFilters';
+import { rememberProjectList } from '~/components/projects/list-return';
 import { mergeProjectPages } from '~/components/projects/project-pages';
 import { ProjectResults } from '~/components/projects/ProjectResults';
 import { ProjectStatTiles } from '~/components/projects/ProjectStatTiles';
@@ -82,6 +84,9 @@ export function shouldRevalidate({ currentUrl, nextUrl }: { currentUrl: URL; nex
 
 export default function ProjectsPage({ loaderData }: Route.ComponentProps) {
   const { filters, setFilters } = useUrlFilters(parseProjectFilters);
+  const { search } = useLocation();
+  // "Kembali ke daftar proyek" on a project brings these filters and this view back (PD-04).
+  useEffect(() => rememberProjectList(search), [search]);
   const query = firstPageQuery(filters);
   const pages = useProjectPages(query, loaderData);
   const stats = useProjectStats(query.scope, loaderData);
