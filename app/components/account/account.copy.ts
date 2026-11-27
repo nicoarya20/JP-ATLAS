@@ -63,6 +63,13 @@ export const NOTIFICATIONS_COPY = {
   saveFailed: 'Gagal menyimpan pemberitahuan',
 } as const;
 
+/** The Admin-only link card to the team's notification defaults (P9 §4 urut 4, M09). */
+export const TEAM_SETTINGS_COPY = {
+  title: 'Pengaturan tim',
+  body: 'Bawaan pemberitahuan dan pengingat acara untuk seluruh tim diatur di area Admin.',
+  link: 'Atur pengingat acara untuk tim',
+} as const;
+
 export const SIGN_OUT_COPY = {
   title: 'Keluar dari akun ini?',
   body: 'Kamu akan keluar dari akun ini. Kamu bisa masuk lagi kapan saja.',

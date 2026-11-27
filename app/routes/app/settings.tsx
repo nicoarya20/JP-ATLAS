@@ -2,7 +2,7 @@ import { Box, Stack } from '@mantine/core';
 import { listLogins } from '@server/api/analytics-logins.query';
 import { hasGoogleAuth, isProd } from '@server/env';
 import { requireUser } from '@server/guard';
-import { canAccessDev } from '@server/permissions';
+import { isAdminRole } from '@server/permissions';
 import { getNotificationPrefs } from '@server/profile/notification-prefs.service';
 import { getProfile } from '@server/profile/profile.service';
 import { getSettings } from '@server/settings';
@@ -17,10 +17,12 @@ import {
   NOTIFICATIONS_COPY,
   SETTINGS_INTRO,
   SETTINGS_TITLE,
+  TEAM_SETTINGS_COPY,
 } from '~/components/account/account.copy';
 import { NotificationsCard } from '~/components/account/NotificationsCard';
 import { SettingsSection } from '~/components/account/SettingsSection';
 import { SignOutButton } from '~/components/account/SignOutButton';
+import { TeamSettingsCard } from '~/components/account/TeamSettingsCard';
 import { LeaveSections } from '~/components/leave/LeaveSections';
 import { PageHeader } from '~/components/ui/PageHeader';
 import { useApp } from '~/lib/app-context';
@@ -40,8 +42,9 @@ const HISTORY = 8;
 
 /**
  * Profile, text size, notification switches, leave and the moved /profile cards. Every permission is
- * decided here, so the page never compares a role: deleting an account is Super-admin only (Q4/N03) and never while
- * impersonating (Q9), and the password cards follow the effective email sign-in mode.
+ * decided here, so the page never compares a role: anyone may delete their own account (owner
+ * decision 28 Nov 2026, P9 P-1) but never while impersonating (Q9); only Admin and Super-admin see
+ * the link to the team settings (M09); the password cards follow the effective email sign-in mode.
  */
 export async function loader({ request }: Route.LoaderArgs) {
   const auth = await requireUser(request);
@@ -63,7 +66,8 @@ export async function loader({ request }: Route.LoaderArgs) {
     flags: {
       emailAuthEnabled: loginAuthMode(isProd, settings).emailAuthEnabled,
       googleEnabled: hasGoogleAuth,
-      canDeleteAccount: canAccessDev(auth.role) && !auth.impersonatedBy,
+      canDeleteAccount: !auth.impersonatedBy,
+      canManageTeam: isAdminRole(auth.role),
     },
   };
 }
@@ -86,6 +90,11 @@ export default function Settings({ loaderData }: Route.ComponentProps) {
       <SettingsSection title={NOTIFICATIONS_COPY.title}>
         <NotificationsCard initial={loaderData.notificationPrefs} />
       </SettingsSection>
+      {loaderData.flags.canManageTeam && (
+        <SettingsSection title={TEAM_SETTINGS_COPY.title}>
+          <TeamSettingsCard />
+        </SettingsSection>
+      )}
       <LeaveSections leave={loaderData.leave} />
       <Box>
         <SignOutButton />
