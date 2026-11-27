@@ -117,7 +117,8 @@ export default function App({ loaderData }: Route.ComponentProps) {
         defaultColorScheme="auto"
       >
         <RouteProgress />
-        <Notifications position="top-right" />
+        {/* Bottom, not top: a top-right toast covered "+ Tambah" in the desktop top bar (QC-14b). */}
+        <Notifications position="bottom-right" />
         <DatesProvider settings={{ locale: DATES_LOCALE, firstDayOfWeek: FIRST_DAY_OF_WEEK }}>
           <ModalsProvider>
             <Outlet />
