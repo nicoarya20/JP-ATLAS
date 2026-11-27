@@ -173,6 +173,9 @@ export const GANTT_COPY = {
 
 /** Empty states: no project yet (can create), Member not in any project, filters matching nothing. */
 export const EMPTY_COPY = {
+  mineTitle: 'Anda belum ikut proyek mana pun.',
+  mineBody: 'Proyek tempat Anda menjadi anggota tampil di sini. Proyek lain ada di Semua proyek.',
+  mineAction: 'Lihat Semua proyek',
   creatorTitle: 'Belum ada proyek.',
   creatorBody: 'Buat proyek pertama Anda.',
   creatorAction: 'Buat proyek',

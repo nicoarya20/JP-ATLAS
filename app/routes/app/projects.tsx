@@ -8,7 +8,12 @@ import { listProjects } from '@server/project/project.query';
 import { projectStats } from '@server/project/project-stats.query';
 import { FiAlertCircle, FiPlus } from 'react-icons/fi';
 import { Link } from 'react-router';
-import { clearFiltersHref, emptyKind, ProjectEmpty } from '~/components/projects/ProjectEmpty';
+import {
+  allProjectsHref,
+  clearFiltersHref,
+  emptyKind,
+  ProjectEmpty,
+} from '~/components/projects/ProjectEmpty';
 import { ProjectFilters } from '~/components/projects/ProjectFilters';
 import { ProjectResults } from '~/components/projects/ProjectResults';
 import { ProjectStatTiles } from '~/components/projects/ProjectStatTiles';
@@ -133,9 +138,11 @@ export default function ProjectsPage({ loaderData }: Route.ComponentProps) {
                   hasProjectFilters(filters),
                   loaderData.canCreate,
                   filters.perhatian && filters.q.trim() === '',
+                  loaderData.canSeeAll && filters.lingkup === 'saya',
                 )}
                 createTo={NEW_PROJECT_PATH}
                 clearTo={clearFiltersHref(filters)}
+                allTo={allProjectsHref(filters)}
               />
             }
           />
