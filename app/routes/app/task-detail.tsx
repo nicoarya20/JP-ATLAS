@@ -8,6 +8,8 @@ import { useQuery } from '@tanstack/react-query';
 import { data, useNavigate } from 'react-router';
 import { WRAP_PRE_ANYWHERE } from '~/components/pm/text-wrap';
 import { TaskChecklist } from '~/components/tasks/TaskChecklist';
+import { TaskDetailLayout } from '~/components/tasks/TaskDetailLayout';
+import { TaskFactsPanel } from '~/components/tasks/TaskFactsPanel';
 import { TaskHeader } from '~/components/tasks/TaskHeader';
 import { TaskTimeline } from '~/components/tasks/TaskTimeline';
 import { DETAIL_COPY, NOT_FOUND_TEXT } from '~/components/tasks/tasks.copy';
@@ -65,31 +67,36 @@ export default function TaskDetailPage({ loaderData, params }: Route.ComponentPr
         <BackLink fallback={back} label={DETAIL_COPY.back} />
       </Box>
       {/* The task is gone after a delete: leave for the list it was opened from (the toast offers Urungkan). */}
-      <TaskHeader task={task} today={today} afterDelete={() => navigate(back)} />
-      <Stack gap="lg">
-        <Paper withBorder p={{ base: 'sm', md: 'md' }}>
-          <Stack gap="xs">
-            <Title order={3}>{DETAIL_COPY.description}</Title>
-            {task.description ? (
-              // User text: keep line breaks, render as plain text (never HTML).
-              <Text style={WRAP_PRE_ANYWHERE}>{task.description}</Text>
-            ) : (
-              <Text c="dimmed">{DETAIL_COPY.noDescription}</Text>
-            )}
-          </Stack>
-        </Paper>
-        <TaskChecklist
-          taskRef={params.number}
-          checklist={task.checklist}
-          canEdit={task.can.update === true}
-        />
-        <TaskTimeline
-          taskRef={params.number}
-          viewerId={viewerId}
-          canComment={task.can.comment === true}
-          canModerate={task.can.moderateComment === true}
-        />
-      </Stack>
+      <TaskHeader task={task} afterDelete={() => navigate(back)} />
+      <TaskDetailLayout facts={<TaskFactsPanel task={task} today={today} />}>
+        <Stack gap="lg">
+          <Paper withBorder p={{ base: 'sm', md: 'md' }}>
+            <Stack gap="xs">
+              {/* h2 under the task's h1 (D-04); the size stays the section size. */}
+              <Title order={2} size="h3">
+                {DETAIL_COPY.description}
+              </Title>
+              {task.description ? (
+                // User text: keep line breaks, render as plain text (never HTML).
+                <Text style={WRAP_PRE_ANYWHERE}>{task.description}</Text>
+              ) : (
+                <Text c="dimmed">{DETAIL_COPY.noDescription}</Text>
+              )}
+            </Stack>
+          </Paper>
+          <TaskChecklist
+            taskRef={params.number}
+            checklist={task.checklist}
+            canEdit={task.can.update === true}
+          />
+          <TaskTimeline
+            taskRef={params.number}
+            viewerId={viewerId}
+            canComment={task.can.comment === true}
+            canModerate={task.can.moderateComment === true}
+          />
+        </Stack>
+      </TaskDetailLayout>
     </PageContainer>
   );
 }

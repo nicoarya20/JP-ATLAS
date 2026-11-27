@@ -29,7 +29,6 @@ import { noteProblem } from '../../app/components/ui/ReasonModal';
 import { TASK_LABEL_LABELS } from '../../app/lib/pm-labels';
 import { TASK_LIST_PATH, taskBackPath } from '../../app/lib/task-back';
 
-const TODAY = '2026-10-07'; // test-only
 const CLOCK = { now: Date.parse('2026-10-07T03:00:00.000Z'), timeZone: 'UTC' }; // test-only
 
 /** Renders under a data router whose root loader supplies the clock (DateText needs it). */
@@ -54,18 +53,14 @@ const task = (over: Partial<TaskHeaderData> = {}): TaskHeaderData => ({
   title: 'Pasang keramik dapur',
   status: 'todo',
   priority: 'high',
-  dueDate: '2026-10-05',
-  assignee: { id: 'u-1', name: 'Dodi' },
   project: { id: 'p-1', name: 'Renovasi Dapur', status: 'active' },
-  kind: { id: 'k-1', name: 'Pekerjaan', baseKind: 'task' },
   labels: [],
   cancel: null,
   primary: 'start',
   can: { start: true, complete: true, cancel: true, update: true },
   ...over,
 });
-const header = (over: Partial<TaskHeaderData> = {}) =>
-  render(<TaskHeader task={task(over)} today={TODAY} />);
+const header = (over: Partial<TaskHeaderData> = {}) => render(<TaskHeader task={task(over)} />);
 const buttons = (html: string) =>
   [...html.matchAll(/<button[^>]*>([\s\S]*?)<\/button>/g)]
     .map((m) => m[1].replace(/<[^>]+>/g, ''))
@@ -73,22 +68,12 @@ const buttons = (html: string) =>
     .filter((label) => label !== '');
 
 describe('TaskHeader facts', () => {
-  it('shows the number, title, project link, kind, priority, who works on it and the due date', async () => {
+  it('shows the number, title and priority; the facts live in TaskFactsPanel (D-01)', async () => {
     const html = await header();
     expect(html).toContain('#42');
     expect(html).toContain('Pasang keramik dapur');
-    expect(html).toContain('href="/app/projects/p-1"');
-    expect(html).toContain('Renovasi Dapur');
-    expect(html).toContain('Pekerjaan');
     expect(html).toContain('Tinggi');
-    expect(html).toContain('Dodi');
-    expect(html).toContain('terlambat 2 hari');
-  });
-
-  it('names a missing assignee and due date in words', async () => {
-    const html = await header({ assignee: null, dueDate: null });
-    expect(html).toContain(DETAIL_COPY.noAssignee);
-    expect(html).toContain(DETAIL_COPY.noDue);
+    expect(html).not.toContain(DETAIL_COPY.kind);
   });
 
   it('shows Terlambat, Mandek and Dibuka lagi but never Tertahan or a review label', async () => {

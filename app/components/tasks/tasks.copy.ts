@@ -173,6 +173,12 @@ export const DETAIL_COPY = {
   noAssignee: 'Belum ada',
   due: 'Tenggat',
   noDue: 'Tanpa tenggat',
+  phase: 'Tahapan',
+  start: 'Mulai',
+  creator: 'Dibuat oleh',
+  // The account that created the task was removed (`created_by` is set null on delete).
+  deletedUser: 'Pengguna dihapus',
+  factsLabel: 'Rincian tugas',
   description: 'Deskripsi',
   noDescription: 'Belum ada deskripsi.',
   menuLabel: 'Aksi lain untuk tugas ini',

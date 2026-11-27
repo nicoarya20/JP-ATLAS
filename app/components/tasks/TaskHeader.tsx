@@ -1,41 +1,26 @@
 /**
- * Task detail header (P3 §2 Tugas ⑧⑨): title, #number, project link, kind, status, priority, who
- * works on it, due date and the Terlambat/Mandek/Dibuka lagi labels, then the step buttons and notes.
- * Proof, blocking ("Tertahan"), review and tags are S4-S5 and do not appear here.
+ * Task detail header (P3 §2 Tugas ⑧⑨): #number, title, status, priority and the Terlambat/Mandek/
+ * Dibuka lagi labels, then the step buttons and notes. The facts (project, who, dates, kind, creator)
+ * sit in `TaskFactsPanel`. Proof, blocking ("Tertahan"), review and tags are S4-S5 and do not appear here.
  */
-import { Anchor, Group, Stack, Text, Title } from '@mantine/core';
-import type { IsoDate, TaskLabel } from '@server/metrics/types';
+import { Group, Stack, Text, Title } from '@mantine/core';
+import type { TaskLabel } from '@server/metrics/types';
 import type { TaskDetail } from '@server/task/task.dto';
-import type { ReactNode } from 'react';
-import { Link } from 'react-router';
 import { PriorityBadge } from '~/components/pm/PriorityBadge';
 import { StatusBadge } from '~/components/pm/StatusBadge';
 import { TaskLabelChip } from '~/components/pm/TaskLabelChip';
 import { WRAP_ANYWHERE } from '~/components/pm/text-wrap';
-import { DateText } from '~/components/ui/DateText';
 import { TASK_LABEL_PRIORITY } from '~/lib/pm-labels';
 import { NextStepBar } from './NextStepBar';
 import { TaskMenu } from './TaskMenu';
 import { TaskStatusBanner } from './TaskStatusBanner';
-import { DETAIL_COPY } from './tasks.copy';
 
 /** Labels S2 shows; "Tertahan" and "Menunggu diperiksa saya" wait for S4 even if the API sends them. */
 const HEADER_LABELS: readonly TaskLabel[] = ['overdue', 'stale', 'reopened'];
 
 export type TaskHeaderData = Pick<
   TaskDetail,
-  | 'number'
-  | 'title'
-  | 'status'
-  | 'priority'
-  | 'dueDate'
-  | 'assignee'
-  | 'project'
-  | 'kind'
-  | 'labels'
-  | 'cancel'
-  | 'primary'
-  | 'can'
+  'number' | 'title' | 'status' | 'priority' | 'project' | 'labels' | 'cancel' | 'primary' | 'can'
 >;
 
 /** The labels to show, most urgent first. */
@@ -43,21 +28,9 @@ export function headerLabels(labels: readonly TaskLabel[]): TaskLabel[] {
   return TASK_LABEL_PRIORITY.filter((l) => HEADER_LABELS.includes(l) && labels.includes(l));
 }
 
-function Fact({ label, children }: { label: string; children: ReactNode }) {
-  return (
-    <Group gap="xs" wrap="nowrap" miw={0}>
-      <Text size="sm" c="dimmed" flex="0 0 auto">
-        {`${label}:`}
-      </Text>
-      {children}
-    </Group>
-  );
-}
+type Props = { task: TaskHeaderData; afterDelete?: () => void };
 
-type Props = { task: TaskHeaderData; today: IsoDate; afterDelete?: () => void };
-
-export function TaskHeader({ task, today, afterDelete }: Props) {
-  const settled = task.status === 'done' || task.status === 'canceled';
+export function TaskHeader({ task, afterDelete }: Props) {
   return (
     <Stack gap="sm">
       {/* nowrap is safe: the only button is one 44px icon and the title itself wraps. */}
@@ -79,35 +52,6 @@ export function TaskHeader({ task, today, afterDelete }: Props) {
         {headerLabels(task.labels).map((l) => (
           <TaskLabelChip key={l} label={l} />
         ))}
-      </Group>
-
-      <Group gap="lg" wrap="wrap">
-        <Fact label={DETAIL_COPY.project}>
-          <Anchor
-            component={Link}
-            to={`/app/projects/${encodeURIComponent(task.project.id)}`}
-            size="sm"
-            fw={500}
-            truncate
-          >
-            {task.project.name}
-          </Anchor>
-        </Fact>
-        <Fact label={DETAIL_COPY.kind}>
-          <Text size="sm">{task.kind.name}</Text>
-        </Fact>
-        <Fact label={DETAIL_COPY.assignee}>
-          <Text size="sm" fw={500} truncate>
-            {task.assignee?.name ?? DETAIL_COPY.noAssignee}
-          </Text>
-        </Fact>
-        <Fact label={DETAIL_COPY.due}>
-          {task.dueDate ? (
-            <DateText value={task.dueDate} mode="due" today={today} settled={settled} />
-          ) : (
-            <Text size="sm">{DETAIL_COPY.noDue}</Text>
-          )}
-        </Fact>
       </Group>
 
       <NextStepBar task={task} />
