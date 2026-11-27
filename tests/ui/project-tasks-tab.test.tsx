@@ -116,11 +116,13 @@ describe('Tugas tab', () => {
     expect(html).not.toContain('/app/tasks/new');
   });
 
-  it('lists the project tasks in the five-column table, without scope toggle or Proyek filter', async () => {
+  it('lists the project tasks in the table, without scope toggle or Proyek filter', async () => {
     const html = await render(<Tab loaderData={tabData([task()], true)} />);
     expect(html).toContain('Pasang keramik dapur');
     expect(html).toContain(LIST_COPY.colAssignee);
-    expect(html).not.toContain(FILTER_COPY.scopeMine);
+    // "Tugas saya" is a quick filter here (P-02), never the Tugas page's scope toggle.
+    expect(html).not.toContain(`aria-label="${FILTER_COPY.scopeLabel}"`);
+    expect(html).not.toContain(FILTER_COPY.scopeAll);
     expect(html).not.toContain(FILTER_COPY.projectLabel);
     expect(html).toContain(FILTER_COPY.personLabel);
     expect(html).toContain(FILTER_COPY.statusDoing);
@@ -166,6 +168,25 @@ describe('Tugas tab — Jenis column (P-03)', () => {
       'due',
       'priority',
     ]);
+  });
+});
+
+describe('Tugas tab — quick filters (P-02)', () => {
+  it('offers Semua / Tugas saya / Terlambat, with Semua lit on a clean link', async () => {
+    const html = await render(<Tab loaderData={tabData([task()], true)} />);
+    expect(html).toContain(`aria-label="${FILTER_COPY.presetLabel}"`);
+    for (const label of [
+      FILTER_COPY.presetAll,
+      FILTER_COPY.presetMine,
+      FILTER_COPY.presetOverdue,
+    ]) {
+      expect(html).toContain(`>${label}</span></label>`);
+    }
+    expect(html).toMatch(
+      /<input[^>]*value="semua"[^>]*checked=""|<input[^>]*checked=""[^>]*value="semua"/,
+    );
+    // Not built until the review flow (S4).
+    expect(html).not.toContain('Menunggu diperiksa');
   });
 });
 

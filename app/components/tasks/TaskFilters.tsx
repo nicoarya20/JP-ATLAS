@@ -1,7 +1,8 @@
 /**
  * Search, "Tugas saya / Semua tugas", status chips, Tenggat · Proyek · Orang · Prioritas and sort
- * for the task list (P3 §2 Tugas ①②); the state lives in the URL. No Papan toggle, CSV or Tag
- * filter in S2.
+ * for the task list (P3 §2 Tugas ①②); the state lives in the URL. The project tab swaps the scope
+ * toggle for the quick filters Semua / Tugas saya / Terlambat (P3 §2 Proyek ⑨, audit P-02).
+ * No Papan toggle, CSV or Tag filter in S2.
  */
 import { Chip, Group, SegmentedControl, Select, Stack, TextInput } from '@mantine/core';
 import { useDebouncedCallback } from '@mantine/hooks';
@@ -17,6 +18,7 @@ import {
   type TaskSortSlug,
   type TaskStatusSlug,
 } from '~/lib/tasks-filters';
+import { isTaskPreset, presetOf, presetPatch, type TaskPreset } from '~/lib/tasks-presets';
 import type { FilterPatch } from '~/lib/use-url-filters';
 import type { FilterOption } from './TaskFilterSelects';
 import { TaskFilterSelects } from './TaskFilterSelects';
@@ -28,6 +30,12 @@ const SEARCH_DEBOUNCE_MS = 350;
 const SCOPES: { value: TaskScopeSlug; label: string }[] = [
   { value: 'saya', label: FILTER_COPY.scopeMine },
   { value: 'semua', label: FILTER_COPY.scopeAll },
+];
+
+const PRESETS: { value: TaskPreset; label: string }[] = [
+  { value: 'semua', label: FILTER_COPY.presetAll },
+  { value: 'saya', label: FILTER_COPY.presetMine },
+  { value: 'terlambat', label: FILTER_COPY.presetOverdue },
 ];
 
 const STATUS_CHIPS: { value: TaskStatusSlug; label: string }[] = [
@@ -52,7 +60,7 @@ type Props = {
   projects: FilterOption[];
   /** People the viewer may pick; "Saya" is always offered first. */
   people: FilterOption[];
-  /** Project tab: the list is pinned to one project, so the scope toggle and Proyek filter are left out. */
+  /** Project tab: the list is pinned to one project, so the quick filters replace the scope toggle and the Proyek filter is left out. */
   locked?: boolean;
 };
 
@@ -72,7 +80,16 @@ export function TaskFilters({ filters, onChange, projects, people, locked }: Pro
   const orDefault = (v: string, d: string) => (v === d ? null : v);
   return (
     <Stack gap="sm">
-      {!locked && (
+      {locked ? (
+        <SegmentedControl
+          aria-label={FILTER_COPY.presetLabel}
+          data={PRESETS}
+          // No segment is lit when Orang and Tenggat match no preset (e.g. another person picked).
+          value={presetOf(filters) ?? ''}
+          onChange={(v) => isTaskPreset(v) && onChange(presetPatch(v, filters))}
+          style={{ alignSelf: 'flex-start' }}
+        />
+      ) : (
         <SegmentedControl
           aria-label={FILTER_COPY.scopeLabel}
           data={SCOPES}
