@@ -15,6 +15,7 @@ import {
 } from '~/lib/admin-users-api';
 import { authClient } from '~/lib/auth-client';
 import { BanUserForm } from './BanUserForm';
+import { DELETE_USER_COPY, DeleteUserForm } from './DeleteUserForm';
 import { unlessSoleManager } from './SoleManagerWarning';
 import { useApprovalActions } from './useApprovalActions';
 import { useLeaveActions } from './useLeaveActions';
@@ -136,20 +137,24 @@ export function useUserActions({ onDone }: { onDone: () => void }) {
       onConfirm: () => unban.mutate(user),
     });
 
+  // T3 (email typed back); a sole project manager gets the AD-17 warning first (G-04).
   const removeConfirm = (user: AdminUser) =>
-    modals.openConfirmModal({
-      title: 'Hapus user permanen?',
+    void unlessSoleManager(user, 'delete', () => openDeleteForm(user), setBusyId);
+  const openDeleteForm = (user: AdminUser) => {
+    const id = modals.open({
+      title: DELETE_USER_COPY.title,
       children: (
-        <Text size="sm">
-          <strong>{user.name}</strong> ({user.email}) beserta sesi dan akun tertautnya akan dihapus
-          permanen. Tindakan ini tidak bisa dibatalkan. Pertimbangkan memblokir bila hanya ingin
-          menutup akses.
-        </Text>
+        <DeleteUserForm
+          user={user}
+          onCancel={() => modals.close(id)}
+          onConfirm={() => {
+            modals.close(id);
+            remove.mutate(user);
+          }}
+        />
       ),
-      labels: { confirm: 'Hapus permanen', cancel: 'Batal' },
-      confirmProps: { color: 'red' },
-      onConfirm: () => remove.mutate(user),
     });
+  };
 
   const impersonate = (user: AdminUser) =>
     modals.openConfirmModal({

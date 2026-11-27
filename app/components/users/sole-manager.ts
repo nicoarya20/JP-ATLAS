@@ -1,6 +1,6 @@
 /**
- * AD-17 / M08: before an Admin blocks someone or rejects an account, `/dashboard/users` asks which
- * live projects that person alone manages. The server refuses the write anyway (409
+ * AD-17 / M08: before an Admin blocks, deactivates, rejects or (Super-admin, G-04) deletes someone,
+ * `/dashboard/users` asks which live projects that person alone manages. The server refuses the write anyway (409
  * `SOLE_MANAGER`); asking first lets the dialog say so before the Admin fills in a reason.
  */
 import type { DeleteBlocker } from '@server/account/delete-precheck';
@@ -31,6 +31,8 @@ export const SOLE_MANAGER_COPY = {
       'Bila dinonaktifkan sekarang, proyek berikut kehilangan pengelolanya. Tunjuk pengelola lain untuk tiap proyek di halaman Proyek, lalu nonaktifkan lagi.',
     reject:
       'Bila pendaftarannya ditolak sekarang, proyek berikut kehilangan pengelolanya. Tunjuk pengelola lain untuk tiap proyek di halaman Proyek, lalu tolak lagi.',
+    delete:
+      'Bila dihapus sekarang, proyek berikut kehilangan pengelolanya. Tunjuk pengelola lain untuk tiap proyek di halaman Proyek, lalu hapus lagi.',
   },
   more: (n: number) => `dan ${n} proyek lain`,
   openProjects: 'Buka halaman Proyek',
