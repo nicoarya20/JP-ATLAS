@@ -12,6 +12,7 @@
     "dev:all": "bun scripts/dev-all.ts",
     "test": "NODE_ENV=test bun test ./tests/",
     "test:pm": "NODE_ENV=test bun test tests/access tests/account",
+    "test:dom": "NODE_ENV=test bun test tests/dom",
     "build": "react-router build",
     "start": "NODE_ENV=production bun run server/binary-entry.ts start",
     "cli": "bun run server/binary-entry.ts",
@@ -70,6 +71,9 @@
   },
   "devDependencies": {
     "@biomejs/biome": "^2.5.12",
+    "@happy-dom/global-registrator": "^21.0.4",
+    "@testing-library/dom": "^10.4.2",
+    "@testing-library/react": "^16.3.3",
     "@types/bun": "^1.4.1",
     "@types/dagre": "^0.7.54",
     "@types/node": "^26.4.1",
