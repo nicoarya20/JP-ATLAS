@@ -1,6 +1,7 @@
 import { Alert, Button, Group, Stack, Text, Title } from '@mantine/core';
 import { requireUser } from '@server/guard';
 import type { ProjectMemberRole } from '@server/pm/enums';
+import { releasesTasks } from '@server/project/member-release.rules';
 import { toPrincipal } from '@server/project/membership.query';
 import type { ProjectMemberItem } from '@server/project/project.dto';
 import { getProjectDetail, listProjectMembers } from '@server/project/project.query';
@@ -12,6 +13,7 @@ import { AddMemberModal } from '~/components/projects/AddMemberModal';
 import { ChangeRoleModal } from '~/components/projects/ChangeRoleModal';
 import type { MemberBusy } from '~/components/projects/MemberCard';
 import { MemberTable } from '~/components/projects/MemberTable';
+import { openTasksOrUnknown } from '~/components/projects/member-open-tasks';
 import { MEMBERS_COPY } from '~/components/projects/members.copy';
 import { NOT_FOUND_TEXT } from '~/components/projects/projects.copy';
 import { useProjectActions } from '~/components/projects/useProjectActions';
@@ -53,10 +55,22 @@ export default function ProjectMembersPage({ loaderData }: Route.ComponentProps)
     queryFn: () => fetchProjectMembers(projectId),
     initialData: loaderData.members,
   });
+  // True while the open-task count for the dialog loads, so the row button already spins.
+  const [counting, setCounting] = useState(false);
   const saving =
     target?.action === 'remove' ? actions.removeMember.loading : actions.changeRole.loading;
-  const busy: MemberBusy = target && saving ? target : null;
-  const ref = (m: ProjectMemberItem) => ({ userId: m.userId, name: m.name });
+  const busy: MemberBusy = target && (saving || counting) ? target : null;
+  /** The dialog's member, with the open tasks the change would release when it releases any (TD-01). */
+  const ref = async (m: ProjectMemberItem, next: ProjectMemberRole | null) => {
+    const base = { userId: m.userId, name: m.name };
+    if (!releasesTasks(m.role, next)) return base;
+    setCounting(true);
+    try {
+      return { ...base, openTasks: await openTasksOrUnknown(projectId, m.userId) };
+    } finally {
+      setCounting(false);
+    }
+  };
   const add = async (person: PickerPerson, role: ProjectMemberRole) =>
     (
       await actions.addMember.run({
@@ -94,9 +108,9 @@ export default function ProjectMembersPage({ loaderData }: Route.ComponentProps)
         canManage={canManage}
         meId={meId}
         onChangeRole={setRoleOf}
-        onRemove={(m) => {
+        onRemove={async (m) => {
           setTarget({ userId: m.userId, action: 'remove' });
-          actions.removeMember.confirm(projectId, ref(m));
+          actions.removeMember.confirm(projectId, await ref(m, null));
         }}
         busy={busy}
       />
@@ -112,10 +126,10 @@ export default function ProjectMembersPage({ loaderData }: Route.ComponentProps)
           <ChangeRoleModal
             member={roleOf}
             onClose={() => setRoleOf(null)}
-            onSubmit={(m, role) => {
+            onSubmit={async (m, role) => {
               setRoleOf(null);
               setTarget({ userId: m.userId, action: 'changeRole' });
-              actions.changeRole.confirm(projectId, ref(m), role);
+              actions.changeRole.confirm(projectId, await ref(m, role), role);
             }}
           />
         </>

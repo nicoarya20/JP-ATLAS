@@ -14,12 +14,18 @@ import {
   updateProject,
 } from '~/lib/projects-api';
 import { useApiMutation } from '~/lib/use-api-mutation';
+import { withReleaseNote } from './members.copy';
 import { type ProjectEditPlan, saveProjectEdit } from './project-edit';
 import { ACTION_COPY, CONFIRM_COPY, MEMBER_ROLE_LABELS } from './projects.copy';
 import { useRefreshProject } from './summary/useRefreshProject';
 
 /** A member as the dialogs name them. */
-export type MemberRef = { userId: string; name: string };
+export type MemberRef = {
+  userId: string;
+  name: string;
+  /** Open tasks this change releases (TD-01); null = unknown, absent = the change releases none. */
+  openTasks?: number | null;
+};
 
 export function useProjectActions() {
   // Every write can change list rows, the member tab and the header; the header is loader-fed, so
@@ -102,7 +108,7 @@ export function useProjectActions() {
       confirm: (id: string, member: MemberRef, role: ProjectMemberRole) =>
         confirmAction({
           title: CONFIRM_COPY.roleTitle(member.name),
-          body: CONFIRM_COPY.roleBody(MEMBER_ROLE_LABELS[role]),
+          body: withReleaseNote(CONFIRM_COPY.roleBody(MEMBER_ROLE_LABELS[role]), member.openTasks),
           confirmLabel: CONFIRM_COPY.roleLabel,
           onConfirm: () => void changeRole.run({ id, member, role }),
         }),
@@ -113,7 +119,7 @@ export function useProjectActions() {
       confirm: (id: string, member: MemberRef) =>
         confirmAction({
           title: CONFIRM_COPY.removeTitle(member.name),
-          body: CONFIRM_COPY.removeBody,
+          body: withReleaseNote(CONFIRM_COPY.removeBody, member.openTasks),
           confirmLabel: CONFIRM_COPY.removeLabel,
           danger: true,
           onConfirm: () => void removeMember.run({ id, member }),

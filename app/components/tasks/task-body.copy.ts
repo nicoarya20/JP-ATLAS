@@ -1,5 +1,6 @@
 /** Wording of the task detail body (S2-13): steps, the comment box and the timeline. */
 import { TASK_CHECKLIST_MAX_ITEMS, TASK_COMMENT_MAX } from '@server/task/task.limits';
+import type { ReleaseReason } from '@server/task/task-release.write';
 
 export const CHECKLIST_COPY = {
   title: 'Langkah-langkah',
@@ -79,4 +80,9 @@ export const ACTIVITY_COPY = {
   restored: 'memulihkan tugas ini dari Sampah',
   fallback: 'mengubah tugas ini',
   reason: (text: string) => `Alasan: ${text}`,
+  /** Why the assignee was taken off by a membership change (TD-01), keyed by the payload `reason`. */
+  released: {
+    member_removed: 'Pengerjanya dikeluarkan dari proyek.',
+    member_demoted: 'Pengerjanya kini Pemantau di proyek ini.',
+  } satisfies Record<ReleaseReason, string> as Record<string, string | undefined>,
 } as const;

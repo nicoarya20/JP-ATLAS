@@ -20,6 +20,7 @@ import {
 } from '../notification/emit.project';
 import { inTx, type Tx } from '../pm/tx';
 import { RELEASE_REASONS, type ReleaseReason, releaseOpenTasks } from '../task/task-release.write';
+import { releasesTasks } from './member-release.rules';
 import { type LockedProject, lockProject, logActivity } from './project.service';
 import { refused, type WriteResult } from './project-write.rules';
 
@@ -52,9 +53,6 @@ const memberKey = (projectId: string, userId: string) =>
   and(eq(projectMember.projectId, projectId), eq(projectMember.userId, userId));
 
 const invalid = (error: string): WriteResult<never> => ({ ok: false, code: 'VALIDATION', error });
-
-/** Roles that may be a task's assignee; anyone leaving this set gives up their open tasks. */
-const WORKS_ON_TASKS: Record<ProjectRole, boolean> = { manager: true, member: true, viewer: false };
 
 /** Releases `userId`'s open tasks in the project; the caller's name goes into each task's history. */
 async function releaseTasksOf(
@@ -161,7 +159,7 @@ export function changeMemberRole(
     if (!targetRole) return { ok: false, code: 'NOT_FOUND' };
     if (targetRole === role) return { ok: true, value: { userId, role } };
     await tx.update(projectMember).set({ role }).where(memberKey(row.id, userId));
-    if (WORKS_ON_TASKS[targetRole] && !WORKS_ON_TASKS[role]) {
+    if (releasesTasks(targetRole, role)) {
       await releaseTasksOf(tx, p, row.id, userId, RELEASE_REASONS.demoted);
     }
     await logActivity(tx, p, row.id, 'member_role_changed', { userId, from: targetRole, to: role });
