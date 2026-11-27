@@ -1,6 +1,7 @@
 /**
  * Account moderation under `/api/admin/users/:id`: suspend (ban), lift a suspension, approve and
- * reject. Nested in adminApi. Ban and reject refuse a sole project manager (409, AD-17).
+ * reject. Nested in adminApi. Ban and reject refuse a sole project manager (409, AD-17);
+ * deactivate, revoke-all-sessions (AD-16) and the per-person history are mounted from here.
  */
 import { Elysia, t } from 'elysia';
 import { canActOnUser } from '../access/user.policy';
@@ -12,6 +13,8 @@ import { emitUserDecided } from '../notification/emit.account';
 import { ROLES, type Role } from '../permissions';
 import { fail } from '../pm/respond';
 import { adminContext, callerOf } from './admin-context';
+import { adminUserHistoryApi } from './admin-users.history';
+import { adminUserLifecycleApi } from './admin-users.lifecycle';
 import { findUserTarget } from './admin-users.query';
 import {
   adminSoleManagerApi,
@@ -28,6 +31,8 @@ const KNOWN_ROLES: readonly string[] = Object.values(ROLES);
 export const adminModerationApi = new Elysia()
   .use(adminContext)
   .use(adminSoleManagerApi)
+  .use(adminUserLifecycleApi)
+  .use(adminUserHistoryApi)
   .post(
     '/users/:id/ban',
     async (ctx) => {

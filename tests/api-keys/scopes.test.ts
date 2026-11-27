@@ -69,6 +69,15 @@ describe('requiredScope', () => {
     }
     expect(requiredScope('POST', '/api/admin/users/u1/ban')).toBe('users:write');
   });
+  it('keeps the per-person history session only, and maps deactivate/revoke like a ban (AD-16)', () => {
+    for (const method of ['GET', 'HEAD']) {
+      expect(requiredScope(method, '/api/admin/users/u1/history')).toBeNull();
+      expect(requiredScope(method, '/api/admin/users/a/b/history')).toBeNull();
+    }
+    expect(requiredScope('GET', '/api/admin/users/u1/historyx')).toBe('users:read');
+    expect(requiredScope('POST', '/api/admin/users/u1/deactivate')).toBe('users:write');
+    expect(requiredScope('POST', '/api/admin/users/u1/sessions/revoke')).toBe('users:write');
+  });
   it('lets a key read the role matrix with settings:read, and never write it (AD-09)', () => {
     expect(requiredScope('GET', '/api/admin/permissions-matrix')).toBe('settings:read');
     expect(requiredScope('HEAD', '/api/admin/permissions-matrix')).toBe('settings:read');

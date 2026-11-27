@@ -16,6 +16,8 @@ export const AUDIT_ACTIONS = {
   USER_IMPERSONATE: 'user.impersonate',
   USER_APPROVE: 'user.approve',
   USER_REJECT: 'user.reject',
+  // An Admin switches off the account of someone who left (P11 AD-16): a permanent ban, by name.
+  USER_DEACTIVATE: 'user.deactivate',
   INVITATION_CREATE: 'invitation.create',
   INVITATION_REVOKE: 'invitation.revoke',
   INVITATION_USE: 'invitation.use',
