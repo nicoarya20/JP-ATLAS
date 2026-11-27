@@ -163,7 +163,7 @@ export const GUEST_SEARCH_LIMIT = 20;
 
 /**
  * People the caller may invite, by name. Reads the team list (open to every role, limited to people
- * who share a project with the caller) because `GET /events/people` refuses a Member; the caller
+ * who share a project with the caller) — the same rule `GET /events/people` now follows; the caller
  * themselves is left out since the server adds the creator as a guest anyway.
  */
 export async function fetchGuestCandidates(
