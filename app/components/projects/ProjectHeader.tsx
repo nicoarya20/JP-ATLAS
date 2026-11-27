@@ -13,6 +13,8 @@ import { DateText } from '~/components/ui/DateText';
 import { PROJECT_STATUS_LABELS } from '~/lib/pm-labels';
 import { useProjectListHref } from './list-return';
 import { BANNER_COPY, HEADER_COPY, LABEL_LEAD } from './projects.copy';
+import { ReadyToCloseAlert } from './ReadyToCloseAlert';
+import { isReadyToClose, presentedCondition } from './ready-to-close';
 import { DeadlineBadge } from './summary/DeadlineBadge';
 import { openExtendDeadlineModal } from './summary/ExtendDeadlineModal';
 import { canExtendDeadline } from './summary/header-caps';
@@ -34,11 +36,15 @@ export type ProjectHeaderData = Pick<
   | 'taskCounts'
   | 'extensionCount'
   | 'conditionOverride'
+  | 'progress'
 >;
 
-/** The condition is only meaningful while the project runs; the server already nulls it otherwise. */
-export function shownCondition(p: Pick<ProjectDetail, 'status' | 'condition'>) {
-  return p.status === 'active' ? p.condition : null;
+/**
+ * The condition is only meaningful while the project runs (the server already nulls it otherwise),
+ * and a running project whose every task is done shows "Siap ditutup" instead (H-I5).
+ */
+export function shownCondition(p: Pick<ProjectDetail, 'status' | 'condition' | 'progress'>) {
+  return p.status === 'active' ? presentedCondition(p) : null;
 }
 
 /** Read-only for watchers and non-member PMs (D10): neither may change the project nor add tasks. */
@@ -61,8 +67,10 @@ type Props = { project: ProjectHeaderData; today: IsoDate };
 
 export function ProjectHeader({ project, today }: Props) {
   const condition = shownCondition(project);
+  const ready = isReadyToClose(project);
   const closed = CLOSED_STATUSES.includes(project.status);
-  const settled = project.status === 'completed' || project.status === 'canceled';
+  // A ready-to-close project is not "terlambat n hari": only the Selesai mark is missing.
+  const settled = project.status === 'completed' || project.status === 'canceled' || ready;
   const { dueDate } = project;
   const listHref = useProjectListHref();
   return (
@@ -93,7 +101,8 @@ export function ProjectHeader({ project, today }: Props) {
           {condition && <ConditionPill condition={condition.level} />}
         </Group>
         <Group gap="xs" wrap="wrap" justify="flex-end">
-          {canExtendDeadline(project) && dueDate && (
+          {/* Ready to close: the suggestion below replaces the push to extend (Ubah proyek keeps it). */}
+          {canExtendDeadline(project) && dueDate && !ready && (
             <Button
               variant="light"
               leftSection={<FiClock size="1.25em" aria-hidden />}
@@ -115,6 +124,8 @@ export function ProjectHeader({ project, today }: Props) {
             ` (${OVERRIDE_COPY.badge(project.conditionOverride.setByName)})`}
         </Text>
       )}
+
+      {ready && <ReadyToCloseAlert project={project} />}
 
       <Group gap="lg" wrap="wrap">
         <Fact label={LABEL_LEAD}>

@@ -3,6 +3,7 @@ import type { PhaseStatus } from '@server/pm/enums';
 import type { ProjectListItem } from '@server/project/project.dto';
 import type { CSSProperties } from 'react';
 import { PROJECT_STATUS_LABELS } from '~/lib/pm-labels';
+import { presentedCondition } from './ready-to-close';
 
 /** `n` rem that follows the text-size setting, like Mantine's own `rem()`. */
 export const scaledRem = (n: number) => `calc(${n}rem * var(--mantine-scale))`;
@@ -15,9 +16,13 @@ export const GRID_LINE = `1px solid ${GRID_LINE_COLOR}`;
 
 const CONDITION_COLOR = { on_track: 'ok', at_risk: 'warn', off_track: 'danger' } as const;
 
-/** Colour token of a project's bar: its condition when it has one, else its status. Never the only cue. */
-export function ganttColor(p: Pick<ProjectListItem, 'condition' | 'status'>): string {
-  return p.condition ? CONDITION_COLOR[p.condition.level] : PROJECT_STATUS_LABELS[p.status].color;
+/**
+ * Colour token of a project's bar: its shown condition when it has one, else its status; a
+ * ready-to-close project (H-I5) shows none. Never the only cue.
+ */
+export function ganttColor(p: Pick<ProjectListItem, 'condition' | 'status' | 'progress'>): string {
+  const condition = presentedCondition(p);
+  return condition ? CONDITION_COLOR[condition.level] : PROJECT_STATUS_LABELS[p.status].color;
 }
 
 export const filled = (color: string) => `var(--mantine-color-${color}-filled)`;

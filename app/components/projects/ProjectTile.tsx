@@ -8,6 +8,7 @@ import type { IsoDate } from '@server/metrics/types';
 import type { ProjectListItem } from '@server/project/project.dto';
 import { FiClock } from 'react-icons/fi';
 import { ConditionPill } from '~/components/pm/ConditionPill';
+import { LabelBadge } from '~/components/pm/LabelBadge';
 import { PriorityBadge } from '~/components/pm/PriorityBadge';
 import { NO_TASKS_LABEL } from '~/components/pm/ProgressBar';
 import { StatusBadge } from '~/components/pm/StatusBadge';
@@ -15,6 +16,7 @@ import { dueNote } from '~/components/ui/DateText';
 import { LeadCell, ProjectNameLink } from './ProjectCard';
 import { markColor, padCount, progressColor, projectInitials } from './project-tile';
 import { HEADER_COPY } from './projects.copy';
+import { isReadyToClose, presentedCondition, READY_COPY, READY_LABEL } from './ready-to-close';
 
 export const TILE_COPY = {
   tasksDone: 'Tugas selesai',
@@ -33,7 +35,8 @@ function DueChip({ project, today }: Props) {
   return (
     <Badge
       variant="light"
-      color={due?.late ? 'danger' : 'gray'}
+      // A ready-to-close project keeps its date, but its lateness is only the missing Selesai mark.
+      color={due?.late && !isReadyToClose(project) ? 'danger' : 'gray'}
       leftSection={<FiClock size="1em" aria-hidden />}
       flex="0 0 auto"
     >
@@ -62,6 +65,8 @@ function Mark({ project }: { project: ProjectListItem }) {
 
 export function ProjectTile({ project, today }: Props) {
   const { done, total, percent } = project.progress;
+  const ready = isReadyToClose(project);
+  const condition = presentedCondition(project);
   return (
     <Stack gap="md" h="100%" justify="space-between">
       <Stack gap="sm" miw={0}>
@@ -78,7 +83,8 @@ export function ProjectTile({ project, today }: Props) {
           <StatusBadge status={project.status} />
           <PriorityBadge priority={project.priority} />
           {/* The bar colour repeats this; the pill keeps the condition readable without colour. */}
-          {project.condition && <ConditionPill condition={project.condition.level} />}
+          {condition && <ConditionPill condition={condition.level} />}
+          {ready && <LabelBadge spec={READY_LABEL} />}
         </Group>
         <Text size="sm" c="dimmed">
           {`${TILE_COPY.tasksDone}: `}
@@ -100,12 +106,12 @@ export function ProjectTile({ project, today }: Props) {
             value={percent ?? 0}
             size="sm"
             radius="xl"
-            color={progressColor(project)}
+            color={ready ? 'ok' : progressColor(project)}
             aria-label={`${TILE_COPY.progress} ${percent ?? 0}%`}
           />
-          {project.condition?.reason && (
+          {(ready || condition?.reason) && (
             <Text size="xs" c="dimmed">
-              {project.condition.reason}
+              {ready ? READY_COPY.hint : condition?.reason}
             </Text>
           )}
         </Stack>

@@ -5,12 +5,14 @@ import type { ProjectListItem } from '@server/project/project.dto';
 import { FiArrowRight } from 'react-icons/fi';
 import { Link } from 'react-router';
 import { ConditionPill } from '~/components/pm/ConditionPill';
+import { LabelBadge } from '~/components/pm/LabelBadge';
 import { ProgressBar } from '~/components/pm/ProgressBar';
 import { StatusBadge } from '~/components/pm/StatusBadge';
 import { DateText } from '~/components/ui/DateText';
 import { AvatarStack } from '~/components/ui/MemberAvatar';
 import './project-click.css';
 import { HEADER_COPY, LABEL_LEAD, LIST_COPY } from './projects.copy';
+import { isReadyToClose, READY_COPY, READY_LABEL } from './ready-to-close';
 
 /** Class names of `project-click.css`: the row/card is the click area, the name link stretches over it. */
 export const CLICK_ROW = 'mk-click-row';
@@ -20,8 +22,23 @@ const ABOVE = 'mk-above';
 
 export const projectHref = (id: string) => `/app/projects/${encodeURIComponent(id)}`;
 
-/** Condition as icon + text + its one-sentence reason; only running projects have one. */
-export function ConditionCell({ project }: { project: Pick<ProjectListItem, 'condition'> }) {
+type ConditionInput = Pick<ProjectListItem, 'condition' | 'status' | 'progress'>;
+
+/**
+ * Condition as icon + text + its one-sentence reason; only running projects have one. A running
+ * project whose every task is done reads "Siap ditutup" with the hint to mark it Selesai (H-I5).
+ */
+export function ConditionCell({ project }: { project: ConditionInput }) {
+  if (isReadyToClose(project)) {
+    return (
+      <Stack gap={4} align="flex-start">
+        <LabelBadge spec={READY_LABEL} />
+        <Text size="xs" c="dimmed">
+          {READY_COPY.hint}
+        </Text>
+      </Stack>
+    );
+  }
   const { condition } = project;
   if (!condition) {
     return (
