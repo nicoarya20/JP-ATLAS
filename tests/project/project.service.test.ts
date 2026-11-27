@@ -224,7 +224,7 @@ describe('isCalendarDate', () => {
 });
 
 /** A project with one person per project role, plus a non-member Project Manager. */
-async function graph(opts: { startDate?: string; dueDate?: string } = {}) {
+async function graph(opts: { startDate?: string; dueDate?: string | null } = {}) {
   const lead = await f.user({ role: 'project_manager' });
   const manager2 = await f.user();
   const member = await f.user();
@@ -238,7 +238,7 @@ async function graph(opts: { startDate?: string; dueDate?: string } = {}) {
       [viewer, 'viewer'],
     ],
     startDate: opts.startDate ?? '2030-01-01',
-    dueDate: opts.dueDate ?? '2030-03-01',
+    dueDate: opts.dueDate === undefined ? '2030-03-01' : opts.dueDate,
   });
   return { lead, manager2, member, viewer, pmX, p };
 }
@@ -246,8 +246,8 @@ async function graph(opts: { startDate?: string; dueDate?: string } = {}) {
 const read = async (id: string) => (await db.select().from(project).where(eq(project.id, id)))[0];
 
 describe('updateProject', () => {
-  it('lets a manager change details and the due date directly (KB-3)', async () => {
-    const { manager2, p } = await graph();
+  it('lets a manager change details and fill in an empty due date (KB-3)', async () => {
+    const { manager2, p } = await graph({ dueDate: null });
     const r = await updateProject(principal(manager2), p.id, {
       name: 'Nama baru',
       description: 'Isi',
@@ -262,6 +262,21 @@ describe('updateProject', () => {
       dueDate: '2030-06-30',
       originalDueDate: null,
     });
+  });
+
+  it('refuses to move or clear a due date already set: only "Perpanjang tenggat" does that (KB-3)', async () => {
+    const { lead, p } = await graph({ dueDate: '2030-03-01' });
+    for (const dueDate of ['2030-06-30', '2030-02-01', null]) {
+      expect(await updateProject(principal(lead), p.id, { name: 'x', dueDate })).toEqual({
+        ok: false,
+        code: 'DUE_DATE_LOCKED',
+      });
+    }
+    expect(await read(p.id)).toMatchObject({ name: p.name, dueDate: '2030-03-01' });
+    // Sending the date it already has (the edit form does) is not a change.
+    const same = await updateProject(principal(lead), p.id, { name: 'x', dueDate: '2030-03-01' });
+    expect(same.ok).toBe(true);
+    expect((await read(p.id))?.name).toBe('x');
   });
 
   it('refuses a Member, a viewer and a non-member Project Manager', async () => {
@@ -290,7 +305,7 @@ describe('updateProject', () => {
   });
 
   it('refuses an out-of-range year on an edit as well (PD-01)', async () => {
-    const { lead, p } = await graph({ startDate: '2030-05-01', dueDate: '2030-06-01' });
+    const { lead, p } = await graph({ startDate: '2030-05-01', dueDate: null });
     expect(await updateProject(principal(lead), p.id, { dueDate: '9999-12-31' })).toMatchObject({
       code: 'VALIDATION',
       error: PROJECT_WRITE_MESSAGES.DATE_OUT_OF_RANGE,
@@ -299,7 +314,7 @@ describe('updateProject', () => {
   });
 
   it('checks the due date against the stored start date', async () => {
-    const { lead, p } = await graph({ startDate: '2030-05-01', dueDate: '2030-06-01' });
+    const { lead, p } = await graph({ startDate: '2030-05-01', dueDate: null });
     expect(await updateProject(principal(lead), p.id, { dueDate: '2030-04-01' })).toMatchObject({
       code: 'VALIDATION',
       error: PROJECT_WRITE_MESSAGES.DUE_BEFORE_START,

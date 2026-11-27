@@ -32,6 +32,7 @@ import { ApiError } from '~/lib/http';
 import { PRIORITY_LABELS, PROJECT_STATUS_LABELS } from '~/lib/pm-labels';
 import type { ProjectCreateInput } from '~/lib/projects-api';
 import { useUnsavedGuard } from '~/lib/use-unsaved-guard';
+import { LockedDueDate } from './LockedDueDate';
 import { MemberPicker, type PickedMember } from './MemberPicker';
 import { EDIT_COPY } from './project-edit.copy';
 import { FORM_COPY } from './projects.copy';
@@ -115,6 +116,9 @@ type EditProps = Common & {
   initial: ProjectFormValues;
   /** The project's current managers: the only people who may become the Lead. */
   managers: Person[];
+  /** Shown with a set due date, which is read-only here and moves via "Perpanjang tenggat" (KB-3). */
+  projectId: string;
+  canExtend: boolean;
   /** Resolves with field errors to show, or null when the changes were saved. */
   onSubmit: (values: ProjectFormValues) => Promise<FieldErrors | null>;
 };
@@ -133,6 +137,11 @@ const NEW_PROJECT = (leadId: string): ProjectFormValues => ({
 export function ProjectForm(props: Props) {
   const { today, submitting, cancelTo } = props;
   const editing = props.mode === 'edit';
+  // From the saved project (props), not the form state: a "Perpanjang tenggat" done meanwhile shows at once.
+  const lockedDue =
+    editing && props.initial.dueDate
+      ? { projectId: props.projectId, dueDate: props.initial.dueDate, canExtend: props.canExtend }
+      : null;
   const creator = editing ? null : props.creator;
   const [members, setMembers] = useState<PickedMember[]>([]);
   const [dirty, setDirty] = useState(false);
@@ -227,16 +236,25 @@ export function ProjectForm(props: Props) {
             key={form.key('startDate')}
             {...form.getInputProps('startDate')}
           />
-          <DateInput
-            label={FORM_COPY.dueDate}
-            placeholder={FORM_COPY.datePlaceholder}
-            valueFormat={DATE_FORMAT}
-            clearable
-            key={form.key('dueDate')}
-            {...form.getInputProps('dueDate')}
-          />
+          {lockedDue ? (
+            <LockedDueDate
+              projectId={lockedDue.projectId}
+              dueDate={lockedDue.dueDate}
+              canExtend={lockedDue.canExtend}
+            />
+          ) : (
+            <DateInput
+              label={FORM_COPY.dueDate}
+              placeholder={FORM_COPY.datePlaceholder}
+              valueFormat={DATE_FORMAT}
+              clearable
+              key={form.key('dueDate')}
+              {...form.getInputProps('dueDate')}
+            />
+          )}
         </SimpleGrid>
-        <QuickDates onPick={pickRange} />
+        {/* A quick range writes the due date, so it goes away with the editable field. */}
+        {!lockedDue && <QuickDates onPick={pickRange} />}
         {creator && <MemberPicker value={members} onChange={removeMembers} creator={creator} />}
         <Group justify="flex-end" gap="xs" wrap="wrap">
           <Button component={Link} to={cancelTo} variant="default">

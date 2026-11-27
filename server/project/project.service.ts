@@ -23,6 +23,7 @@ import {
 
 import {
   dateProblem,
+  editDatesRefusal,
   invalid,
   PROJECT_WRITE_MESSAGES,
   refused,
@@ -224,8 +225,8 @@ export async function logActivity(
 }
 
 /**
- * Edits name, description, priority and dates. The due date may change directly in S1 (KB-3);
- * `original_due_date` stays empty until deadline extensions arrive in S5.
+ * Edits name, description, priority and dates. A due date may be filled in here only while it is
+ * empty; once set it moves only through "Perpanjang tenggat" (KB-3, decided 27 Nov 2026).
  */
 export function updateProject(
   p: Principal,
@@ -243,11 +244,8 @@ export function updateProject(
     if (input.priority !== undefined) patch.priority = input.priority;
     if (input.startDate !== undefined) patch.startDate = input.startDate;
     if (input.dueDate !== undefined) patch.dueDate = input.dueDate;
-    const dates = dateProblem(
-      input.startDate === undefined ? row.startDate : input.startDate,
-      input.dueDate === undefined ? row.dueDate : input.dueDate,
-    );
-    if (dates) return invalid(dates);
+    const refusal = editDatesRefusal(row, input);
+    if (refusal) return refusal;
     const fields = Object.keys(patch);
     if (fields.length === 0) return { ok: true, value: { id: row.id } };
     await tx.update(project).set(patch).where(eq(project.id, row.id));

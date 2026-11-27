@@ -9,4 +9,6 @@ export const EDIT_COPY = {
   statusHint: 'Status boleh dipindah ke mana saja, termasuk dari Selesai kembali ke Berjalan.',
   leadHint: `Hanya Pengelola proyek ini yang bisa dijadikan ${LABEL_LEAD}. Tambahkan Pengelola di tab Anggota.`,
   submit: 'Simpan perubahan',
+  dueLocked: 'Tenggat yang sudah terisi hanya bisa diubah lewat Perpanjang tenggat, agar tercatat.',
+  dueLockedClosed: 'Proyek yang sudah selesai atau dibatalkan tidak bisa diperpanjang tenggatnya.',
 } as const;

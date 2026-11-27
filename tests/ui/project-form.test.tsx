@@ -19,6 +19,7 @@ import {
   quickRangeDates,
   quickRangeLabel,
 } from '../../app/components/projects/QuickDates';
+import { EXTEND_COPY } from '../../app/components/projects/summary/summary.copy';
 import { PROJECT_STATUS_LABELS } from '../../app/lib/pm-labels';
 import type { IsoDate } from '../../server/metrics/types';
 import { PROJECT_STATUSES } from '../../server/pm/enums';
@@ -171,12 +172,14 @@ const SAVED: ProjectFormValues = {
 };
 const MANAGERS = [CREATOR, { id: 'u-2', name: 'Rina' }]; // test-only
 
-const renderEdit = () =>
+const renderEdit = (initial: ProjectFormValues = SAVED, canExtend = true) =>
   render(
     <ProjectForm
       mode="edit"
-      initial={SAVED}
+      initial={initial}
       managers={MANAGERS}
+      projectId="p-1"
+      canExtend={canExtend}
       today={TODAY}
       onSubmit={async () => null}
       submitting={false}
@@ -192,8 +195,28 @@ describe('ProjectForm edit mode', () => {
     expect(html).toMatch(/data-path="priority"[^>]*value="Tinggi"/);
     expect(html).toMatch(/data-path="leadId"[^>]*value="Rina"/);
     expect(html).toContain('<input type="hidden" value="2026-10-01"/>');
-    expect(html).toContain('<input type="hidden" value="2026-10-31"/>');
     expect(html).toMatch(/type="radio"[^>]*checked=""[^>]*value="completed"/);
+  });
+
+  it('shows a set due date read-only with "Perpanjang tenggat", and no quick range (KB-3)', async () => {
+    const html = await renderEdit();
+    expect(html).not.toContain('<input type="hidden" value="2026-10-31"/>');
+    expect(html).toMatch(/readOnly=""[^>]*value="31 Okt 2026"/);
+    expect(html).toContain(EDIT_COPY.dueLocked);
+    expect(html).toContain(`>${EXTEND_COPY.open}<`);
+    expect(html).not.toContain(FORM_COPY.quickLabel);
+  });
+
+  it('keeps the set due date of a finished project read-only, without the extend button', async () => {
+    const html = await renderEdit(SAVED, false);
+    expect(html).toContain(EDIT_COPY.dueLockedClosed);
+    expect(html).not.toContain(`>${EXTEND_COPY.open}<`);
+  });
+
+  it('lets an empty due date be filled in, with the quick ranges', async () => {
+    const html = await renderEdit({ ...SAVED, dueDate: null });
+    expect(html).not.toContain(EDIT_COPY.dueLocked);
+    expect(html).toContain(FORM_COPY.quickLabel);
   });
 
   it('offers all five statuses (KB-12), not only the initial two', async () => {
@@ -226,11 +249,25 @@ describe('toEditPlan', () => {
   });
 
   it('puts info and dates in the patch, clearing emptied fields with null', () => {
-    const plan = toEditPlan(SAVED, { ...SAVED, description: '  ', dueDate: null, priority: 'low' });
+    const plan = toEditPlan(SAVED, {
+      ...SAVED,
+      description: '  ',
+      startDate: null,
+      priority: 'low',
+    });
     expect(plan).toEqual({
-      patch: { description: null, dueDate: null, priority: 'low' },
+      patch: { description: null, startDate: null, priority: 'low' },
       status: null,
       leadId: null,
+    });
+  });
+
+  it('never sends a due date that was already set, and sends a newly filled one (KB-3)', () => {
+    expect(toEditPlan(SAVED, { ...SAVED, dueDate: '2026-12-31' }).patch).toBeNull();
+    expect(toEditPlan(SAVED, { ...SAVED, dueDate: null }).patch).toBeNull();
+    const empty = { ...SAVED, dueDate: null };
+    expect(toEditPlan(empty, { ...empty, dueDate: '2026-12-31' }).patch).toEqual({
+      dueDate: '2026-12-31',
     });
   });
 
