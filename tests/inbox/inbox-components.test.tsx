@@ -139,7 +139,8 @@ describe('InboxCard: kinds', () => {
   });
 
   // Every kind has exactly one button, and it is a link: the two-button path left in P14 CU-06.
-  it.each([...NOTIFICATION_KIND_LIST])(
+  // The one exception is "Terlambat" (H-C10), whose three actions `overdue-card.test.tsx` covers.
+  it.each([...NOTIFICATION_KIND_LIST].filter((kind) => kind !== 'task_overdue'))(
     '%s renders its catalog sentence and exactly one link button',
     async (kind) => {
       const item = taskCard({

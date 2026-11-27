@@ -1,4 +1,7 @@
-/** One Inbox card: unread dot, who did it, the sentence, what it is about, and its one button. */
+/**
+ * One Inbox card: unread dot, who did it, the sentence, what it is about, and its one button; the
+ * "Terlambat" card adds its three actions and the missed due date (H-C10).
+ */
 import { Avatar, Box, Button, Group, Paper, Stack, Text } from '@mantine/core';
 import { FiBell } from 'react-icons/fi';
 import { Link } from 'react-router';
@@ -6,6 +9,8 @@ import { MemberAvatar } from '~/components/ui/MemberAvatar';
 import type { InboxItem } from '~/lib/inbox-api';
 import { contextLine, detailLines, headlineOf, type InboxClock } from '~/lib/inbox-view';
 import { INBOX_COPY } from './inbox.copy';
+import { OverdueActions } from './OverdueActions';
+import { isOverdueCard, overdueLine } from './overdue.view';
 
 export type InboxCardProps = {
   item: InboxItem;
@@ -37,6 +42,8 @@ function UnreadDot({ unread }: { unread: boolean }) {
 function CardButtons({ item, onOpen }: InboxCardProps) {
   // An unknown kind has no label and nowhere to go, so it gets no button instead of a dead one.
   if (!item.button) return null;
+  // Next to the three overdue actions the link is the quiet one, so "Sudah selesai" leads.
+  const quiet = isOverdueCard(item);
   return (
     <Button
       component={Link}
@@ -44,7 +51,7 @@ function CardButtons({ item, onOpen }: InboxCardProps) {
       prefetch="intent"
       // Mobile: the button takes the full width under the text; desktop: it sits at the right edge.
       flex={{ base: 1, sm: 'none' }}
-      variant={item.lane === 'action' ? 'filled' : 'default'}
+      variant={quiet ? 'subtle' : item.lane === 'action' ? 'filled' : 'default'}
       onClick={() => onOpen(item)}
     >
       {item.button}
@@ -54,7 +61,8 @@ function CardButtons({ item, onOpen }: InboxCardProps) {
 
 export function InboxCard(props: InboxCardProps) {
   const { item, clock } = props;
-  const lines = detailLines(item, clock);
+  const due = isOverdueCard(item) ? overdueLine(item, clock) : null;
+  const lines = due ? [...detailLines(item, clock), due] : detailLines(item, clock);
   return (
     <Paper withBorder p="sm" component="article" aria-label={headlineOf(item)}>
       <Group justify="space-between" wrap="wrap" gap="sm" align="center">
@@ -80,6 +88,7 @@ export function InboxCard(props: InboxCardProps) {
           </Stack>
         </Group>
         <Group gap="xs" wrap="wrap" w={{ base: '100%', sm: 'auto' }} justify="flex-end">
+          {isOverdueCard(item) && <OverdueActions item={item} clock={clock} />}
           <CardButtons {...props} />
         </Group>
       </Group>

@@ -9,6 +9,10 @@ import { db } from '../../server/db';
 import { notification } from '../../server/db/schema';
 import { listInbox } from '../../server/notification/notification.query';
 import { type TaskAuthor, updateTask } from '../../server/task/task.service';
+import {
+  overdueCheck,
+  resetOverdueSchedulerForTest,
+} from '../../server/task/task-overdue.scheduler';
 import { runOverdueTick } from '../../server/task/task-overdue.service';
 import { trashTask } from '../../server/task/task-trash.service';
 import { applyTransition } from '../../server/task/task-workflow.service';
@@ -192,5 +196,19 @@ describe('closing the overdue card', () => {
     const tick = await runOverdueTick(NOW);
     expect(tick.closed).toBeGreaterThanOrEqual(1);
     expect(await openCards(w.late.id)).toHaveLength(0);
+  });
+});
+
+describe('overdueCheck (the scheduler step)', () => {
+  it('runs once per team-zone day, whatever the hour of the check', async () => {
+    resetOverdueSchedulerForTest();
+    const w = await world();
+    expect(await overdueCheck(NOW)).toBe(true);
+    // 23.00 Jakarta on the same day: already done.
+    expect(await overdueCheck(new Date('2026-11-27T16:00:00Z'))).toBe(false); // test-only
+    // 00.30 Jakarta the next day, still 27 Nov in UTC: a new team-zone day.
+    expect(await overdueCheck(new Date('2026-11-27T17:30:00Z'))).toBe(true); // test-only
+    expect(await openCards(w.late.id)).toHaveLength(1);
+    resetOverdueSchedulerForTest();
   });
 });
