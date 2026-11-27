@@ -7,6 +7,14 @@ Semua perubahan penting di project ini dicatat di sini. Format mengikuti
 ## [Unreleased]
 
 ### Added
+- **Pengaturan tim untuk Admin** (Admin › Pengaturan › Pemberitahuan): bawaan "Kabar terbaru" dan "Pengingat acara" untuk orang yang belum memilih sendiri, serta pengingat yang otomatis tercentang di acara baru (bisa lebih dari satu). Kartu "Pengaturan tim" di Pengaturan mengarah ke sana. Lewat API: `GET`/`PUT /api/settings/team-notifications`.
+- **Detail tugas** menyebut siapa pembuatnya, tahapannya (bertautan ke tab Tahapan), dan tanggal mulai; di layar lebar rinciannya tampil di panel samping kanan.
+- **Tab Tugas proyek:** saringan cepat Semua / Tugas saya / Terlambat dan kolom Jenis di layar lebar. Item `GET /api/app/tasks` membawa `kind`.
+- **Proyek siap ditutup:** proyek Berjalan yang semua tugasnya selesai bertanda "Siap ditutup" dengan tombol **Tandai Selesai**, menggantikan tanda Terlambat dan tombol Perpanjang tenggat.
+- **Aktivitas proyek** kini punya saringan **Tugas**, dan "Semua" ikut menampilkan perubahan tugas.
+- **Menu Tim** menampilkan berapa tugas yang dibuat seseorang tetapi belum ada pengerjanya.
+- **Daftar Events** menandai acara yang sudah punya notulensi ("Notulensi · Draf" atau "Dikonfirmasi"), tanpa menampilkan isinya.
+- Lencana **"Nonaktif"** di daftar Pengguna, terpisah dari "Diblokir".
 - **Status tahapan otomatis.** Tahapan menjadi Berjalan begitu ada tugasnya yang dikerjakan dan Selesai bila semua tugasnya selesai. Pengelola tetap bisa mengaturnya manual lalu mengembalikannya ke otomatis dari kartu tahapan (migrasi `0030`).
 - **Zona waktu tim** bisa dipilih Admin dan Super-admin di Pengaturan › Identitas (WIB, WITA, atau WIT). Zona ini menentukan "hari ini", jam di formulir acara, jam kartu pengingat, dan pergantian briefing harian. Bawaan tetap WIB, atau `APP_TIME_ZONE` bila diisi (migrasi `0029`).
 - **Tab Aktivitas di setiap proyek:** seluruh riwayat perubahan proyek, terbaru di atas, dengan saringan Semua / Proyek & tahapan / Anggota dan "Muat lebih banyak".
@@ -193,6 +201,12 @@ Semua perubahan penting di project ini dicatat di sini. Format mengikuti
 - **Dua cara baru membuat proyek di `/app/projects/new`: "Ceritakan proyeknya" dan "Pakai template".** Di kartu **Ceritakan proyeknya**, tulis cerita bebas tentang proyeknya — AI menyusun draf nama, tanggal, tahapan, dan tugas, yang bisa Anda ubah judulnya atau hapus sebelum proyeknya benar-benar dibuat; draf yang sama juga bisa disimpan sebagai template lewat satu kotak centang. Bila AI belum aktif atau sedang gagal, Anda langsung diarahkan ke form biasa dengan cerita Anda tersimpan di kolom Deskripsi, jadi tidak ada yang hilang. Di kartu **Pakai template**, pilih salah satu template milik Anda sendiri (template bersifat privat, tidak dibagikan ke siapa pun) lalu isi tanggal mulai — semua tahapan dan tugasnya otomatis mengikuti tanggal itu — atau buat template baru secara manual (nama, tahapan dengan hari ke-berapa mulai/selesai, dan tugas per tahapan). Template bisa diubah atau dihapus permanen (dengan konfirmasi) dari daftar yang sama. Lewat API: `POST /api/app/projects/draft` (berbagi kuota 10 permintaan/menit dengan Tulis saja ✦), dan `GET/POST/PATCH/DELETE /api/app/projects/templates` beserta `POST /api/app/projects/templates/:id/use`.
 
 ### Changed
+- **Semua pengguna bisa menghapus akunnya sendiri** dari Pengaturan › Keamanan dan perangkat, kecuali saat impersonasi, untuk akun yang belum disetujui/ditolak/diblokir, dan selama masih Pengelola tunggal proyek aktif.
+- Form Event baru dan acara yang dibuat lewat API tanpa pengingat kini memakai **pengingat bawaan tim**, bukan selalu 1 hari dan 30 menit.
+- Saklar pemberitahuan yang belum pernah diatur pengguna mengikuti bawaan tim; pilihan pengguna sendiri tetap menang.
+- Batas permintaan `/api/app` kini dihitung **per pengguna** yang masuk (bawaan 100/menit, `RATE_LIMIT_USER_MAX`) dengan plafon per IP yang longgar (bawaan 1000, `RATE_LIMIT_APP_IP_MAX`), sehingga orang di satu jaringan tidak lagi saling menghabiskan kuota.
+- Daftar proyek memuat halaman berikutnya dengan kursor (`nextCursor`), sehingga "Tampilkan lebih banyak" tidak melewatkan atau menggandakan proyek walau data berubah; Gantt bawaan menyembunyikan proyek yang sudah selesai.
+- Label menu tugas "Hapus ke Sampah" dan tombol "Tugas baru" di tab Tugas proyek, sama dengan halaman Tugas. Menghapus pengguna dari halaman Pengguna meminta email orang itu diketik ulang.
 - **Tenggat proyek yang sudah terisi hanya bisa diubah lewat Perpanjang tenggat**, supaya perubahan dan alasannya tercatat; "Ubah proyek" hanya mengisi tenggat yang masih kosong (409 `DUE_DATE_LOCKED`). API key tidak bisa lagi mengubah status atau tenggat proyek.
 - Filter **Orang** di halaman Tugas mencari nama di server: Member bisa memilih rekan satu proyek dan tim besar tidak terpotong di 50 orang (`GET /api/app/tasks/people`). "Tugas saya" dimuat dalam satu permintaan (`GET /api/app/tasks/groups`).
 - Tugas tanpa pengerja di "Tugas saya" ditandai "Belum ada yang mengerjakan"; angka tugas aktif di menu Tim menjelaskan bahwa hanya tugas yang ditunjuk yang dihitung.
@@ -281,6 +295,7 @@ Semua perubahan penting di project ini dicatat di sini. Format mengikuti
 - **Layar Admin (`/dashboard`) dirapikan ke jalur token tema** — tidak ada perilaku yang berubah: tidak ada tombol yang hilang atau bertambah, tidak ada data dan izin yang bergeser. Judul kelima halaman Admin (Dashboard, Pengguna, Pengaturan, Peran & izin, Ekspor data) kini memakai satu komponen judul halaman yang sama, sehingga semuanya 32 px — sebelumnya **Pengguna** memakai ukuran judul bagian (20 px) dan terlihat lebih kecil dari tetangganya tanpa alasan. Jarak, lebar, dan bingkai di halaman-halaman itu kini disusun lewat prop Mantine dan skala jarak JP Atlas (4/8/12/16/24/32), bukan gaya yang disetel satu per satu di tempat: semua jarak yang tadinya 2 px atau 6 px kini jatuh ke skala, dan lebar minimum tabel ikut membesar saat skala teks pengguna dinaikkan ke 1,25 atau 1,5 — yang sebelumnya tidak terjadi karena angkanya terkunci dalam piksel. Email undangan yang panjang di kartu HP sekarang dipotong dengan elipsis alih-alih dipaksa patah di tengah, jadi tinggi tiap kartu dalam daftar sama; di layar detail teks tetap ditampilkan utuh. Perapihan yang sama diterapkan pada komponen bersama konsol (petak statistik, panel rincian, sel log dan kunjungan, kartu Pengaturan, dan halaman error) tanpa mengubah satu pun nama atau tipe propertinya.
 
 ### Fixed
+- Super-admin tidak bisa lagi menghapus pengguna yang masih Pengelola tunggal proyek aktif; halaman Pengguna menampilkan proyek yang perlu dialihkan dulu.
 - Anggota yang dikeluarkan dari proyek atau diturunkan jadi Pemantau dilepas dari tugas terbukanya; riwayat tugas menyebut alasannya dan dialog menyebut berapa tugas yang dilepas.
 - Lonceng memberi titik bila ada kabar belum dibaca (mis. pengingat rapat), jadi pengingat tidak lagi mudah terlewat.
 - Panggilan API yang ditolak kini dijawab JSON 401/403 dengan pesan jelas, bukan dialihkan ke halaman login.
@@ -344,6 +359,7 @@ Semua perubahan penting di project ini dicatat di sini. Format mengikuti
 - **Tombol "Coba lagi" di halaman Pengguna kini terlihat sedang bekerja.** Saat daftar pengguna, antrean persetujuan, daftar undangan, atau riwayat ketersediaan gagal dimuat, menekan **Coba lagi** tidak memberi tanda apa pun selama permintaan berjalan, sehingga mudah ditekan berkali-kali karena dikira tidak berfungsi. Sekarang tombolnya menampilkan keadaan sedang memuat sampai jawabannya datang.
 
 ### Removed
+- Dua perubahan kecil di folder `mobile/` (baris `pretypecheck` dan satu komentar) dikembalikan: aplikasi mobile dikelola terpisah.
 - Tombol "Rekam suara · segera" di Tulis saja dan bagian "Notulensi … segera hadir" di detail acara disembunyikan sampai fiturnya tersedia.
 - **Kotak centang di tiap kartu All tasks (aplikasi mobile) dihapus.** Kotak itu bawaan prototipe untuk memilih banyak tugas sekaligus, tetapi tidak pernah punya fungsi: mencentangnya tidak menyelesaikan atau mengubah tugas apa pun. Kartu tetap dibuka dengan mengetuknya.
 - Di aplikasi mobile, layar pratinjau **Import tasks (CSV)** dan **pengaturan tugas proyek** dihapus karena server belum menyediakannya. Seluruh data contoh di perangkat ikut dihapus: semua layar aplikasi mobile kini memakai data server.
