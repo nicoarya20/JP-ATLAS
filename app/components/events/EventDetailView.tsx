@@ -1,7 +1,7 @@
 /**
  * The event detail body (S7 E-11, P6 §4): title, status and kind, the canceled banner, when and
- * where, agenda, guests and a passive Notulensi note. There is no edit form and no guest editing
- * here; the actions live in the ⋯ menu and follow the server's `can{}`.
+ * where, agenda and guests. Notulensi is not built, so it has no section yet (QC-11: hide, never
+ * show greyed out). There is no edit form and no guest editing here; the actions live in the ⋯ menu and follow the server's `can{}`.
  */
 import { Alert, Box, Group, Paper, Stack, Text, Title } from '@mantine/core';
 import type { ReactNode } from 'react';
@@ -100,9 +100,6 @@ export function EventDetailView({ event, clock }: Props) {
         </Section>
         <Section title={`${DETAIL_COPY.participants} (${event.participants.length})`}>
           <EventDetailPeople people={event.participants} creatorId={event.creator?.id ?? null} />
-        </Section>
-        <Section title={DETAIL_COPY.notes}>
-          <Text c="dimmed">{DETAIL_COPY.notesSoon}</Text>
         </Section>
       </Stack>
     </PageContainer>

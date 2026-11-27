@@ -70,13 +70,12 @@ describe('mode toggle', () => {
 });
 
 describe('story box', () => {
-  it('shows the example as a placeholder, never as a value, with the counter and a soon-only voice button', async () => {
+  it('shows the example as a placeholder, never as a value, with the counter and no unbuilt voice button (QC-11)', async () => {
     const html = await modes();
     expect(html).toContain(`placeholder="${WRITE_COPY.boxExample}"`);
     expect(html).not.toContain(`>${WRITE_COPY.boxExample}</textarea>`);
     expect(html).toContain('0 dari 2000 karakter');
-    expect(html).toMatch(/<button[^>]*disabled[^>]*>(?:(?!<\/button>)[\s\S])*Rekam suara/);
-    expect(html).toContain(WRITE_COPY.voiceSoon);
+    for (const stub of ['Rekam suara', 'segera']) expect(html).not.toContain(stub);
   });
 
   it('keeps Susun off and says why: empty story, then no project', async () => {

@@ -15,8 +15,6 @@ export const WRITE_COPY = {
   boxExample:
     'Contoh: Rina perbaiki halaman login besok, penting. Dodi siapkan data uji sebelum Jumat.',
   counter: (used: number, max: number) => `${used} dari ${max} karakter`,
-  voice: 'Rekam suara',
-  voiceSoon: 'segera',
   compose: 'Susun ✦',
   composeAgain: 'Susun ulang ✦',
   composing: 'Menyusun draf…',
