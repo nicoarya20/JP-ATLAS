@@ -8,6 +8,8 @@ import type { ProjectCondition, ProjectMemberRole, ProjectStatus } from '../pm/e
 
 export type ActivityItemDto = {
   id: string;
+  /** Which log the row comes from (H-I3): a project change, or a change to one of its tasks. */
+  source: 'project' | 'task';
   /** Raw action name such as `deadline.extended`; clients may pick an icon from it. */
   action: string;
   /** Ready-to-show sentence, e.g. "Nico memperpanjang tenggat 15 Okt → 31 Okt". */
@@ -15,6 +17,8 @@ export type ActivityItemDto = {
   actorId: string | null;
   /** Name as shown; "<name> (akun dihapus)" once the account is gone, null when no name was ever kept. */
   actorName: string | null;
+  /** The task a `task` row is about, for a link; null on a `project` row. */
+  taskNumber: number | null;
   createdAt: string; // ISO instant
 };
 
@@ -47,7 +51,7 @@ const ROLE_LABEL: Record<ProjectMemberRole, string> = {
 };
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
 
-const SOMEONE = 'Seseorang';
+export const SOMEONE = 'Seseorang';
 const SOMEONE_ELSE = 'seorang anggota';
 const DELETED_SUFFIX = '(akun dihapus)';
 
@@ -170,10 +174,12 @@ export function toActivityItem(
   const actorName = actorLabel(row.actorId, row.actorName);
   return {
     id: row.id,
+    source: 'project',
     action: row.action,
     text: describeActivity(row.action, row.payload, actorName, names),
     actorId: row.actorId,
     actorName,
+    taskNumber: null,
     createdAt: row.createdAt.toISOString(),
   };
 }

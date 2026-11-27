@@ -4,18 +4,14 @@ import { useInfiniteQuery } from '@tanstack/react-query';
 import { type ActivityPage, deadlineKeys, fetchActivity } from '~/lib/project-deadline-api';
 import { HISTORY_PAGE_SIZE } from './history-kind';
 
-export function useActivityHistory(
-  projectId: string,
-  kind: ActivityKind | null,
-  first: ActivityPage,
-) {
+export function useActivityHistory(projectId: string, kind: ActivityKind, first: ActivityPage) {
   return useInfiniteQuery({
     queryKey: deadlineKeys.history(projectId, kind),
     queryFn: ({ pageParam }) =>
       fetchActivity(projectId, {
         cursor: pageParam,
         limit: HISTORY_PAGE_SIZE,
-        ...(kind ? { kind } : {}),
+        kind,
       }),
     initialPageParam: null as string | null,
     getNextPageParam: (last) => last.nextCursor,

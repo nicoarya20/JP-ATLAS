@@ -1,16 +1,26 @@
 /**
  * Read side of the project activity feed (S5a-03): the latest changes for the Summary card and the
- * full history page (H-B12), newest first, paged by keyset on `(created_at, id)`, optionally narrowed
- * to one kind. Anyone who may see the project may read it.
+ * full history page (H-B12), newest first, paged by keyset, optionally narrowed to one kind. Since
+ * H-I3 the history also reads the project's task events from `task_activity`: each source is one
+ * statement cut to the page on its own, merged here on `(created_at, source, id)`. Anyone who may
+ * see the project may read it; task rows also follow the task visibility rule (`visibleTo`).
  */
-import { and, desc, eq, inArray, notInArray, type SQL, sql } from 'drizzle-orm';
+import { and, desc, eq, inArray, notInArray, type SQL } from 'drizzle-orm';
 import type { Principal } from '../access/types';
 import { db } from '../db';
 import { profile, projectActivity, user } from '../db/schema';
-import { decodeCursor, encodeCursor } from '../pm/keyset';
 import type { Executor } from '../pm/tx';
 import { displayNameSql } from '../profile/profile.name';
+import {
+  type ActivityCursor,
+  afterCursor,
+  atKeySql,
+  decodeActivityCursor,
+  encodeActivityCursor,
+  mergeNewestFirst,
+} from './project-activity.cursor';
 import { type ActivityItemDto, mentionedUserIds, toActivityItem } from './project-activity.dto';
+import { taskActivityBranch } from './project-activity.tasks.query';
 import { canSeeProject } from './project-visible.query';
 
 /** Rows per page when the caller does not ask; the Summary card shows about this many. */
@@ -18,36 +28,32 @@ export const ACTIVITY_LIMIT_DEFAULT = 20;
 
 /**
  * Narrowings of the history: `members` is who joined, left, changed role or became the lead;
- * `project` is everything else (details, status, deadline, condition, phases and milestones).
- * Task events live in `task_activity`, not here, so there is no task kind.
+ * `project` is everything else of the project itself (details, status, deadline, condition, phases
+ * and milestones); `tasks` is the task events of `task_activity` (H-I3); `all` is all three.
+ * Without a kind the feed is the project log alone (`project` + `members`), as before H-I3, so the
+ * Summary card and older clients read what they always did.
  */
-export const ACTIVITY_KINDS = ['project', 'members'] as const;
+export const ACTIVITY_KINDS = ['project', 'members', 'tasks', 'all'] as const;
 export type ActivityKind = (typeof ACTIVITY_KINDS)[number];
 
 /** `project_activity.action` values about the people of the project. */
 const MEMBER_ACTIONS = ['member_added', 'member_role_changed', 'member_removed', 'lead_changed'];
 
-const KIND_WHERE: Record<ActivityKind, SQL> = {
+/** The `project_activity` rows of a kind; null when the kind reads none of them. */
+const PROJECT_WHERE: Record<ActivityKind, SQL | null | undefined> = {
   members: inArray(projectActivity.action, MEMBER_ACTIONS),
   project: notInArray(projectActivity.action, MEMBER_ACTIONS),
+  tasks: null,
+  all: undefined,
 };
+const readsTasks = (kind: ActivityKind | undefined) => kind === 'tasks' || kind === 'all';
 
 export type ActivityPage = { items: ActivityItemDto[]; nextCursor: string | null };
 export type ActivityResult =
   | { ok: true; value: ActivityPage }
   | { ok: false; code: 'NOT_FOUND' | 'VALIDATION' };
 
-// The cursor carries `created_at` as Postgres prints it (microseconds): a JS `Date` keeps only
-// milliseconds, so comparing against it would repeat or skip rows written in the same millisecond.
-const PG_TIMESTAMP =
-  /^\d{4}-\d{2}-\d{2}[ T](?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d{1,6})?(?:Z|[+-]\d{2}(?::?\d{2})?)?$/;
-
-/** True for a timestamp Postgres will accept as `timestamptz`, so a forged cursor is a 422, not a 500. */
-function isCursorTime(s: string): boolean {
-  if (!PG_TIMESTAMP.test(s)) return false;
-  const day = s.slice(0, 10);
-  return new Date(`${day}T00:00:00Z`).toISOString().slice(0, 10) === day;
-}
+type Merged = { key: Pick<ActivityCursor, 'at' | 'source'>; id: string; item: ActivityItemDto };
 
 async function namesOf(exec: Executor, ids: string[]): Promise<Map<string, string>> {
   if (ids.length === 0) return new Map();
@@ -59,28 +65,16 @@ async function namesOf(exec: Executor, ids: string[]): Promise<Map<string, strin
   return new Map(rows.map((r) => [r.id, r.name]));
 }
 
-/** One page of a project's activity; `NOT_FOUND` when the caller may not see the project. */
-export async function listProjectActivity(
-  p: Principal,
+/** Up to `take` project-log rows of `kind` after `cursor`, sentences written (one name lookup). */
+async function projectBranch(
   projectId: string,
-  page: { limit?: number; cursor?: string; kind?: ActivityKind },
-  exec: Executor = db,
-): Promise<ActivityResult> {
-  const limit = page.limit ?? ACTIVITY_LIMIT_DEFAULT;
-  let after: ReturnType<typeof sql> | undefined;
-  if (page.cursor) {
-    const decoded = decodeCursor(page.cursor);
-    if (
-      !decoded.ok ||
-      typeof decoded.key.sortValue !== 'string' ||
-      !isCursorTime(decoded.key.sortValue)
-    ) {
-      return { ok: false, code: 'VALIDATION' };
-    }
-    after = sql`(${projectActivity.createdAt}, ${projectActivity.id}) < (${decoded.key.sortValue}::timestamptz, ${decoded.key.id})`;
-  }
-  if (!(await canSeeProject(p, projectId, exec))) return { ok: false, code: 'NOT_FOUND' };
-
+  kind: ActivityKind | undefined,
+  take: number,
+  cursor: ActivityCursor | null,
+  exec: Executor,
+): Promise<Merged[]> {
+  const where = kind ? PROJECT_WHERE[kind] : undefined;
+  if (where === null) return [];
   const rows = await exec
     .select({
       id: projectActivity.id,
@@ -89,29 +83,59 @@ export async function listProjectActivity(
       actorId: projectActivity.actorId,
       actorName: projectActivity.actorName,
       createdAt: projectActivity.createdAt,
-      createdAtText: sql<string>`${projectActivity.createdAt}::text`,
+      at: atKeySql(projectActivity.createdAt),
     })
     .from(projectActivity)
     .where(
       and(
         eq(projectActivity.projectId, projectId),
-        after,
-        page.kind ? KIND_WHERE[page.kind] : undefined,
+        cursor
+          ? afterCursor(cursor, 'p', projectActivity.createdAt, projectActivity.id)
+          : undefined,
+        where,
       ),
     )
     .orderBy(desc(projectActivity.createdAt), desc(projectActivity.id))
-    .limit(limit + 1);
-
-  const shown = rows.slice(0, limit);
-  const last = shown[shown.length - 1];
+    .limit(take);
   const names = await namesOf(exec, [
-    ...new Set(shown.flatMap((r) => mentionedUserIds(r.action, r.payload))),
+    ...new Set(rows.flatMap((r) => mentionedUserIds(r.action, r.payload))),
   ]);
+  return rows.map((r) => ({
+    key: { at: r.at, source: 'p' },
+    id: r.id,
+    item: toActivityItem(r, names),
+  }));
+}
+
+/** One page of a project's activity; `NOT_FOUND` when the caller may not see the project. */
+export async function listProjectActivity(
+  p: Principal,
+  projectId: string,
+  page: { limit?: number; cursor?: string; kind?: ActivityKind },
+  exec: Executor = db,
+): Promise<ActivityResult> {
+  const limit = page.limit ?? ACTIVITY_LIMIT_DEFAULT;
+  const cursor = page.cursor ? decodeActivityCursor(page.cursor) : null;
+  if (page.cursor && !cursor) return { ok: false, code: 'VALIDATION' };
+  if (!(await canSeeProject(p, projectId, exec))) return { ok: false, code: 'NOT_FOUND' };
+
+  // limit + 1 from each source: the merged extra row says whether another page exists.
+  const take = limit + 1;
+  const [own, tasks] = await Promise.all([
+    projectBranch(projectId, page.kind, take, cursor, exec),
+    readsTasks(page.kind) ? taskActivityBranch(p, projectId, take, cursor, exec) : [],
+  ]);
+  const merged = mergeNewestFirst(own, tasks, take);
+  const shown = merged.slice(0, limit);
+  const last = shown[shown.length - 1];
   return {
     ok: true,
     value: {
-      items: shown.map((r) => toActivityItem(r, names)),
-      nextCursor: rows.length > limit && last ? encodeCursor(last.createdAtText, last.id) : null,
+      items: shown.map((r) => r.item),
+      nextCursor:
+        merged.length > limit && last
+          ? encodeActivityCursor({ at: last.key.at, source: last.key.source, id: last.id })
+          : null,
     },
   };
 }

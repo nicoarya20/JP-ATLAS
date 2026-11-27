@@ -17,8 +17,8 @@ export const deadlineKeys = {
   extensions: (id: string) => ['projects', 'detail', id, 'extensions'] as const,
   activity: (id: string) => ['projects', 'detail', id, 'activity'] as const,
   /** The full history page, one cache per kind; under `activity` so the same invalidation reaches it. */
-  history: (id: string, kind: ActivityKind | null) =>
-    ['projects', 'detail', id, 'activity', 'history', kind ?? 'all'] as const,
+  history: (id: string, kind: ActivityKind) =>
+    ['projects', 'detail', id, 'activity', 'history', kind] as const,
 };
 
 /** Plain wording per refusal code of these routes; the server texts are longer and mention other screens. */
@@ -99,7 +99,7 @@ export type ActivityPage = { items: ActivityItemDto[]; nextCursor: string | null
 
 /**
  * One page of the activity feed, newest first; pass the previous `nextCursor` for the next page and
- * the same `kind` it was read with (absent = every kind).
+ * the same `kind` it was read with (absent = the project log only; `all` adds the task events).
  */
 export async function fetchActivity(
   id: string,
