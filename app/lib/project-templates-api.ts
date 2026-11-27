@@ -28,6 +28,8 @@ export type SavedFromProject = TemplateDetail & { omitted: TemplateOmitted };
 export type UseTemplateInput = {
   name?: string;
   startDate: string;
+  /** `YYYY-MM-DD`, not before `startDate`; null or absent = no due date. */
+  dueDate?: string | null;
   leadId?: string;
   priority?: ProjectPriority;
   members?: Array<{ userId: string; role: ProjectMemberRole }>;

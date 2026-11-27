@@ -1,5 +1,6 @@
 import { Alert } from '@mantine/core';
 import { canCreateProject } from '@server/access/project.policy';
+import { aiEnabled } from '@server/ai/ai.config';
 import { requireUser } from '@server/guard';
 import { METRICS } from '@server/metrics/config';
 import { isoDateIn } from '@server/metrics/dates';
@@ -8,6 +9,7 @@ import { useEffect, useState } from 'react';
 import { FiLock } from 'react-icons/fi';
 import { data, useNavigate, useSearchParams } from 'react-router';
 import { StoryCreateStep } from '~/components/projects/create/StoryCreateStep';
+import { StoryUnavailable } from '~/components/projects/create/StoryUnavailable';
 import { TemplateCreateStep } from '~/components/projects/create/TemplateCreateStep';
 import { projectHref } from '~/components/projects/ProjectCard';
 import { ProjectCreateChooser } from '~/components/projects/ProjectCreateChooser';
@@ -33,6 +35,8 @@ export async function loader({ request }: Route.LoaderArgs) {
     return data({ allowed: false as const }, { status: 403 });
   return {
     allowed: true as const,
+    // "Ceritakan proyeknya" needs a provider key; without one the chooser turns it off (QC-05).
+    aiEnabled: aiEnabled(),
     creator: { id: actor.user.id, name: actor.user.name },
     today: isoDateIn(new Date(), METRICS.TIME_ZONE),
   };
@@ -67,7 +71,7 @@ export default function ProjectNewPage({ loaderData }: Route.ComponentProps) {
     return (
       <PageContainer>
         <PageHeader title={CHOOSER_COPY.title} description={CHOOSER_COPY.description} back={back} />
-        <ProjectCreateChooser />
+        <ProjectCreateChooser aiEnabled={loaderData.aiEnabled} />
       </PageContainer>
     );
   }
@@ -79,13 +83,17 @@ export default function ProjectNewPage({ loaderData }: Route.ComponentProps) {
           description={CHOOSER_COPY.story.body}
           back={chooserBack}
         />
-        <StoryCreateStep
-          creator={loaderData.creator}
-          today={loaderData.today}
-          cancelTo={LIST_PATH}
-          onSaved={setSavedId}
-          onBack={() => navigate(PROJECT_CHOOSER_PATH)}
-        />
+        {loaderData.aiEnabled ? (
+          <StoryCreateStep
+            creator={loaderData.creator}
+            today={loaderData.today}
+            cancelTo={LIST_PATH}
+            onSaved={setSavedId}
+            onBack={() => navigate(PROJECT_CHOOSER_PATH)}
+          />
+        ) : (
+          <StoryUnavailable />
+        )}
       </PageContainer>
     );
   }

@@ -41,6 +41,12 @@ export const TEMPLATE_COPY = {
   useFormTitle: (name: string) => `Pakai template "${name}"`,
   startDateLabel: 'Tanggal mulai',
   startDateHint: 'Semua hari ke-N di template dihitung dari tanggal ini.',
+  priorityLabel: 'Prioritas',
+  dueDateLabel: 'Tenggat',
+  dueDateHint: 'Opsional. Kosongkan bila proyek belum punya tenggat.',
+  dueDateSuggested: (days: number) =>
+    `Diisi dari tahapan template (hari ke-${days}). Ubah atau kosongkan bila perlu.`,
+  dueBeforeStart: 'Tenggat tidak boleh sebelum tanggal mulai.',
   nameOverrideLabel: 'Nama proyek (opsional, isi untuk mengganti)',
   useSubmit: 'Pakai template',
   useFailed: 'Gagal membuat proyek dari template',

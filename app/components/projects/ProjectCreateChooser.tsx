@@ -13,20 +13,51 @@ type Way = {
   body: string;
   note: string;
   href: string;
-  recommended?: boolean;
+  recommended: boolean;
+  /** Why the way cannot be picked right now; null when it can. */
+  disabledReason: string | null;
 };
 
-const WAYS: readonly Way[] = [
-  { id: 'form', ...CHOOSER_COPY.form, href: PROJECT_FORM_HREF },
-  { id: 'story', ...CHOOSER_COPY.story, href: PROJECT_STORY_HREF, recommended: true },
-  { id: 'template', ...CHOOSER_COPY.template, href: PROJECT_TEMPLATE_HREF },
-];
+/**
+ * The cards in flow order. "Ceritakan proyeknya" is recommended only when the server has an AI
+ * provider; without one it is off with its reason and the plain form takes the recommendation (QC-05).
+ */
+export function waysOf(aiEnabled: boolean): Way[] {
+  return [
+    {
+      id: 'form',
+      ...CHOOSER_COPY.form,
+      href: PROJECT_FORM_HREF,
+      recommended: !aiEnabled,
+      disabledReason: null,
+    },
+    {
+      id: 'story',
+      ...CHOOSER_COPY.story,
+      href: PROJECT_STORY_HREF,
+      recommended: aiEnabled,
+      disabledReason: aiEnabled ? null : CHOOSER_COPY.storyDisabled,
+    },
+    {
+      id: 'template',
+      ...CHOOSER_COPY.template,
+      href: PROJECT_TEMPLATE_HREF,
+      recommended: false,
+      disabledReason: null,
+    },
+  ];
+}
+
+type Props = {
+  /** Whether the server has an AI provider key (`aiEnabled()` from the loader). */
+  aiEnabled: boolean;
+};
 
 /** The three ways to start a project (flow ②): form, "Ceritakan proyeknya" and "Pakai template". */
-export function ProjectCreateChooser() {
+export function ProjectCreateChooser({ aiEnabled }: Props) {
   return (
     <SimpleGrid cols={{ base: 1, sm: 3 }} spacing="md">
-      {WAYS.map((way) => (
+      {waysOf(aiEnabled).map((way) => (
         <WayCard key={way.id} way={way} />
       ))}
     </SimpleGrid>
@@ -35,6 +66,7 @@ export function ProjectCreateChooser() {
 
 function WayCard({ way }: { way: Way }) {
   const titleId = `create-way-${way.id}`;
+  const reasonId = `create-way-${way.id}-reason`;
   return (
     <Paper
       component="section"
@@ -65,15 +97,27 @@ function WayCard({ way }: { way: Way }) {
           <Text size="sm" c="dimmed">
             {way.note}
           </Text>
+          {way.disabledReason && (
+            <Text size="sm" fw={600} id={reasonId}>
+              {way.disabledReason}
+            </Text>
+          )}
         </Stack>
-        <Button
-          component={Link}
-          to={way.href}
-          fullWidth
-          variant={way.recommended ? 'filled' : 'default'}
-        >
-          {CHOOSER_COPY.choose}
-        </Button>
+        {way.disabledReason ? (
+          // Not a link: a way that cannot be used must not lead to a 503 screen.
+          <Button fullWidth variant="default" disabled aria-describedby={reasonId}>
+            {CHOOSER_COPY.unavailable}
+          </Button>
+        ) : (
+          <Button
+            component={Link}
+            to={way.href}
+            fullWidth
+            variant={way.recommended ? 'filled' : 'default'}
+          >
+            {CHOOSER_COPY.choose}
+          </Button>
+        )}
       </Stack>
     </Paper>
   );

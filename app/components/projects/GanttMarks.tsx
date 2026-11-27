@@ -8,8 +8,10 @@ import {
   MILESTONE_SIZE_EM,
   milestoneStyle,
   milestoneTop,
+  STAGE_LABEL_STYLE,
   scaledRem,
   stageHeight,
+  stageLabelFits,
   stageStyle,
   stageTop,
 } from './gantt-style';
@@ -25,7 +27,8 @@ export function GanttSegments({
   segments,
   color,
   href,
-}: Props & { segments: PlacedSegment[]; color: string }) {
+  timelineRem,
+}: Props & { segments: PlacedSegment[]; color: string; timelineRem: number }) {
   return (
     <>
       {segments.map((g) => {
@@ -50,10 +53,25 @@ export function GanttSegments({
             top={stageTop()}
             h={stageHeight()}
             bdrs={STAGE_RADIUS_EM}
+            display="flex"
+            px="0.15em"
             // `stageStyle` paints the fill and edge that say done / running / not started, and
-            // Mantine has no `z-index` prop (docs/ui-pola.md §3).
-            style={{ zIndex: 1, ...stageStyle(g.status, color) }}
-          />
+            // Mantine has no `z-index`, `align-items` or `overflow` prop (docs/ui-pola.md §3).
+            style={{
+              zIndex: 1,
+              alignItems: 'center',
+              overflow: 'hidden',
+              ...stageStyle(g.status, color),
+            }}
+          >
+            {/* The name as text when the piece is wide enough (H-B11); the link's aria-label
+                already says it, so the chip is hidden from screen readers. */}
+            {stageLabelFits(g.widthPct, timelineRem) && (
+              <Box component="span" aria-hidden style={STAGE_LABEL_STYLE}>
+                {g.label}
+              </Box>
+            )}
+          </Box>
         );
       })}
     </>

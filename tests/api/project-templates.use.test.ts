@@ -6,6 +6,7 @@ import { afterAll, afterEach, beforeEach, describe, expect, it } from 'bun:test'
 import { asc, eq, ilike } from 'drizzle-orm';
 import { db } from '../../server/db';
 import { projectPhase, projectTemplate, task, taskKind } from '../../server/db/schema';
+import { PROJECT_WRITE_MESSAGES } from '../../server/project/project-write.rules';
 import { call, expectApiError, type Json } from '../support/api';
 import { installAuthSpies } from '../support/auth';
 import { createCleaner } from '../support/cleanup';
@@ -132,5 +133,61 @@ describe('instantiate', () => {
     const id = await createTemplate(pm, { name: 'tpluse-baddate' });
     auth.as(pm);
     expectApiError(await use(id, { startDate: '2030-02-30' }), 422, 'VALIDATION');
+  });
+});
+
+describe('instantiate with a due date (QC-07)', () => {
+  it('stores the due date and priority the form sends', async () => {
+    const pm = await f.user({ role: 'project_manager' });
+    const id = await createTemplate(pm, { name: 'tpluse-due' });
+    auth.as(pm);
+    const res = await use(id, { startDate: '2030-03-01', dueDate: '2030-04-15', priority: 'high' });
+    expect(res.status).toBe(201);
+    expect(res.body).toMatchObject({
+      startDate: '2030-03-01',
+      dueDate: '2030-04-15',
+      priority: 'high',
+    });
+  });
+
+  it('leaves the due date empty when it is null or absent, and defaults priority to medium', async () => {
+    const pm = await f.user({ role: 'project_manager' });
+    const id = await createTemplate(pm, { name: 'tpluse-nodue' });
+    auth.as(pm);
+    const nulled = await use(id, { startDate: '2030-03-01', dueDate: null });
+    expect(nulled.status).toBe(201);
+    expect(nulled.body).toMatchObject({ dueDate: null, priority: 'medium' });
+    const absent = await use(id, { startDate: '2030-03-01' });
+    expect(absent.status).toBe(201);
+    expect(absent.body.dueDate).toBeNull();
+  });
+
+  it('accepts a due date on the start day itself', async () => {
+    const pm = await f.user({ role: 'project_manager' });
+    const id = await createTemplate(pm, { name: 'tpluse-sameday' });
+    auth.as(pm);
+    const res = await use(id, { startDate: '2030-03-01', dueDate: '2030-03-01' });
+    expect(res.status).toBe(201);
+    expect(res.body.dueDate).toBe('2030-03-01');
+  });
+
+  it('rejects a due date before the start date with 422 and the Indonesian reason', async () => {
+    const pm = await f.user({ role: 'project_manager' });
+    const id = await createTemplate(pm, { name: 'tpluse-duebefore' });
+    auth.as(pm);
+    const res = await use(id, { startDate: '2030-03-10', dueDate: '2030-03-09' });
+    expectApiError(res, 422, 'VALIDATION');
+    expect(res.body.error).toBe(PROJECT_WRITE_MESSAGES.DUE_BEFORE_START);
+  });
+
+  it('rejects a due date that is not a calendar date', async () => {
+    const pm = await f.user({ role: 'project_manager' });
+    const id = await createTemplate(pm, { name: 'tpluse-badDue' });
+    auth.as(pm);
+    expectApiError(
+      await use(id, { startDate: '2030-02-01', dueDate: '2030-02-30' }),
+      422,
+      'VALIDATION',
+    );
   });
 });

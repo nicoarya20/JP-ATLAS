@@ -48,6 +48,8 @@ export type UseTemplateInput = {
   name?: string;
   /** `YYYY-MM-DD`: the project's day 0, the base every offset is added to. */
   startDate: string;
+  /** `YYYY-MM-DD` due date of the project; null or absent = none (QC-07). */
+  dueDate?: string | null;
   leadId?: string;
   priority?: ProjectPriority;
   members?: ReadonlyArray<{ userId: string; role: ProjectMemberRole }>;
@@ -266,6 +268,7 @@ export async function useTemplate(
       name: input.name?.trim() || detail.name,
       description: detail.description,
       startDate,
+      dueDate: input.dueDate ?? null,
       leadId: input.leadId,
       priority: input.priority,
       members: input.members,
