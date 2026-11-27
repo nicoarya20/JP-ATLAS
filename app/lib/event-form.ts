@@ -26,6 +26,11 @@ export type EventFormValues = {
   /** `HH:mm`, or empty while nothing is typed. */
   startTime: string;
   endTime: string;
+  /**
+   * Day the event ends on (`YYYY-MM-DD`), for one that runs past midnight (H-D3k); null = the
+   * start day, which is what almost every event needs, so the field stays out of sight until then.
+   */
+  endDate: string | null;
   location: string;
   participantIds: string[];
   // Stage 2 ("Tambahkan rincian"); the defaults are what the server would apply anyway.
@@ -54,6 +59,7 @@ export const newEventValues = (today: string): EventFormValues => ({
   date: today,
   startTime: '',
   endTime: '',
+  endDate: null,
   location: '',
   participantIds: [],
   kind: 'meeting',
@@ -86,9 +92,9 @@ export function validateEvent(v: EventFormValues, timeZone: string): EventFieldE
   if (!v.date) errors.date = C.dateRequired;
   if (start === null) errors.startTime = C.startRequired;
   if (end === null) errors.endTime = C.endRequired;
-  else if (start !== null && end <= start) errors.endTime = C.endBeforeStart;
   if (v.date && start !== null && zonedInstant(v.date, v.startTime, timeZone) === null)
     errors.date = C.badTime;
+  Object.assign(errors, spanErrors(v, timeZone));
 
   if (v.location.trim().length > EVENT_LOCATION_TEXT_MAX)
     errors.location = C.locationTooLong(EVENT_LOCATION_TEXT_MAX);
@@ -102,10 +108,39 @@ export function validateEvent(v: EventFormValues, timeZone: string): EventFieldE
   return errors;
 }
 
+/** The day the event ends on: the chosen end date, else the start date. */
+export const endDayOf = (v: Pick<EventFormValues, 'date' | 'endDate'>): string | null =>
+  v.endDate ?? v.date;
+
+/**
+ * Whether the "Tanggal selesai" field is on the form: once an end day other than the start was
+ * chosen, or as soon as the end time is not after the start time (the user may mean "the next
+ * day"; the field is offered, never guessed).
+ */
+export function showsEndDate(v: EventFormValues): boolean {
+  if (v.endDate !== null && v.endDate !== v.date) return true;
+  const start = timeToMinutes(v.startTime);
+  const end = timeToMinutes(v.endTime);
+  return start !== null && end !== null && end <= start;
+}
+
+/** "Ends after it starts", on whole instants so an event may end on a later day (H-D3k). */
+function spanErrors(v: EventFormValues, timeZone: string): EventFieldErrors {
+  const endDay = endDayOf(v);
+  if (!v.date || !endDay || timeToMinutes(v.endTime) === null) return {};
+  if (endDay < v.date) return { endDate: C.endDateBeforeStart };
+  const endsAt = zonedInstant(endDay, v.endTime, timeZone);
+  if (endsAt === null) return { endDate: C.badTime };
+  const startsAt = zonedInstant(v.date, v.startTime, timeZone);
+  if (startsAt === null || Date.parse(endsAt) > Date.parse(startsAt)) return {};
+  return { endTime: endDay === v.date ? C.endBeforeStart : C.endBeforeStartLater };
+}
+
 /** Form values to the POST body; blanks are left out so the server applies its defaults. Null when the date or time is unusable. */
 export function toCreateEventBody(v: EventFormValues, timeZone: string): CreateEventBody | null {
   const startsAt = v.date ? zonedInstant(v.date, v.startTime, timeZone) : null;
-  const endsAt = v.date ? zonedInstant(v.date, v.endTime, timeZone) : null;
+  const endDay = endDayOf(v);
+  const endsAt = endDay ? zonedInstant(endDay, v.endTime, timeZone) : null;
   if (!startsAt || !endsAt) return null;
   const location = v.location.trim();
   const meetingUrl = v.meetingUrl.trim();

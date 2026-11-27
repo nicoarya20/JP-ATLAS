@@ -45,7 +45,7 @@ export function timeToMinutes(time: string): number | null {
 
 /**
  * `time` plus `minutes`, still on the same day; null when either is unusable or the sum would pass
- * midnight (the form has one date, so an event that ends the next day is not offered a guess).
+ * midnight (the end day is the user's choice, "Tanggal selesai", never a guess of the form).
  */
 export function addMinutes(time: string, minutes: number): string | null {
   const from = timeToMinutes(time);

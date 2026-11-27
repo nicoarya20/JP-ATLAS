@@ -14,7 +14,9 @@ import { Link } from 'react-router';
 import {
   DEFAULT_DURATION_MINUTES,
   type EventFormValues,
+  endDayOf,
   type ProjectOption,
+  showsEndDate,
 } from '~/lib/event-form';
 import { EVENT_FORM_COPY as COPY } from '~/lib/event-form.copy';
 import { addMinutes } from '~/lib/events-time';
@@ -62,6 +64,14 @@ export function EventFormView({
       if (end) form.setFieldValue('endTime', end);
     }
   };
+  const dateProps = form.getInputProps('date');
+  // A start day moved past the chosen end day drops the end day: it falls back to the start day.
+  const onDate = (value: string | null) => {
+    dateProps.onChange(value);
+    const endDate = form.values.endDate;
+    if (endDate !== null && (value === null || endDate <= value))
+      form.setFieldValue('endDate', null);
+  };
   return (
     <form onSubmit={onSubmit} noValidate>
       <Stack gap="md">
@@ -79,12 +89,27 @@ export function EventFormView({
             placeholder={COPY.datePlaceholder}
             valueFormat={EVENT_DATE_FORMAT}
             withAsterisk
-            {...form.getInputProps('date')}
+            {...dateProps}
+            onChange={onDate}
           />
           <SimpleGrid cols={{ base: 1, sm: 2 }}>
             <TimeInput label={COPY.startTime} withAsterisk {...startProps} onChange={onStart} />
             <TimeInput label={COPY.endTime} withAsterisk {...form.getInputProps('endTime')} />
           </SimpleGrid>
+          {showsEndDate(form.values) && (
+            <DateInput
+              label={COPY.endDate}
+              description={COPY.endDateHint}
+              valueFormat={EVENT_DATE_FORMAT}
+              minDate={form.values.date ?? undefined}
+              data-event-end-date
+              value={endDayOf(form.values)}
+              onChange={(value) =>
+                form.setFieldValue('endDate', value && value !== form.values.date ? value : null)
+              }
+              error={form.errors.endDate}
+            />
+          )}
         </Stack>
         <TextInput
           label={COPY.location}

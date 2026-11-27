@@ -23,8 +23,9 @@ export function editEventValues(event: EventDetail, timeZone: string): EventForm
     title: event.title,
     date: start.date,
     startTime: start.time,
-    // An event that ends the next day keeps its clock time; the one date stays the start's (E-10).
     endTime: end.time,
+    // An event that ends on a later day keeps that day, so saving it unchanged keeps its end (H-D3k).
+    endDate: end.date === start.date ? null : end.date,
     location: event.locationText ?? '',
     // The guest list is not editable here (the route refuses `participantIds`), so it stays as read.
     participantIds: event.participants.map((p) => p.id),
