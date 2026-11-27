@@ -1,11 +1,27 @@
-import { describe, expect, it } from 'bun:test';
+import { afterAll, afterEach, describe, expect, it } from 'bun:test';
 import { sql } from 'drizzle-orm';
 import { db } from '../../server/db';
 import { introspectDrizzleSchema } from '../../server/db/schema-introspect';
+import type { TaskStatus } from '../../server/pm/enums';
+import { createCleaner } from '../support/cleanup';
+import { createFactory } from '../support/factory.task';
 
 // Index contract of the 8 PM tables (R02 §3.2 + §3.7). Primary keys are checked separately because Postgres lists
 // them as indexes too; the 16 below are the secondary and unique ones. `where` is the partial-index predicate.
 const TAG = 'pm_indexes_contract';
+const cleaner = createCleaner();
+const f = createFactory(cleaner, { tag: 'pmidx' });
+afterEach(() => cleaner.flushTest());
+afterAll(() => cleaner.flushAll());
+
+// Fixture for the "tasks by assignee" plan: enough rows over several assignees and statuses that, once analyzed,
+// the planner costs from real statistics instead of whatever bloat earlier test files left in `task` (H-E8).
+// One slot in every FIXTURE_SLOTS rows stays unassigned: the statistics outlive the rows, and a fixture with no
+// NULL assignee would make the planner think "assignee_id IS NULL" matches nothing in the tests that follow.
+const FIXTURE_SLOTS = 4;
+const FIXTURE_ASSIGNEES = 3;
+const FIXTURE_TASKS = 240;
+const FIXTURE_STATUSES: TaskStatus[] = ['todo', 'in_progress', 'in_review', 'done'];
 type ExpectedIndex = { table: string; columns: string[]; unique: boolean; where?: string };
 const LIVE = 'deleted_at IS NULL';
 const TRASHED = 'deleted_at IS NOT NULL';
@@ -250,8 +266,20 @@ describe('PM index contract (R02 §3.2 / §3.7)', () => {
   });
 
   it('"tasks by assignee" is served by task_assignee_id_status_due_date_idx', async () => {
+    const lead = await f.user();
+    const assignees = [lead];
+    while (assignees.length < FIXTURE_ASSIGNEES) assignees.push(await f.user());
+    const project = await f.project({ lead });
+    await f.tasks(project, FIXTURE_TASKS, (i) => ({
+      creator: lead,
+      assignee: assignees[i % FIXTURE_SLOTS] ?? null,
+      status: FIXTURE_STATUSES[Math.floor(i / FIXTURE_SLOTS) % FIXTURE_STATUSES.length],
+      due: `2026-12-${String((i % 28) + 1).padStart(2, '0')}`,
+    }));
+    // Fresh statistics make the verdict independent of the physical state other files leave behind.
+    await db.execute(sql`ANALYZE task`);
     const used = await explainIndexes(
-      `SELECT id FROM task WHERE assignee_id = '${TAG}-user' AND status = 'in_progress' AND deleted_at IS NULL ORDER BY due_date`,
+      `SELECT id FROM task WHERE assignee_id = '${lead.id}' AND status = 'in_progress' AND deleted_at IS NULL ORDER BY due_date`,
     );
     expect(used).toEqual(['task_assignee_id_status_due_date_idx']);
   });
