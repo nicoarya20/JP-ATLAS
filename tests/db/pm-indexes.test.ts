@@ -7,7 +7,7 @@ import { createCleaner } from '../support/cleanup';
 import { createFactory } from '../support/factory.task';
 
 // Index contract of the 8 PM tables (R02 §3.2 + §3.7). Primary keys are checked separately because Postgres lists
-// them as indexes too; the 16 below are the secondary and unique ones. `where` is the partial-index predicate.
+// them as indexes too; the 17 below are the secondary and unique ones. `where` is the partial-index predicate.
 const TAG = 'pm_indexes_contract';
 const cleaner = createCleaner();
 const f = createFactory(cleaner, { tag: 'pmidx' });
@@ -39,6 +39,12 @@ const EXPECTED_INDEXES: Record<string, ExpectedIndex> = {
     where: TRASHED,
   },
   project_member_user_id_idx: { table: 'project_member', columns: ['user_id'], unique: false },
+  // H-D4 (migration 0028): managers/members of one project, without reading every member row.
+  project_member_project_id_role_idx: {
+    table: 'project_member',
+    columns: ['project_id', 'role'],
+    unique: false,
+  },
   project_activity_project_id_created_at_idx: {
     table: 'project_activity',
     columns: ['project_id', 'created_at'],

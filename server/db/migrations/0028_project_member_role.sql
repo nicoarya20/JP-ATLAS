@@ -1,0 +1,2 @@
+-- Why: Kueri "pengelola proyek ini" (cek pengelola tunggal sebelum akun dihapus, daftar pengelola saat mengganti lead) menyaring project_member pada (project_id, role); PK hanya menjangkau project_id sehingga semua baris anggota proyek dibaca (H-D4).
+CREATE INDEX IF NOT EXISTS "project_member_project_id_role_idx" ON "project_member" USING btree ("project_id","role");

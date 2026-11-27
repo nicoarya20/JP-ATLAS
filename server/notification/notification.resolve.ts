@@ -1,6 +1,6 @@
 /**
  * Closing Inbox cards (S3 I03, P5 §5.3 butir 4): a card disappears because the thing it asked for
- * happened, not because someone dismissed it. Both functions are called from the service that
+ * happened, not because someone dismissed it. Every function here is called from the service that
  * changed the target, inside the same `tx`, so every path — session, API key and later MCP —
  * closes the card without its own code.
  */
@@ -59,6 +59,32 @@ export async function dropForUserInProject(
   const rows = await exec
     .delete(notification)
     .where(and(eq(notification.recipientId, userId), eq(notification.projectId, projectId)))
+    .returning({ id: notification.id });
+  return rows.length;
+}
+
+/**
+ * Deletes the unread cards of `kinds` on one ref, for every recipient. Used for news-lane cards
+ * that turned false: the `info` lane has no "resolved" state (`listInbox` shows it as it stands),
+ * so closing one is not enough to hide it. A card someone already read stays as history. Deleting
+ * rather than hiding means bringing the target back (restore from the Trash) revives nothing.
+ */
+export async function dropUnreadCards(
+  exec: Executor,
+  ref: NotificationRef,
+  kinds: readonly NotificationKind[],
+): Promise<number> {
+  if (kinds.length === 0) return 0;
+  const rows = await exec
+    .delete(notification)
+    .where(
+      and(
+        eq(notification.refType, ref.type),
+        eq(notification.refId, ref.id),
+        inArray(notification.kind, [...kinds]),
+        isNull(notification.readAt),
+      ),
+    )
     .returning({ id: notification.id });
   return rows.length;
 }

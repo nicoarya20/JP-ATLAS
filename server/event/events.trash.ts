@@ -3,7 +3,8 @@
  * `server/task/task-trash.service.ts`. Both run in one `inTx` that locks the event row FOR UPDATE, so
  * two deletes (or a delete and a restore) of one event never interleave and the loser reads the
  * fresh state. Only `deleted_at`/`deleted_by` change: the guest list, the minutes and the reminder
- * claims stay, so a restored event comes back exactly as it left. An event that went with its
+ * claims stay, so a restored event comes back exactly as it left. The one exception is the unread
+ * reminder cards, which are deleted (H-D3i): a restore does not bring a stale "starts soon" back. An event that went with its
  * project (`deleted_with_project_id`) is not restorable on its own; the project restore brings it.
  * There is no permanent delete or purge here: both belong to S6.
  */
@@ -12,6 +13,7 @@ import { canRestoreEvent, canTrashEvent } from '../access/event.policy';
 import type { EventSubject, Membership, Principal } from '../access/types';
 import { event, eventParticipant } from '../db/schema';
 import type { MetricsConfig } from '../metrics/types';
+import { emitEventRemindersWithdrawn } from '../notification/emit.event';
 import type { PmCode } from '../pm/errors';
 import { getMetrics } from '../pm/metrics-env';
 import { inTx, type Tx } from '../pm/tx';
@@ -58,6 +60,8 @@ export function trashEvent(p: Principal, id: string, now: Date): Promise<EventTr
     const decision = canTrashEvent(p, locked.subject, locked.membership);
     if (!decision.ok) return refuse(decision.code);
     await tx.update(event).set({ deletedAt: now, deletedBy: p.id }).where(eq(event.id, id));
+    // The reminder claims stay (a restore must not re-send a slot), but the unread cards go.
+    await emitEventRemindersWithdrawn(tx, id);
     return { ok: true, value: locked.value };
   });
 }

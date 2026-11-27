@@ -1,5 +1,5 @@
 /**
- * Shared enum tuples for the PM modules (S0-S2). Single source for DB CHECK
+ * Shared enum tuples for the PM modules (S0-S2, S3 Inbox, S7 Events). Single source for DB CHECK
  * constraints, API validation and UI selects; keep this file dependency-free
  * so the browser bundle can import it.
  */
@@ -75,3 +75,34 @@ export type EventNoteStatus = (typeof EVENT_NOTE_STATUSES)[number];
 // Not an enum: this is the DEFAULT of `event.reminders_minutes`, and the per-event list may differ.
 export const EVENT_REMINDER_OFFSETS_MIN = [1440, 30] as const;
 export type EventReminderOffset = (typeof EVENT_REMINDER_OFFSETS_MIN)[number];
+
+// --- Inbox / notification (S3) ---
+
+/** `action` = "Perlu Anda tanggapi" (resolves itself), `info` = "Kabar terbaru" (bundled, read-only). */
+export const NOTIFICATION_LANES = ['action', 'info'] as const;
+export type NotificationLane = (typeof NOTIFICATION_LANES)[number];
+
+/** What `ref_id` points at; the card's button is built from the pair (`leave` joined with migration 0021). */
+export const NOTIFICATION_REF_TYPES = [
+  'task',
+  'project',
+  'user',
+  'event',
+  'comment',
+  'leave',
+] as const;
+export type NotificationRefType = (typeof NOTIFICATION_REF_TYPES)[number];
+
+/** Why a card stopped needing a response; written by the service that changed the target. */
+export const RESOLVE_REASONS = [
+  'acted',
+  'elsewhere',
+  'target_closed',
+  'superseded',
+  'expired',
+] as const;
+export type ResolveReason = (typeof RESOLVE_REASONS)[number];
+
+/** Preference categories; a missing row means "on", so `notification_pref` stays empty until a user opts out. */
+export const NOTIFICATION_PREF_CATEGORIES = ['event_reminder', 'news'] as const;
+export type NotificationPrefCategory = (typeof NOTIFICATION_PREF_CATEGORIES)[number];

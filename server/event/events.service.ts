@@ -22,6 +22,7 @@ import {
   emitEventChanged,
   emitEventGuestRemoved,
   emitEventInvited,
+  emitEventRemindersWithdrawn,
 } from '../notification/emit.event';
 import { EVENT_REMINDER_OFFSETS_MIN, type EventKind, type EventLocationType } from '../pm/enums';
 import type { PmCode } from '../pm/errors';
@@ -242,6 +243,7 @@ export async function cancelEvent(
       .where(eq(event.id, eventId));
     // Nothing is due any more, so pending claims would only keep rows alive for a dead event.
     await tx.delete(eventReminder).where(eq(eventReminder.eventId, eventId));
+    await emitEventRemindersWithdrawn(tx, eventId);
     await emitEventCanceled(tx, eventId, { by: p.id, at: now });
     logger.info({ eventId, actorId: p.id }, 'event canceled');
     return read(p, eventId, tx);

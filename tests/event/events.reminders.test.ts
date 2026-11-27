@@ -158,12 +158,15 @@ describe('runReminderTick', () => {
 
   it('(d) a cancellation after the first reminder stops the second', async () => {
     const e = await meeting();
-    await runReminderTick(before(1440));
+    const first = await runReminderTick(before(1440));
+    expect(first.sent).toBe(1);
     const r = await cancelEvent(as(organiser), e.id, 'Narasumber berhalangan', before(600));
     expect(r.ok).toBe(true);
 
-    await runReminderTick(before(30));
-    expect(await counts(e.id)).toEqual([1, 1, 1]);
+    // H-D3i: the cancellation also withdraws the unread "a day before" card, so nobody holds one.
+    const second = await runReminderTick(before(30));
+    expect(second.sent).toBe(0);
+    expect(await counts(e.id)).toEqual([0, 0, 0]);
   });
 
   it('(e) moving the event re-arms the slots and reminds at the new time', async () => {
