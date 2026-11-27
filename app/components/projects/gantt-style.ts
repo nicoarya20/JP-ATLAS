@@ -80,9 +80,10 @@ export const STAGE_LABEL_STYLE: CSSProperties = {
   borderRadius: '0.15em',
   background: BODY,
   color: 'var(--mantine-color-text)',
+  // Theme xs (12 px at scale 1) inside a 1em (≈14 px) bar: line height 1 keeps the chip inside the bar.
   fontSize: 'var(--mantine-font-size-xs)',
   fontWeight: 600,
-  lineHeight: 1.2,
+  lineHeight: 1,
   whiteSpace: 'nowrap',
   overflow: 'hidden',
   textOverflow: 'ellipsis',
