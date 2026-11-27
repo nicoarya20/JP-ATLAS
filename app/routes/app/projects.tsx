@@ -6,9 +6,10 @@ import { isoDateIn } from '@server/metrics/dates';
 import { toPrincipal } from '@server/project/membership.query';
 import { listProjects } from '@server/project/project.query';
 import { projectStats } from '@server/project/project-stats.query';
-import { FiAlertCircle, FiPlus } from 'react-icons/fi';
 import { useEffect } from 'react';
+import { FiAlertCircle, FiPlus } from 'react-icons/fi';
 import { Link, useLocation } from 'react-router';
+import { rememberProjectList } from '~/components/projects/list-return';
 import {
   allProjectsHref,
   clearFiltersHref,
@@ -16,10 +17,9 @@ import {
   ProjectEmpty,
 } from '~/components/projects/ProjectEmpty';
 import { ProjectFilters } from '~/components/projects/ProjectFilters';
-import { rememberProjectList } from '~/components/projects/list-return';
-import { mergeProjectPages } from '~/components/projects/project-pages';
 import { ProjectResults } from '~/components/projects/ProjectResults';
 import { ProjectStatTiles } from '~/components/projects/ProjectStatTiles';
+import { mergeProjectPages } from '~/components/projects/project-pages';
 import { LIST_COPY } from '~/components/projects/projects.copy';
 import { PageContainer } from '~/components/ui/PageContainer';
 import { PageHeader } from '~/components/ui/PageHeader';

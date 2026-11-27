@@ -10,7 +10,7 @@ const STORAGE_KEY = 'simple-pm:project-list-search';
 
 /** Only a plain query string of the list is accepted, so a stored value can never lead elsewhere. */
 export function projectListHref(search: string | null): string {
-  if (!search || !search.startsWith('?') || search.length < 2 || /[#\s]/.test(search)) {
+  if (!search?.startsWith('?') || search.length < 2 || /[#\s]/.test(search)) {
     return PROJECT_LIST_PATH;
   }
   return `${PROJECT_LIST_PATH}${search}`;
