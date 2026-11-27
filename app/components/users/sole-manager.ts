@@ -27,6 +27,8 @@ export const SOLE_MANAGER_COPY = {
   lead: (total: number) => `Orang ini Pengelola tunggal di ${total} proyek — alihkan dulu.`,
   why: {
     ban: 'Bila diblokir sekarang, proyek berikut kehilangan pengelolanya. Tunjuk pengelola lain untuk tiap proyek di halaman Proyek, lalu blokir lagi.',
+    deactivate:
+      'Bila dinonaktifkan sekarang, proyek berikut kehilangan pengelolanya. Tunjuk pengelola lain untuk tiap proyek di halaman Proyek, lalu nonaktifkan lagi.',
     reject:
       'Bila pendaftarannya ditolak sekarang, proyek berikut kehilangan pengelolanya. Tunjuk pengelola lain untuk tiap proyek di halaman Proyek, lalu tolak lagi.',
   },
