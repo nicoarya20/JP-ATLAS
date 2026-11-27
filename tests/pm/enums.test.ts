@@ -36,10 +36,15 @@ const EXPECTED: Record<string, readonly (string | number)[]> = {
   // Addition for story-mode and template-mode (docs/plans/project-create-story-template.md),
   // migration 0024: what a saved project_template was built from.
   PROJECT_TEMPLATE_SOURCES: ['story', 'manual', 'project'],
+  // H-E2: the Inbox tuples moved here from server/db/schema.notification.ts (values of migration 0017/0021).
+  NOTIFICATION_LANES: ['action', 'info'],
+  NOTIFICATION_REF_TYPES: ['task', 'project', 'user', 'event', 'comment', 'leave'],
+  RESOLVE_REASONS: ['acted', 'elsewhere', 'target_closed', 'superseded', 'expired'],
+  NOTIFICATION_PREF_CATEGORIES: ['event_reminder', 'news'],
 };
 
 describe('shared enum tuples', () => {
-  it('exports exactly the S0-S2, S5a plan and S7 Event tuples (no other stage tuples)', () => {
+  it('exports exactly the S0-S2, S3 Inbox, S5a plan and S7 Event tuples (no other stage tuples)', () => {
     expect(Object.keys(enums).sort()).toEqual(Object.keys(EXPECTED).sort());
   });
 

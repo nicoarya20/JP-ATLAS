@@ -6,9 +6,9 @@
 import type {
   NotificationLane,
   NotificationRefType,
+  ProjectMemberRole,
   ResolveReason,
-} from '../db/schema.notification';
-import type { ProjectMemberRole } from '../pm/enums';
+} from '../pm/enums';
 
 export type { NotificationLane, NotificationRefType, ResolveReason };
 

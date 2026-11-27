@@ -7,8 +7,7 @@
  * placeholders are filled by `cardSentence`, so a card never renders a raw template.
  */
 
-import type { NotificationPrefCategory } from '../db/schema.notification';
-import { NOTIFICATION_LANES, RESOLVE_REASONS } from '../db/schema.notification';
+import { NOTIFICATION_LANES, type NotificationPrefCategory, RESOLVE_REASONS } from '../pm/enums';
 import type { CopyVars, NotificationKind, NotificationLane } from './notification.types';
 
 export type { NotificationPrefCategory };

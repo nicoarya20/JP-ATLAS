@@ -12,8 +12,8 @@
 import { and, eq, inArray, isNull, sql } from 'drizzle-orm';
 import { union } from 'drizzle-orm/pg-core';
 import { notificationPref, projectMember, task, taskComment, user } from '../db/schema';
-import type { NotificationPrefCategory } from '../db/schema.notification';
 import { isAdminRole, ROLES } from '../permissions';
+import type { NotificationPrefCategory } from '../pm/enums';
 import type { Executor } from '../pm/tx';
 import type { NotificationLane } from './notification.types';
 
