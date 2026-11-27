@@ -85,7 +85,7 @@ describe('attention filter: statements stay constant', () => {
   it('does not touch the database for attention in a status that has no condition', async () => {
     const { me, marker } = await seedLate(2);
     const r = await counted(me, marker, { attention: true, status: 'draft' });
-    expect(r.r).toEqual({ items: [], total: 0 });
+    expect(r.r).toEqual({ items: [], total: 0, nextCursor: null });
     expect(r.count).toBe(0);
   });
 });

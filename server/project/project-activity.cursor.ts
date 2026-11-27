@@ -19,7 +19,7 @@ const PG_TIMESTAMP =
   /^\d{4}-\d{2}-\d{2}[ T](?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d{1,6})?(?:Z|[+-]\d{2}(?::?\d{2})?)?$/;
 
 /** True for a timestamp Postgres will accept as `timestamptz`, so a forged cursor is a 422, not a 500. */
-function isCursorTime(s: string): boolean {
+export function isCursorTime(s: string): boolean {
   if (!PG_TIMESTAMP.test(s)) return false;
   const day = s.slice(0, 10);
   return new Date(`${day}T00:00:00Z`).toISOString().slice(0, 10) === day;

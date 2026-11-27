@@ -1,9 +1,10 @@
 /** Joining the pages of the project list that "Tampilkan lebih banyak" loaded one after another. */
 
 /**
- * Items of every loaded page, each project once and in first-seen order. The list pages by offset, so
- * a project edited between two requests can move into the next page and come back a second time
- * (PD-03); showing it twice would also give React two rows with the same key.
+ * Items of every loaded page, each project once and in first-seen order. The list pages by keyset
+ * (H-I4), so a row no longer comes back on the next page; the guard stays because a project can still
+ * appear twice when react-query refetches the pages one after another while someone edits it, and
+ * React must never get two rows with the same key.
  */
 export function mergeProjectPages<T extends { id: string }>(
   pages: readonly { items: readonly T[] }[],

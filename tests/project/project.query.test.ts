@@ -167,7 +167,7 @@ describe('listProjects search, filter, order and paging', () => {
     expect(names(page)).toEqual([`${mk} 3`]);
     expect(page.total).toBe(3);
     const past = await list(lead, mk, { limit: 2, offset: 40 });
-    expect(past).toEqual({ items: [], total: 3 });
+    expect(past).toEqual({ items: [], total: 3, nextCursor: null });
   });
 });
 

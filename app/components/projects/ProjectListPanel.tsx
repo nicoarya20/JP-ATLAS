@@ -1,15 +1,19 @@
 /** The card under the stat tiles on `/app/projects`: filters, the load error, and the results or empty state. */
-import { Alert, Box, Stack } from '@mantine/core';
+import { Alert, Box, Stack, Text } from '@mantine/core';
 import type { ComponentProps } from 'react';
 import { FiAlertCircle } from 'react-icons/fi';
 import { projectErrorMessage } from '~/lib/projects-api';
-import { type ProjectFilters as Filters, hasProjectFilters } from '~/lib/projects-filters';
+import {
+  type ProjectFilters as Filters,
+  ganttHidesSettled,
+  hasProjectFilters,
+} from '~/lib/projects-filters';
 import type { useProjectPages } from '~/lib/use-project-list';
 import { allProjectsHref, clearFiltersHref, emptyKind, ProjectEmpty } from './ProjectEmpty';
 import { ProjectFilters } from './ProjectFilters';
 import { ProjectResults } from './ProjectResults';
 import { mergeProjectPages } from './project-pages';
-import { LIST_COPY } from './projects.copy';
+import { GANTT_COPY, LIST_COPY } from './projects.copy';
 
 type Props = {
   filters: Filters;
@@ -44,6 +48,11 @@ export function ProjectListPanel({
     >
       <Stack gap="lg">
         <ProjectFilters filters={filters} canSeeAll={canSeeAll} onChange={onChange} />
+        {ganttHidesSettled(filters) && (
+          <Text size="sm" c="dimmed">
+            {GANTT_COPY.settledHidden}
+          </Text>
+        )}
         {pages.isError && (
           <Alert
             color="red"

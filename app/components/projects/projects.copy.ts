@@ -154,6 +154,9 @@ export const GANTT_COPY = {
   todayIn: (date: string) => `Garis putus-putus merah: hari ini, ${date}.`,
   todayOut: (date: string) => `Hari ini (${date}) di luar rentang yang ditampilkan.`,
   scrollHint: 'Geser ke samping untuk melihat bulan lainnya.',
+  /** H-I4: the default timeline shows the work still ahead. */
+  settledHidden:
+    'Proyek Selesai dan Dibatalkan tidak ditampilkan di Gantt. Pilih status Selesai untuk melihatnya.',
   legendTitle: 'Arti warna batang',
   legendNoCondition: 'Proyek tanpa kondisi memakai warna statusnya.',
   dueOnlyLegend: 'Belah ketupat: baru ada tenggat, belum ada tanggal mulai.',

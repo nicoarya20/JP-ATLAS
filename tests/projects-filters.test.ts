@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'bun:test';
 import {
   DEFAULT_PROJECT_FILTERS,
+  ganttHidesSettled,
   hasProjectFilters,
   PROJECT_PAGE_SIZE,
   PROJECT_SEARCH_MAX,
@@ -191,9 +192,25 @@ describe('toProjectQuery', () => {
       'rencana',
       'scope',
       'sort',
+      'terbuka',
     ]);
     expect(toProjectQuery(parse('tampilan=gantt')).rencana).toBe('1');
     expect(toProjectQuery(parse('')).rencana).toBeUndefined();
+  });
+
+  it('leaves settled projects out of the default timeline only (H-I4)', () => {
+    expect(toProjectQuery(parse('tampilan=gantt')).terbuka).toBe('1');
+    expect(ganttHidesSettled(parse('tampilan=gantt'))).toBe(true);
+    // A chosen status, or "Perlu perhatian", already says what to draw.
+    for (const qs of [
+      'tampilan=gantt&status=selesai',
+      'tampilan=gantt&perhatian=1',
+      '',
+      'tampilan=grid',
+    ]) {
+      expect(toProjectQuery(parse(qs)).terbuka).toBeUndefined();
+      expect(ganttHidesSettled(parse(qs))).toBe(false);
+    }
   });
 
   it('maps sort, search and page', () => {

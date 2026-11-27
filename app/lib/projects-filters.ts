@@ -109,7 +109,10 @@ export function projectFiltersToParams(f: ProjectFilters): URLSearchParams {
   return sp;
 }
 
-/** Query for `GET /api/app/projects`; the server pages with `page` + `limit` and answers `total`. */
+/**
+ * Query for `GET /api/app/projects`; the server answers `total` and a keyset `nextCursor`, which the
+ * list sends back as `cursor` (H-I4). `page` stays 1: it is only the old offset paging.
+ */
 export type ProjectListQuery = {
   scope: 'mine' | 'all';
   status?: ProjectStatus;
@@ -119,9 +122,19 @@ export type ProjectListQuery = {
   perhatian?: typeof ATTENTION_ON;
   /** `'1'` adds each project's phases and milestones; only the timeline draws them. */
   rencana?: typeof ATTENTION_ON;
+  /** `'1'` leaves out Selesai and Dibatalkan (the Gantt view without a status, H-I4). */
+  terbuka?: typeof ATTENTION_ON;
   page: number;
   limit: number;
+  cursor?: string;
 };
+
+/**
+ * The timeline is a plan of the work still ahead: without a status chosen it leaves finished and
+ * canceled projects out (H-I4). "Perlu perhatian" already means running projects only.
+ */
+export const ganttHidesSettled = (f: ProjectFilters): boolean =>
+  f.tampilan === 'gantt' && f.status === null && !f.perhatian;
 
 /** Rows per request: the timeline asks for the biggest page the server allows. */
 export const pageSizeFor = (view: ViewSlug): number =>
@@ -138,6 +151,7 @@ export function toProjectQuery(
     ...(f.q.trim() ? { q: f.q.trim() } : {}),
     ...(f.perhatian ? { perhatian: ATTENTION_ON } : {}),
     ...(f.tampilan === 'gantt' ? { rencana: ATTENTION_ON } : {}),
+    ...(ganttHidesSettled(f) ? { terbuka: ATTENTION_ON } : {}),
     page: f.hal,
     limit,
   };
