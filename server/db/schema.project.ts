@@ -76,5 +76,9 @@ export const projectMember = pgTable(
     oneOf(t.role, PROJECT_MEMBER_ROLES),
     // "My projects" lookup starts from the user; the PK already covers the project-first direction.
     index('project_member_user_id_idx').on(t.userId),
+    // "The managers of this project": the sole-manager check before an account is deleted and the
+    // manager list of `setProjectLead` filter on (project_id, role); the PK alone reads every member row
+    // of the project (H-D4, migration 0028).
+    index('project_member_project_id_role_idx').on(t.projectId, t.role),
   ],
 );
