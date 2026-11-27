@@ -1,64 +1,47 @@
 /** Full activity history of a project (H-B12): a kind filter, a table on desktop, cards on phones, keyset "Muat lebih banyak". */
-import { Box, Button, Chip, Group, Paper, Stack, Table, Text, Title } from '@mantine/core';
+import { Button, Chip, Group, Stack, Text, Title } from '@mantine/core';
 import type { ActivityItemDto } from '@server/project/project-activity.dto';
 import { FiActivity } from 'react-icons/fi';
 import { DateText } from '~/components/ui/DateText';
 import { EmptyState } from '~/components/ui/EmptyState';
 import { MemberAvatar } from '~/components/ui/MemberAvatar';
+import { type ResponsiveColumn, ResponsiveTable } from '~/components/ui/ResponsiveTable';
 import { HISTORY_COPY } from './history.copy';
 import { HISTORY_SLUGS, type HistorySlug, historyHref } from './history-kind';
 
 const actorOf = (item: ActivityItemDto) => item.actorName ?? HISTORY_COPY.unknownActor;
 
-function HistoryTable({ items }: { items: readonly ActivityItemDto[] }) {
-  return (
-    <Box style={{ overflowX: 'auto' }} visibleFrom="sm">
-      <Table verticalSpacing="sm">
-        <Table.Thead>
-          <Table.Tr>
-            <Table.Th>{HISTORY_COPY.colWhat}</Table.Th>
-            <Table.Th>{HISTORY_COPY.colWho}</Table.Th>
-            <Table.Th>{HISTORY_COPY.colWhen}</Table.Th>
-          </Table.Tr>
-        </Table.Thead>
-        <Table.Tbody>
-          {items.map((item) => (
-            <Table.Tr key={item.id}>
-              <Table.Td>
-                <Text size="sm">{item.text}</Text>
-              </Table.Td>
-              <Table.Td>
-                <Group gap="xs" wrap="nowrap">
-                  <MemberAvatar name={actorOf(item)} />
-                  <Text size="sm">{actorOf(item)}</Text>
-                </Group>
-              </Table.Td>
-              <Table.Td style={{ whiteSpace: 'nowrap' }}>
-                <DateText value={item.createdAt} mode="datetime" />
-              </Table.Td>
-            </Table.Tr>
-          ))}
-        </Table.Tbody>
-      </Table>
-    </Box>
-  );
-}
+const COLUMNS: ResponsiveColumn<ActivityItemDto>[] = [
+  { key: 'what', header: HISTORY_COPY.colWhat, cell: (item) => <Text size="sm">{item.text}</Text> },
+  {
+    key: 'who',
+    header: HISTORY_COPY.colWho,
+    cell: (item) => (
+      <Group gap="xs" wrap="nowrap" miw={0}>
+        <MemberAvatar name={actorOf(item)} />
+        <Text size="sm" truncate miw={0}>
+          {actorOf(item)}
+        </Text>
+      </Group>
+    ),
+  },
+  {
+    key: 'when',
+    header: HISTORY_COPY.colWhen,
+    cell: (item) => <DateText value={item.createdAt} mode="datetime" />,
+  },
+];
 
-function HistoryCards({ items }: { items: readonly ActivityItemDto[] }) {
+/** Phone layout of one row: who, what, then when. */
+function HistoryCard({ item }: { item: ActivityItemDto }) {
   return (
-    <Stack gap="xs" hiddenFrom="sm" role="list">
-      {items.map((item) => (
-        <Paper key={item.id} withBorder p="sm" role="listitem">
-          <Group gap="sm" wrap="nowrap" align="flex-start">
-            <MemberAvatar name={actorOf(item)} />
-            <Stack gap={4} miw={0} flex={1}>
-              <Text size="sm">{item.text}</Text>
-              <DateText value={item.createdAt} mode="datetime" />
-            </Stack>
-          </Group>
-        </Paper>
-      ))}
-    </Stack>
+    <Group gap="sm" wrap="nowrap" align="flex-start">
+      <MemberAvatar name={actorOf(item)} />
+      <Stack gap={4} miw={0} flex={1}>
+        <Text size="sm">{item.text}</Text>
+        <DateText value={item.createdAt} mode="datetime" />
+      </Stack>
+    </Group>
   );
 }
 
@@ -98,21 +81,23 @@ export function ActivityHistory(props: Props) {
           </Group>
         </Chip.Group>
       </Group>
-      {items.length === 0 ? (
-        <EmptyState
-          icon={FiActivity}
-          title={filtered ? HISTORY_COPY.emptyFiltered : HISTORY_COPY.empty}
-          description={filtered ? HISTORY_COPY.emptyFilteredHint : HISTORY_COPY.emptyHint}
-          action={
-            filtered ? { label: HISTORY_COPY.showAll, to: historyHref(projectId) } : undefined
-          }
-        />
-      ) : (
-        <>
-          <HistoryTable items={items} />
-          <HistoryCards items={items} />
-        </>
-      )}
+      <ResponsiveTable
+        columns={COLUMNS}
+        rows={[...items]}
+        getRowKey={(item) => item.id}
+        renderCard={(item) => <HistoryCard item={item} />}
+        label={HISTORY_COPY.title}
+        empty={
+          <EmptyState
+            icon={FiActivity}
+            title={filtered ? HISTORY_COPY.emptyFiltered : HISTORY_COPY.empty}
+            description={filtered ? HISTORY_COPY.emptyFilteredHint : HISTORY_COPY.emptyHint}
+            action={
+              filtered ? { label: HISTORY_COPY.showAll, to: historyHref(projectId) } : undefined
+            }
+          />
+        }
+      />
       {failed && (
         <Text size="sm" c="danger">
           {HISTORY_COPY.failed}
