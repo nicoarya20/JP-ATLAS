@@ -67,6 +67,7 @@ const BODY: Record<string, unknown> = {
     defaultRole: null,
     invitationTtlDays: null,
   },
+  'PUT /settings/team-time-zone': { zone: null },
 };
 
 /**
@@ -90,6 +91,9 @@ const ALLOWED: Record<string, readonly string[] | null> = {
   'DELETE /settings/announcement': [ROLES.ADMIN, ROLES.SUPER_ADMIN],
   'GET /settings/access-policy': [ROLES.ADMIN, ROLES.SUPER_ADMIN],
   'PUT /settings/access-policy': [ROLES.ADMIN, ROLES.SUPER_ADMIN],
+  // QC-09: the team time zone is an organisation fact Admin owns, like branding.
+  'GET /settings/team-time-zone': [ROLES.ADMIN, ROLES.SUPER_ADMIN],
+  'PUT /settings/team-time-zone': [ROLES.ADMIN, ROLES.SUPER_ADMIN],
 };
 
 type Row = { method: string; path: string };

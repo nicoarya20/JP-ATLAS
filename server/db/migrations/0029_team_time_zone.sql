@@ -1,0 +1,2 @@
+-- Why: Tim pengguna ada di WITA; zona waktu tim jadi setelan Admin (QC-09). NULL = perilaku lama (APP_TIME_ZONE atau Asia/Jakarta), jadi migrasi ini sendiri tidak mengubah tanggal apa pun.
+ALTER TABLE "app_setting" ADD COLUMN IF NOT EXISTS "team_time_zone" text;
