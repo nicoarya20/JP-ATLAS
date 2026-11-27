@@ -343,6 +343,33 @@ describe('agendaFor', () => {
     expect(seen).not.toContain(over.id);
   });
 
+  it('cuts the window at local midnight of the team zone, not at a UTC-shifted instant', async () => {
+    // From 10:00 WIB on 7 Oct: +870 min = 8 Oct 00:30 WIB, +2250 = 8 Oct 23:30 WIB,
+    // +2310 = 9 Oct 00:30 WIB, +3690 = 9 Oct 23:30 WIB. The window closes at 9 Oct 00:00 WIB.
+    // The old `(<date> + 2) AT TIME ZONE tz` closed it at 9 Oct 14:00 WIB and let 00:30 in.
+    const earlyTomorrow = await perTest.event({ creator: guest, project: null, startsInMin: 870 });
+    const lateTomorrow = await perTest.event({ creator: guest, project: null, startsInMin: 2250 });
+    const earlyAfter = await perTest.event({ creator: guest, project: null, startsInMin: 2310 });
+    const lateAfter = await perTest.event({ creator: guest, project: null, startsInMin: 3690 });
+    const seen = (await agendaFor(principal(guest), clock)).map((i) => i.id);
+    expect(seen).toEqual([earlyTomorrow.id, lateTomorrow.id]);
+    expect(seen).not.toContain(earlyAfter.id);
+    expect(seen).not.toContain(lateAfter.id);
+  });
+
+  it('keeps a meeting that runs across midnight while it is still in progress', async () => {
+    // 23:30 WIB on 7 Oct, read at 00:10 WIB on 8 Oct: "today" is now the 8th and the meeting is on.
+    const nearMidnight = new Date('2026-10-07T17:10:00Z');
+    const across = await perTest.event({
+      creator: guest,
+      project: null,
+      startsInMin: 13 * 60 + 30,
+      durationMin: 60,
+    });
+    const after: EventClock = { now: nearMidnight, today: '2026-10-08', timeZone: TIME_ZONE };
+    expect((await agendaFor(principal(guest), after)).map((i) => i.id)).toContain(across.id);
+  });
+
   it(`shows at most ${AGENDA_LIMIT} rows`, async () => {
     await Promise.all(
       Array.from({ length: AGENDA_LIMIT + 3 }, (_, i) =>

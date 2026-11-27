@@ -16,6 +16,7 @@ import { canViewEvent } from '../access/event.policy';
 import type { Membership, Principal } from '../access/types';
 import { db } from '../db';
 import { event, eventNote, project } from '../db/schema';
+import { shiftDate, zonedDayStart } from '../metrics/dates';
 import { decodeCursor, encodeCursor } from '../pm/keyset';
 import { PAGE_LIMIT_DEFAULT, PAGE_LIMIT_MAX } from '../pm/limits';
 import type { Executor } from '../pm/tx';
@@ -190,15 +191,16 @@ export async function getEvent(
 
 /**
  * The Agenda widget of the Beranda: at most four of my own events (mine = I created it or I am
- * invited) that have not ended yet and start before the end of tomorrow. The day boundary is computed by Postgres
- * from `clock.today` and the team zone, so a local midnight is never guessed in JavaScript.
+ * invited) that have not ended yet and start before the end of tomorrow. "End of tomorrow" is the
+ * local midnight two days after `clock.today` in the team zone, turned into an instant by
+ * `zonedDayStart` like the calendar range; Postgres' `<date> AT TIME ZONE` reads the zone backwards.
  */
 export async function agendaFor(
   p: Principal,
   clock: EventClock,
   exec: Executor = db,
 ): Promise<AgendaItem[]> {
-  const endOfTomorrow = sql`((${clock.today}::date + 2) AT TIME ZONE ${clock.timeZone})`;
+  const endOfTomorrow = zonedDayStart(shiftDate(clock.today, 2), clock.timeZone);
   const rows = await exec
     .select(eventColumns)
     .from(event)
@@ -214,7 +216,7 @@ export async function agendaFor(
           WHERE ep."event_id" = ${event.id} AND ep."user_id" = ${p.id}))`,
         // Cut on `ends_at`, like the list's "Akan datang" tab: a meeting in progress is still on the agenda.
         sql`${event.endsAt} > ${instant(clock.now)}`,
-        sql`${event.startsAt} < ${endOfTomorrow}`,
+        sql`${event.startsAt} < ${instant(endOfTomorrow)}`,
       ),
     )
     .orderBy(asc(event.startsAt), asc(event.id))
