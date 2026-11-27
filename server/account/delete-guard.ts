@@ -1,9 +1,15 @@
 /**
  * Guards for deleting your own account through Better Auth `/delete-user`: open to every role
- * (owner decision 28 Nov 2026, P9 P-1), never while impersonating, never while sole manager.
+ * (owner decision 28 Nov 2026, P9 P-1), but never while impersonating, never for a held account
+ * (N04/N05: a rejected account must not erase its rejection and sign up again), and never while
+ * sole manager of a live project.
  */
 import { APIError } from 'better-auth/api';
+import { eq } from 'drizzle-orm';
+import { db } from '../db';
+import { user as userTable } from '../db/schema';
 import { getDeleteBlockers } from './delete-precheck';
+import { heldKindOf } from './status';
 
 /** Refused while an Admin drives the session: the account is not theirs to delete. */
 export const DELETE_FORBIDDEN = {
@@ -11,6 +17,9 @@ export const DELETE_FORBIDDEN = {
   message:
     'Akun tidak bisa dihapus selama impersonasi. Berhenti impersonasi dulu; pemilik akun bisa menghapusnya sendiri.',
 } as const;
+/** Same code for a held (pending, rejected, blocked) account: only an Admin may remove it. */
+export const DELETE_HELD_MESSAGE =
+  'Akun yang belum disetujui, ditolak, atau diblokir tidak bisa dihapus sendiri. Hubungi Admin.';
 export const SOLE_MANAGER_CODE = 'SOLE_MANAGER';
 
 /** "Tunjuk pengelola lain untuk proyek A, B dulu."; the names are the project names only, never people. */
@@ -33,14 +42,27 @@ async function isImpersonating(request: Request | undefined): Promise<boolean> {
   return Boolean(session?.session.impersonatedBy);
 }
 
+/** Read fresh from the row, not the session payload, so a rejection made a second ago holds. */
+async function isHeld(userId: string): Promise<boolean> {
+  const [row] = await db
+    .select({
+      banned: userTable.banned,
+      banExpires: userTable.banExpires,
+      approvalStatus: userTable.approvalStatus,
+    })
+    .from(userTable)
+    .where(eq(userTable.id, userId))
+    .limit(1);
+  return !row || heldKindOf(row) !== null;
+}
+
+const forbidden = (message: string) =>
+  new APIError('FORBIDDEN', { message, code: DELETE_FORBIDDEN.code });
+
 /** `user.deleteUser.beforeDelete`: throws before anything is deleted, so a refusal has no side effect. */
 export async function guardSelfDelete(sessionUser: SessionUser, request?: Request): Promise<void> {
-  if (await isImpersonating(request)) {
-    throw new APIError('FORBIDDEN', {
-      message: DELETE_FORBIDDEN.message,
-      code: DELETE_FORBIDDEN.code,
-    });
-  }
+  if (await isImpersonating(request)) throw forbidden(DELETE_FORBIDDEN.message);
+  if (await isHeld(sessionUser.id)) throw forbidden(DELETE_HELD_MESSAGE);
   const blockers = await getDeleteBlockers(sessionUser.id);
   if (blockers.total > 0) {
     throw new APIError('CONFLICT', {

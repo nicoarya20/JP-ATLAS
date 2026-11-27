@@ -33,7 +33,7 @@ const cookieOf = (res: Response) =>
     .map((c) => c.split(';', 1)[0])
     .join('; ');
 
-/** A real email account, signed in; `superAdmin` puts its email on the allowlist like SUPER_ADMIN_EMAILS does. */
+/** A real, approved email account, signed in; `superAdmin` puts its email on the allowlist like SUPER_ADMIN_EMAILS does. */
 async function account(label: string, superAdmin: boolean) {
   const email = `${TAG}-${label}@example.test`;
   emails.push(email);
@@ -43,6 +43,8 @@ async function account(label: string, superAdmin: boolean) {
   );
   expect(up.status).toBe(200);
   const [row] = await db.select().from(user).where(eq(user.email, email));
+  // Approved like any working account: a held (pending) one may never delete itself (N05).
+  await db.update(user).set({ approvalStatus: 'approved' }).where(eq(user.id, row.id));
   if (superAdmin) (superAdminEmails as Set<string>).add(email);
   const signIn = await call('/api/auth/sign-in/email', json('', { email, password: PASSWORD }));
   expect(signIn.status).toBe(200);
