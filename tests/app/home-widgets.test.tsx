@@ -221,6 +221,29 @@ describe('Latest Activity', () => {
     expect(html).toContain('href="/app/tasks/30"');
   });
 
+  it('keeps one time style: relative when recent, then the date and minute without seconds (QC-13)', async () => {
+    const rows = [
+      {
+        id: 'a:new',
+        text: 'Baru',
+        projectName: 'P',
+        at: '2026-10-06T22:00:00.000Z',
+        taskNumber: 1,
+      },
+      {
+        id: 'a:old',
+        text: 'Lama',
+        projectName: 'P',
+        at: '2026-09-01T10:17:40.000Z',
+        taskNumber: 2,
+      },
+    ];
+    const html = await renderUi(<HomeActivity widget={{ ok: true, data: rows }} retry={RETRY} />);
+    expect(html).toContain('P · 5 jam yang lalu');
+    expect(html).toContain('P · 1 Sep 2026, 10.17');
+    expect(html).not.toMatch(/\d{2}\.\d{2}\.\d{2}/);
+  });
+
   it('has an empty state and a retry prompt', async () => {
     const empty = await renderUi(<HomeActivity widget={{ ok: true, data: [] }} retry={RETRY} />);
     expect(empty).toContain('Belum ada aktivitas di proyek Anda.');

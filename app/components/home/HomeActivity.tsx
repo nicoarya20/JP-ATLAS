@@ -19,14 +19,14 @@ function ActivityRow({ item }: { item: HomeActivityItem }) {
           {item.text}
         </Anchor>
         <Text size="xs" c="dimmed">
-          {`${item.projectName} · ${time.relative(item.at)}`}
+          {`${item.projectName} · ${time.recent(item.at)}`}
         </Text>
       </Box>
     </Group>
   );
 }
 
-/** "Latest Activity": the newest changes and comments in the viewer's projects. */
+/** "Aktivitas Terbaru": the newest changes and comments in the viewer's projects. */
 export function HomeActivity({
   widget,
   retry,

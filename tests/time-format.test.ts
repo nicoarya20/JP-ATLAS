@@ -5,7 +5,14 @@ import { Glob } from 'bun';
 import { createElement } from 'react';
 import { renderToString } from 'react-dom/server';
 import { createStaticHandler, createStaticRouter, StaticRouterProvider } from 'react-router';
-import { type RenderClock, requestClock, useTimeFormat } from '../app/lib/time-format';
+import {
+  formatDateMinute,
+  formatRecent,
+  RECENT_RELATIVE_DAYS,
+  type RenderClock,
+  requestClock,
+  useTimeFormat,
+} from '../app/lib/time-format';
 import { formatDateTime } from '../app/lib/visits-format';
 
 const ROOT = path.join(import.meta.dir, '..');
@@ -30,6 +37,34 @@ describe('formatDateTime', () => {
     const iso = '2026-09-28T00:30:00.000Z';
     expect(formatDateTime(iso, 'UTC')).toContain('00.30.00');
     expect(formatDateTime(iso, 'Asia/Jayapura')).toContain('09.30.00');
+  });
+});
+
+describe('formatRecent (QC-13: one feed style, no seconds)', () => {
+  const now = Date.parse('2026-11-27T05:00:00.000Z'); // test-only
+  const ago = (ms: number) => new Date(now - ms).toISOString();
+  const HOUR = 3_600_000;
+  const DAY = 24 * HOUR;
+
+  it('prints the date and the minute, never the second', () => {
+    expect(formatDateMinute('2026-10-19T10:17:40.000Z', 'Asia/Jakarta')).toBe('19 Okt 2026, 17.17');
+    expect(formatDateMinute('not a date')).toBe('—');
+  });
+
+  it('stays relative within the recent window', () => {
+    expect(formatRecent(ago(5 * HOUR), now, 'UTC')).toBe('5 jam yang lalu');
+    expect(formatRecent(ago(3 * DAY), now, 'UTC')).toBe('3 hari yang lalu');
+    expect(formatRecent(ago(RECENT_RELATIVE_DAYS * DAY - HOUR), now, 'UTC')).toContain('hari');
+  });
+
+  it('switches to the date and minute after the window, with no seconds', () => {
+    expect(formatRecent('2026-10-19T10:17:40.000Z', now, 'Asia/Jakarta')).toBe(
+      '19 Okt 2026, 17.17',
+    );
+    const edge = formatRecent(ago(RECENT_RELATIVE_DAYS * DAY), now, 'UTC');
+    expect(edge).toBe('20 Nov 2026, 05.00');
+    expect(edge).not.toMatch(/\d{2}\.\d{2}\.\d{2}/);
+    expect(formatRecent('nope', now)).toBe('—');
   });
 });
 

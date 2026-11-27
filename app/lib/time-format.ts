@@ -39,6 +39,44 @@ export function rememberTimeZone(): void {
   document.cookie = `${TZ_COOKIE}=${tz}; path=/; max-age=31536000; samesite=lax`;
 }
 
+/** A feed stays relative ("3 hari yang lalu") this long, then shows the date and minute (QC-13). */
+export const RECENT_RELATIVE_DAYS = 7;
+const DAY_MS = 86_400_000;
+
+const minuteFmts = new Map<string, Intl.DateTimeFormat>();
+
+/** "19 Okt 2026, 17.17" in `timeZone`: the date and the minute, never the second. */
+export function formatDateMinute(iso: string, timeZone?: string): string {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return '—';
+  const key = timeZone ?? '';
+  let fmt = minuteFmts.get(key);
+  if (!fmt) {
+    fmt = new Intl.DateTimeFormat('id-ID', {
+      day: 'numeric',
+      month: 'short',
+      year: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit',
+      timeZone,
+    });
+    minuteFmts.set(key, fmt);
+  }
+  return fmt.format(d);
+}
+
+/**
+ * One style for an activity feed: relative within `RECENT_RELATIVE_DAYS`, then `formatDateMinute`.
+ * Unlike `formatRelative` (log pages), an older row never falls back to a time with seconds.
+ */
+export function formatRecent(iso: string, now: number, timeZone?: string): string {
+  const t = new Date(iso).getTime();
+  if (Number.isNaN(t)) return '—';
+  return Math.abs(now - t) < RECENT_RELATIVE_DAYS * DAY_MS
+    ? formatRelative(iso, now, timeZone)
+    : formatDateMinute(iso, timeZone);
+}
+
 const subscribeNever = () => () => {};
 
 /** false during SSR and the hydration render, true afterwards (and on client-only mounts). */
@@ -65,5 +103,6 @@ export function useTimeFormat() {
     now,
     dateTime: (iso: string) => formatDateTime(iso, timeZone),
     relative: (iso: string) => formatRelative(iso, now(), timeZone),
+    recent: (iso: string) => formatRecent(iso, now(), timeZone),
   };
 }
