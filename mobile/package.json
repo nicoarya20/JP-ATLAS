@@ -64,7 +64,6 @@
     "ios:sim:prod": "mkdir -p .logs && expo start --port 8082 --ios --no-dev --minify 2>&1 | tee .logs/metro.log",
     "web": "expo start --port 8082 --web",
     "lint": "biome check .",
-    "pretypecheck": "bun -e \"const f = 'expo-env.d.ts'; if (!(await Bun.file(f).exists())) await Bun.write(f, '/// <reference types=' + JSON.stringify('expo/types') + ' />\\n');\"",
     "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.node.json",
     "theme:css": "bun scripts/sync-theme-css.ts",
     "test": "jest"

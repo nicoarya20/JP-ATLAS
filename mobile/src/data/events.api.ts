@@ -121,7 +121,7 @@ export function eventResource(id: string): Resource<EventDetailWire> {
 const SEARCH_MAX = 100;
 
 /**
- * Guest candidates by name (`GET /events/people`: people who share a project with me, the first 20 by name). Not a resource:
+ * Guest candidates by name (`GET /events/people`, which is the team picker: the first 20 by name). Not a resource:
  * each search is its own short-lived answer, kept by the picker that asked.
  */
 export async function searchEventPeople(q: string): Promise<EventPersonWire[]> {
