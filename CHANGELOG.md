@@ -312,7 +312,6 @@ Semua perubahan penting di project ini dicatat di sini. Format mengikuti
 - Label status di tabel daftar proyek tidak lagi terpotong ("Berjal…").
 - Waktu di Aktivitas Terbaru memakai satu gaya: relatif sampai 7 hari, lalu tanggal dan jam tanpa detik (mis. "19 Okt 2026, 17.17").
 - Tes kontrak indeks "tugas per yang mengerjakan" tidak lagi gagal di lari penuh karena sisa data berkas tes lain.
-- `bun run typecheck` di `mobile/` tidak lagi melapor 5 galat palsu di clone baru (`expo-env.d.ts` dibuat otomatis bila belum ada).
 - **Back dari layar menu More di aplikasi mobile tidak lagi membuka layar dari kunjungan sebelumnya.** Misalnya setelah membuka lalu menutup **Edit profile**, membuka **Inbox** lalu menekan Back dulu kembali ke Edit profile; begitu juga Team → Back → Inbox → Back kembali ke Team. Kini layar More yang dibuka dari panel More, Profil, atau Home kembali ke Home saat Back, sedangkan Back di dalam More (mis. dari Edit profile ke Settings) tetap seperti biasa.
 - **Tab Inbox di aplikasi mobile tidak lagi berubah tinggi saat berpindah tab.** Saat **Needs your response** sedang dibuka, labelnya turun ke baris kedua sehingga baris tab lebih tinggi daripada saat **Latest updates** dibuka. Kini label tetap satu baris di kedua tab. Tab lain yang memakai kontrol yang sama (Tasks, Projects, Events, Team, Users) juga tidak lagi bergeser saat diganti.
 - **Pilihan tampilan di daftar proyek (List / Grid / Gantt) tidak lagi berantakan.** Di baris yang sempit, ikon "Gantt" turun ke atas tulisannya sehingga tombolnya lebih tinggi dari yang lain; kini ikon dan teks tiap pilihan selalu sebaris dan pemilihnya tidak ikut dipersempit.
@@ -359,7 +358,6 @@ Semua perubahan penting di project ini dicatat di sini. Format mengikuti
 - **Tombol "Coba lagi" di halaman Pengguna kini terlihat sedang bekerja.** Saat daftar pengguna, antrean persetujuan, daftar undangan, atau riwayat ketersediaan gagal dimuat, menekan **Coba lagi** tidak memberi tanda apa pun selama permintaan berjalan, sehingga mudah ditekan berkali-kali karena dikira tidak berfungsi. Sekarang tombolnya menampilkan keadaan sedang memuat sampai jawabannya datang.
 
 ### Removed
-- Dua perubahan kecil di folder `mobile/` (baris `pretypecheck` dan satu komentar) dikembalikan: aplikasi mobile dikelola terpisah.
 - Tombol "Rekam suara · segera" di Tulis saja dan bagian "Notulensi … segera hadir" di detail acara disembunyikan sampai fiturnya tersedia.
 - **Kotak centang di tiap kartu All tasks (aplikasi mobile) dihapus.** Kotak itu bawaan prototipe untuk memilih banyak tugas sekaligus, tetapi tidak pernah punya fungsi: mencentangnya tidak menyelesaikan atau mengubah tugas apa pun. Kartu tetap dibuka dengan mengetuknya.
 - Di aplikasi mobile, layar pratinjau **Import tasks (CSV)** dan **pengaturan tugas proyek** dihapus karena server belum menyediakannya. Seluruh data contoh di perangkat ikut dihapus: semua layar aplikasi mobile kini memakai data server.
