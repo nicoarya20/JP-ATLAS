@@ -6,12 +6,20 @@ import { isoDateIn } from '@server/metrics/dates';
 import { toPrincipal } from '@server/project/membership.query';
 import { listProjects } from '@server/project/project.query';
 import { projectStats } from '@server/project/project-stats.query';
+import { useEffect } from 'react';
 import { FiAlertCircle, FiPlus } from 'react-icons/fi';
-import { Link } from 'react-router';
-import { clearFiltersHref, emptyKind, ProjectEmpty } from '~/components/projects/ProjectEmpty';
+import { Link, useLocation } from 'react-router';
+import { rememberProjectList } from '~/components/projects/list-return';
+import {
+  allProjectsHref,
+  clearFiltersHref,
+  emptyKind,
+  ProjectEmpty,
+} from '~/components/projects/ProjectEmpty';
 import { ProjectFilters } from '~/components/projects/ProjectFilters';
 import { ProjectResults } from '~/components/projects/ProjectResults';
 import { ProjectStatTiles } from '~/components/projects/ProjectStatTiles';
+import { mergeProjectPages } from '~/components/projects/project-pages';
 import { LIST_COPY } from '~/components/projects/projects.copy';
 import { PageContainer } from '~/components/ui/PageContainer';
 import { PageHeader } from '~/components/ui/PageHeader';
@@ -76,11 +84,14 @@ export function shouldRevalidate({ currentUrl, nextUrl }: { currentUrl: URL; nex
 
 export default function ProjectsPage({ loaderData }: Route.ComponentProps) {
   const { filters, setFilters } = useUrlFilters(parseProjectFilters);
+  const { search } = useLocation();
+  // "Kembali ke daftar proyek" on a project brings these filters and this view back (PD-04).
+  useEffect(() => rememberProjectList(search), [search]);
   const query = firstPageQuery(filters);
   const pages = useProjectPages(query, loaderData);
   const stats = useProjectStats(query.scope, loaderData);
   const list = pages.data?.pages ?? [];
-  const items = list.flatMap((p) => p.items);
+  const items = mergeProjectPages(list);
   const total = list.at(-1)?.total ?? 0;
   const create = loaderData.canCreate && (
     <Button
@@ -133,9 +144,11 @@ export default function ProjectsPage({ loaderData }: Route.ComponentProps) {
                   hasProjectFilters(filters),
                   loaderData.canCreate,
                   filters.perhatian && filters.q.trim() === '',
+                  loaderData.canSeeAll && filters.lingkup === 'saya',
                 )}
                 createTo={NEW_PROJECT_PATH}
                 clearTo={clearFiltersHref(filters)}
+                allTo={allProjectsHref(filters)}
               />
             }
           />

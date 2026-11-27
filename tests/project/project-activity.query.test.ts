@@ -116,4 +116,43 @@ describe('listProjectActivity', () => {
       code: 'VALIDATION',
     });
   });
+
+  it('narrows to member changes or to project changes, and pages inside one kind (H-B12)', async () => {
+    const { lead, member, prj } = await setup();
+    const actions = [
+      'created',
+      'member_added',
+      'status_changed',
+      'member_role_changed',
+      'phase.created',
+      'lead_changed',
+      'deadline.extended',
+      'member_removed',
+    ];
+    for (const [i, action] of actions.entries()) {
+      await db.execute(sql`
+        insert into project_activity (id, project_id, actor_id, actor_name, action, payload, created_at)
+        values (${`${prj.id}-k${i}`}, ${prj.id}, ${lead.id}, ${lead.name}, ${action},
+          ${JSON.stringify({ userId: member.id, to: member.id })}::jsonb,
+          timestamptz '2030-11-01 10:00:00+00' + (${i} * interval '1 second'))`);
+    }
+    const mine = (items: { id: string }[]) => items.filter((i) => i.id.startsWith(`${prj.id}-k`));
+    const walk = async (kind: 'project' | 'members') => {
+      const seen: string[] = [];
+      let cursor: string | undefined;
+      for (let guard = 0; guard < actions.length; guard++) {
+        const r = await listProjectActivity(principal(lead), prj.id, { limit: 2, cursor, kind });
+        if (!r.ok) throw new Error(`activity failed: ${r.code}`);
+        seen.push(...mine(r.value.items).map((i) => i.id.slice(-1)));
+        if (!r.value.nextCursor) break;
+        cursor = r.value.nextCursor;
+      }
+      return seen;
+    };
+    // Newest first: k7 member_removed, k5 lead_changed, k3 member_role_changed, k1 member_added.
+    expect(await walk('members')).toEqual(['7', '5', '3', '1']);
+    expect(await walk('project')).toEqual(['6', '4', '2', '0']);
+    const all = await listProjectActivity(principal(lead), prj.id, { limit: 50 });
+    expect(all.ok && mine(all.value.items)).toHaveLength(actions.length);
+  });
 });

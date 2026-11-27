@@ -280,9 +280,9 @@ describe('PATCH, status and Lead routes', () => {
   it('edits details; leadId, status and createdBy smuggled into PATCH change nothing', async () => {
     const { lead, other, p } = await owned();
     auth.as(lead);
-    const ok = await call('PATCH', `${BASE}/${p.id}`, { name: 'Baru', dueDate: '2030-02-01' });
+    const ok = await call('PATCH', `${BASE}/${p.id}`, { name: 'Baru', priority: 'high' });
     expect(ok.status).toBe(200);
-    expect(ok.body).toMatchObject({ name: 'Baru', dueDate: '2030-02-01' });
+    expect(ok.body).toMatchObject({ name: 'Baru', priority: 'high', dueDate: '2030-01-01' });
     const smuggled = {
       leadId: other.id,
       status: 'canceled',

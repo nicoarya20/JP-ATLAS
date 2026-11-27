@@ -7,6 +7,7 @@ import { createStaticHandler, createStaticRouter, StaticRouterProvider } from 'r
 import { NO_TASKS_LABEL } from '../../app/components/pm/ProgressBar';
 import { ConditionCell, ProjectCard } from '../../app/components/projects/ProjectCard';
 import {
+  allProjectsHref,
   clearFiltersHref,
   emptyKind,
   ProjectEmpty,
@@ -172,6 +173,21 @@ describe('ProjectEmpty', () => {
     expect(emptyKind(true, false)).toBe('filtered');
     expect(emptyKind(false, true)).toBe('creator');
     expect(emptyKind(false, false)).toBe('member');
+  });
+
+  it('points an Admin/PM with an empty "Proyek saya" to "Semua proyek" instead of "create your first" (PRJ-07)', async () => {
+    expect(emptyKind(false, true, false, true)).toBe('mine');
+    // A search still offers to clear it first.
+    expect(emptyKind(true, true, false, true)).toBe('filtered');
+    const to = allProjectsHref({ ...DEFAULT_PROJECT_FILTERS, tampilan: 'gantt', hal: 2 });
+    expect(to).toBe('/app/projects?lingkup=semua&tampilan=gantt');
+    const html = await render(
+      <ProjectEmpty kind="mine" createTo="/app/projects/new" clearTo="/app/projects" allTo={to} />,
+    );
+    expect(html).toContain(EMPTY_COPY.mineTitle);
+    expect(html).toContain(EMPTY_COPY.mineAction);
+    expect(html).toContain('href="/app/projects?lingkup=semua&amp;tampilan=gantt"');
+    expect(html).not.toContain(EMPTY_COPY.creatorBody);
   });
 
   it('clears search and status but keeps scope and sort', () => {

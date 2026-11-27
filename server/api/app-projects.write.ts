@@ -6,6 +6,7 @@ import { PROJECT_DRAFT_PHASES_MAX, PROJECT_DRAFT_TASKS_MAX } from '../ai/project
 // A kind name here is free text matched case-insensitively (`createProject`), same bound as the
 // draft's own kindName field (`project-draft.schema.ts`) rather than a new constant.
 import { TASK_DRAFT_NAME_MAX } from '../ai/task-draft.limits';
+import { getApiKeyIdentity } from '../api-keys/identity';
 import { PROJECT_MEMBER_ROLES, PROJECT_PRIORITIES, PROJECT_STATUSES } from '../pm/enums';
 import { fail } from '../pm/respond';
 import { toPrincipal } from '../project/membership.query';
@@ -97,6 +98,15 @@ const UpdateBody = t.Object(
 );
 
 const StatusBody = t.Object({ status: oneOf(PROJECT_STATUSES) }, strict);
+
+/**
+ * PRJ-05: the due date is what the project promised, so an API key may edit the other details but
+ * never sets it; "Perpanjang tenggat" and the status route are session only as well (`scopes.pm.ts`).
+ */
+const KEY_DUE_DATE = {
+  error: 'Tenggat proyek hanya bisa diisi dari aplikasi, tidak lewat API key. Kirim tanpa dueDate.',
+  code: 'KEY_DUE_DATE_DENIED',
+} as const;
 const LeadBody = t.Object({ userId }, strict);
 
 export const projectWriteApi = new Elysia()
@@ -118,14 +128,21 @@ export const projectWriteApi = new Elysia()
       body: CreateBody,
     },
   )
-  /** Edit name, description, priority and dates (managers, Admin). */
+  /**
+   * Edit name, description, priority and dates (managers, Admin). A due date already set answers
+   * 409 `DUE_DATE_LOCKED` (KB-3: it moves via "Perpanjang tenggat"); an API key may not send one.
+   */
   .patch(
     '/:id',
-    async ({ actor, body, params, reply }) =>
-      reply(await updateProject(toPrincipal(actor), params.id, body)),
+    async ({ actor, body, params, reply, request, status }) => {
+      if (body.dueDate !== undefined && getApiKeyIdentity(request)) {
+        return status(403, KEY_DUE_DATE);
+      }
+      return reply(await updateProject(toPrincipal(actor), params.id, body));
+    },
     { params: IdParam, body: UpdateBody },
   )
-  /** Move the project to any of the five statuses. */
+  /** Move the project to any of the five statuses; session only (PRJ-05: a key may not cancel). */
   .post(
     '/:id/status',
     async ({ actor, body, params, reply }) =>

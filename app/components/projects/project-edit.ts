@@ -49,7 +49,10 @@ export function toFormValues(p: ProjectDetail): ProjectFormValues {
   };
 }
 
-/** Only the fields that differ from `before`; an emptied description or date is sent as null to clear it. */
+/**
+ * Only the fields that differ from `before`; an emptied description or date is sent as null to clear
+ * it. A due date that was already set is never sent: only "Perpanjang tenggat" moves it (KB-3).
+ */
 export function toEditPlan(before: ProjectFormValues, after: ProjectFormValues): ProjectEditPlan {
   const patch: ProjectPatch = {};
   const name = after.name.trim();
@@ -58,7 +61,7 @@ export function toEditPlan(before: ProjectFormValues, after: ProjectFormValues):
   if (description !== before.description.trim()) patch.description = description || null;
   if (after.priority !== before.priority) patch.priority = after.priority;
   if (after.startDate !== before.startDate) patch.startDate = after.startDate;
-  if (after.dueDate !== before.dueDate) patch.dueDate = after.dueDate;
+  if (before.dueDate === null && after.dueDate !== null) patch.dueDate = after.dueDate;
   return {
     patch: Object.keys(patch).length > 0 ? patch : null,
     status: after.status !== before.status ? after.status : null,

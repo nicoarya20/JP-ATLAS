@@ -23,6 +23,7 @@ export default [
       route('tasks', 'routes/app/project/tasks.tsx'),
       route('phases', 'routes/app/project/phases.tsx'),
       route('members', 'routes/app/project/members.tsx'),
+      route('activity', 'routes/app/project/activity.tsx'),
       route('settings', 'routes/app/project/settings.tsx'),
     ]),
     route('app/tasks', 'routes/app/tasks.tsx'),

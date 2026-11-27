@@ -56,7 +56,6 @@ describe('project write routes (S1-03)', () => {
   test.each([
     ['POST', '/api/app/projects'],
     ['PATCH', '/api/app/projects/p1'],
-    ['POST', '/api/app/projects/p1/status'],
   ])('%s %s stays open to keys with app:write', (m, p) => {
     expect(isPmKeyDenied(m, p)).toBe(false);
     expect(requiredScope(m, p)).toBe('app:write');
@@ -70,6 +69,23 @@ describe('project write routes (S1-03)', () => {
   ])('PUT %s is session only (Lead handover is an escalation)', (p) => {
     expect(isPmKeyDenied('PUT', p)).toBe(true);
     expect(requiredScope('PUT', p)).toBeNull();
+  });
+
+  test.each([
+    '/api/app/projects/p1/status',
+    '/api/app/projects/p1/status/',
+    '/api/app/projects/a/b/status',
+    '/api/app/PROJECTS/p1/STATUS',
+  ])('POST %s is session only (a key may not cancel or close a project, PRJ-05)', (p) => {
+    expect(isPmKeyDenied('POST', p)).toBe(true);
+    expect(requiredScope('POST', p)).toBeNull();
+    expect(PM_DENY_OWNER['POST projects/*/status']).toBe('app-projects.write.ts');
+  });
+
+  test('the status pattern does not swallow lookalike or task routes', () => {
+    expect(isPmKeyDenied('POST', '/api/app/projects/statuses')).toBe(false);
+    expect(isPmKeyDenied('GET', '/api/app/projects/p1/status')).toBe(false);
+    expect(isPmKeyDenied('POST', '/api/app/tasks/t1/status')).toBe(false);
   });
 
   test('the Lead pattern does not swallow other project routes', () => {

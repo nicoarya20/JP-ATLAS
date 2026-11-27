@@ -54,9 +54,19 @@ export type ListProjectsInput = {
 // Escape LIKE wildcards so a search for "100%" matches the text, not everything.
 const likePattern = (q: string) => `%${q.replace(/[\\%_]/g, '\\$&')}%`;
 
+/** Finished or canceled work has no deadline left to meet, so the due-date order puts it after the rest. */
+const SETTLED: readonly ProjectStatus[] = ['completed', 'canceled'];
+const SETTLED_LAST = sql`(${inArray(project.status, [...SETTLED])}) ASC`;
+
 const ORDER: Record<ProjectSort, SQL[]> = {
-  // A missing due date sorts last: "no deadline" is the least urgent, not the most.
-  due: [sql`${project.dueDate} ASC NULLS LAST`, sql`lower(${project.name})`, asc(project.id)],
+  // A missing due date sorts last: "no deadline" is the least urgent, not the most. A project that is
+  // already Selesai/Dibatalkan comes after every open one, whatever its old due date (PRJ-08).
+  due: [
+    SETTLED_LAST,
+    sql`${project.dueDate} ASC NULLS LAST`,
+    sql`lower(${project.name})`,
+    asc(project.id),
+  ],
   name: [sql`lower(${project.name})`, asc(project.id)],
   recent: [desc(project.updatedAt), asc(project.id)],
 };

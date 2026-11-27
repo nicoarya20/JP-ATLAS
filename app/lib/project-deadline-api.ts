@@ -4,6 +4,7 @@
  */
 import type { ExtensionReasonCategory, ProjectCondition } from '@server/pm/enums';
 import type { ActivityItemDto } from '@server/project/project-activity.dto';
+import type { ActivityKind } from '@server/project/project-activity.query';
 import type { ConditionOverrideDto, DeadlineExtensionDto } from '@server/project/project-plan.dto';
 import { client } from './eden';
 import { ApiError } from './http';
@@ -15,6 +16,9 @@ export type { ActivityItemDto, ConditionOverrideDto, DeadlineExtensionDto };
 export const deadlineKeys = {
   extensions: (id: string) => ['projects', 'detail', id, 'extensions'] as const,
   activity: (id: string) => ['projects', 'detail', id, 'activity'] as const,
+  /** The full history page, one cache per kind; under `activity` so the same invalidation reaches it. */
+  history: (id: string, kind: ActivityKind | null) =>
+    ['projects', 'detail', id, 'activity', 'history', kind ?? 'all'] as const,
 };
 
 /** Plain wording per refusal code of these routes; the server texts are longer and mention other screens. */
@@ -93,11 +97,18 @@ export function clearConditionOverride(id: string) {
 
 export type ActivityPage = { items: ActivityItemDto[]; nextCursor: string | null };
 
-/** One page of the activity feed, newest first; pass the previous `nextCursor` for the next page. */
+/**
+ * One page of the activity feed, newest first; pass the previous `nextCursor` for the next page and
+ * the same `kind` it was read with (absent = every kind).
+ */
 export async function fetchActivity(
   id: string,
-  page: { cursor?: string | null; limit: number },
+  page: { cursor?: string | null; limit: number; kind?: ActivityKind },
 ): Promise<ActivityPage> {
-  const { cursor, limit } = page;
-  return call(project(id).activity.get({ query: cursor ? { cursor, limit } : { limit } }));
+  const { cursor, limit, kind } = page;
+  return call(
+    project(id).activity.get({
+      query: { limit, ...(cursor ? { cursor } : {}), ...(kind ? { kind } : {}) },
+    }),
+  );
 }

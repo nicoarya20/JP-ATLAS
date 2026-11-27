@@ -11,6 +11,7 @@ import { data, useNavigate, useSearchParams } from 'react-router';
 import { StoryCreateStep } from '~/components/projects/create/StoryCreateStep';
 import { StoryUnavailable } from '~/components/projects/create/StoryUnavailable';
 import { TemplateCreateStep } from '~/components/projects/create/TemplateCreateStep';
+import { useProjectListHref } from '~/components/projects/list-return';
 import { projectHref } from '~/components/projects/ProjectCard';
 import { ProjectCreateChooser } from '~/components/projects/ProjectCreateChooser';
 import { fieldErrors, ProjectForm } from '~/components/projects/ProjectForm';
@@ -21,8 +22,6 @@ import { PageContainer } from '~/components/ui/PageContainer';
 import { PageHeader } from '~/components/ui/PageHeader';
 import { createModeOf, PROJECT_CHOOSER_PATH } from '~/lib/project-create-mode';
 import type { Route } from './+types/project-new';
-
-const LIST_PATH = '/app/projects';
 
 export function meta() {
   return [{ title: 'Proyek Baru — Simple PM' }];
@@ -51,7 +50,9 @@ export default function ProjectNewPage({ loaderData }: Route.ComponentProps) {
   useEffect(() => {
     if (savedId) navigate(projectHref(savedId));
   }, [savedId, navigate]);
-  const back = { to: LIST_PATH, label: FORM_COPY.back };
+  // Back to the list as it was left, filters and view included (PD-04).
+  const listHref = useProjectListHref();
+  const back = { to: listHref, label: FORM_COPY.back };
 
   if (!loaderData.allowed) {
     return (
@@ -87,7 +88,7 @@ export default function ProjectNewPage({ loaderData }: Route.ComponentProps) {
           <StoryCreateStep
             creator={loaderData.creator}
             today={loaderData.today}
-            cancelTo={LIST_PATH}
+            cancelTo={listHref}
             onSaved={setSavedId}
             onBack={() => navigate(PROJECT_CHOOSER_PATH)}
           />
@@ -120,7 +121,7 @@ export default function ProjectNewPage({ loaderData }: Route.ComponentProps) {
         creator={loaderData.creator}
         today={loaderData.today}
         submitting={create.loading}
-        cancelTo={LIST_PATH}
+        cancelTo={listHref}
         onSubmit={async (input) => {
           const res = await create.run(input);
           if (res.ok) {

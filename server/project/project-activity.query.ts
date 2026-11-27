@@ -1,8 +1,9 @@
 /**
- * Read side of the project activity feed (S5a-03): the latest changes for the Summary card, newest
- * first, paged by keyset on `(created_at, id)`. Anyone who may see the project may read it.
+ * Read side of the project activity feed (S5a-03): the latest changes for the Summary card and the
+ * full history page (H-B12), newest first, paged by keyset on `(created_at, id)`, optionally narrowed
+ * to one kind. Anyone who may see the project may read it.
  */
-import { and, desc, eq, inArray, sql } from 'drizzle-orm';
+import { and, desc, eq, inArray, notInArray, type SQL, sql } from 'drizzle-orm';
 import type { Principal } from '../access/types';
 import { db } from '../db';
 import { profile, projectActivity, user } from '../db/schema';
@@ -14,6 +15,22 @@ import { canSeeProject } from './project-visible.query';
 
 /** Rows per page when the caller does not ask; the Summary card shows about this many. */
 export const ACTIVITY_LIMIT_DEFAULT = 20;
+
+/**
+ * Narrowings of the history: `members` is who joined, left, changed role or became the lead;
+ * `project` is everything else (details, status, deadline, condition, phases and milestones).
+ * Task events live in `task_activity`, not here, so there is no task kind.
+ */
+export const ACTIVITY_KINDS = ['project', 'members'] as const;
+export type ActivityKind = (typeof ACTIVITY_KINDS)[number];
+
+/** `project_activity.action` values about the people of the project. */
+const MEMBER_ACTIONS = ['member_added', 'member_role_changed', 'member_removed', 'lead_changed'];
+
+const KIND_WHERE: Record<ActivityKind, SQL> = {
+  members: inArray(projectActivity.action, MEMBER_ACTIONS),
+  project: notInArray(projectActivity.action, MEMBER_ACTIONS),
+};
 
 export type ActivityPage = { items: ActivityItemDto[]; nextCursor: string | null };
 export type ActivityResult =
@@ -46,7 +63,7 @@ async function namesOf(exec: Executor, ids: string[]): Promise<Map<string, strin
 export async function listProjectActivity(
   p: Principal,
   projectId: string,
-  page: { limit?: number; cursor?: string },
+  page: { limit?: number; cursor?: string; kind?: ActivityKind },
   exec: Executor = db,
 ): Promise<ActivityResult> {
   const limit = page.limit ?? ACTIVITY_LIMIT_DEFAULT;
@@ -75,7 +92,13 @@ export async function listProjectActivity(
       createdAtText: sql<string>`${projectActivity.createdAt}::text`,
     })
     .from(projectActivity)
-    .where(and(eq(projectActivity.projectId, projectId), after))
+    .where(
+      and(
+        eq(projectActivity.projectId, projectId),
+        after,
+        page.kind ? KIND_WHERE[page.kind] : undefined,
+      ),
+    )
     .orderBy(desc(projectActivity.createdAt), desc(projectActivity.id))
     .limit(limit + 1);
 

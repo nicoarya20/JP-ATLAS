@@ -103,7 +103,8 @@ const SHARED_FILES = words(`
  */
 const APP_URLS = words(`
   /app /app/projects /app/projects/new /app/projects/:projectId /app/projects/:projectId/tasks
-  /app/projects/:projectId/phases /app/projects/:projectId/members /app/projects/:projectId/settings /app/tasks /app/tasks/new
+  /app/projects/:projectId/phases /app/projects/:projectId/members /app/projects/:projectId/settings
+  /app/projects/:projectId/activity /app/tasks /app/tasks/new
   /app/tasks/:number /app/tasks/:number/edit /app/settings /app/settings/profile /app/trash
   /app/inbox /app/events /app/events/new /app/events/:id /app/events/:id/edit /app/team /app/team/:userId
 `);
@@ -175,8 +176,9 @@ describe('contract-v1 routes and menu', () => {
     (u) => u === '/app' || u.startsWith('/app/'),
   );
 
-  it('registers exactly twenty-two /app URLs', () => {
-    expect(appUrls).toHaveLength(22);
+  // The project's full activity history joined as its own tab (H-B12).
+  it('registers exactly twenty-three /app URLs', () => {
+    expect(appUrls).toHaveLength(23);
     expect(appUrls.sort()).toEqual([...APP_URLS].sort());
   });
 

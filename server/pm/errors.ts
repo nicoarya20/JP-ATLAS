@@ -26,6 +26,7 @@ export const PM_API_CODES = [
   'ACCOUNT_REJECTED',
   'SORT_NOT_ALLOWED', // sorting by someone else's numbers: only for managers and Admin (S6 D10)
   'LEAVE_OVERLAP', // a recorded leave period that shares a day with another one of the same person
+  'DUE_DATE_LOCKED', // KB-3: a due date already set only moves through "Perpanjang tenggat"
 ] as const;
 
 /**
@@ -180,5 +181,10 @@ export const PM_ERRORS: Record<PmCode, PmErrorEntry> = {
   NOT_IN_TRASH: {
     http: 409,
     message: 'Data ini tidak ada di Sampah. Muat ulang halaman, lalu coba lagi.',
+  },
+  DUE_DATE_LOCKED: {
+    http: 409,
+    message:
+      'Tenggat proyek ini sudah terisi. Ubah lewat "Perpanjang tenggat" agar perubahan dan alasannya tercatat.',
   },
 };

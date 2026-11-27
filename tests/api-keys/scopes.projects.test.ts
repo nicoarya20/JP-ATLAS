@@ -18,7 +18,6 @@ describe('project route scopes', () => {
     ['GET', '/api/app/projects/p1', 'app:read'],
     ['POST', '/api/app/projects', 'app:write'],
     ['PATCH', '/api/app/projects/p1', 'app:write'],
-    ['POST', '/api/app/projects/p1/status', 'app:write'],
     ['GET', '/api/app/team/picker', 'app:read'],
   ] as const)('%s %s needs %s', (method, path, scope) => {
     expect(isPmKeyDenied(method, path)).toBe(false);

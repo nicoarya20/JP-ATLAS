@@ -72,6 +72,13 @@ export const PM_KEY_DENY: readonly Deny[] = [
     method: 'POST',
     path: /^\/api\/app\/projects\/.*\/extend-deadline(?:\/.*)?$/i,
   },
+  // PRJ-05 (27 Nov 2026, with KB-3): a status change can cancel or close the project for everyone,
+  // which a leaked key must not do. The due date in PATCH is refused to keys in the handler.
+  {
+    id: 'POST projects/*/status',
+    method: 'POST',
+    path: /^\/api\/app\/projects\/.*\/status(?:\/.*)?$/i,
+  },
   // Leave had three entries here until P14 CU-02 took the /api/app/leave routes away with the
   // approval flow. What replaced them is an admin route, and recording somebody else's
   // availability is as privileged as changing their role (P14 §6): every method, session only.
@@ -94,6 +101,7 @@ export const PM_DENY_OWNER: Readonly<Record<string, string>> = {
   'DELETE projects/*': 'app-projects.trash.ts', // S1-02 filled app-projects.ts with read routes only; DELETE lands in the trash plugin (S1-05)
   '* projects/*/members*': 'app-projects.members.ts',
   'PUT projects/*/lead': 'app-projects.write.ts',
+  'POST projects/*/status': 'app-projects.write.ts',
   'PATCH profile': 'app-profile.ts',
   'PUT profile/notifications': 'app-profile.notifications.ts',
   'GET profile/delete-check': 'app-profile.delete-check.ts',

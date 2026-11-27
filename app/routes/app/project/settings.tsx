@@ -13,6 +13,7 @@ import { fieldErrors, ProjectForm } from '~/components/projects/ProjectForm';
 import { isEmptyPlan, toEditPlan, toFormValues } from '~/components/projects/project-edit';
 import { EDIT_COPY } from '~/components/projects/project-edit.copy';
 import { NOT_FOUND_TEXT } from '~/components/projects/projects.copy';
+import { canExtendDeadline } from '~/components/projects/summary/header-caps';
 import { useProjectActions } from '~/components/projects/useProjectActions';
 import type { Route } from './+types/settings';
 
@@ -34,6 +35,7 @@ export async function loader({ request, params }: Route.LoaderArgs) {
     allowed: true as const,
     projectId: project.id,
     initial: toFormValues(project),
+    canExtend: canExtendDeadline(project),
     managers: managersOf(members).map((m) => ({ id: m.userId, name: m.name })),
     today: isoDateIn(now, METRICS.TIME_ZONE),
   };
@@ -76,6 +78,8 @@ export default function ProjectSettingsPage({ loaderData }: Route.ComponentProps
         mode="edit"
         initial={initial}
         managers={loaderData.managers}
+        projectId={projectId}
+        canExtend={loaderData.canExtend}
         today={loaderData.today}
         submitting={edit.loading}
         cancelTo={projectHref(projectId)}

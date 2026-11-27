@@ -28,6 +28,10 @@ export const BRIEFING_COPY = {
   },
   attention: (name: string, late: boolean, reason: string | null) =>
     `Proyek "${name}" ${late ? 'terlambat' : 'perlu perhatian'}${reason ? `: ${reason}` : ''}.`,
+  readyToClose: ({ name, others }: { name: string; others: number }) =>
+    others > 0
+      ? `Semua tugas proyek "${name}" dan ${others} proyek lain sudah selesai — tandai proyeknya Selesai.`
+      : `Semua tugas proyek "${name}" sudah selesai — tandai proyek Selesai.`,
 } as const;
 
 export const ASK_QUESTIONS: Record<AskKey, string> = {
@@ -47,6 +51,8 @@ export const ASK_COPY = {
   behind: (name: string, done: number, total: number, dueIn: number | null) =>
     `${name} paling tertinggal: baru ${done} dari ${total} tugas selesai${dueClause(dueIn)}.`,
   behindNoTasks: (name: string) => `${name} belum punya tugas, jadi belum bisa dinilai.`,
+  /** Appended to (or instead of) the answer: finished projects are not behind, they wait to be closed. */
+  readyToClose: BRIEFING_COPY.readyToClose,
   noStalled: 'Tidak ada tugas yang terlambat. Semua sesuai jadwal.',
   stalled: (title: string, project: string, days: number) =>
     `"${title}" (${project}) sudah lewat ${days} hari dan belum selesai.`,

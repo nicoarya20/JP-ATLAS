@@ -12,7 +12,7 @@ import { PAGE_LIMIT_MAX } from '../pm/limits';
 import { fail } from '../pm/respond';
 import { toPrincipal } from '../project/membership.query';
 import { EXTENSION_REASON_MAX, OVERRIDE_REASON_MAX } from '../project/project.limits';
-import { listProjectActivity } from '../project/project-activity.query';
+import { ACTIVITY_KINDS, listProjectActivity } from '../project/project-activity.query';
 import { DEADLINE_ERRORS, DEADLINE_HTTP, isDeadlineCode } from '../project/project-deadline.errors';
 import type { DeadlineResult } from '../project/project-deadline.guard';
 import { EXTENSIONS_LIMIT_DEFAULT, listExtensions } from '../project/project-deadline.query';
@@ -44,7 +44,12 @@ const OverrideBody = t.Object(
 );
 const limit = t.Optional(t.Numeric({ minimum: 1, maximum: PAGE_LIMIT_MAX }));
 const ExtensionsQuery = t.Object({ limit });
-const ActivityQuery = t.Object({ limit, cursor: t.Optional(t.String({ minLength: 1 })) });
+const ActivityQuery = t.Object({
+  limit,
+  cursor: t.Optional(t.String({ minLength: 1 })),
+  // A cursor belongs to one kind: the client keeps it with the kind it was read for.
+  kind: t.Optional(oneOf(ACTIVITY_KINDS)),
+});
 
 export const projectDeadlineApi = new Elysia({ prefix: '/projects' })
   .use(appContext)
@@ -119,7 +124,7 @@ export const projectDeadlineApi = new Elysia({ prefix: '/projects' })
     },
     { params: IdParam },
   )
-  /** Latest changes of the project, newest first, with a keyset `nextCursor`. */
+  /** Latest changes of the project, newest first, with a keyset `nextCursor`; `kind` narrows to project or member changes. */
   .get(
     '/:id/activity',
     async ({ actor, params, query, status }) => {

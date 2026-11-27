@@ -57,3 +57,22 @@ export function dateProblem(start: string | null | undefined, due: string | null
   }
   return start && due && due < start ? PROJECT_WRITE_MESSAGES.DUE_BEFORE_START : null;
 }
+
+/**
+ * Why an edit of the dates is refused, or null. A due date that is already set only moves through
+ * "Perpanjang tenggat", which records the old date and the reason (KB-3); an edit may still fill an
+ * empty one or repeat the current one. Then the pair must be valid, as on create.
+ */
+export function editDatesRefusal(
+  row: { startDate: string | null; dueDate: string | null },
+  input: { startDate?: string | null; dueDate?: string | null },
+): WriteResult<never> | null {
+  if (input.dueDate !== undefined && row.dueDate !== null && input.dueDate !== row.dueDate) {
+    return { ok: false, code: 'DUE_DATE_LOCKED' };
+  }
+  const dates = dateProblem(
+    input.startDate === undefined ? row.startDate : input.startDate,
+    input.dueDate === undefined ? row.dueDate : input.dueDate,
+  );
+  return dates ? invalid(dates) : null;
+}

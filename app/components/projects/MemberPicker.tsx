@@ -91,7 +91,9 @@ export function MemberPicker({ value, onChange, creator }: Props) {
         <Paper key={m.id} withBorder p="sm">
           <Group justify="space-between" gap="xs" wrap="wrap">
             <PersonLine {...m} />
-            <Group gap="xs" wrap="nowrap">
+            {/* Capped at the card, and the role box may shrink, so the row can never push the card
+                wider than a narrow phone at a large text size (LK-04). */}
+            <Group gap="xs" wrap="nowrap" miw={0} maw="100%">
               <Select
                 aria-label={PICKER_COPY.roleOf(m.name)}
                 data={ROLE_OPTIONS}
@@ -99,6 +101,8 @@ export function MemberPicker({ value, onChange, creator }: Props) {
                 allowDeselect={false}
                 onChange={(r) => r && setRole(m.id, r as ProjectMemberRole)}
                 w="10rem"
+                flex="0 1 auto"
+                miw={0}
               />
               <ActionIcon
                 variant="subtle"
