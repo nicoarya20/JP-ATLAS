@@ -249,6 +249,10 @@ describe('PM routes denied to API keys (D10)', () => {
     // person. Only the deny list below holds `DELETE /api/app/tasks/*`.
     expect(requiredScope('GET', '/api/app/tasks/form-options')).toBe('app:read');
     expect(requiredScope('get', '/api/app/tasks/form-options/')).toBe('app:read');
+    // The Orang filter search (T-06) reads names only, so a read key may call it.
+    expect(requiredScope('GET', '/api/app/tasks/people')).toBe('app:read');
+    // The batched first pages of "Tugas saya" (TD-03) read like GET /tasks.
+    expect(requiredScope('GET', '/api/app/tasks/groups')).toBe('app:read');
     expect(requiredScope('GET', '/api/app/profile')).toBe('app:read');
     // "Minta bantuan" (H-C10) writes a comment and a manager card, nothing destructive: app:write.
     expect(requiredScope('POST', '/api/app/tasks/12/overdue/help')).toBe('app:write');

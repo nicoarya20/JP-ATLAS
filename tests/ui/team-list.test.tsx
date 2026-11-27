@@ -11,6 +11,7 @@ import { TeamList } from '../../app/components/team/TeamList';
 import { roleLine } from '../../app/components/team/TeamPersonCard';
 import { workOf } from '../../app/components/team/TeamResults';
 import { TeamSummaryLine } from '../../app/components/team/TeamSummaryLine';
+import { TEAM_COPY } from '../../app/components/team/team.copy';
 import { teamPersonHref, uniquePeople } from '../../app/lib/team-api';
 
 async function render(node: ReactNode): Promise<string> {
@@ -129,6 +130,16 @@ describe('summary line', () => {
     const bare = await render(<TeamSummaryLine scope="Proyek Atlas" people={2} />);
     expect(bare).toContain('Proyek Atlas · 2 orang');
     expect(bare).not.toMatch(/tugas aktif|terlambat/);
+  });
+
+  it('says the active count holds only assigned tasks, wherever the counts show (QC-10)', async () => {
+    const withWork = await render(
+      <TeamSummaryLine scope="Semua proyek" people={3} work={{ active: 7, overdue: 1 }} />,
+    );
+    expect(withWork).toContain(TEAM_COPY.activeNote);
+    expect(await render(<TeamSummaryLine scope="Proyek Atlas" people={2} />)).not.toContain(
+      TEAM_COPY.activeNote,
+    );
   });
 
   it('says the sums cover only the people on screen when more remain', async () => {

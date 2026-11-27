@@ -56,6 +56,21 @@ const card = (over: Partial<TaskListItem> = {}) => render(<TaskCard task={task(o
 const stepLabels = Object.values(NEXT_STEP_LABELS);
 
 describe('TaskRow', () => {
+  it('puts the step on its own full-width line below sm, so the title keeps the width (T-10)', async () => {
+    const html = await row({ title: 'Judul tugas yang cukup panjang untuk 375 px' });
+    // Responsive style props become a media query: a column under `sm`, a row from `sm` up.
+    expect(html).toMatch(
+      /\{align-items:stretch;flex-direction:column;\}@media\(min-width: [^)]+\)\{[^{]*\{align-items:center;flex-direction:row;\}/,
+    );
+    expect(html).toMatch(/<button[^>]*data-block="true"[\s\S]*?Mulai kerjakan/);
+  });
+
+  it('says plainly when nobody works on a task of mine yet (QC-10)', async () => {
+    expect(await row({ assignee: null })).toContain(LIST_COPY.noAssignee);
+    expect(await row()).not.toContain(LIST_COPY.noAssignee);
+    expect(LIST_COPY.noAssignee).toBe('Belum ada yang mengerjakan');
+  });
+
   it('links the whole row and the title to /app/tasks/:number', async () => {
     const html = await row();
     expect(html.match(/href="\/app\/tasks\/42"/g)?.length).toBe(2);

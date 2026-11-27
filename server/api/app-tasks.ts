@@ -11,10 +11,12 @@ import { requestClock } from '../task/task.clock';
 import { countTasks, listTasks } from '../task/task.query';
 import { getTaskDetail } from '../task/task-detail.query';
 import { getTaskFormProject, listTaskFormProjects } from '../task/task-form.query';
+import { listTaskPeople } from '../task/task-people.query';
 import { appContext } from './app-context';
 import { taskDeleteApi } from './app-tasks.delete';
 import { taskDraftApi } from './app-tasks.draft';
-import { asList, FormOptionsQuery, ListQuery } from './app-tasks.schema';
+import { taskGroupsApi } from './app-tasks.groups';
+import { asList, FormOptionsQuery, ListQuery, PeopleQuery } from './app-tasks.schema';
 import { taskWriteApi } from './app-tasks.write';
 
 export const tasksApi = new Elysia({ prefix: '/tasks' })
@@ -22,6 +24,7 @@ export const tasksApi = new Elysia({ prefix: '/tasks' })
   .use(taskWriteApi)
   .use(taskDeleteApi)
   .use(taskDraftApi)
+  .use(taskGroupsApi)
   /**
    * One page of tasks the caller may see: `{ items, nextCursor, caps }`. `scope=project` needs a
    * `projectId` (422 otherwise); a malformed or foreign cursor answers 400 `BAD_CURSOR`.
@@ -80,6 +83,15 @@ export const tasksApi = new Elysia({ prefix: '/tasks' })
       return one ? { projects: [one] } : fail(status, 'NOT_FOUND');
     },
     { query: FormOptionsQuery },
+  )
+  /**
+   * People of the Orang filter: `{ items: [{ id, name }] }`, members of the projects the caller may
+   * see, by name; `include=<id>` adds the person already chosen. Before `/:ref` like `/form-options`.
+   */
+  .get(
+    '/people',
+    async ({ actor, query }) => ({ items: await listTaskPeople(toPrincipal(actor), query) }),
+    { query: PeopleQuery },
   )
   /** Counts for the "Tugas saya" tabs: `{ mine: {per schedule group}, byStatus }`. */
   .get('/counts', async ({ actor }) => countTasks(toPrincipal(actor), requestClock()))

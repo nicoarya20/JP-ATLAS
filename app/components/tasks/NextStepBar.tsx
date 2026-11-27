@@ -1,12 +1,13 @@
 /**
  * The step buttons of a task detail (P3 §2 Tugas ⑧⑨): the main button from the server's `primary`
  * (Mulai kerjakan / Tandai selesai), "Tandai selesai" straight from Belum dikerjakan when `can`
- * allows it (T-A4), Buka lagi on a finished task and Pulihkan on a canceled one. No role checks:
+ * allows it (T-A4), "Batal mulai" back to Belum dikerjakan while it is being worked on (T-04), Buka
+ * lagi on a finished task and Pulihkan on a canceled one. No role checks:
  * everything shown here comes from `primary` and `can{}`.
  */
 import { Button, Group, Text } from '@mantine/core';
 import type { TaskDetail } from '@server/task/task.dto';
-import { FiCheck, FiPlay, FiRotateCcw, FiRotateCw } from 'react-icons/fi';
+import { FiCheck, FiCornerUpLeft, FiPlay, FiRotateCcw, FiRotateCw } from 'react-icons/fi';
 import { isNextStep } from '~/lib/tasks-api';
 import { capReason, isShown } from './task-caps';
 import { openReopenTaskModal } from './task-reason';
@@ -19,17 +20,24 @@ const ICONS = { start: FiPlay, complete: FiCheck } as const;
 
 export function NextStepBar({ task }: { task: NextStepTask }) {
   const ref = String(task.number);
-  const { nextStep, reopen, uncancel } = useTaskActions();
+  const { nextStep, reopen, uncancel, unstart } = useTaskActions();
   // A second hook so only the button that was pressed spins.
   const directComplete = useNextStep();
   const primary = isNextStep(task.primary) ? task.primary : null;
   // T-A4: a task may be marked done without being started first.
   const showDirectComplete = primary === 'start' && task.can.complete === true;
+  const showUnstart = task.status === 'in_progress' && isShown(task.can.unstart);
   const showReopen = task.status === 'done' && isShown(task.can.reopen);
   const showUncancel = task.status === 'canceled' && isShown(task.can.uncancel);
-  const statusCap = showReopen ? task.can.reopen : showUncancel ? task.can.uncancel : undefined;
+  const statusCap = showReopen
+    ? task.can.reopen
+    : showUncancel
+      ? task.can.uncancel
+      : showUnstart
+        ? task.can.unstart
+        : undefined;
   const blocked = capReason(statusCap);
-  if (!primary && !showReopen && !showUncancel) return null;
+  if (!primary && !showUnstart && !showReopen && !showUncancel) return null;
   const PrimaryIcon = primary ? ICONS[primary] : null;
   const openReopen = () => openReopenTaskModal((input) => reopen.run({ ref, input }));
 
@@ -52,6 +60,17 @@ export function NextStepBar({ task }: { task: NextStepTask }) {
           onClick={() => void directComplete.run({ ref, action: 'complete' })}
         >
           {NEXT_STEP_LABELS.complete}
+        </Button>
+      )}
+      {showUnstart && (
+        <Button
+          variant="default"
+          leftSection={<FiCornerUpLeft size="1.25em" aria-hidden />}
+          disabled={task.can.unstart !== true}
+          loading={unstart.loading}
+          onClick={() => void unstart.run({ ref })}
+        >
+          {DETAIL_COPY.unstart}
         </Button>
       )}
       {showReopen && (

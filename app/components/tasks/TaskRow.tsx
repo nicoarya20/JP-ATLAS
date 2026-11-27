@@ -3,9 +3,9 @@
  * task (`/app/tasks/:number`) through a covering link, so the next-step button stays a real button
  * instead of an interactive element nested inside a link.
  */
-import { Anchor, Badge, Box, Group, Paper, Stack, Text } from '@mantine/core';
+import { Anchor, Badge, Box, Flex, Group, Paper, Stack, Text } from '@mantine/core';
 import type { TaskLabel } from '@server/metrics/types';
-import { FiLayers } from 'react-icons/fi';
+import { FiLayers, FiUserX } from 'react-icons/fi';
 import { Link } from 'react-router';
 import { PriorityBadge } from '~/components/pm/PriorityBadge';
 import { TaskLabelChip } from '~/components/pm/TaskLabelChip';
@@ -97,12 +97,29 @@ export function TaskMeta({ task }: { task: TaskListItem }) {
  * Priority and the one label of the row, icon plus text (WCAG 1.4.1). A task that is late and stale
  * and reopened shows only the most urgent (03-tugas §4.3); the detail page lists them all.
  */
-export function TaskBadges({ task }: { task: TaskListItem }) {
+export function TaskBadges({
+  task,
+  withUnassigned = false,
+}: {
+  task: TaskListItem;
+  /** "Tugas saya" rows show no assignee, so an unassigned task says so with a chip (QC-10). */
+  withUnassigned?: boolean;
+}) {
   const label = TASK_LABEL_PRIORITY.find((l) => ROW_LABELS.includes(l) && task.labels.includes(l));
   return (
     <Group gap="xs" wrap="wrap">
       <PriorityBadge priority={task.priority} />
       {label && <TaskLabelChip label={label} />}
+      {withUnassigned && !task.assignee && (
+        <Badge
+          variant="light"
+          color="gray"
+          tt="none"
+          leftSection={<FiUserX size="1.25em" aria-hidden />}
+        >
+          {LIST_COPY.noAssignee}
+        </Badge>
+      )}
     </Group>
   );
 }
@@ -130,26 +147,41 @@ export function TaskFacts({
   );
 }
 
-/** Grouped-list row: facts on the left, the one next step on the right; wraps on narrow screens. */
+/**
+ * Grouped-list row: facts on the left, the one next step on the right from `sm` up. Below `sm` the
+ * step goes to its own full-width line like `TaskCard`, so the title keeps the whole width (T-10)
+ * instead of sharing ±320 px with a ±240 px button.
+ */
 export function TaskRow({ task }: { task: TaskListItem }) {
   return (
     <Paper withBorder p="sm" pos="relative" role="listitem">
       <TaskRowLink task={task} />
-      <Group justify="space-between" align="center" wrap="wrap" gap="xs">
+      <Flex
+        direction={{ base: 'column', sm: 'row' }}
+        justify="space-between"
+        align={{ base: 'stretch', sm: 'center' }}
+        gap="xs"
+        data-task-row
+      >
         <Stack gap={4} miw={0} flex={1}>
           <TaskTitle task={task} />
           <TaskMeta task={task} />
-          <TaskBadges task={task} />
+          <TaskBadges task={task} withUnassigned />
           <TaskFacts task={task} withAssignee={false} />
         </Stack>
-        <Group gap="xs" wrap="nowrap">
+        <Group gap="xs" wrap="nowrap" justify="flex-end">
           {/* Mantine has no `z-index` style prop; 1 lifts the button above the row's cover link. */}
-          <Box pos="relative" style={{ zIndex: 1 }}>
-            <NextStepButton taskRef={String(task.number)} primary={task.primary} />
+          <Box pos="relative" flex={{ base: 1, sm: 'none' }} miw={0} style={{ zIndex: 1 }}>
+            <NextStepButton
+              taskRef={String(task.number)}
+              primary={task.primary}
+              unassigned={!task.assignee}
+              fullWidth
+            />
           </Box>
           <TaskRowMenu task={task} />
         </Group>
-      </Group>
+      </Flex>
     </Paper>
   );
 }

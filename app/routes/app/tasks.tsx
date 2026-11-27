@@ -4,8 +4,12 @@ import { toPrincipal } from '@server/project/membership.query';
 import { listProjects } from '@server/project/project.query';
 import { requestClock } from '@server/task/task.clock';
 import { countTasks, listTasks } from '@server/task/task.query';
-import { PICKER_LIMIT_MAX, pickPeople } from '@server/team/picker.query';
-import { CreateTaskButton, NEW_TASK_PATH } from '~/components/tasks/CreateTaskButton';
+import { listTaskPeople, TASK_PEOPLE_LIMIT_MAX } from '@server/task/task-people.query';
+import {
+  CreateTaskButton,
+  createTaskState,
+  NEW_TASK_PATH,
+} from '~/components/tasks/CreateTaskButton';
 import type { FilterOption } from '~/components/tasks/TaskFilterSelects';
 import { TaskFilters } from '~/components/tasks/TaskFilters';
 import { type TaskListSeed, TaskListView } from '~/components/tasks/TaskListView';
@@ -16,6 +20,7 @@ import { toJson } from '~/lib/loader-json';
 import type { TaskCounts, TaskPage } from '~/lib/tasks-api';
 import {
   isGroupedView,
+  PERSON_ME,
   parseTaskFilters,
   TASK_NARROWING_PARAMS,
   toTaskQuery,
@@ -48,8 +53,12 @@ export async function loader({ request }: Route.LoaderArgs) {
       offset: 0,
       now: clock.now,
     }),
-    // Only people who may create projects may search everyone; others filter by "Saya".
-    pickPeople(principal, { limit: PICKER_LIMIT_MAX }),
+    // Members of the projects the viewer sees; typing searches the rest on the server (T-06). The
+    // person in `?orang=` comes along so the filter shows their name.
+    listTaskPeople(principal, {
+      limit: TASK_PEOPLE_LIMIT_MAX,
+      include: filters.orang && filters.orang !== PERSON_ME ? filters.orang : undefined,
+    }),
   ]);
   // No cursor is sent, so BAD_CURSOR cannot happen; an empty page keeps the types honest.
   const ok: TaskPage = page.ok ? page : { items: [], nextCursor: null, caps: {} };
@@ -62,14 +71,10 @@ export async function loader({ request }: Route.LoaderArgs) {
   return {
     seed,
     viewerId: actor.user.id,
-    // `caps.createTask` absent = not a worker in any live project yet (Q5).
-    canCreate: ok.caps.createTask === true,
+    // `caps.createTask` absent = not a worker in any live project; seeing projects then means "only viewing".
+    create: createTaskState(ok.caps.createTask === true, projects.items.length > 0),
     projects: projects.items.map((p): FilterOption => ({ value: p.id, label: p.name })),
-    people: people.ok
-      ? people.items
-          .filter((p) => p.id !== actor.user.id)
-          .map((p): FilterOption => ({ value: p.id, label: p.name }))
-      : [],
+    people: people.map((p): FilterOption => ({ value: p.id, label: p.name })),
   };
 }
 
@@ -81,13 +86,13 @@ export function shouldRevalidate({ currentUrl, nextUrl }: { currentUrl: URL; nex
 /** Tugas: "Tugas saya" in schedule groups, or a table of every task the viewer may see. */
 export default function TasksPage({ loaderData }: Route.ComponentProps) {
   const { filters, setFilters, resetFilters } = useUrlFilters(parseTaskFilters);
-  const { seed, viewerId, canCreate, projects, people } = loaderData;
+  const { seed, viewerId, create, projects, people } = loaderData;
   return (
     <PageContainer>
       <PageHeader
         title={PAGE_COPY.title}
         description={PAGE_COPY.description}
-        actions={<CreateTaskButton canCreate={canCreate} />}
+        actions={<CreateTaskButton state={create} />}
       />
       <Stack gap="lg">
         <TaskFilters filters={filters} onChange={setFilters} projects={projects} people={people} />
@@ -95,7 +100,7 @@ export default function TasksPage({ loaderData }: Route.ComponentProps) {
           filters={filters}
           viewerId={viewerId}
           onResetFilters={() => resetFilters(TASK_NARROWING_PARAMS)}
-          createTo={canCreate ? NEW_TASK_PATH : null}
+          createTo={create === 'allowed' ? NEW_TASK_PATH : null}
           seed={seed}
         />
       </Stack>

@@ -6,7 +6,7 @@
 import { describe, expect, it } from 'bun:test';
 import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
-import { TimelineItem } from '../../app/components/tasks/TimelineItem';
+import { commentActions, TimelineItem } from '../../app/components/tasks/TimelineItem';
 import {
   activityDetail,
   activityText,
@@ -86,6 +86,17 @@ describe('timeline text', () => {
       'Aksi lain untuk komentar ini',
     );
     expect(await show(comment())).not.toContain('Aksi lain untuk komentar ini');
+  });
+
+  it("offers a project manager or Admin removal of someone else's comment, not changing it (T-07)", async () => {
+    const html = await renderUi(
+      <TimelineItem entry={comment()} taskRef="7" viewerId="u-1" canComment canModerate />,
+    );
+    expect(html).toContain('Aksi lain untuk komentar ini');
+    expect(commentActions(false, true)).toEqual(['delete']);
+    expect(commentActions(true, true)).toEqual(['edit', 'delete']);
+    expect(commentActions(true, false)).toEqual(['edit', 'delete']);
+    expect(commentActions(false, false)).toEqual([]);
   });
 
   it('writes activity as a sentence with labelled values', () => {

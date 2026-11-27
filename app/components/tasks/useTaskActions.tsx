@@ -18,6 +18,7 @@ import {
   type TaskPatch,
   taskKeys,
   uncancelTask,
+  unstartTask,
   updateTask,
 } from '~/lib/tasks-api';
 import { useApiMutation } from '~/lib/use-api-mutation';
@@ -45,9 +46,11 @@ function useTaskRefresh() {
 export function useNextStep() {
   const { refresh, onError } = useTaskRefresh();
   return useApiMutation({
-    mutationFn: ({ ref, action }: { ref: string; action: NextStepAction }) =>
+    // `claims`: the task has no assignee, so starting it assigns the viewer (QC-10).
+    mutationFn: ({ ref, action }: { ref: string; action: NextStepAction; claims?: boolean }) =>
       STEPS[action].run(ref),
-    successMessage: (_d, { action }) => STEPS[action].done,
+    successMessage: (_d, { action, claims }) =>
+      action === 'start' && claims ? ACTION_COPY.startedClaimed : STEPS[action].done,
     errorTitle: ACTION_COPY.stepFailed,
     onSuccess: refresh,
     onError,
@@ -96,5 +99,14 @@ export function useTaskActions() {
     onError,
   });
 
-  return { nextStep: useNextStep(), create, update, cancel, reopen, uncancel };
+  // "Batal mulai" (T-04): back to Belum dikerjakan; nothing is lost, so no dialog.
+  const unstart = useApiMutation({
+    mutationFn: ({ ref }: { ref: string }) => unstartTask(ref),
+    successMessage: ACTION_COPY.unstarted,
+    errorTitle: ACTION_COPY.unstartFailed,
+    onSuccess: refresh,
+    onError,
+  });
+
+  return { nextStep: useNextStep(), create, update, cancel, reopen, uncancel, unstart };
 }

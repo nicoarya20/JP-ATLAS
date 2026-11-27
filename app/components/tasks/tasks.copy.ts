@@ -31,7 +31,8 @@ export const LIST_COPY = {
   colAssignee: 'Mengerjakan',
   colDue: 'Tenggat',
   colPriority: 'Prioritas',
-  noAssignee: 'Belum ada',
+  // QC-10: an unassigned task in "Tugas saya" is one the viewer created; say plainly nobody works on it.
+  noAssignee: 'Belum ada yang mengerjakan',
   noDue: 'Tanpa tenggat',
   showMore: 'Tampilkan lebih banyak',
   loading: 'Memuat daftar tugas',
@@ -65,16 +66,20 @@ export const ACTION_COPY = {
   created: (title: string) => `Tugas "${title}" dibuat.`,
   updated: 'Perubahan tugas disimpan.',
   started: 'Tugas mulai dikerjakan.',
+  // Starting a task nobody works on makes the viewer its assignee (QC-10): the toast says so.
+  startedClaimed: 'Tugas mulai dikerjakan dan kini tercatat atas nama Anda.',
   completed: 'Tugas ditandai selesai.',
   canceled: 'Tugas dibatalkan. Tugas tetap tercatat dan bisa dipulihkan.',
   reopened: 'Tugas dibuka lagi.',
   uncanceled: 'Tugas dipulihkan.',
+  unstarted: 'Tugas kembali ke Belum dikerjakan.',
   createFailed: 'Gagal membuat tugas',
   updateFailed: 'Gagal menyimpan tugas',
   stepFailed: 'Gagal mengubah status tugas',
   cancelFailed: 'Gagal membatalkan tugas',
   reopenFailed: 'Gagal membuka lagi tugas',
   uncancelFailed: 'Gagal memulihkan tugas',
+  unstartFailed: 'Gagal membatalkan mulai tugas',
 } as const;
 
 /**
@@ -138,6 +143,8 @@ export const FILTER_COPY = {
   personLabel: 'Orang yang mengerjakan',
   personAny: 'Siapa saja',
   personMe: 'Saya',
+  personSearching: 'Mencari orang…',
+  personNotFound: 'Tidak ada orang dengan nama itu di proyek Anda.',
   priorityLabel: 'Prioritas',
   priorityAny: 'Semua prioritas',
   sortLabel: 'Urutkan',
@@ -170,6 +177,8 @@ export const DETAIL_COPY = {
   edit: 'Ubah tugas',
   reopen: 'Buka lagi',
   uncancel: 'Pulihkan',
+  // Undoes "Mulai kerjakan" only: the task goes back to Belum dikerjakan, nothing is lost.
+  unstart: 'Batal mulai',
   // Canceling keeps the task, so the menu says so in plain words (deleting is DELETE_COPY).
   cancel: 'Batalkan tugas',
   cancelReason: 'Alasan dibatalkan',

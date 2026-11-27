@@ -21,7 +21,12 @@ import {
   type ReviewerPool,
 } from '../../server/access/review.policy';
 import { ACCESS_RULES } from '../../server/access/rules';
-import { canComment, canEditTask, canToggleNeedsReview } from '../../server/access/task.policy';
+import {
+  canComment,
+  canEditTask,
+  canModerateComment,
+  canToggleNeedsReview,
+} from '../../server/access/task.policy';
 import {
   canCancelTask,
   canCompleteTask,
@@ -124,12 +129,19 @@ describe('taskCaps: named cases', () => {
       requestReview: true,
       cancel: true,
       comment: true,
+      moderateComment: true,
       needsReviewOn: true,
       needsReviewOff: true,
       changeReviewer: true,
       trash: true,
       primary: 'requestReview',
     });
+  });
+
+  it('lets a manager remove anyone\'s comment, never a plain member or an observer (T-07, D6)', () => {
+    expect(caps12(nico).moderateComment).toBe(true);
+    expect('moderateComment' in caps12(personaNamed('Rina'))).toBe(false);
+    expect('moderateComment' in caps12(persona('PT'))).toBe(false);
   });
 
   it('offers trash to the creator and to a manager, never to a plain assignee or an observer', () => {
@@ -226,6 +238,7 @@ function direct(who: Persona, t: TaskSubject): Record<TaskCapKey, Verdict> {
     cancel: canCancelTask(p, t, m, { category: 'duplicate', note: '' }, r),
     uncancel: canUncancelTask(p, t, m, r),
     comment: canComment(p, t, m, r),
+    moderateComment: canModerateComment(p, t, m, r),
     needsReviewOn: canToggleNeedsReview(p, t, m, true, r),
     needsReviewOff: canToggleNeedsReview(p, t, m, false, r),
     changeReviewer: canChangeReviewer(p, t, m, candidate ?? '', POOL, r),

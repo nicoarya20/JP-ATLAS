@@ -1,5 +1,5 @@
 /** The one bold line above the list: project, number of people and, only where allowed, their open work. */
-import { Text } from '@mantine/core';
+import { Stack, Text } from '@mantine/core';
 import { TEAM_COPY } from './team.copy';
 
 type Props = {
@@ -15,12 +15,22 @@ type Props = {
 export function TeamSummaryLine({ scope, people, work, shownOf }: Props) {
   const parts = [scope, TEAM_COPY.people(people)];
   if (work) parts.push(TEAM_COPY.active(work.active), TEAM_COPY.overdue(work.overdue));
-  return (
+  const line = (
     <Text fw={700}>
       {parts.join(' · ')}
       {work && shownOf !== undefined && (
         <Text span size="sm" c="dimmed" fw={400}>{` (${TEAM_COPY.partial(shownOf)})`}</Text>
       )}
     </Text>
+  );
+  if (!work) return line;
+  // Visible text, not a tooltip: phones have no hover, and the rule applies to every card below.
+  return (
+    <Stack gap={2}>
+      {line}
+      <Text size="sm" c="dimmed">
+        {TEAM_COPY.activeNote}
+      </Text>
+    </Stack>
   );
 }

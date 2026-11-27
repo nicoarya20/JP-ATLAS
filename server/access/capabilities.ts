@@ -39,6 +39,7 @@ import {
   canCreateTask,
   canEditTask,
   canManageKinds,
+  canModerateComment,
   canToggleNeedsReview,
 } from './task.policy';
 import {
@@ -75,6 +76,7 @@ export const TASK_CAP_KEYS = [
   'cancel',
   'uncancel',
   'comment',
+  'moderateComment',
   'needsReviewOn',
   'needsReviewOff',
   'changeReviewer',
@@ -172,6 +174,7 @@ export function taskCaps(
     cancel: canCancelTask(p, task, m, PROBE_CANCEL, rules),
     uncancel: canUncancelTask(p, task, m, rules),
     comment: canComment(p, task, m, rules),
+    moderateComment: canModerateComment(p, task, m, rules),
     needsReviewOn: canToggleNeedsReview(p, task, m, true, rules),
     needsReviewOff: canToggleNeedsReview(p, task, m, false, rules),
     changeReviewer: canChangeReviewer(p, task, m, reviewerProbe, pool, rules),

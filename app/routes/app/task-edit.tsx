@@ -1,4 +1,4 @@
-import { Alert } from '@mantine/core';
+import { Alert, Box } from '@mantine/core';
 import { capMessage } from '@server/access/capabilities';
 import { requireUser } from '@server/guard';
 import { toPrincipal } from '@server/project/membership.query';
@@ -8,15 +8,17 @@ import { getTaskDetail } from '@server/task/task-detail.query';
 import { loadTaskKinds, loadTaskPhases } from '@server/task/task-form.query';
 import { useEffect, useState } from 'react';
 import { FiLock } from 'react-icons/fi';
-import { data, useNavigate } from 'react-router';
+import { data, useLocation } from 'react-router';
 import { TaskForm } from '~/components/tasks/TaskForm';
 import { taskFieldErrors, toTaskPatch } from '~/components/tasks/task-form';
 import { TASK_FORM_COPY } from '~/components/tasks/task-form.copy';
 import { editTaskValues } from '~/components/tasks/task-form-edit';
 import { NOT_FOUND_TEXT } from '~/components/tasks/tasks.copy';
 import { useTaskActions } from '~/components/tasks/useTaskActions';
+import { BackLink } from '~/components/ui/BackLink';
 import { PageContainer } from '~/components/ui/PageContainer';
 import { PageHeader } from '~/components/ui/PageHeader';
+import { cameFromTask, useLeaveForm } from '~/lib/tasks-return';
 import type { Route } from './+types/task-edit';
 
 const TASK_NUMBER = /^\d+$/;
@@ -79,20 +81,21 @@ type EditData = Extract<Route.ComponentProps['loaderData'], { allowed: true }>;
 function TaskEditContent({ loaderData }: { loaderData: EditData }) {
   const { number, initial } = loaderData;
   const { update } = useTaskActions();
-  const navigate = useNavigate();
+  const leave = useLeaveForm();
+  const fromTask = cameFromTask(useLocation().state);
   const detail = `/app/tasks/${number}`;
   const [saved, setSaved] = useState(false);
-  // Navigate after the unsaved-changes guard re-rendered without its block.
+  // Leave after the unsaved-changes guard re-rendered without its block: back to the detail entry the
+  // form was opened from, else the form is replaced, so "← Kembali" never reopens the form (T-05).
   useEffect(() => {
-    if (saved) navigate(detail);
-  }, [saved, detail, navigate]);
+    if (saved) leave(detail, fromTask);
+  }, [saved, detail, fromTask, leave]);
   return (
     <PageContainer>
-      <PageHeader
-        title={TASK_FORM_COPY.editTitle}
-        description={TASK_FORM_COPY.editDescription}
-        back={{ to: detail, label: TASK_FORM_COPY.backToTask }}
-      />
+      <Box>
+        <BackLink fallback={detail} label={TASK_FORM_COPY.backToTask} />
+      </Box>
+      <PageHeader title={TASK_FORM_COPY.editTitle} description={TASK_FORM_COPY.editDescription} />
       <TaskForm
         mode="edit"
         project={loaderData.project}

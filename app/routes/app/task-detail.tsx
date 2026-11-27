@@ -87,6 +87,7 @@ export default function TaskDetailPage({ loaderData, params }: Route.ComponentPr
           taskRef={params.number}
           viewerId={viewerId}
           canComment={task.can.comment === true}
+          canModerate={task.can.moderateComment === true}
         />
       </Stack>
     </PageContainer>

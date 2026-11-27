@@ -19,16 +19,18 @@ type Props = {
   primary: PrimaryAction | null;
   /** Narrow rows (cards) stretch the button to the full width. */
   fullWidth?: boolean;
+  /** Nobody works on the task yet: "Mulai kerjakan" makes the viewer its assignee (QC-10). */
+  unassigned?: boolean;
 };
 
-export function NextStepButton({ taskRef, primary, fullWidth }: Props) {
+export function NextStepButton({ taskRef, primary, fullWidth, unassigned }: Props) {
   const step = useNextStep();
   if (!isNextStep(primary)) return null;
   const Icon = ICONS[primary];
   const run = (e: MouseEvent) => {
     // The row around the button opens the task; the button only takes the step.
     e.stopPropagation();
-    void step.run({ ref: taskRef, action: primary });
+    void step.run({ ref: taskRef, action: primary, claims: unassigned === true });
   };
   return (
     <Button
