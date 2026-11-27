@@ -1,6 +1,6 @@
 /**
  * Shared gate for `/api/app/*`: resolves the caller once, answers 401/403 before body
- * validation runs, and caps writes per user. Nest it in every app router (`.use(appContext)`)
+ * validation runs, and caps requests and writes per user. Nest it in every app router (`.use(appContext)`)
  * so `actor` is typed non-null there; the name dedupes it, so the caller resolves once.
  */
 import { Elysia } from 'elysia';
@@ -9,6 +9,7 @@ import { errorResponse, unauthorizedResponse } from '../api-error';
 import { type Actor, assertAccountApproved, getHeldAccount, resolveActor } from '../guard';
 import { resolveClientIp } from '../middleware/client-ip';
 import { logRateLimit } from '../middleware/rate-limiter';
+import { enforceAppRateLimit } from '../middleware/rate-limiter.app';
 import { WRITE_RATE_MAX, WRITE_RATE_WINDOW_SECONDS } from '../pm/limits';
 import { RateLimiter } from '../rate-limit';
 
@@ -50,8 +51,11 @@ async function assertApproved(actor: Actor, request: Request): Promise<void> {
 export const appContext = new Elysia({ name: 'app-context' })
   // derive runs in the transform phase, before validation: a thrown Response (never a
   // thrown status(), which becomes a 500) keeps anonymous callers from seeing a 422.
-  .derive({ as: 'scoped' }, async ({ request }) => {
+  .derive({ as: 'scoped' }, async ({ request, set }) => {
     const actor = await resolveActor(request);
+    // Per-user /api/app quota (H-I6) on the actor just resolved; a credential that resolved to
+    // nobody spends the IP bucket, so it can still be answered 429 before the 401.
+    enforceAppRateLimit(request, set, actor?.user.id ?? null);
     if (!actor) throw deniedResponse(request);
     return { actor };
   })

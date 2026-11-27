@@ -40,7 +40,8 @@ export const DEFAULT_EXCLUDE_PREFIXES = ['/api/auth/', '/api/mcp', '/api/app/inb
 export const MAX_TRACKED_KEYS = 10_000;
 const EVICT_FRACTION = 0.1;
 
-const PRUNE_INTERVAL_MS = 5 * 60_000;
+/** How often idle keys are dropped (shared by the per-user limiters in rate-limit.app.ts). */
+export const PRUNE_INTERVAL_MS = 5 * 60_000;
 /** Clients without any resolvable IP share one bucket; keyed so it is visible in logs. */
 const UNKNOWN_KEY = 'unknown';
 /** Absorbs float error so a client that waits exactly `retryAfterMs` is accepted. */

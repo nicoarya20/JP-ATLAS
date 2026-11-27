@@ -1,7 +1,10 @@
 /**
  * Sliding-window in-memory rate limiter + Elysia plugin.
  *
- * Limits are per client IP bucket (IPv4 address / IPv6 /64, see rateLimitKey).
+ * Limits are per client IP bucket (IPv4 address / IPv6 /64, see rateLimitKey),
+ * except credentialed `/api/app` requests: here they only meet a looser per-IP
+ * ceiling, and appContext then limits them per user (rate-limiter.app.ts) once
+ * the actor is resolved — identity is not known yet in this onRequest hook.
  * State lives in this process: it resets on restart and is not shared between
  * instances — use Redis for a multi-instance deployment.
  *
@@ -28,6 +31,12 @@ import {
   rateLimiter,
   rateLimitKey,
 } from '../rate-limit';
+import {
+  appIpRateLimiter,
+  followGlobalWindow,
+  hasCredential,
+  isAppApiPath,
+} from '../rate-limit.app';
 import { resolveClientIp } from './client-ip';
 import { describeClient } from './request-meta';
 
@@ -63,10 +72,41 @@ export async function logRateLimit(input: {
   }
 }
 
-/** Elysia plugin: applies the limiter to every request of the instance it is used on. */
+const MS_PER_SECOND = 1000;
+
+export type RateLimitedBody = ApiErrorBody & { retryAfterSeconds: number };
+
+/** The uniform 429 for a blocked check: body plus the headers every 429 carries. */
+export function rateLimitedReply(r: RateLimitResult): {
+  body: RateLimitedBody;
+  headers: Record<string, string>;
+} {
+  const retryAfterSeconds = Math.max(1, Math.ceil(r.retryAfterMs / MS_PER_SECOND));
+  const requestId = newRequestId();
+  return {
+    headers: {
+      'retry-after': String(retryAfterSeconds),
+      'x-request-id': requestId,
+      'cache-control': 'no-store',
+    },
+    body: {
+      error: `Terlalu banyak request. Coba lagi dalam ${retryAfterSeconds} detik.`,
+      code: 'RATE_LIMITED',
+      status: 429,
+      requestId,
+      retryAfterSeconds,
+    },
+  };
+}
+
+/**
+ * Elysia plugin: applies the limiter to every request of the instance it is used on.
+ * `appCeiling` is the per-IP bucket for credentialed `/api/app` requests.
+ */
 export function rateLimitPlugin(
   limiter: RateLimiter = rateLimiter,
   log: typeof logRateLimit = logRateLimit,
+  appCeiling: RateLimiter = appIpRateLimiter,
 ) {
   // onRequest has no scope option in Elysia 1.4: it is always instance-wide (= `as: 'global'`).
   return new Elysia({ name: 'rate-limit' }).onRequest(({ request, set }) => {
@@ -75,16 +115,15 @@ export function rateLimitPlugin(
     if (limiter.isExcluded(pathname)) return;
 
     const ip = resolveClientIp(request.headers);
-    const r = limiter.check(rateLimitKey(ip));
+    const ceiling = isAppApiPath(pathname) && hasCredential(request.headers);
+    if (ceiling) followGlobalWindow(appCeiling, limiter);
+    const r = (ceiling ? appCeiling : limiter).check(rateLimitKey(ip));
     set.headers['x-ratelimit-limit'] = String(r.limit);
     set.headers['x-ratelimit-remaining'] = String(r.remaining);
     if (!r.limited) return;
 
-    const retryAfterSeconds = Math.max(1, Math.ceil(r.retryAfterMs / 1000));
-    const requestId = newRequestId();
-    set.headers['retry-after'] = String(retryAfterSeconds);
-    set.headers['x-request-id'] = requestId;
-    set.headers['cache-control'] = 'no-store';
+    const reply = rateLimitedReply(r);
+    Object.assign(set.headers, reply.headers);
     set.status = 429;
     if (r.episodeStart) {
       void log({
@@ -95,12 +134,6 @@ export function rateLimitPlugin(
         headers: request.headers,
       });
     }
-    return {
-      error: `Terlalu banyak request. Coba lagi dalam ${retryAfterSeconds} detik.`,
-      code: 'RATE_LIMITED',
-      status: 429,
-      requestId,
-      retryAfterSeconds,
-    } satisfies ApiErrorBody & { retryAfterSeconds: number };
+    return reply.body;
   });
 }

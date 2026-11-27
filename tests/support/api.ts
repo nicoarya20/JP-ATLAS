@@ -6,6 +6,7 @@ import { writeLimiter } from '../../server/api/app-context';
 import { db } from '../../server/db';
 import { auditLog } from '../../server/db/schema';
 import { rateLimiter } from '../../server/rate-limit';
+import { appIpRateLimiter, userRateLimiter } from '../../server/rate-limit.app';
 
 // biome-ignore lint/suspicious/noExplicitAny: response bodies are asserted field by field by each caller
 export type Json = Record<string, any>;
@@ -44,12 +45,15 @@ export async function call(
 
 /**
  * Empties the in-process limiters every `call` passes: the global IP limiter (all in-process calls
- * share one `unknown` client bucket) and the per-user write limiter of `/api/app`. Call it in
+ * share one `unknown` client bucket), its `/api/app` ceiling, and the per-user request and write
+ * limiters of `/api/app`. Call it in
  * `beforeEach` of a file that sends many requests, so its volume cannot answer 429 to a later file.
  * Test-only: production limits and their configuration are untouched.
  */
 export function resetApiLimiters(): void {
   rateLimiter.reset();
+  appIpRateLimiter.reset();
+  userRateLimiter.reset();
   writeLimiter.reset();
 }
 
