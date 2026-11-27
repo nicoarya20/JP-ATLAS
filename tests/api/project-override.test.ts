@@ -172,6 +172,22 @@ describe('GET /projects/:id/activity', () => {
     );
   });
 
+  it('narrows to one kind with ?kind and rejects an unknown kind (H-B12)', async () => {
+    const { lead, prj } = await team();
+    auth.as(lead);
+    await callApp('POST', over(prj.id), payload());
+    const project = await callApp('GET', `/projects/${prj.id}/activity?kind=project`);
+    expect(project.status).toBe(200);
+    expect(project.body.items.map((i: Json) => i.action)).toEqual(['condition.overridden']);
+    const members = await callApp('GET', `/projects/${prj.id}/activity?kind=members`);
+    expect(members.body.items.map((i: Json) => i.action)).toEqual([]);
+    expectApiError(
+      await callApp('GET', `/projects/${prj.id}/activity?kind=tugas`),
+      422,
+      'VALIDATION',
+    );
+  });
+
   it('is 404 for an outsider and for a missing project', async () => {
     const { outsider, prj } = await team();
     auth.as(outsider);
