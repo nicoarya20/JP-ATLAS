@@ -1,16 +1,17 @@
 /**
  * Client for the Trash (S1-18, S6 D1, E-07) through Eden: the merged Trash list (projects, tasks and events),
- * moving a project to the Trash (`DELETE /projects/:id`) and restoring it. Errors carry the project
+ * moving a project to the Trash (`DELETE /projects/:id`), restoring it and deleting any item for good. Errors carry the project
  * wording, like `projects-api`; the task side lives in `task-trash-api`.
  */
 import type { TrashEventItem } from '@server/event/events.trash.query';
 import type { TrashProjectItem } from '@server/project/project-trash.query';
 import type { TrashTaskItem } from '@server/task/task-trash.query';
 import type { TrashCounts, TrashItem, TrashKindFilter } from '@server/trash/trash.list.query';
+import type { PurgedItem } from '@server/trash/trash.purge-item.service';
 import { client } from './eden';
 import { unwrap } from './projects-api';
 
-export type { TrashCounts, TrashEventItem, TrashItem, TrashProjectItem, TrashTaskItem };
+export type { PurgedItem, TrashCounts, TrashEventItem, TrashItem, TrashProjectItem, TrashTaskItem };
 /** The tab of the Trash page: `all` is the merged list, the rest narrow it to one kind. */
 export type TrashTab = TrashKindFilter;
 /** One page of the Trash for one tab; `total` follows the tab, `counts` always covers every kind. */
@@ -44,4 +45,13 @@ export async function trashProject(id: string): Promise<TrashChange> {
 
 export async function restoreProject(id: string): Promise<TrashChange> {
   return unwrap(await client.api.app.trash.project({ id: pathId(id) }).restore.post());
+}
+
+/** Deletes one Trash item for good (Admin/Super-admin, the item's `can.purge`); cannot be undone. */
+export async function purgeTrashItem(item: Pick<TrashItem, 'kind' | 'id'>): Promise<PurgedItem> {
+  return unwrap(
+    await client.api.app
+      .trash({ kind: item.kind })({ id: pathId(item.id) })
+      .delete(),
+  );
 }

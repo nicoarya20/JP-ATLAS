@@ -31,10 +31,20 @@ export const GROUP_HEADINGS = {
   older: 'Lebih lama',
 } as const;
 
-/** The bell and the menu badge; `n` is the number of open "Perlu Anda tanggapi" cards. */
+/**
+ * The bell and the menu badge. `n` is the number of open "Perlu Anda tanggapi" cards; `info` the unread
+ * "Kabar terbaru" cards (QC-08), which only light a dot, so the accessible name tells the two apart.
+ */
 export const BELL_COPY = {
-  label: (n: number) => (n > 0 ? `Inbox, ${n} hal perlu Anda tanggapi` : 'Inbox'),
+  label: (n: number, info = 0) => {
+    const parts = [
+      n > 0 ? `${n} hal perlu Anda tanggapi` : null,
+      info > 0 ? `${info} kabar belum dibaca` : null,
+    ].filter((part): part is string => part !== null);
+    return parts.length > 0 ? `Inbox, ${parts.join(' dan ')}` : 'Inbox';
+  },
   badgeTooltip: (n: number) => `${n} hal perlu Anda tanggapi.`,
+  infoBadgeTooltip: (info: number) => `${info} kabar belum dibaca.`,
 } as const;
 /** Largest number written out on the bell; more reads "99+". */
 export const BELL_MAX = 99;

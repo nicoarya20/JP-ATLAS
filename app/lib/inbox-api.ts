@@ -66,3 +66,13 @@ export function uniqueInboxItems(pages: readonly InboxPage[]): InboxItem[] {
   }
   return [...byId.values()];
 }
+
+/** What "Minta bantuan" answers: the comment it wrote and how many managers now hold the card. */
+export type HelpRequested = { comment: { id: string; body: string }; notified: number };
+
+/** "Minta bantuan" on a "Terlambat" card: comments for help and tells the project's managers. */
+export const requestOverdueHelp = (taskRef: string) =>
+  apiRequest<HelpRequested>(
+    `/api/app/tasks/${encodeURIComponent(taskRef)}/overdue/help`,
+    jsonRequest('POST'),
+  );

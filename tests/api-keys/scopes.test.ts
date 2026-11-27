@@ -231,6 +231,8 @@ describe('PM routes denied to API keys (D10)', () => {
     expect(requiredScope('GET', '/api/app/tasks/form-options')).toBe('app:read');
     expect(requiredScope('get', '/api/app/tasks/form-options/')).toBe('app:read');
     expect(requiredScope('GET', '/api/app/profile')).toBe('app:read');
+    // "Minta bantuan" (H-C10) writes a comment and a manager card, nothing destructive: app:write.
+    expect(requiredScope('POST', '/api/app/tasks/12/overdue/help')).toBe('app:write');
     // Team is read-only, so both routes stay on app:read (S6 M03/M04).
     expect(requiredScope('GET', '/api/app/team')).toBe('app:read');
     expect(requiredScope('GET', '/api/app/team/u1')).toBe('app:read');

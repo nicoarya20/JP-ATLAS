@@ -45,4 +45,10 @@ describe('NotificationsCard', () => {
       'selalu tampil dan tidak bisa dimatikan',
     );
   });
+
+  it('calls the Inbox by the name the menu uses, never "Kotak masuk" (QC-08)', () => {
+    const html = render({ eventReminder: true, inboxNews: true });
+    expect(html).toContain('di Inbox');
+    expect(html).not.toContain('Kotak masuk');
+  });
 });

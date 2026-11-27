@@ -243,6 +243,9 @@ describe('Trash delete routes (S6, P8 Q2)', () => {
     expect(requiredScope('POST', '/api/app/tasks')).toBe('app:write');
     expect(isPmKeyDenied('PATCH', '/api/app/tasks/t1')).toBe(false);
     expect(requiredScope('PATCH', '/api/app/tasks/t1')).toBe('app:write');
+    // "Minta bantuan" (H-C10) asks for help; it deletes nothing and escalates nothing.
+    expect(isPmKeyDenied('POST', '/api/app/tasks/t1/overdue/help')).toBe(false);
+    expect(requiredScope('POST', '/api/app/tasks/t1/overdue/help')).toBe('app:write');
   });
 
   // Z-04 registered the permanent delete, which was the last entry of `PM_DENY_PENDING` (H-E1):

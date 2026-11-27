@@ -51,12 +51,12 @@ export const TEXT_SIZE_LABELS: Record<TextSize, string> = {
 
 export const NOTIFICATIONS_COPY = {
   title: 'Pemberitahuan',
-  description: 'Pilih kabar yang muncul di Kotak masuk. Perubahan tersimpan langsung.',
+  description: 'Pilih kabar yang muncul di Inbox. Perubahan tersimpan langsung.',
   on: 'Hidup',
   off: 'Mati',
   eventReminder: 'Ingatkan saya sebelum acara',
   eventReminderHint: 'Kartu pengingat satu hari dan setengah jam sebelum acara dimulai.',
-  inboxNews: 'Tampilkan kabar terbaru di Kotak masuk',
+  inboxNews: 'Tampilkan kabar terbaru di Inbox',
   inboxNewsHint: 'Perubahan tugas, komentar, dan acara di proyek Anda.',
   always: 'Tugas yang perlu Anda tanggapi selalu tampil dan tidak bisa dimatikan.',
   saved: 'Pemberitahuan diperbarui.',
@@ -85,7 +85,7 @@ export const DELETE_ACCOUNT_COPY = {
   checkFailed: 'Gagal memeriksa akun',
   modalTitle: 'Hapus akun permanen?',
   impact:
-    'Anda tidak bisa masuk lagi. Tugas yang Anda kerjakan menjadi tanpa penanggung jawab, keanggotaan Anda di proyek dan acara dicabut, dan kartu Kotak masuk Anda dihapus. Komentar dan riwayat yang pernah Anda tulis tetap ada.',
+    'Anda tidak bisa masuk lagi. Tugas yang Anda kerjakan menjadi tanpa penanggung jawab, keanggotaan Anda di proyek dan acara dicabut, dan kartu Inbox Anda dihapus. Komentar dan riwayat yang pernah Anda tulis tetap ada.',
   typeEmail: 'Ketik email Anda untuk memastikan:',
   password: 'Password',
   cancel: 'Batal',

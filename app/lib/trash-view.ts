@@ -82,6 +82,8 @@ export type TrashCardView = {
   /** Set while the project is in the Trash: the id "Lihat proyeknya" points at, and whether the caller can find it. */
   blocked: { projectId: string; visible: boolean } | null;
   restoreLabel: string;
+  /** Screen-reader name of "Hapus permanen" (shown only when `can.purge` allows it). */
+  purgeLabel: string;
 };
 
 const TEXT = {
@@ -93,6 +95,7 @@ const TEXT = {
   cascade: (tasks: number, events: number) => `Termasuk ${tasks} tugas dan ${events} event`,
   project: (name: string) => `Proyek ${name}`,
   restore: (what: string) => `Pulihkan ${what}`,
+  purge: (what: string) => `Hapus permanen ${what}`,
 };
 
 function projectPart(item: TrashItem): string | null {
@@ -128,6 +131,7 @@ export function describeItem(item: TrashItem): TrashCardView {
         ? { projectId: item.blockedBy.projectId, visible: item.blockedBy.visible }
         : null,
     restoreLabel: TEXT.restore(`${KIND_CHIP[item.kind].toLowerCase()} ${title}`),
+    purgeLabel: TEXT.purge(`${KIND_CHIP[item.kind].toLowerCase()} ${title}`),
   };
 }
 
