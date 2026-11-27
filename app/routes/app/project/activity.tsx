@@ -28,10 +28,9 @@ export async function loader({ request, params }: Route.LoaderArgs) {
   const project = await getProjectDetail(principal, params.projectId, new Date());
   if (!project) throw data(NOT_FOUND_TEXT, { status: 404 });
   const slug = parseHistorySlug(new URL(request.url).searchParams);
-  const kind = kindOf(slug);
   const page = await listProjectActivity(principal, project.id, {
     limit: HISTORY_PAGE_SIZE,
-    ...(kind ? { kind } : {}),
+    kind: kindOf(slug),
   });
   // The project loaded a moment ago, so a miss here is a race with a delete: same 404 as the layout.
   if (!page.ok) throw data(NOT_FOUND_TEXT, { status: 404 });

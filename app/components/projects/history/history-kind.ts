@@ -5,12 +5,14 @@ export const HISTORY_KIND_PARAM = 'jenis';
 /** Rows per request; the page is the full log, so bigger than the Ringkasan card. */
 export const HISTORY_PAGE_SIZE = 25;
 
-export const HISTORY_SLUGS = ['semua', 'proyek', 'anggota'] as const;
+export const HISTORY_SLUGS = ['semua', 'proyek', 'tugas', 'anggota'] as const;
 export type HistorySlug = (typeof HISTORY_SLUGS)[number];
 
-const KIND_OF: Record<HistorySlug, ActivityKind | null> = {
-  semua: null,
+// "Semua" asks for `all` explicitly: the API without a kind reads only the project log (H-I3).
+const KIND_OF: Record<HistorySlug, ActivityKind> = {
+  semua: 'all',
   proyek: 'project',
+  tugas: 'tasks',
   anggota: 'members',
 };
 
@@ -20,8 +22,8 @@ export function parseHistorySlug(sp: URLSearchParams): HistorySlug {
   return HISTORY_SLUGS.find((s) => s === v) ?? 'semua';
 }
 
-/** The API kind for a slug; null asks for every kind. */
-export const kindOf = (slug: HistorySlug): ActivityKind | null => KIND_OF[slug];
+/** The API kind for a slug. */
+export const kindOf = (slug: HistorySlug): ActivityKind => KIND_OF[slug];
 
 /** Address of the history page of `projectId` for `slug` ("semua" keeps the address clean). */
 export function historyHref(projectId: string, slug: HistorySlug = 'semua'): string {

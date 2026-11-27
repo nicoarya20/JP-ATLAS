@@ -1,5 +1,7 @@
 /** Condition override and activity routes (S5a-03): set, replace, clear, guards, and the feed after each change. */
 import { afterAll, afterEach, beforeEach, describe, expect, it } from 'bun:test';
+import { sql } from 'drizzle-orm';
+import { db } from '../../server/db';
 import { OVERRIDE_REASON_MAX } from '../../server/project/project.limits';
 import { expectApiError, type Json } from '../support/api';
 import { installAuthSpies } from '../support/auth';
@@ -140,7 +142,7 @@ describe('GET /projects/:id/activity', () => {
       `${lead.name} memperpanjang tenggat 1 Des → 20 Des`,
     ]);
     expect(Object.keys(res.body.items[0]).sort()).toEqual(
-      ['action', 'actorId', 'actorName', 'createdAt', 'id', 'text'].sort(),
+      ['action', 'actorId', 'actorName', 'createdAt', 'id', 'source', 'taskNumber', 'text'].sort(),
     );
   });
 
@@ -186,6 +188,25 @@ describe('GET /projects/:id/activity', () => {
       422,
       'VALIDATION',
     );
+  });
+
+  it('reads task events with ?kind=tasks and both logs with ?kind=all (H-I3)', async () => {
+    const { lead, prj } = await team();
+    auth.as(lead);
+    await callApp('POST', over(prj.id), payload());
+    const t = await f.task({ project: prj, creator: lead, title: 'Ukur dinding' });
+    await db.execute(sql`
+      insert into task_activity (id, task_id, actor_id, actor_name, action)
+      values (${`${t.id}-a`}, ${t.id}, ${lead.id}, ${lead.name}, 'created')`);
+    const tasks = await callApp('GET', `/projects/${prj.id}/activity?kind=tasks`);
+    expect(tasks.status).toBe(200);
+    expect(tasks.body.items.map((i: Json) => [i.source, i.action, i.taskNumber])).toEqual([
+      ['task', 'created', t.number],
+    ]);
+    const all = await callApp('GET', `/projects/${prj.id}/activity?kind=all`);
+    expect(all.body.items.map((i: Json) => i.source).sort()).toEqual(['project', 'task']);
+    const plain = await callApp('GET', `/projects/${prj.id}/activity`);
+    expect(plain.body.items.map((i: Json) => i.source)).toEqual(['project']);
   });
 
   it('is 404 for an outsider and for a missing project', async () => {

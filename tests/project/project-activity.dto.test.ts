@@ -103,10 +103,12 @@ describe('actor label', () => {
     );
     expect(item).toEqual({
       id: 'a1',
+      source: 'project',
       action: 'trashed',
       text: 'Nico (akun dihapus) memindahkan proyek ke Sampah',
       actorId: null,
       actorName: 'Nico (akun dihapus)',
+      taskNumber: null,
       createdAt: '2030-01-01T00:00:00.000Z',
     });
   });

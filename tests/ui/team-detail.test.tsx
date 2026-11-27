@@ -194,6 +194,13 @@ describe('person detail: open work', () => {
     expect(html).toContain('0 tugas aktif · 0 terlambat');
   });
 
+  it('shows the created-but-unassigned count apart from the active tasks (H-I7)', async () => {
+    const html = await view(detail({ load: { active: 3, overdue: 1, createdUnassigned: 2 } }));
+    expect(html).toContain('3 tugas aktif · 1 terlambat');
+    expect(html).toContain('2 dibuat, belum ada pengerja');
+    expect(await view(detail())).not.toContain('belum ada pengerja');
+  });
+
   it('says the list is cut when the person has more open tasks than shown', async () => {
     const html = await view(detail({ load: { active: 25, overdue: 4 } }));
     expect(html).toContain('Menampilkan 3 tugas yang paling terlambat dari 25 tugas aktif.');

@@ -85,6 +85,8 @@ const plan = (over = {}) => ({
 
 const item = (over: Partial<ActivityItemDto> = {}): ActivityItemDto => ({
   id: 'act-1',
+  source: 'project',
+  taskNumber: null,
   action: 'deadline.extended',
   text: 'Nico memperpanjang tenggat 15 Okt → 31 Okt',
   actorId: 'u-1',

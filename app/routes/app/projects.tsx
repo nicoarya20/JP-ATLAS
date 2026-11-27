@@ -41,7 +41,7 @@ export async function loader({ request }: Route.LoaderArgs) {
   const principal = toPrincipal(actor);
   const now = new Date();
   const query = firstPageQuery(parseProjectFilters(new URL(request.url).searchParams));
-  const [{ items, total }, stats] = await Promise.all([
+  const [{ items, total, nextCursor }, stats] = await Promise.all([
     listProjects(principal, {
       scope: query.scope,
       status: query.status,
@@ -49,6 +49,7 @@ export async function loader({ request }: Route.LoaderArgs) {
       sort: query.sort,
       attention: query.perhatian === '1',
       withPlan: query.rencana === '1',
+      openOnly: query.terbuka === '1',
       limit: query.limit,
       offset: 0,
       now,
@@ -57,7 +58,7 @@ export async function loader({ request }: Route.LoaderArgs) {
   ]);
   return {
     query,
-    first: toJson<ProjectPage>({ items, total, page: 1, limit: query.limit }),
+    first: toJson<ProjectPage>({ items, total, page: 1, limit: query.limit, nextCursor }),
     stats,
     // Both switches come from the server's policy, so the page never compares a role.
     canCreate: canCreateProject(principal).ok,

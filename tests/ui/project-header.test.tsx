@@ -11,6 +11,7 @@ import {
   type ProjectHeaderData,
 } from '../../app/components/projects/ProjectHeader';
 import { BANNER_COPY, HEADER_COPY, LABEL_LEAD } from '../../app/components/projects/projects.copy';
+import { READY_COPY, READY_LABEL } from '../../app/components/projects/ready-to-close';
 import {
   BADGE_COPY,
   EXTEND_COPY,
@@ -51,6 +52,7 @@ const project = (over: Partial<ProjectHeaderData> = {}): ProjectHeaderData => ({
   taskCounts: { active: 5, overdue: 0, live: 6 },
   extensionCount: 0,
   conditionOverride: null,
+  progress: { done: 1, total: 6, percent: 17 },
   ...over,
 });
 const header = (over: Partial<ProjectHeaderData> = {}) =>
@@ -203,5 +205,52 @@ describe('ProjectHeader', () => {
     expect(isReadOnly({ can: {} })).toBe(true);
     expect(await header()).not.toContain(BANNER_COPY.readOnly);
     expect(isReadOnly({ can: { createTask: true } })).toBe(false);
+  });
+
+  describe('a running project whose every task is done (H-I5)', () => {
+    const late = {
+      condition: { level: 'off_track', reason: 'Tenggat lewat 3 hari' },
+      dueDate: '2026-10-04',
+      progress: { done: 6, total: 6, percent: 100 },
+    } as const;
+
+    it('suggests marking it Selesai instead of showing Terlambat and Perpanjang tenggat', async () => {
+      const html = await header(late);
+      expect(html).toContain(READY_COPY.hint);
+      expect(html).toContain(READY_COPY.action);
+      expect(html).not.toContain(CONDITION_LABELS.off_track.label);
+      expect(html).not.toContain('Tenggat lewat 3 hari');
+      expect(html).not.toContain(EXTEND_COPY.open);
+      // The date stays factual, but is no longer painted as a lateness alarm.
+      expect(html).toMatch(/<time [^>]*>4 Okt 2026 · terlambat 3 hari<\/time>/);
+      expect(html).not.toMatch(/<time [^>]*danger/);
+    });
+
+    it('shows the hint without the button to a viewer who cannot change the status', async () => {
+      const html = await header({ ...late, can: { update: 'NOT_MANAGER', createTask: true } });
+      expect(html).toContain(READY_COPY.hint);
+      expect(html).not.toContain(`>${READY_COPY.action}<`);
+    });
+
+    it('keeps the condition when a task is still open, or there are no tasks', async () => {
+      const open = await header({ ...late, progress: { done: 5, total: 6, percent: 83 } });
+      expect(open).toContain(CONDITION_LABELS.off_track.label);
+      expect(open).toContain(EXTEND_COPY.open);
+      expect(open).not.toContain(READY_COPY.hint);
+      const empty = await header({ ...late, progress: { done: 0, total: 0, percent: null } });
+      expect(empty).toContain(CONDITION_LABELS.off_track.label);
+      expect(empty).not.toContain(READY_COPY.hint);
+    });
+
+    it.each(PROJECT_STATUSES.filter((s) => s !== 'active'))(
+      'has no suggestion for a %s project',
+      async (status) => {
+        expect(await header({ ...late, status })).not.toContain(READY_COPY.hint);
+      },
+    );
+
+    it('names the badge in words, not colour alone', () => {
+      expect(READY_LABEL.label).toBe('Siap ditutup');
+    });
   });
 });

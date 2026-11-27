@@ -205,3 +205,19 @@ describe('uniquePeople', () => {
     ]);
   });
 });
+
+describe('created, not yet assigned (H-I7)', () => {
+  it('shows the extra count apart from the active tasks, only when the server sent it', async () => {
+    const maker = person({
+      id: 'u-maker',
+      name: 'Maker',
+      load: { active: 2, overdue: 0, createdUnassigned: 3 },
+    });
+    const html = await render(<TeamList {...LIST_DEFAULTS} people={[maker]} empty={null} />);
+    expect(html).toContain('2 tugas aktif');
+    expect(html).toContain(TEAM_COPY.createdUnassigned(3));
+    expect(TEAM_COPY.createdUnassigned(3)).toBe('3 dibuat, belum ada pengerja');
+    const plain = await render(<TeamList {...LIST_DEFAULTS} people={[budi]} empty={null} />);
+    expect(plain).not.toContain('belum ada pengerja');
+  });
+});

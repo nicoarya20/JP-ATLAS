@@ -1,7 +1,8 @@
 /** Full activity history of a project (H-B12): a kind filter, a table on desktop, cards on phones, keyset "Muat lebih banyak". */
-import { Button, Chip, Group, Stack, Text, Title } from '@mantine/core';
+import { Anchor, Button, Chip, Group, Stack, Text, Title } from '@mantine/core';
 import type { ActivityItemDto } from '@server/project/project-activity.dto';
 import { FiActivity } from 'react-icons/fi';
+import { Link } from 'react-router';
 import { DateText } from '~/components/ui/DateText';
 import { EmptyState } from '~/components/ui/EmptyState';
 import { MemberAvatar } from '~/components/ui/MemberAvatar';
@@ -11,8 +12,24 @@ import { HISTORY_SLUGS, type HistorySlug, historyHref } from './history-kind';
 
 const actorOf = (item: ActivityItemDto) => item.actorName ?? HISTORY_COPY.unknownActor;
 
+/** The sentence; a task row (H-I3) links to its task, which re-checks access on open. */
+function What({ item }: { item: ActivityItemDto }) {
+  if (item.source !== 'task' || item.taskNumber === null) return <Text size="sm">{item.text}</Text>;
+  return (
+    <Anchor
+      component={Link}
+      to={`/app/tasks/${item.taskNumber}`}
+      size="sm"
+      c="inherit"
+      aria-label={`${item.text}. ${HISTORY_COPY.openTask(item.taskNumber)}`}
+    >
+      {item.text}
+    </Anchor>
+  );
+}
+
 const COLUMNS: ResponsiveColumn<ActivityItemDto>[] = [
-  { key: 'what', header: HISTORY_COPY.colWhat, cell: (item) => <Text size="sm">{item.text}</Text> },
+  { key: 'what', header: HISTORY_COPY.colWhat, cell: (item) => <What item={item} /> },
   {
     key: 'who',
     header: HISTORY_COPY.colWho,
@@ -38,7 +55,7 @@ function HistoryCard({ item }: { item: ActivityItemDto }) {
     <Group gap="sm" wrap="nowrap" align="flex-start">
       <MemberAvatar name={actorOf(item)} />
       <Stack gap={4} miw={0} flex={1}>
-        <Text size="sm">{item.text}</Text>
+        <What item={item} />
         <DateText value={item.createdAt} mode="datetime" />
       </Stack>
     </Group>

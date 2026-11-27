@@ -17,7 +17,14 @@ import { ApiError, type ApiIssue, describeApiError, redirectToSession } from './
 import type { ProjectListQuery } from './projects-filters';
 
 export type { ProjectDetail, ProjectListItem, ProjectMemberItem, ProjectStats };
-export type ProjectPage = { items: ProjectListItem[]; total: number; page: number; limit: number };
+export type ProjectPage = {
+  items: ProjectListItem[];
+  total: number;
+  page: number;
+  limit: number;
+  /** Keyset cursor of the next page (H-I4); null on the last one. */
+  nextCursor: string | null;
+};
 
 /** React-query keys; invalidate `projectKeys.all` after any write so list and detail agree. */
 export const projectKeys = {

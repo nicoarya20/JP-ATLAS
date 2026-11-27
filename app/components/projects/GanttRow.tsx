@@ -22,6 +22,7 @@ import {
 import './project-click.css';
 import { projectHref } from './ProjectCard';
 import { GANTT_COPY } from './projects.copy';
+import { isReadyToClose, presentedCondition, READY_LABEL } from './ready-to-close';
 
 type Props = {
   project: ProjectListItem;
@@ -51,7 +52,9 @@ function dateText(row: GanttRowLayout): string {
 function LabelCell({ project: p, row }: Pick<Props, 'project' | 'row'>) {
   const status = PROJECT_STATUS_LABELS[p.status];
   const StatusIcon = status.icon;
-  const cond = p.condition ? CONDITION_LABELS[p.condition.level] : null;
+  const shown = presentedCondition(p);
+  // A ready-to-close project (H-I5) reads "Siap ditutup" where the condition would be.
+  const cond = isReadyToClose(p) ? READY_LABEL : shown ? CONDITION_LABELS[shown.level] : null;
   const CondIcon = cond?.icon;
   return (
     <Box

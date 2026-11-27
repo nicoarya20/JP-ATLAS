@@ -36,8 +36,15 @@ export type TeamProjectRef = { id: string; name: string; role: ProjectMemberRole
  * Open-task numbers of one person, counted only over the projects the viewer may count
  * (`LoadScope`). `alsoElsewhere` says the person also has open tasks outside that scope, and
  * carries no number on purpose: the viewer may not know how much work lies elsewhere.
+ * `createdUnassigned` (H-I7) counts open tasks the person created that nobody works on yet, in the
+ * same scope; it is never added to `active`, and is absent when there are none (like `alsoElsewhere`).
  */
-export type TeamLoad = { active: number; overdue: number; alsoElsewhere?: true };
+export type TeamLoad = {
+  active: number;
+  overdue: number;
+  alsoElsewhere?: true;
+  createdUnassigned?: number;
+};
 
 /**
  * Leave as the Team shows it: a recorded leave under way (`on_leave`, which every colleague may

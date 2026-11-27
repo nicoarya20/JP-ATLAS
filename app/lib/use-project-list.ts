@@ -17,17 +17,17 @@ export type ProjectListSeed = {
   loadedAt: number;
 };
 
-const loadedCount = (pages: ProjectPage[]) => pages.reduce((n, p) => n + p.items.length, 0);
-
 export function useProjectPages(query: ProjectListQuery, seed: ProjectListSeed) {
   // The SSR page only seeds the cache for the exact query the loader ran.
   const seeded = JSON.stringify(query) === JSON.stringify(seed.query);
   return useInfiniteQuery({
     queryKey: projectKeys.list(query),
-    queryFn: ({ pageParam }) => fetchProjects({ ...query, page: pageParam }),
-    initialPageParam: 1,
-    getNextPageParam: (last, all) => (loadedCount(all) < last.total ? last.page + 1 : undefined),
-    initialData: seeded ? { pages: [seed.first], pageParams: [1] } : undefined,
+    // Keyset paging (H-I4): each page brings the cursor of the next, so an edit between two
+    // requests cannot repeat or shift rows the way an offset did (PD-03).
+    queryFn: ({ pageParam }) => fetchProjects(pageParam ? { ...query, cursor: pageParam } : query),
+    initialPageParam: null as string | null,
+    getNextPageParam: (last) => last.nextCursor ?? undefined,
+    initialData: seeded ? { pages: [seed.first], pageParams: [null] } : undefined,
     initialDataUpdatedAt: seed.loadedAt,
     placeholderData: keepPreviousData,
   });

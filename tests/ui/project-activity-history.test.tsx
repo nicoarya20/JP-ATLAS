@@ -35,6 +35,8 @@ async function render(node: ReactNode): Promise<string> {
 
 const item = (id: string, text: string): ActivityItemDto => ({
   id,
+  source: 'project',
+  taskNumber: null,
   action: 'updated',
   text,
   actorId: 'u-1',
@@ -60,14 +62,16 @@ const page = (over: Partial<Parameters<typeof ActivityHistory>[0]> = {}) =>
 describe('history filter in the URL', () => {
   it('reads ?jenis= and falls back to "semua" for anything unknown', () => {
     expect(parseHistorySlug(new URLSearchParams('jenis=anggota'))).toBe('anggota');
-    expect(parseHistorySlug(new URLSearchParams('jenis=tugas'))).toBe('semua');
+    expect(parseHistorySlug(new URLSearchParams('jenis=tugas'))).toBe('tugas');
+    expect(parseHistorySlug(new URLSearchParams('jenis=komentar'))).toBe('semua');
     expect(parseHistorySlug(new URLSearchParams())).toBe('semua');
   });
 
   it('maps slugs to the API kinds', () => {
-    expect([kindOf('semua'), kindOf('proyek'), kindOf('anggota')]).toEqual([
-      null,
+    expect([kindOf('semua'), kindOf('proyek'), kindOf('tugas'), kindOf('anggota')]).toEqual([
+      'all',
       'project',
+      'tasks',
       'members',
     ]);
   });
@@ -119,5 +123,27 @@ describe('Ringkasan activity card', () => {
     );
     expect(html).toContain(HISTORY_COPY.seeAll);
     expect(html).toContain('href="/app/projects/p-1/activity"');
+  });
+});
+
+describe('task rows in the history (H-I3)', () => {
+  it('offers the Tugas filter and links a task row to its task', async () => {
+    const html = await page({
+      items: [
+        {
+          ...item('t1', 'Dodi menyelesaikan "Pasang keramik"'),
+          source: 'task',
+          action: 'completed',
+          taskNumber: 42,
+        },
+      ],
+    });
+    expect(html).toContain(HISTORY_COPY.kinds.tugas);
+    expect(html).toMatch(/<a [^>]*href="\/app\/tasks\/42"[^>]*>/);
+    expect(html).toContain(HISTORY_COPY.openTask(42));
+  });
+
+  it('keeps a project row as plain text', async () => {
+    expect(await page()).not.toContain('/app/tasks/');
   });
 });
