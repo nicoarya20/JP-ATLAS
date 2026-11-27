@@ -10,6 +10,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useCallback, useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { fetchProjectMembers, type ProjectMemberItem, projectKeys } from '~/lib/projects-api';
+import { useLeaveForm } from '~/lib/tasks-return';
 import { openDiscardConfirm, useUnsavedGuard } from '~/lib/use-unsaved-guard';
 import { type SavedTask, TaskCreateForm } from './TaskCreateForm';
 import { TaskDraftEditModal } from './TaskDraftEditModal';
@@ -48,6 +49,7 @@ function WriteGuard({ dirty }: { dirty: boolean }) {
 export function TaskCreateModes(props: TaskCreateModesProps) {
   const { projects, initialValues, viewer, today, cancelTo, aiEnabled } = props;
   const navigate = useNavigate();
+  const leave = useLeaveForm();
   const [mode, setMode] = useState<Mode>(aiEnabled ? 'write' : 'form');
   const [projectId, setProjectId] = useState<string | null>(initialValues.projectId);
   const [seed, setSeed] = useState<Seed>({ key: 0, values: initialValues });
@@ -93,8 +95,11 @@ export function TaskCreateModes(props: TaskCreateModesProps) {
     defaultKindId: (id) => defaultKindId(kindOf(id)),
     // The user's text goes to Judul; nothing they wrote is lost when the AI cannot answer.
     onFallback: (text) => openForm(storyToValues(text, projectId, seedFor(projectId))),
+    // Saved tasks replace the form (T-05): one opens its detail, several go back to the list.
     onFinished: (saved) =>
-      navigate(saved.length === 1 && saved[0] ? `/app/tasks/${saved[0].number}` : cancelTo),
+      saved.length === 1 && saved[0]
+        ? navigate(`/app/tasks/${saved[0].number}`, { replace: true })
+        : leave(cancelTo),
   });
 
   const switchMode = (next: string) => {

@@ -1,4 +1,4 @@
-import { Alert } from '@mantine/core';
+import { Alert, Box } from '@mantine/core';
 import { aiEnabled } from '@server/ai/ai.config';
 import { requireUser } from '@server/guard';
 import { toPrincipal } from '@server/project/membership.query';
@@ -15,6 +15,7 @@ import { newTaskValues } from '~/components/tasks/task-form';
 import { TASK_FORM_COPY } from '~/components/tasks/task-form.copy';
 import { PAGE_COPY } from '~/components/tasks/tasks.copy';
 import { PageContainer } from '~/components/ui/PageContainer';
+import { BackLink } from '~/components/ui/BackLink';
 import { PageHeader } from '~/components/ui/PageHeader';
 import type { Route } from './+types/task-new';
 
@@ -72,8 +73,9 @@ export default function TaskNewPage({ loaderData }: Route.ComponentProps) {
   const navigate = useNavigate();
   const back = { to: LIST_PATH, label: TASK_FORM_COPY.back };
   // A stable callback: the form reports once per save, and a new function each render would re-run its effect.
+  // The new task replaces the form, so "← Kembali" on it returns to the list, not an empty form (T-05).
   const toDetail = useCallback(
-    (saved: SavedTask) => navigate(`/app/tasks/${saved.number}`),
+    (saved: SavedTask) => navigate(`/app/tasks/${saved.number}`, { replace: true }),
     [navigate],
   );
 
@@ -89,11 +91,10 @@ export default function TaskNewPage({ loaderData }: Route.ComponentProps) {
   }
   return (
     <PageContainer>
-      <PageHeader
-        title={TASK_FORM_COPY.title}
-        description={TASK_FORM_COPY.description}
-        back={back}
-      />
+      <Box>
+        <BackLink fallback={back.to} label={back.label} />
+      </Box>
+      <PageHeader title={TASK_FORM_COPY.title} description={TASK_FORM_COPY.description} />
       <TaskCreateModes
         aiEnabled={loaderData.aiEnabled}
         projects={loaderData.projects}

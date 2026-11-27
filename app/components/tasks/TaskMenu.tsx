@@ -7,6 +7,7 @@ import { ActionIcon, Menu, Stack, Text } from '@mantine/core';
 import type { TaskDetail } from '@server/task/task.dto';
 import { FiEdit2, FiMoreHorizontal, FiXCircle } from 'react-icons/fi';
 import { Link } from 'react-router';
+import { FROM_TASK_STATE } from '~/lib/tasks-return';
 import { TaskDeleteItem } from './TaskDeleteItem';
 import { capReason, isShown } from './task-caps';
 import { openCancelTaskModal } from './task-reason';
@@ -52,6 +53,7 @@ export function TaskMenu({ task, afterDelete }: { task: TaskMenuTask; afterDelet
           <Menu.Item
             component={Link}
             to={`/app/tasks/${ref}/edit`}
+            state={FROM_TASK_STATE}
             leftSection={<FiEdit2 size="1.25em" aria-hidden />}
           >
             {DETAIL_COPY.edit}

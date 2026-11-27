@@ -24,6 +24,7 @@ import { useEffect, useState } from 'react';
 import { FiChevronDown, FiChevronUp } from 'react-icons/fi';
 import { Link } from 'react-router';
 import { PRIORITY_LABELS } from '~/lib/pm-labels';
+import { useLeaveClick } from '~/lib/tasks-return';
 import { fetchProjectMembers, type ProjectMemberItem, projectKeys } from '~/lib/projects-api';
 import { useUnsavedGuard } from '~/lib/use-unsaved-guard';
 import { TASK_DATE_FORMAT, TaskFormMore } from './TaskFormMore';
@@ -81,6 +82,8 @@ export type TaskFormProps = CreateProps | EditProps;
 
 export function TaskForm(props: TaskFormProps) {
   const { today, viewer, submitting, cancelTo, initial } = props;
+  // Batal goes back to where the form was opened from, so the form is not left in the history (T-05).
+  const leaveOnCancel = useLeaveClick(cancelTo);
   const editing = props.mode === 'edit';
   const [saved, setSaved] = useState(false);
   // A draft that fills the folded fields opens them, so nothing it filled is hidden from the user.
@@ -248,7 +251,7 @@ export function TaskForm(props: TaskFormProps) {
               {COPY.cancel}
             </Button>
           ) : (
-            <Button component={Link} to={cancelTo} variant="default">
+            <Button component={Link} to={cancelTo} onClick={leaveOnCancel} variant="default">
               {COPY.cancel}
             </Button>
           )}
