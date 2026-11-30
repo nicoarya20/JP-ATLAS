@@ -19,6 +19,7 @@ export const STORY_COPY = {
   reviewDescription:
     'AI menyusun tahapan dan tugas yang Anda sebut di cerita, tanpa menambah tugas sendiri. Ubah, lengkapi, atau hapus sebelum disimpan.',
   questionTitle: 'Ceritanya belum jelas',
+  questionHint: 'Tambahkan keterangan di ceritamu, lalu susun draf lagi.',
   questionFallback: 'Isi form saja',
   phasesTitle: 'Tahapan',
   looseTasksTitle: 'Tugas tanpa tahapan',

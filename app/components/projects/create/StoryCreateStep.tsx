@@ -2,17 +2,17 @@
  * "Ceritakan proyeknya" end to end (plan §4): the story form, then the draft review, with every AI
  * fallback (disabled, down, rate limited, ambiguous) still ending in a usable plain form.
  */
-import { Alert, Stack } from '@mantine/core';
+import { Stack } from '@mantine/core';
 import type { ProjectDraft } from '@server/ai/project-draft.types';
 import type { IsoDate } from '@server/metrics/types';
 import { useEffect, useState } from 'react';
-import { FiHelpCircle } from 'react-icons/fi';
 import { fieldErrors, ProjectForm } from '~/components/projects/ProjectForm';
 import { useProjectActions } from '~/components/projects/useProjectActions';
 import { notify } from '~/components/ui/notify';
 import type { ProjectCreateInput } from '~/lib/projects-api';
 import { StoryDraftReview } from './StoryDraftReview';
 import { StoryForm } from './StoryForm';
+import { StoryQuestion } from './StoryQuestion';
 import { STORY_COPY as COPY } from './story-create.copy';
 import { useProjectDraft } from './useProjectDraft';
 
@@ -33,7 +33,8 @@ export function StoryCreateStep({ creator, today, cancelTo, onSaved, onBack }: P
   const [draft, setDraft] = useState<ProjectDraft | null>(null);
   const [question, setQuestion] = useState<string | null>(null);
   const [fallbackText, setFallbackText] = useState<string | null>(null);
-  // The last story sent, so "Ubah cerita" on the review screen reopens the form with it.
+  // The story as typed (kept live), so "Ubah cerita" on the review screen and "Isi form saja"
+  // on the question both carry the user's text instead of losing it.
   const [story, setStory] = useState('');
   const [rateLimitedFor, setRateLimitedFor] = useState(0);
 
@@ -54,6 +55,7 @@ export function StoryCreateStep({ creator, today, cancelTo, onSaved, onBack }: P
 
   const compose = async (text: string) => {
     setStory(text);
+    setQuestion(null); // a new compose answers (or replaces) the previous question
     const outcome = await draftHook.compose(text);
     if (outcome.kind === 'ok') {
       setDraft(outcome.body.draft);
@@ -90,36 +92,37 @@ export function StoryCreateStep({ creator, today, cancelTo, onSaved, onBack }: P
     );
   }
 
-  // Fallback (AI down) or an open question (story too unclear): a plain form, never a dead end.
+  // Fallback (AI down, or "Isi form saja" on the question): a plain form, never a dead end.
   // No extra "back" button here: the page header already links back to the chooser, and the form
   // has its own "Batal".
-  if (fallbackText !== null || question !== null) {
+  if (fallbackText !== null) {
     return (
-      <Stack gap="md">
-        {question !== null && (
-          <Alert color="atlas" variant="light" icon={<FiHelpCircle size="1.25em" aria-hidden />}>
-            {question}
-          </Alert>
-        )}
-        <ProjectForm
-          creator={creator}
-          today={today}
-          submitting={create.loading}
-          cancelTo={cancelTo}
-          initialValues={{ description: fallbackText ?? '' }}
-          onSubmit={create_}
-        />
-      </Stack>
+      <ProjectForm
+        creator={creator}
+        today={today}
+        submitting={create.loading}
+        cancelTo={cancelTo}
+        initialValues={{ description: fallbackText }}
+        onSubmit={create_}
+      />
     );
   }
 
+  // An open question (story too unclear) sits above the story box; the box keeps its place in the
+  // tree, so the typed text survives the alert appearing and going.
   return (
-    <StoryForm
-      initialText={story}
-      loading={draftHook.loading}
-      rateLimitedFor={rateLimitedFor}
-      onSubmit={compose}
-      onBack={onBack}
-    />
+    <Stack gap="md">
+      {question !== null && (
+        <StoryQuestion question={question} onFallback={() => setFallbackText(story.trim())} />
+      )}
+      <StoryForm
+        initialText={story}
+        loading={draftHook.loading}
+        rateLimitedFor={rateLimitedFor}
+        onSubmit={compose}
+        onBack={onBack}
+        onTextChange={setStory}
+      />
+    </Stack>
   );
 }
