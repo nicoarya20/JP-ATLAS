@@ -18,23 +18,18 @@ import { canWriteNote } from '../access/event.policy';
 import type { Principal } from '../access/types';
 import { eventNote } from '../db/schema';
 import { logger } from '../logger';
-import type { EventNoteStatus } from '../pm/enums';
+import type { EventNoteStatus, EventNoteWritableStatus } from '../pm/enums';
 import type { PmCode } from '../pm/errors';
 import { inTx, type Tx } from '../pm/tx';
 import { EVENT_NOTE_BODY_MAX, type EventDetail } from './events.dto';
+import { type EventNoteBadgeState, noteBadgeState } from './events.note-badge';
+import { resolveSaveStatus } from './events.note-status';
 import { loadParticipantSummaries } from './events.participants';
 import { loadEventRow, membershipFor, subjectOf } from './events.sql';
 import { invalid, isRefusal, type Refusal, refuse } from './events.validate';
 
 /** The minutes as every read shows them; taken from the detail DTO so the two cannot drift apart. */
 export type EventNoteView = NonNullable<EventDetail['note']>;
-
-/** What the list and the detail put on the badge: no minutes yet, a draft, or confirmed (P6 §4). */
-export const EVENT_NOTE_BADGES = ['none', 'draft', 'confirmed'] as const;
-export type EventNoteBadge = (typeof EVENT_NOTE_BADGES)[number];
-
-/** The badge of an event: "Belum ada" when there is no document at all, else the document's status. */
-export const noteBadge = (status: EventNoteStatus | null): EventNoteBadge => status ?? 'none';
 
 /** User-facing refusals of a save, in Indonesian and actionable (R04). */
 export const EVENT_NOTE_MESSAGES = {
@@ -48,8 +43,11 @@ export const EVENT_NOTE_MESSAGES = {
 export type SaveNoteInput = {
   eventId: string;
   body: string;
-  /** Defaults to `draft`. `confirmed` closes the document: a confirmed note accepts no more saves. */
-  status?: EventNoteStatus;
+  /**
+   * Defaults to `draft` (or keeps `waiting_confirm`). `confirmed` closes the document and is only
+   * allowed on an event without a project; a confirmed note accepts no more saves.
+   */
+  status?: EventNoteWritableStatus;
   /** `updated_at` of the version the writer loaded; null or absent means "there were none yet". */
   baseUpdatedAt?: string | null;
 };
@@ -60,7 +58,7 @@ export type SaveNoteInput = {
  * beside the unsaved text instead of reloading the page.
  */
 export type SaveNoteResult =
-  | { ok: true; note: EventNoteView; badge: EventNoteBadge }
+  | { ok: true; note: EventNoteView; badge: EventNoteBadgeState }
   | { ok: false; code: PmCode; error?: string; latest?: EventNoteView | null };
 
 /** The columns a save reads back; the id stays internal, the writer is shown by the detail read. */
@@ -115,8 +113,12 @@ const atVersion = (base: Date) =>
 const saved = (row: NoteRow): SaveNoteResult => ({
   ok: true,
   note: viewOf(row),
-  badge: noteBadge(row.status),
+  badge: noteBadgeState(row.status),
 });
+
+/** Who marked the minutes final and when; written only by the save that confirms them. */
+const confirmStamp = (status: EventNoteStatus, actorId: string) =>
+  status === 'confirmed' ? { confirmedBy: actorId, confirmedAt: sql`now()` } : {};
 
 /** First save of an event: inserts the document, losing the race to whoever inserted a moment earlier. */
 async function insertNote(
@@ -125,7 +127,7 @@ async function insertNote(
 ): Promise<SaveNoteResult> {
   const [row] = await tx
     .insert(eventNote)
-    .values(input)
+    .values({ ...input, ...confirmStamp(input.status, input.writtenBy) })
     // Two people may write the first minutes at once; the unique index elects one and the other
     // gets the 409 with the winning text, instead of a 500 from the constraint.
     .onConflictDoNothing({ target: eventNote.eventId })
@@ -155,7 +157,6 @@ export async function saveNote(p: Principal, input: SaveNoteInput): Promise<Save
   if (input.body.length > EVENT_NOTE_BODY_MAX) return invalid(EVENT_NOTE_MESSAGES.tooLong);
   const base = parseBase(input.baseUpdatedAt);
   if (isRefusal(base)) return base;
-  const status = input.status ?? 'draft';
 
   return inTx(async (tx) => {
     const row = await loadEventRow(input.eventId, tx);
@@ -174,14 +175,8 @@ export async function saveNote(p: Principal, input: SaveNoteInput): Promise<Save
     }
 
     const current = await loadNote(input.eventId, tx);
-    if (!current) {
-      // A base version for a document that does not exist means it was removed under the writer.
-      return base === null
-        ? insertNote(tx, { eventId: input.eventId, body: input.body, status, writtenBy: p.id })
-        : conflict(undefined);
-    }
     // Final means final: confirmed minutes are the record of the meeting, not a draft to revise.
-    if (current.status === 'confirmed') {
+    if (current?.status === 'confirmed') {
       return {
         ok: false,
         code: 'WRONG_STATE',
@@ -189,12 +184,21 @@ export async function saveNote(p: Principal, input: SaveNoteInput): Promise<Save
         latest: viewOf(current),
       };
     }
+    const next = resolveSaveStatus(input.status, current?.status, row.projectId !== null);
+    if (!next.ok) return { ...next, latest: current ? viewOf(current) : null };
+    const { status } = next;
+    if (!current) {
+      // A base version for a document that does not exist means it was removed under the writer.
+      return base === null
+        ? insertNote(tx, { eventId: input.eventId, body: input.body, status, writtenBy: p.id })
+        : conflict(undefined);
+    }
     // No base, but minutes exist: the writer started from a blank box someone has since filled.
     if (base === null) return conflict(current);
 
     const [row2] = await tx
       .update(eventNote)
-      .set({ body: input.body, status, writtenBy: p.id })
+      .set({ body: input.body, status, writtenBy: p.id, ...confirmStamp(status, p.id) })
       .where(and(eq(eventNote.eventId, input.eventId), atVersion(base)))
       .returning(noteColumns);
     if (!row2) return conflict(await loadNote(input.eventId, tx));

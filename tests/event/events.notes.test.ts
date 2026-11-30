@@ -11,7 +11,6 @@ import { eventNote, project as projectTable } from '../../server/db/schema';
 import { EVENT_NOTE_BODY_MAX } from '../../server/event/events.dto';
 import {
   EVENT_NOTE_MESSAGES,
-  noteBadge,
   type SaveNoteResult,
   saveNote,
 } from '../../server/event/events.notes';
@@ -136,7 +135,8 @@ describe('saveNote', () => {
   });
 
   it('marks a draft final, then refuses every further save with the newest text', async () => {
-    const e = await meeting();
+    // A personal event: on a project event only "Hasil rapat" finalizes (events.note-status.test.ts).
+    const e = await meeting({ project: null });
     const draft = ok(await saveNote(principal(host), { eventId: e.id, body: 'Hasil rapat.' }));
     const final = ok(
       await saveNote(principal(host), {
@@ -148,6 +148,8 @@ describe('saveNote', () => {
     );
     expect(final.note.status).toBe('confirmed');
     expect(final.badge).toBe('confirmed');
+    expect((await noteRowOf(e.id))[0]).toMatchObject({ confirmedBy: host.id });
+    expect((await noteRowOf(e.id))[0]?.confirmedAt).toBeInstanceOf(Date);
 
     const again = refused(
       await saveNote(principal(host), {
@@ -162,7 +164,7 @@ describe('saveNote', () => {
 
     // Not even back to draft: the status a confirmed document carries is the one it keeps.
     expect(
-      await saveNote(principal(lead), {
+      await saveNote(principal(guest), {
         eventId: e.id,
         body: 'Hasil rapat.',
         status: 'draft',
@@ -336,11 +338,5 @@ describe('limits and logging', () => {
     } finally {
       info.mockRestore();
     }
-  });
-
-  it('shows "no minutes yet" only when there is no document at all', () => {
-    expect(noteBadge(null)).toBe('none');
-    expect(noteBadge('draft')).toBe('draft');
-    expect(noteBadge('confirmed')).toBe('confirmed');
   });
 });
