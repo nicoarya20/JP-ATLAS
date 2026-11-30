@@ -10,7 +10,7 @@ import type { ExtractResult } from '../../server/ai/meeting-outcomes.service';
 import * as outcomesAi from '../../server/ai/meeting-outcomes.service';
 import { meetingAiLimiter } from '../../server/ai/meeting-photo.service';
 import { db } from '../../server/db';
-import { eventNote, eventOutcome } from '../../server/db/schema';
+import { event, eventNote, eventOutcome } from '../../server/db/schema';
 import { logger } from '../../server/logger';
 import { createEventFactory } from '../event/factory.event';
 import { call, expectApiError, resetApiLimiters } from '../support/api';
@@ -145,8 +145,13 @@ describe('GET /:id/outcomes', () => {
     }
     auth.as(other);
     const guest = await send('GET', `/${e.id}/outcomes`);
-    expect(guest.body.can).toMatchObject({ extract: true, edit: false, confirm: false });
-    expect(guest.body.can.reasons).toMatchObject({ edit: 'NOT_MANAGER', confirm: 'NOT_MANAGER' });
+    // Re-sorting would replace the open draft, which needs the confirm right (guest: no).
+    expect(guest.body.can).toMatchObject({ extract: false, edit: false, confirm: false });
+    expect(guest.body.can.reasons).toMatchObject({
+      extract: 'NOT_MANAGER',
+      edit: 'NOT_MANAGER',
+      confirm: 'NOT_MANAGER',
+    });
     expect(guest.body.waitingFor).toMatchObject({ id: host.id });
   });
 
@@ -201,6 +206,32 @@ describe('POST /:id/outcomes/extract', () => {
     const input = ai.mock.calls[0]?.[0];
     expect(input?.people.find((p) => p.id === other.id)?.present).toBe(true);
     expect(input?.people.find((p) => p.id === lead.id)?.present).toBe(false);
+  });
+
+  it('lets a guest run the first sort but not re-run it over open drafts', async () => {
+    const e = await newEvent();
+    const before = await noteOf(e.id);
+    auth.as(other);
+    const path = `/${e.id}/outcomes/extract`;
+    const first = await send('POST', path, { baseUpdatedAt: before.updatedAt });
+    expect(first.status).toBe(200);
+    ai.mockClear();
+    expectApiError(await send('POST', path, { baseUpdatedAt: before.updatedAt }), 403, 'NOT_MANAGER');
+    expect(ai).not.toHaveBeenCalled();
+    auth.as(host);
+    expect((await send('POST', path, { baseUpdatedAt: before.updatedAt })).status).toBe(200);
+  });
+
+  it('writes no drafts when the event is cancelled during the AI call', async () => {
+    const e = await newEvent();
+    const before = await noteOf(e.id);
+    ai.mockImplementation(async () => {
+      await db.update(event).set({ canceledAt: new Date() }).where(eq(event.id, e.id));
+      return drafts;
+    });
+    const r = await send('POST', `/${e.id}/outcomes/extract`, { baseUpdatedAt: before.updatedAt });
+    expectApiError(r, 409, 'EVENT_CANCELED');
+    expect(await outcomeRows(e.id)).toEqual([]);
   });
 
   it('moves an empty AI answer to waiting_confirm too', async () => {

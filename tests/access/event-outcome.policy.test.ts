@@ -100,4 +100,16 @@ describe('canExtractOutcomes', () => {
       verdict(canExtractOutcomes(member, eventRow(), projectRow(), membership('member'))),
     ).toBe('NOT_MEMBER');
   });
+
+  it('refuses a guest re-running it over open drafts with NOT_MANAGER', () => {
+    const guestEvent = eventRow({ isParticipant: true });
+    const d = canExtractOutcomes(member, guestEvent, projectRow(), membership('member'), true);
+    expect(verdict(d)).toBe('NOT_MANAGER');
+  });
+
+  it('lets the creator who may confirm re-run it over open drafts', () => {
+    expect(
+      verdict(canExtractOutcomes(member, mine(), projectRow(), membership('member'), true)),
+    ).toBe('ok');
+  });
 });

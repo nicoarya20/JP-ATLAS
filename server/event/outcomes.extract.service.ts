@@ -25,6 +25,7 @@ import type { EventClock } from './events.dto';
 import { type ExtractOutcomesResponse, OUTCOME_MESSAGES } from './outcomes.dto';
 import {
   apiCodeOf,
+  hasOpenDrafts,
   loadNoteState,
   loadOutcomeContext,
   loadOutcomeRows,
@@ -79,7 +80,9 @@ export async function extractEventOutcomes(
   if (Number.isNaN(base.getTime())) return refused('VALIDATION', OUTCOME_MESSAGES.badBase);
   const c = await loadOutcomeContext(p, input.eventId);
   if (!c) return refused('NOT_FOUND');
-  const d = canExtractOutcomes(p, c.subject, c.project, c.m);
+  // Re-running over open drafts replaces someone's review, so it needs the confirm right too.
+  const drafts = hasOpenDrafts(await loadOutcomeRows(input.eventId));
+  const d = canExtractOutcomes(p, c.subject, c.project, c.m, drafts);
   if (!d.ok) return refused(apiCodeOf(d.code));
   if (c.row.canceledAt) return refused('EVENT_CANCELED', OUTCOME_MESSAGES.canceled);
   const projectId = c.row.projectId;
@@ -112,6 +115,14 @@ export async function extractEventOutcomes(
     const locked = await loadNoteAt(input.eventId, base, tx, true);
     if (!locked?.current) return refused('NOTE_CONFLICT');
     if (locked.status === 'confirmed') return refused('WRONG_STATE', OUTCOME_MESSAGES.confirmed);
+    // The AI call took a while: the event may have been cancelled, or drafts may have appeared
+    // (a first extraction racing another), so the policy runs again on what is locked now.
+    const now = await loadOutcomeContext(p, input.eventId, tx);
+    if (!now) return refused('NOT_FOUND');
+    if (now.row.canceledAt) return refused('EVENT_CANCELED', OUTCOME_MESSAGES.canceled);
+    const again = hasOpenDrafts(await loadOutcomeRows(input.eventId, tx, true));
+    const still = canExtractOutcomes(p, now.subject, now.project, now.m, again);
+    if (!still.ok) return refused(apiCodeOf(still.code));
     // Confirmed rows and rows that already became a task are the record; only open drafts go.
     const removed = await tx
       .delete(eventOutcome)

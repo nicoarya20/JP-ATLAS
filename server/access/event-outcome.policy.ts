@@ -48,15 +48,21 @@ export function canConfirmOutcomes(
 /**
  * Whether `p` may have the minutes sorted into outcomes: whoever may write the minutes, on an
  * event linked to a project (outcomes exist to become tasks, and a task needs a project).
+ *
+ * Re-running it replaces the open drafts someone already reviewed (`hasOpenDrafts`: a `draft` or
+ * `discarded` outcome without a task), so it then also needs the confirm right: a guest may run
+ * the first sort, but not wipe the edits of the person who confirms.
  */
 export function canExtractOutcomes(
   p: Principal,
   event: EventSubject,
   project: ProjectSubject | null,
   m: Membership,
+  hasOpenDrafts = false,
   rules: AccessRules = ACCESS_RULES,
-): EventDecision {
+): OutcomeDecision {
   const write = canWriteNote(p, event, m, rules);
   if (!write.ok) return write;
-  return project === null ? deny('EVENT_NO_PROJECT') : allow();
+  if (project === null) return deny('EVENT_NO_PROJECT');
+  return hasOpenDrafts ? canConfirmOutcomes(p, event, project, m, rules) : allow();
 }

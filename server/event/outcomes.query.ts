@@ -74,6 +74,10 @@ export async function loadOutcomeRows(
   return lock ? q.for('update') : q;
 }
 
+/** Whether a re-extraction would replace drafts someone may have reviewed (no task yet, not confirmed). */
+export const hasOpenDrafts = (rows: readonly OutcomeRow[]): boolean =>
+  rows.some((r) => r.taskId === null && (r.status === 'draft' || r.status === 'discarded'));
+
 /** Rows as the screen shows them; `today` (`YYYY-MM-DD`) marks open drafts already overdue. */
 export async function toOutcomeViews(
   rows: readonly OutcomeRow[],

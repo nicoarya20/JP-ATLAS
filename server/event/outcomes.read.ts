@@ -22,6 +22,7 @@ import {
   loadProjectPeople,
   loadWaitingFor,
   type OutcomeContext,
+  hasOpenDrafts,
   toOutcomeViews,
 } from './outcomes.query';
 
@@ -36,11 +37,17 @@ function verdict(d: { ok: true } | { ok: false; code: string }, stateOk: boolean
 }
 
 /** The `can` of the review screen, from the same policies the write routes run. */
-export function outcomeCan(p: Principal, c: OutcomeContext, note: OutcomeNoteView): OutcomeCan {
+export function outcomeCan(
+  p: Principal,
+  c: OutcomeContext,
+  note: OutcomeNoteView,
+  drafts: boolean,
+): OutcomeCan {
   const open = note.status !== 'confirmed';
   const confirm = canConfirmOutcomes(p, c.subject, c.project, c.m);
+  const extract = canExtractOutcomes(p, c.subject, c.project, c.m, drafts);
   const all = {
-    extract: verdict(canExtractOutcomes(p, c.subject, c.project, c.m), open && !c.row.canceledAt),
+    extract: verdict(extract, open && !c.row.canceledAt),
     edit: verdict(confirm, open),
     confirm: verdict(confirm, note.status === 'waiting_confirm'),
   };
@@ -83,7 +90,7 @@ export async function getOutcomes(
       createdTasks,
       assignees: people.map(({ id, name }) => ({ id, name })),
       waitingFor,
-      can: outcomeCan(p, c, note),
+      can: outcomeCan(p, c, note, hasOpenDrafts(rows)),
     },
   };
 }
