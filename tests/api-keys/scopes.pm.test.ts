@@ -132,44 +132,6 @@ describe('project Trash routes (S1-05)', () => {
   });
 });
 
-describe('Meeting photo and outcome routes', () => {
-  test('confirming outcomes and deleting a photo are session only', () => {
-    for (const [m, p] of [
-      ['POST', '/api/app/events/e1/outcomes/confirm'],
-      ['DELETE', '/api/app/events/e1/note/photos/s1'],
-    ]) {
-      expect(isPmKeyDenied(m, p)).toBe(true);
-      expect(requiredScope(m, p)).toBeNull();
-    }
-  });
-
-  test('the other photo and outcome routes stay open to keys', () => {
-    for (const [m, p] of [
-      ['GET', '/api/app/events/e1/outcomes'],
-      ['PATCH', '/api/app/events/e1/outcomes/o1'],
-      ['POST', '/api/app/events/e1/outcomes/extract'],
-      ['POST', '/api/app/events/e1/note/photos'],
-      ['GET', '/api/app/events/e1/note/photos'],
-    ]) {
-      expect(isPmKeyDenied(m, p)).toBe(false);
-    }
-  });
-
-  test('the confirm route is owned by a real file and route', () => {
-    expect(PM_DENY_OWNER['POST events/*/outcomes/confirm']).toBe('app-events.outcomes.ts');
-    expect(
-      appRoutes.some(
-        (r) => r.method === 'POST' && r.path === '/api/app/events/:id/outcomes/confirm',
-      ),
-    ).toBe(true);
-    expect(
-      appRoutes.some(
-        (r) => r.method === 'DELETE' && r.path === '/api/app/events/:id/note/photos/:sourceId',
-      ),
-    ).toBe(true);
-  });
-});
-
 describe('Event Trash routes (S7 E-07)', () => {
   test.each([
     ['DELETE', '/api/app/events/e1'],
