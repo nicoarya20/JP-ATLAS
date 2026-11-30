@@ -2,6 +2,7 @@ import { Box, Group, Paper, SimpleGrid, Text, ThemeIcon, UnstyledButton } from '
 import type { IconType } from 'react-icons';
 import {
   FiBookOpen,
+  FiCpu,
   FiDatabase,
   FiFileText,
   FiKey,
@@ -83,6 +84,13 @@ const LINKS: Array<{
     description: 'Riwayat perubahan per versi',
     icon: FiTag,
     color: 'teal',
+  },
+  {
+    to: '/dev/ai',
+    label: 'AI Providers',
+    description: 'Penyedia, model, dan key AI',
+    icon: FiCpu,
+    color: 'grape',
   },
   {
     to: '/dev/settings',

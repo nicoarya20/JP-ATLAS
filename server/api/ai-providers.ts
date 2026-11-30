@@ -6,9 +6,10 @@
 import { Elysia, status } from 'elysia';
 import { allowPrivateUrls, checkBaseUrl } from '../ai/ai.base-url';
 import { masterKeyReady } from '../ai/ai.crypto';
-import { AI_FEATURE_LABEL, AI_FEATURES, type AiFeature } from '../ai/ai.features';
-import { describeSources, invalidateAiSlots } from '../ai/ai.resolve';
-import { deleteSlot, getSlot, listSlots, upsertSlot } from '../ai/ai.slots.repo';
+import { AI_FEATURE_LABEL, type AiFeature } from '../ai/ai.features';
+import { aiProvidersOverview } from '../ai/ai.overview';
+import { invalidateAiSlots } from '../ai/ai.resolve';
+import { deleteSlot, getSlot, upsertSlot } from '../ai/ai.slots.repo';
 import { toSlotView } from '../ai/ai.slots.view';
 import { AUDIT_ACTIONS, audit } from '../audit';
 import { requireRole } from '../guard';
@@ -27,25 +28,7 @@ export function hostOf(url: string): string {
 export const aiProvidersApi = new Elysia({ prefix: '/ai-providers' })
   .get('/', async ({ request }) => {
     await requireRole(request, ROLES.SUPER_ADMIN);
-    const [sources, slots] = await Promise.all([describeSources(), listSlots()]);
-    const primary = new Map(slots.filter((s) => s.role === 'primary').map((s) => [s.feature, s]));
-    return {
-      masterKeyReady: sources.masterKeyReady,
-      allowPrivateUrls: allowPrivateUrls(),
-      env: sources.env,
-      features: AI_FEATURES.map((feature) => {
-        const state = sources.features.find((f) => f.feature === feature);
-        const slot = primary.get(feature);
-        return {
-          feature,
-          label: AI_FEATURE_LABEL[feature],
-          active: state?.active ?? 'none',
-          usable: state?.usable ?? false,
-          problem: state?.problem ?? null,
-          slot: slot ? toSlotView(slot) : null,
-        };
-      }),
-    };
+    return aiProvidersOverview();
   })
   .put(
     '/:feature',

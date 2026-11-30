@@ -154,4 +154,5 @@ export const TARGET_LABELS: Record<string, string> = {
   event: 'Acara',
   leave: 'Cuti',
   trash: 'Sampah',
+  ai_provider: 'Penyedia AI',
 };
