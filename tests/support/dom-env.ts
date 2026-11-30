@@ -25,4 +25,13 @@ export async function unregisterDom() {
   if (GlobalRegistrator.isRegistered) await GlobalRegistrator.unregister();
 }
 
+/** Mantine's autosize `Textarea` listens to `document.fonts`, which happy-dom does not provide. */
+export function stubDocumentFonts() {
+  if (!document.fonts)
+    Object.defineProperty(document, 'fonts', {
+      configurable: true,
+      value: { addEventListener() {}, removeEventListener() {}, ready: Promise.resolve() },
+    });
+}
+
 registerDom();
