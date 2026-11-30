@@ -1,0 +1,41 @@
+/** Shape of a meeting photo as the API shows it; the storage key never leaves the server. */
+import type { EventNoteSourceStatus } from '../pm/enums';
+
+export type NoteSourceView = {
+  id: string;
+  status: EventNoteSourceStatus;
+  transcript: string | null;
+  /** Proxy path of the raw photo, or null once the raw photo was deleted. */
+  imageUrl: string | null;
+  createdAt: string;
+  deleteRawAfter: string;
+  uploadedBy: { id: string; name: string } | null;
+};
+
+export type NoteSourceRow = {
+  id: string;
+  eventId: string | null;
+  status: EventNoteSourceStatus;
+  storageKey: string | null;
+  mime: string;
+  transcript: string | null;
+  uploadedBy: string | null;
+  uploaderName: string | null;
+  createdAt: Date;
+  deleteRawAfter: Date;
+};
+
+export const imageUrlOf = (eventId: string, sourceId: string) =>
+  `/api/app/events/${eventId}/note/photos/${sourceId}/image`;
+
+export function toView(row: NoteSourceRow, eventId: string): NoteSourceView {
+  return {
+    id: row.id,
+    status: row.status,
+    transcript: row.transcript,
+    imageUrl: row.storageKey ? imageUrlOf(eventId, row.id) : null,
+    createdAt: row.createdAt.toISOString(),
+    deleteRawAfter: row.deleteRawAfter.toISOString(),
+    uploadedBy: row.uploadedBy ? { id: row.uploadedBy, name: row.uploaderName ?? '' } : null,
+  };
+}
