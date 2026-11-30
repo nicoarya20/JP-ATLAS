@@ -20,7 +20,7 @@ const f = createFactory(cleaner, { tag: 'taskcreate' });
 afterEach(() => cleaner.flushTest());
 afterAll(() => cleaner.flushAll());
 
-const clock = { now: new Date('2026-10-10T03:00:00Z') }; // test-only
+const clock = { now: new Date('2026-10-10T03:00:00Z'), today: '2026-10-10' }; // test-only
 const principal = (u: TestUser): Principal => ({ id: u.id, appRole: u.role, impersonating: false });
 const ORIGIN = { eventId: 'evt-1', eventTitle: 'Rapat Mingguan', confirmedByName: 'Bu Rina' }; // test-only
 
