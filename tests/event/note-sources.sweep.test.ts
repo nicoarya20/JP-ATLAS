@@ -1,8 +1,9 @@
-/** Retention sweep of raw meeting photos. */
+/** Retention sweep of raw meeting photos, and how the photo rows name their uploader. */
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'bun:test';
 import { eq, inArray } from 'drizzle-orm';
 import { db } from '../../server/db';
-import { eventNoteSource } from '../../server/db/schema';
+import { eventNoteSource, profile } from '../../server/db/schema';
+import { listSources } from '../../server/event/note-sources.repo';
 import { SWEEP_RETRY_DELAY_MS, sweepNoteSources } from '../../server/event/note-sources.sweep';
 import { createCleaner } from '../support/cleanup';
 import { createFactory } from '../support/factory.task';
@@ -108,5 +109,19 @@ describe('sweepNoteSources', () => {
     await sweepNoteSources(new Date());
     expect((await load(newer.id))?.storageKey).toBeNull();
     expect((await load(failing.id))?.storageKey).toBe(`events/${e.id}/u/fail.png`);
+  });
+});
+
+describe('listSources', () => {
+  it('names the uploader by display name, like every other people list', async () => {
+    const e = await events.event({ creator: host, project: null });
+    await source(e.id, `events/${e.id}/u/name.png`, 5);
+    await db.insert(profile).values({ userId: host.id, displayName: 'Nama Tampilan' }); // test-only
+    try {
+      const [row] = await listSources(e.id);
+      expect(row?.uploaderName).toBe('Nama Tampilan');
+    } finally {
+      await db.delete(profile).where(eq(profile.userId, host.id));
+    }
   });
 });
