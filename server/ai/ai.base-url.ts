@@ -50,13 +50,23 @@ function checkShape(url: string): { url: URL } | { error: BaseUrlCheck } {
   try {
     parsed = new URL(url);
   } catch {
-    return { error: fail('AI_BASE_URL_INVALID', 'Alamat tidak valid. Tulis lengkap, mis. https://api.openai.com/v1.') };
+    return {
+      error: fail(
+        'AI_BASE_URL_INVALID',
+        'Alamat tidak valid. Tulis lengkap, mis. https://api.openai.com/v1.',
+      ),
+    };
   }
   if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
     return { error: fail('AI_BASE_URL_SCHEME', 'Alamat harus diawali http:// atau https://.') };
   }
   if (parsed.username || parsed.password) {
-    return { error: fail('AI_BASE_URL_USERINFO', 'Alamat tidak boleh memuat nama pengguna atau kata sandi.') };
+    return {
+      error: fail(
+        'AI_BASE_URL_USERINFO',
+        'Alamat tidak boleh memuat nama pengguna atau kata sandi.',
+      ),
+    };
   }
   if (parsed.search || parsed.hash) {
     return { error: fail('AI_BASE_URL_QUERY', 'Alamat tidak boleh memuat query atau fragment.') };
@@ -72,7 +82,10 @@ export async function checkBaseUrl(url: string, opts: Options): Promise<BaseUrlC
   const host = rawHost.replace(/^\[|\]$/g, '').toLowerCase();
 
   if (BLOCKED_HOSTS.has(host)) {
-    return fail('AI_BASE_URL_BLOCKED', 'Alamat ini dilarang karena menunjuk ke layanan metadata cloud.');
+    return fail(
+      'AI_BASE_URL_BLOCKED',
+      'Alamat ini dilarang karena menunjuk ke layanan metadata cloud.',
+    );
   }
   let addresses: string[];
   if (isIP(host)) addresses = [host];
@@ -81,16 +94,25 @@ export async function checkBaseUrl(url: string, opts: Options): Promise<BaseUrlC
     try {
       addresses = await (opts.resolve ?? defaultResolve)(host);
     } catch {
-      return fail('AI_BASE_URL_UNRESOLVABLE', `Nama host ${host} tidak dapat ditemukan. Periksa penulisannya.`);
+      return fail(
+        'AI_BASE_URL_UNRESOLVABLE',
+        `Nama host ${host} tidak dapat ditemukan. Periksa penulisannya.`,
+      );
     }
     if (addresses.length === 0) {
-      return fail('AI_BASE_URL_UNRESOLVABLE', `Nama host ${host} tidak dapat ditemukan. Periksa penulisannya.`);
+      return fail(
+        'AI_BASE_URL_UNRESOLVABLE',
+        `Nama host ${host} tidak dapat ditemukan. Periksa penulisannya.`,
+      );
     }
   }
 
   const classes = addresses.map(classify);
   if (classes.includes('blocked')) {
-    return fail('AI_BASE_URL_BLOCKED', 'Alamat ini dilarang karena menunjuk ke alamat link-local atau metadata.');
+    return fail(
+      'AI_BASE_URL_BLOCKED',
+      'Alamat ini dilarang karena menunjuk ke alamat link-local atau metadata.',
+    );
   }
   if (classes.includes('private') && !opts.allowPrivate) {
     return fail(

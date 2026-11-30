@@ -54,9 +54,9 @@ describe('checkBaseUrl', () => {
   });
 
   it('blocks a hostname that resolves to a private address', async () => {
-    expect(await code('https://llm.example.com/v1', { allowPrivate: false, resolve: privateDns })).toBe(
-      'AI_BASE_URL_PRIVATE',
-    );
+    expect(
+      await code('https://llm.example.com/v1', { allowPrivate: false, resolve: privateDns }),
+    ).toBe('AI_BASE_URL_PRIVATE');
   });
 
   it('blocks a hostname when any resolved address is link-local', async () => {

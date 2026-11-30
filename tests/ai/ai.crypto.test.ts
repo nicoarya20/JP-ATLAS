@@ -2,7 +2,8 @@ import { afterEach, beforeEach, describe, expect, it } from 'bun:test';
 import { decryptKey, encryptKey, last4, masterKeyReady } from '../../server/ai/ai.crypto';
 
 const ENV = 'SIMPLE_PM_AI_MASTER_KEY';
-const randomMaster = () => Buffer.from(crypto.getRandomValues(new Uint8Array(32))).toString('base64');
+const randomMaster = () =>
+  Buffer.from(crypto.getRandomValues(new Uint8Array(32))).toString('base64');
 const saved = process.env[ENV];
 
 beforeEach(() => {
@@ -44,7 +45,9 @@ describe('ai.crypto', () => {
   });
 
   it('returns null when the row has no key', async () => {
-    expect(await decryptKey({ id: 's', keyCiphertext: null, keyIv: null, keyVersion: 1 })).toBeNull();
+    expect(
+      await decryptKey({ id: 's', keyCiphertext: null, keyIv: null, keyVersion: 1 }),
+    ).toBeNull();
   });
 
   it('reports a missing master key and refuses to encrypt', async () => {
