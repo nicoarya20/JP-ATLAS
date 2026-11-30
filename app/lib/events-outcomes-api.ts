@@ -74,7 +74,9 @@ export async function patchOutcome(
 }
 
 /** The fresh review data a 409 carries, with the count the summary shows. */
-export type OutcomesFresh = Omit<ConfirmOutcomesResponse, 'replayed'> & { createdTaskCount: number };
+export type OutcomesFresh = Omit<ConfirmOutcomesResponse, 'replayed'> & {
+  createdTaskCount: number;
+};
 
 export type ConfirmOutcome =
   | { ok: true; value: ConfirmOutcomesResponse }

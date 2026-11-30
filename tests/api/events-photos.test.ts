@@ -9,10 +9,7 @@ import { eventPhotosApi } from '../../server/api/app-events.photos';
 import { storageFilesApi } from '../../server/api/storage-files';
 import { db } from '../../server/db';
 import { eventNote, eventNoteSource } from '../../server/db/schema';
-import {
-  NOTE_PHOTO_MAX_BYTES,
-  NOTE_PHOTO_STUCK_MS,
-} from '../../server/event/note-sources.storage';
+import { NOTE_PHOTO_MAX_BYTES, NOTE_PHOTO_STUCK_MS } from '../../server/event/note-sources.storage';
 import { createEventFactory } from '../event/factory.event';
 import {
   aiState,

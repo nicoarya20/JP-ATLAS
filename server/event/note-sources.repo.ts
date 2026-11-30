@@ -130,8 +130,5 @@ export const orphans = (limit: number): Promise<KeyRow[]> =>
 
 /** Moves a row whose object delete failed behind the queue until `until`, so it cannot block newer rows. */
 export async function postponeSweep(id: string, until: Date): Promise<void> {
-  await db
-    .update(eventNoteSource)
-    .set({ deleteRawAfter: until })
-    .where(eq(eventNoteSource.id, id));
+  await db.update(eventNoteSource).set({ deleteRawAfter: until }).where(eq(eventNoteSource.id, id));
 }

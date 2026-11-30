@@ -20,6 +20,7 @@ import {
 } from './outcomes.dto';
 import {
   apiCodeOf,
+  hasOpenDrafts,
   loadCreatedTasks,
   loadNoteState,
   loadOutcomeContext,
@@ -27,7 +28,6 @@ import {
   loadProjectPeople,
   loadWaitingFor,
   type OutcomeContext,
-  hasOpenDrafts,
   toOutcomeViews,
 } from './outcomes.query';
 

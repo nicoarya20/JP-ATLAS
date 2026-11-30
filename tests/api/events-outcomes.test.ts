@@ -217,7 +217,11 @@ describe('POST /:id/outcomes/extract', () => {
     const first = await send('POST', path, { baseUpdatedAt: before.updatedAt });
     expect(first.status).toBe(200);
     ai.mockClear();
-    expectApiError(await send('POST', path, { baseUpdatedAt: before.updatedAt }), 403, 'NOT_MANAGER');
+    expectApiError(
+      await send('POST', path, { baseUpdatedAt: before.updatedAt }),
+      403,
+      'NOT_MANAGER',
+    );
     expect(ai).not.toHaveBeenCalled();
     auth.as(host);
     expect((await send('POST', path, { baseUpdatedAt: before.updatedAt })).status).toBe(200);

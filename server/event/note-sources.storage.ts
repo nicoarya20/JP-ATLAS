@@ -1,6 +1,7 @@
 /** Raw meeting photos on object storage: type sniffing, keys and fail-soft object calls. */
-import { sniffImage } from '../api/app-avatar';
+
 import { MEETING_AI_TIMEOUT_MS } from '../ai/meeting.limits';
+import { sniffImage } from '../api/app-avatar';
 import { logger } from '../logger';
 import { storage } from '../storage';
 
