@@ -62,6 +62,8 @@ export const COMMENT_COPY = {
 /** One sentence per activity; names are not in the log, so the sentences stay impersonal about targets. */
 export const ACTIVITY_COPY = {
   created: 'membuat tugas ini',
+  createdFromMeeting: (title: string, confirmedBy: string) =>
+    `membuat tugas ini dari rapat “${title}” (dikonfirmasi oleh ${confirmedBy})`,
   assignee_changed: 'mengganti penanggung jawab',
   due_date_changed: (from: string | null, to: string | null) =>
     `mengubah tenggat${from ? ` dari ${from}` : ''}${to ? ` ke ${to}` : ' (dikosongkan)'}`,

@@ -115,6 +115,17 @@ describe('timeline text', () => {
     );
   });
 
+  it('says which meeting a task came from, and stays plain without an origin', () => {
+    const origin = { eventId: 'e-1', eventTitle: 'Rapat Mingguan', confirmedByName: 'Bu Rina' }; // test-only
+    expect(activityText(activity('created', { number: 7, origin }))).toBe(
+      'membuat tugas ini dari rapat “Rapat Mingguan” (dikonfirmasi oleh Bu Rina)',
+    );
+    expect(activityText(activity('created', { number: 7 }))).toBe('membuat tugas ini');
+    expect(activityText(activity('created', { number: 7, origin: { eventId: 'e-1' } }))).toBe(
+      'membuat tugas ini',
+    );
+  });
+
   it('writes a phase move with both names, and a phase removal', () => {
     const base = { kind: 'activity', id: 'a-2', at: AT, author: null, action: 'phase_changed' };
     const text = (payload: object) =>

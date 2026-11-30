@@ -60,7 +60,12 @@ export function activityText(entry: Activity): string {
       return ACTIVITY_COPY.priority_changed(priorityLabel(p.from), priorityLabel(p.to));
     case 'phase_changed':
       return ACTIVITY_COPY.phase_changed(str(p.from), str(p.to));
-    case 'created':
+    case 'created': {
+      const o = p.origin as Record<string, unknown> | null | undefined;
+      const title = str(o?.eventTitle);
+      const by = str(o?.confirmedByName);
+      return title && by ? ACTIVITY_COPY.createdFromMeeting(title, by) : ACTIVITY_COPY.created;
+    }
     case 'assignee_changed':
     case 'started':
     case 'unstarted':
