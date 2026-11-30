@@ -3,7 +3,7 @@
  * per column, the Kanban board. Renders nothing while every row fits on one page, so a short list
  * keeps a clean bottom edge.
  */
-import { Box, Group, Pagination, Text } from '@mantine/core';
+import { Box, Group, Pagination, Text, useMatches } from '@mantine/core';
 
 export const PAGINATION_COPY = {
   label: 'Halaman daftar',
@@ -23,8 +23,11 @@ const CONTROL_LABELS = {
   last: PAGINATION_COPY.last,
 } as const;
 
-/** Page buttons on each side of the current one; with the edges that is at most 7 buttons, which fits 375 px. */
-const SIBLINGS = 1;
+/**
+ * Page buttons on each side of the current one. On a phone none, so first · current · last plus the
+ * arrows (at most 7 controls) fit 375 px; from `sm` one, at most 9 controls.
+ */
+const SIBLINGS = { base: 0, sm: 1 } as const;
 
 /** The last page that holds a row of `total`; at least 1. */
 export const lastPageOf = (total: number, pageSize: number) =>
@@ -54,6 +57,7 @@ export function ListPagination({
   onChange,
   label = PAGINATION_COPY.label,
 }: Props) {
+  const siblings = useMatches(SIBLINGS);
   if (total <= pageSize) return null;
   const first = (page - 1) * pageSize + 1;
   const last = Math.min(first + Math.max(shown, 1) - 1, total);
@@ -67,7 +71,7 @@ export function ListPagination({
           value={page}
           total={lastPageOf(total, pageSize)}
           onChange={onChange}
-          siblings={SIBLINGS}
+          siblings={siblings}
           getItemProps={(n) => ({ 'aria-label': PAGINATION_COPY.page(n) })}
           getControlProps={(control) => ({ 'aria-label': CONTROL_LABELS[control] })}
         />
