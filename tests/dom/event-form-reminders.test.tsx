@@ -5,17 +5,12 @@ import { useForm } from '@mantine/form';
 import { EventFormDetails } from '../../app/components/events/EventFormDetails';
 import { type EventFormValues, newEventValues } from '../../app/lib/event-form';
 import { EVENT_FORM_COPY as COPY } from '../../app/lib/event-form.copy';
+import { stubDocumentFonts } from '../support/dom-env';
 import { fireEvent, renderDom, settle, setupDomFile } from '../support/dom-render';
 
 setupDomFile();
-// The agenda's autosize textarea listens to `document.fonts`, which happy-dom does not provide.
-beforeAll(() => {
-  if (!document.fonts)
-    Object.defineProperty(document, 'fonts', {
-      configurable: true,
-      value: { addEventListener() {}, removeEventListener() {}, ready: Promise.resolve() },
-    });
-});
+// The agenda is an autosize textarea.
+beforeAll(stubDocumentFonts);
 
 const TODAY = '2026-10-20'; // test-only
 let current: EventFormValues | null = null;

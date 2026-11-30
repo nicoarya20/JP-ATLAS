@@ -12,9 +12,18 @@ type Props = {
   rateLimitedFor: number;
   onSubmit: (text: string) => void;
   onBack: () => void;
+  /** Every edit of the story, so the caller can hand the latest text to the plain form. */
+  onTextChange?: (text: string) => void;
 };
 
-export function StoryForm({ initialText = '', loading, rateLimitedFor, onSubmit, onBack }: Props) {
+export function StoryForm({
+  initialText = '',
+  loading,
+  rateLimitedFor,
+  onSubmit,
+  onBack,
+  onTextChange,
+}: Props) {
   const [text, setText] = useState(initialText);
   const trimmed = text.trim();
   const disabledReason = !trimmed
@@ -32,7 +41,11 @@ export function StoryForm({ initialText = '', loading, rateLimitedFor, onSubmit,
         minRows={4}
         maxLength={PROJECT_DRAFT_TEXT_MAX}
         value={text}
-        onChange={(e) => setText(e.currentTarget.value)}
+        onChange={(e) => {
+          const next = e.currentTarget.value;
+          setText(next);
+          onTextChange?.(next);
+        }}
         description={COPY.textHint(text.length)}
       />
       <Group justify="flex-end" gap="xs" wrap="wrap">
