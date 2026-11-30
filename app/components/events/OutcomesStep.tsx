@@ -146,7 +146,6 @@ export function OutcomesStep({ eventId, view, aiEnabled }: Props) {
       <Group justify="flex-end" wrap="wrap">
         {view.can.confirm ? (
           <Button
-            size="md"
             loading={step.confirming}
             disabled={busy && !step.confirming}
             onClick={() => void step.confirm()}
