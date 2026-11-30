@@ -6,18 +6,11 @@ import {
   toAccountOptions,
 } from '@server/session-accounts';
 import { useState } from 'react';
-import {
-  FiCheck,
-  FiChevronDown,
-  FiLogOut,
-  FiMoreVertical,
-  FiPlus,
-  FiSettings,
-} from 'react-icons/fi';
+import { FiChevronDown, FiLogOut, FiMoreVertical, FiPlus, FiSettings } from 'react-icons/fi';
 import { useNavigate } from 'react-router';
 import type { AppUser } from '~/lib/app-context';
 import { authClient, signOut, useSession } from '~/lib/auth-client';
-import { TruncatedText } from './logs/TruncatedText';
+import { AccountIdentity, AccountMenuItem } from './account/AccountIdentity';
 
 /** The top-bar chip never pushes the search box: long names truncate inside this width (px). */
 const TOPBAR_CHIP_MAX_WIDTH = 280;
@@ -101,20 +94,16 @@ export function UserMenu({
               name={current.name}
               color="initials"
               imageProps={{ referrerPolicy: 'no-referrer' }}
+              style={{ flexShrink: 0 }}
             />
             {!collapsed && (
               <>
-                <div style={{ flex: 1, minWidth: 0 }}>
-                  <Group gap={6} wrap="nowrap">
-                    <TruncatedText size="sm" fw={500} style={{ minWidth: 0 }}>
-                      {current.name}
-                    </TruncatedText>
-                    {roleBadge}
-                  </Group>
-                  <TruncatedText size="xs" c="dimmed">
-                    {current.email}
-                  </TruncatedText>
-                </div>
+                <AccountIdentity
+                  name={current.name}
+                  email={current.email}
+                  nameWeight={500}
+                  badge={roleBadge}
+                />
                 {topbar ? (
                   <FiChevronDown
                     size="1.25em"
@@ -130,11 +119,11 @@ export function UserMenu({
         </UnstyledButton>
       </Menu.Target>
       <Menu.Dropdown>
-        <Menu.Label>
+        <Menu.Label title={current.email}>
           <Group gap={6} wrap="nowrap">
-            <TruncatedText size="xs" style={{ minWidth: 0 }}>
+            <Text truncate size="xs" style={{ minWidth: 0 }}>
               {current.email}
-            </TruncatedText>
+            </Text>
             {roleBadge}
           </Group>
         </Menu.Label>
@@ -153,29 +142,15 @@ export function UserMenu({
           </Group>
         ) : (
           accounts.map((acc) => (
-            <Menu.Item
+            <AccountMenuItem
               key={acc.token}
+              name={acc.name}
+              email={acc.email}
+              image={acc.image}
+              active={acc.active}
               disabled={acc.active || switching}
-              leftSection={
-                <Avatar
-                  src={acc.image}
-                  radius="xl"
-                  size={24}
-                  name={acc.name}
-                  color="initials"
-                  imageProps={{ referrerPolicy: 'no-referrer' }}
-                />
-              }
-              rightSection={acc.active ? <FiCheck size="1.25em" /> : undefined}
               onClick={() => switchAccount(acc.token)}
-            >
-              <div style={{ minWidth: 0 }}>
-                <TruncatedText size="sm">{acc.name}</TruncatedText>
-                <TruncatedText size="xs" c="dimmed">
-                  {acc.email}
-                </TruncatedText>
-              </div>
-            </Menu.Item>
+            />
           ))
         )}
         <Menu.Item leftSection={<FiPlus size="1.25em" />} onClick={() => navigate('/login')}>
