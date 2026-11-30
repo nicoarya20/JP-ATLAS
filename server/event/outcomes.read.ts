@@ -1,0 +1,89 @@
+/**
+ * The review screen of the meeting outcomes in one read (`GET /api/app/events/:id/outcomes`,
+ * screens ⑥ ⑦): the outcomes, the minutes' lock state, the tasks already created, the assignee
+ * list, who the confirm waits on, and `can` from the same policies the write routes run.
+ */
+import { canViewEvent } from '../access/event.policy';
+import { canConfirmOutcomes, canExtractOutcomes } from '../access/event-outcome.policy';
+import type { Principal } from '../access/types';
+import type { DenyCode, PmCode } from '../pm/errors';
+import {
+  OUTCOME_ACTIONS,
+  type OutcomeCan,
+  type OutcomeNoteView,
+  type OutcomesView,
+} from './outcomes.dto';
+import {
+  apiCodeOf,
+  loadCreatedTasks,
+  loadNoteState,
+  loadOutcomeContext,
+  loadOutcomeRows,
+  loadProjectPeople,
+  loadWaitingFor,
+  type OutcomeContext,
+  toOutcomeViews,
+} from './outcomes.query';
+
+/** A refused decision as the deny code the UI explains; a hidden subject reads as "not a member". */
+const reasonOf = (code: string): DenyCode =>
+  code === 'NOT_VISIBLE' || code === 'NOT_FOUND' ? 'NOT_MEMBER' : (code as DenyCode);
+
+/** One action's verdict: the policy first, then the state of the minutes (`WRONG_STATE`). */
+function verdict(d: { ok: true } | { ok: false; code: string }, stateOk: boolean) {
+  if (!d.ok) return { ok: false, reason: reasonOf(d.code) } as const;
+  return stateOk ? ({ ok: true } as const) : ({ ok: false, reason: 'WRONG_STATE' } as const);
+}
+
+/** The `can` of the review screen, from the same policies the write routes run. */
+export function outcomeCan(p: Principal, c: OutcomeContext, note: OutcomeNoteView): OutcomeCan {
+  const open = note.status !== 'confirmed';
+  const confirm = canConfirmOutcomes(p, c.subject, c.project, c.m);
+  const all = {
+    extract: verdict(canExtractOutcomes(p, c.subject, c.project, c.m), open && !c.row.canceledAt),
+    edit: verdict(confirm, open),
+    confirm: verdict(confirm, note.status === 'waiting_confirm'),
+  };
+  const can: OutcomeCan = { extract: false, edit: false, confirm: false, reasons: {} };
+  for (const action of OUTCOME_ACTIONS) {
+    const v = all[action];
+    can[action] = v.ok;
+    if (!v.ok) can.reasons[action] = v.reason;
+  }
+  return can;
+}
+
+export type GetOutcomesResult = { ok: true; view: OutcomesView } | { ok: false; code: PmCode };
+
+/** The review screen in one call; a hidden event and a missing one answer the same 404. */
+export async function getOutcomes(
+  p: Principal,
+  eventId: string,
+  today: string,
+): Promise<GetOutcomesResult> {
+  const c = await loadOutcomeContext(p, eventId);
+  if (!c) return { ok: false, code: 'NOT_FOUND' };
+  const view = canViewEvent(p, c.subject, c.m);
+  if (!view.ok) return { ok: false, code: apiCodeOf(view.code) };
+  const [rows, note, people, waitingFor] = await Promise.all([
+    loadOutcomeRows(eventId),
+    loadNoteState(eventId),
+    c.row.projectId ? loadProjectPeople(c.row.projectId, eventId) : Promise.resolve([]),
+    loadWaitingFor(c.row),
+  ]);
+  const [items, createdTasks] = await Promise.all([
+    toOutcomeViews(rows, today),
+    loadCreatedTasks(rows),
+  ]);
+  return {
+    ok: true,
+    view: {
+      note,
+      items,
+      createdTasks,
+      assignees: people.map(({ id, name }) => ({ id, name })),
+      waitingFor,
+      can: outcomeCan(p, c, note),
+    },
+  };
+}
