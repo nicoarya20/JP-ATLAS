@@ -5,15 +5,9 @@
  * Logs carry ids only (C-LOG-1). Deleting a task is not here: the Trash for tasks ships in S6 (X1-Q1).
  */
 import { eq } from 'drizzle-orm';
-import { levelOf } from '../access/level';
-import {
-  canCreateTask,
-  canEditTask,
-  canViewTask,
-  resolveNeedsReviewOnCreate,
-} from '../access/task.policy';
+import { canEditTask, canViewTask } from '../access/task.policy';
 import type { Principal } from '../access/types';
-import { project, task, taskActivity, taskChecklistItem } from '../db/schema';
+import { task, taskActivity } from '../db/schema';
 import { logger } from '../logger';
 import { emitTaskAssigned } from '../notification/emit.task';
 import type { ProjectPriority } from '../pm/enums';
@@ -21,21 +15,18 @@ import type { PmCode } from '../pm/errors';
 import { inTx } from '../pm/tx';
 import { loadMembership } from '../project/membership.query';
 import { announcePhaseStatus, watchPhaseStatus } from '../project/project-plan.status';
+import { insertTask, type Written } from './task.create';
 import type { TaskClock, TaskDetail } from './task.dto';
 import { TASK_ACTIVITY, TASK_WRITE_MESSAGES } from './task.limits';
 import { getTaskDetail, resolveTaskRef } from './task-detail.query';
 import { checkPhase, phaseChangePayload } from './task-phase.write';
-import {
-  checkWorker,
-  invalid,
-  type Refusal,
-  refused,
-  resolveKind,
-  startAfterDue,
-} from './task-write.check';
+import { checkWorker, invalid, refused, resolveKind, startAfterDue } from './task-write.check';
 
 /** Who writes: the policy principal plus the display name stored on activity rows. */
 export type TaskAuthor = { principal: Principal; name: string };
+
+/** The meeting a task came from, stored on its `created` activity row. */
+export type TaskOrigin = { eventId: string; eventTitle: string; confirmedByName: string };
 
 export type CreateTaskInput = {
   projectId: string;
@@ -52,6 +43,8 @@ export type CreateTaskInput = {
   phaseId?: string | null;
   /** First checklist steps, in order. */
   checklist?: readonly string[];
+  /** Set only by server callers that create the task from a meeting outcome; never by the HTTP body. */
+  origin?: TaskOrigin;
 };
 
 /** A partial change; a key left out stays as it is, `null` clears a nullable field. */
@@ -71,8 +64,6 @@ export type TaskWriteResult =
   | { ok: true; task: TaskDetail }
   | { ok: false; code: PmCode; error?: string };
 
-type Written = Refusal | { ok: true; id: string };
-
 /** The detail the caller now sees; the write just committed, so a miss is a bug, not a 404. */
 async function detailOf(p: Principal, w: Written, clock: TaskClock): Promise<TaskWriteResult> {
   if (!w.ok) return w;
@@ -87,85 +78,8 @@ export async function createTask(
   input: CreateTaskInput,
   clock: TaskClock,
 ): Promise<TaskWriteResult> {
-  const p = author.principal;
-  const title = input.title.trim();
-  const steps = (input.checklist ?? []).map((s) => s.trim());
-  if (!title) return invalid(TASK_WRITE_MESSAGES.emptyTitle);
-  if (steps.some((s) => !s)) return invalid(TASK_WRITE_MESSAGES.emptyStep);
-  if (startAfterDue(input.startDate, input.dueDate)) {
-    return invalid(TASK_WRITE_MESSAGES.startAfterDue);
-  }
-
-  // Every refusal below returns before the first insert, so nothing is left half written.
-  const written = await inTx(async (tx): Promise<Written> => {
-    const [proj] = await tx
-      .select({
-        id: project.id,
-        status: project.status,
-        leadId: project.leadId,
-        deletedAt: project.deletedAt,
-        deletedBy: project.deletedBy,
-        needsReviewDefault: project.tasksNeedReviewDefault,
-      })
-      .from(project)
-      .where(eq(project.id, input.projectId));
-    if (!proj) return refused('NOT_FOUND');
-    const m = (await loadMembership(p.id, [proj.id], tx)).get(proj.id) ?? null;
-    const allowed = canCreateTask(p, proj, m);
-    if (!allowed.ok) return refused(allowed.code);
-    const badWorker = input.assigneeId ? await checkWorker(tx, proj.id, input.assigneeId) : null;
-    if (badWorker) return badWorker;
-    const kindId = await resolveKind(tx, proj.id, input.kindId);
-    if (typeof kindId !== 'string') return kindId;
-    const badPhase = input.phaseId ? await checkPhase(tx, proj.id, input.phaseId) : null;
-    if (badPhase) return badPhase;
-    // Always false while the review UI is off (M25); the route already refuses `needsReview: true`.
-    const needsReview = resolveNeedsReviewOnCreate({
-      projectDefault: proj.needsReviewDefault,
-      level: levelOf(p, m),
-    }).value;
-
-    // H-B10: a new task may move its phase's automatic status (e.g. a finished phase reopens).
-    const phaseWatch = await watchPhaseStatus(tx, { phaseIds: [input.phaseId] });
-    const [row] = await tx
-      .insert(task)
-      .values({
-        projectId: proj.id,
-        kindId,
-        phaseId: input.phaseId ?? null,
-        title,
-        description: input.description?.trim() || null,
-        priority: input.priority ?? 'medium',
-        assigneeId: input.assigneeId ?? null,
-        needsReview,
-        createdBy: p.id,
-        startDate: input.startDate ?? null,
-        dueDate: input.dueDate ?? null,
-        lastActivityAt: clock.now,
-      })
-      .returning({ id: task.id, number: task.number });
-    if (!row) throw new Error(`Task insert into project ${proj.id} returned no row`);
-    if (steps.length > 0) {
-      await tx
-        .insert(taskChecklistItem)
-        .values(steps.map((text, position) => ({ taskId: row.id, text, position })));
-    }
-    const acts = await tx
-      .insert(taskActivity)
-      .values({
-        taskId: row.id,
-        actorId: p.id,
-        actorName: author.name,
-        action: TASK_ACTIVITY.created,
-        payload: { number: row.number },
-      })
-      .returning({ id: taskActivity.id, action: taskActivity.action });
-    await emitTaskAssigned(tx, row.id, { by: p.id, acts, at: clock.now });
-    await announcePhaseStatus(tx, p, phaseWatch);
-    logger.info({ taskId: row.id, projectId: proj.id, actorId: p.id }, 'task created');
-    return { ok: true, id: row.id };
-  });
-  return detailOf(p, written, clock);
+  const written = await inTx((tx) => insertTask(tx, author, input, clock));
+  return detailOf(author.principal, written, clock);
 }
 
 type Change = { from: string | null; to: string | null };
