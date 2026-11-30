@@ -26,6 +26,7 @@ import { eventHref, eventKeys } from '~/lib/events-api';
 import { useUnsavedGuard } from '~/lib/use-unsaved-guard';
 import type { EventFormLocked } from './EventFormLocked';
 import { EventFormView } from './EventFormView';
+import { useReturnToEvent } from './useReturnToEvent';
 
 type Props = {
   initial: EventFormValues;
@@ -41,6 +42,7 @@ type Props = {
 
 export function EventForm({ initial, projects, timeZone, cancelTo, eventId, locked }: Props) {
   const navigate = useNavigate();
+  const { goBack, onLinkClick } = useReturnToEvent(eventId ?? '');
   const queryClient = useQueryClient();
   const [more, setMore] = useState(eventId !== undefined);
   const [saving, setSaving] = useState(false);
@@ -56,8 +58,11 @@ export function EventForm({ initial, projects, timeZone, cancelTo, eventId, lock
   useUnsavedGuard(savedId === null && form.isDirty());
 
   useEffect(() => {
-    if (savedId) navigate(eventHref(savedId));
-  }, [savedId, navigate]);
+    if (!savedId) return;
+    // Edit goes back to the detail it was opened from; create replaces the form, so back lands on the list.
+    if (eventId) goBack(savedId);
+    else void navigate(eventHref(savedId), { replace: true });
+  }, [savedId, eventId, goBack, navigate]);
 
   const submit = form.onSubmit(
     async (values) => {
@@ -94,6 +99,7 @@ export function EventForm({ initial, projects, timeZone, cancelTo, eventId, lock
       saving={saving}
       serverError={serverError}
       cancelTo={cancelTo}
+      onCancelClick={eventId ? onLinkClick : undefined}
       locked={locked}
       onSubmit={submit}
     />

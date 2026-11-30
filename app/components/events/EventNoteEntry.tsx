@@ -8,6 +8,7 @@ import { Button, Group } from '@mantine/core';
 import type { EventNoteStatus } from '@server/pm/enums';
 import { FiCamera, FiCheckSquare, FiEye } from 'react-icons/fi';
 import { Link } from 'react-router';
+import { FROM_EVENT_DETAIL } from '~/lib/event-return';
 import type { EventDetail } from '~/lib/events-api';
 import { eventNotesHref } from '~/lib/events-outcomes-api';
 import { NOTES_COPY as C } from './event-notes.copy';
@@ -32,6 +33,7 @@ export function EventNoteEntry({ event, status, hasText, editable, canConfirm }:
         <Button
           component={Link}
           to={eventNotesHref(event.id, 'tugas')}
+          state={FROM_EVENT_DETAIL}
           variant={review ? 'filled' : 'light'}
           leftSection={
             review ? (
@@ -52,13 +54,19 @@ export function EventNoteEntry({ event, status, hasText, editable, canConfirm }:
       <Button
         component={Link}
         to={eventNotesHref(event.id, 'teks')}
+        state={FROM_EVENT_DETAIL}
         variant="default"
         leftSection={<FiCamera size="1.25em" aria-hidden />}
       >
         {C.photoEntry}
       </Button>
       {event.project && hasText && (
-        <Button component={Link} to={eventNotesHref(event.id, 'teks')} variant="light">
+        <Button
+          component={Link}
+          to={eventNotesHref(event.id, 'teks')}
+          state={FROM_EVENT_DETAIL}
+          variant="light"
+        >
           {C.toOutcomes}
         </Button>
       )}

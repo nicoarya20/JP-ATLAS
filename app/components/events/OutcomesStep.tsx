@@ -8,7 +8,7 @@ import { Accordion, Alert, Button, Group, Stack, Text, Title } from '@mantine/co
 import { OUTCOME_MESSAGES } from '@server/event/outcomes.dto';
 import { useState } from 'react';
 import { FiAlertTriangle, FiInbox, FiRefreshCw } from 'react-icons/fi';
-import { Link } from 'react-router';
+import { Link, useLocation } from 'react-router';
 import { WRAP_ANYWHERE } from '~/components/pm/text-wrap';
 import { EmptyState } from '~/components/ui/EmptyState';
 import { eventNotesHref, type OutcomesView, type OutcomeView } from '~/lib/events-outcomes-api';
@@ -57,6 +57,8 @@ function DiscardedList(props: {
 }
 
 export function OutcomesStep({ eventId, view, aiEnabled }: Props) {
+  // Switching steps replaces the entry and keeps the "came from the detail" state.
+  const { state: navState } = useLocation();
   const step = useOutcomesStep(eventId, view);
   const [editing, setEditing] = useState<OutcomeView | null>(null);
   const groups = groupOutcomes(view.items);
@@ -72,7 +74,13 @@ export function OutcomesStep({ eventId, view, aiEnabled }: Props) {
         </Text>
         <Group justify="space-between" align="flex-start" wrap="wrap" gap="xs">
           <Title order={2}>{C.tasksTitle}</Title>
-          <Button component={Link} to={eventNotesHref(eventId, 'teks')} variant="subtle">
+          <Button
+            component={Link}
+            to={eventNotesHref(eventId, 'teks')}
+            replace
+            state={navState}
+            variant="subtle"
+          >
             {C.backToText}
           </Button>
         </Group>

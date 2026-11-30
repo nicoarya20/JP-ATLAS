@@ -7,9 +7,9 @@
 import { MEETING_AI_CODES } from '@server/ai/meeting.limits';
 import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useReducer, useState } from 'react';
-import { useNavigate } from 'react-router';
+import { useLocation, useNavigate } from 'react-router';
 import { notify } from '~/components/ui/notify';
-import { type EventDetail, eventHref, eventKeys } from '~/lib/events-api';
+import { type EventDetail, eventKeys } from '~/lib/events-api';
 import { saveEventNote } from '~/lib/events-notes-api';
 import {
   eventNotesHref,
@@ -21,6 +21,7 @@ import { ApiError, describeApiError } from '~/lib/http';
 import { canEditNote, initialNoteState, isDirty, noteEditorReducer } from './event-notes.state';
 import { OUTCOMES_COPY as C } from './event-outcomes.copy';
 import { nextStep } from './event-outcomes.view';
+import { useReturnToEvent } from './useReturnToEvent';
 
 const AI_CODES: readonly string[] = Object.values(MEETING_AI_CODES);
 
@@ -40,6 +41,8 @@ type Input = { event: EventDetail; outcomes: OutcomesView | null; aiEnabled: boo
 export function useNoteTextStep({ event, outcomes, aiEnabled }: Input) {
   const queryClient = useQueryClient();
   const navigate = useNavigate();
+  const { state: navState } = useLocation();
+  const { goBack } = useReturnToEvent(event.id);
   const [state, dispatch] = useReducer(noteEditorReducer, event.note, initialNoteState);
   const [busy, setBusy] = useState<TextBusy>(null);
   const [aiOn, setAiOn] = useState(aiEnabled);
@@ -83,7 +86,7 @@ export function useNoteTextStep({ event, outcomes, aiEnabled }: Input) {
     setBusy(null);
     if (!saved.ok) return;
     if (dirty) notify.success(C.saved);
-    navigate(eventHref(event.id));
+    goBack();
   };
 
   const extract = async () => {
@@ -100,7 +103,7 @@ export function useNoteTextStep({ event, outcomes, aiEnabled }: Input) {
         queryKey: eventKeys.all,
         predicate: (q) => q.queryKey[1] !== 'outcomes',
       });
-      navigate(eventNotesHref(event.id, 'tugas'));
+      navigate(eventNotesHref(event.id, 'tugas'), { replace: true, state: navState });
     } catch (err) {
       if (err instanceof ApiError && err.code === MEETING_AI_CODES.disabled) {
         setAiOn(false);
@@ -117,7 +120,7 @@ export function useNoteTextStep({ event, outcomes, aiEnabled }: Input) {
 
   const onNext = async () => {
     if (next.kind === 'go') {
-      navigate(eventNotesHref(event.id, 'tugas'));
+      navigate(eventNotesHref(event.id, 'tugas'), { replace: true, state: navState });
       return;
     }
     if (next.kind !== 'extract') return;
