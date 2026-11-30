@@ -3,7 +3,7 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from
 import { eq, inArray } from 'drizzle-orm';
 import { db } from '../../server/db';
 import { eventNoteSource } from '../../server/db/schema';
-import { sweepNoteSources } from '../../server/event/note-sources.sweep';
+import { SWEEP_RETRY_DELAY_MS, sweepNoteSources } from '../../server/event/note-sources.sweep';
 import { createCleaner } from '../support/cleanup';
 import { createFactory } from '../support/factory.task';
 import type { TestUser } from '../support/factory.user';
@@ -90,8 +90,23 @@ describe('sweepNoteSources', () => {
     expect((await load(old.id))?.storageKey).toBe(`events/${e.id}/u/stuck.png`);
     expect(await load(orphan.id)).toBeDefined();
     fake.failDelete = false;
-    await sweepNoteSources(new Date());
+    await sweepNoteSources(new Date(Date.now() + SWEEP_RETRY_DELAY_MS + 1000));
     expect((await load(old.id))?.storageKey).toBeNull();
     expect(await load(orphan.id)).toBeUndefined();
+  });
+
+  it('moves a failed row behind newer ones instead of retrying it first', async () => {
+    const e = await events.event({ creator: host, project: null });
+    const failing = await source(e.id, `events/${e.id}/u/fail.png`, -3);
+    fake.failDelete = true;
+    const now = new Date();
+    await sweepNoteSources(now);
+    const moved = (await load(failing.id))?.deleteRawAfter.getTime() ?? 0;
+    expect(moved).toBe(now.getTime() + SWEEP_RETRY_DELAY_MS);
+    fake.failDelete = false;
+    const newer = await source(e.id, `events/${e.id}/u/newer.png`, -1);
+    await sweepNoteSources(new Date());
+    expect((await load(newer.id))?.storageKey).toBeNull();
+    expect((await load(failing.id))?.storageKey).toBe(`events/${e.id}/u/fail.png`);
   });
 });
