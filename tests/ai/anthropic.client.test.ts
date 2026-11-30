@@ -68,7 +68,7 @@ describe('callTool', () => {
     [429, 'rate_limited'],
     [500, 'http_server'],
     [529, 'http_server'],
-    [401, 'http_client'],
+    [401, 'auth'],
   ] as const)('maps HTTP %i to %s', async (code, reason: AiFailure) => {
     reply({ error: { message: 'secret story text echoed' } }, code);
     const e = await reasonOf(callTool(CFG, CALL));
