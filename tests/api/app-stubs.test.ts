@@ -104,8 +104,8 @@ describe('module hygiene', () => {
   });
 
   test('every module instance stays within the route budget', async () => {
-    // app.ts and the assemblers (schedule, events: it mounts write, notes, photos and outcomes) only
-    // aggregate routers that each stay within the budget.
+    // app.ts and the assemblers (schedule; events: it mounts read, write, notes, photos and
+    // outcomes and defines no route itself) only aggregate routers that each stay within the budget.
     const modules = appFiles().filter(
       (f) => !['app.ts', 'app-projects.schedule.ts', 'app-events.ts'].includes(f),
     );
@@ -116,6 +116,12 @@ describe('module hygiene', () => {
           expect(value.routes.length).toBeLessThanOrEqual(MAX_ROUTES_PER_INSTANCE);
         }
       }
+    }
+  });
+
+  test('the excluded assemblers define no route of their own', () => {
+    for (const file of ['app-projects.schedule.ts', 'app-events.ts']) {
+      expect(read(file)).not.toMatch(/\.(get|post|put|patch|delete|all)\(/);
     }
   });
 
@@ -137,7 +143,8 @@ describe('module hygiene', () => {
     ['app-trash.ts', 150],
     ['app-whoami.ts', 150],
     ['app-tasks.detail.ts', 150],
-    ['app-events.ts', 150],
+    ['app-events.ts', 40],
+    ['app-events.read.ts', 150],
     ['app-events.write.ts', 150],
     ['app-events.notes.ts', 150],
     ['app-events.schema.ts', 150],
