@@ -299,5 +299,13 @@ describe('PM routes denied to API keys (D10)', () => {
     expect(requiredScope('POST', '/api/app/events')).toBe('app:write');
     expect(requiredScope('PATCH', '/api/app/events/e1')).toBe('app:write');
     expect(requiredScope('PUT', '/api/app/events/e1/note')).toBe('app:write');
+    // Meeting photos and outcomes: reads are app:read, writes app:write (confirm and delete are session only, see scopes.pm.test.ts).
+    expect(requiredScope('GET', '/api/app/events/e1/note/photos')).toBe('app:read');
+    expect(requiredScope('GET', '/api/app/events/e1/note/photos/s1/image')).toBe('app:read');
+    expect(requiredScope('POST', '/api/app/events/e1/note/photos')).toBe('app:write');
+    expect(requiredScope('POST', '/api/app/events/e1/note/photos/s1/transcribe')).toBe('app:write');
+    expect(requiredScope('GET', '/api/app/events/e1/outcomes')).toBe('app:read');
+    expect(requiredScope('PATCH', '/api/app/events/e1/outcomes/o1')).toBe('app:write');
+    expect(requiredScope('POST', '/api/app/events/e1/outcomes/extract')).toBe('app:write');
   });
 });

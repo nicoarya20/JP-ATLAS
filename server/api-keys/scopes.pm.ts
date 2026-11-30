@@ -53,6 +53,12 @@ export const PM_KEY_DENY: readonly Deny[] = [
     method: 'POST',
     path: /^\/api\/app\/events\/.*\/cancel(?:\/.*)?$/i,
   },
+  // Confirming meeting outcomes creates tasks and tells assignees; tasks come only from a human click (design decision #8).
+  {
+    id: 'POST events/*/outcomes/confirm',
+    method: 'POST',
+    path: /^\/api\/app\/events\/.*\/outcomes\/confirm\/?$/i,
+  },
   // Every delete under /events: sending an event to the Trash (E-07) and removing a guest. Restore sits under
   // `POST trash/*` above, so both halves of the Urungkan flow stay session only.
   { id: 'DELETE events/*', method: 'DELETE', path: /^\/api\/app\/events\/.+/i },
@@ -113,6 +119,7 @@ export const PM_DENY_OWNER: Readonly<Record<string, string>> = {
   'DELETE tasks/*/comments/*': 'app-tasks.detail.ts',
   '* events/*/participants*': 'app-events.write.ts',
   'POST events/*/cancel': 'app-events.write.ts',
+  'POST events/*/outcomes/confirm': 'app-events.outcomes.ts',
   'DELETE events/*': 'app-events.write.ts', // guest removal; `DELETE /events/:id` (E-07) is in app-events.trash.ts
   'POST projects/*/condition-override': 'app-projects.deadline.ts',
   'POST projects/*/extend-deadline': 'app-projects.deadline.ts',
