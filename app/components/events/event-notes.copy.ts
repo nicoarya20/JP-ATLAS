@@ -3,6 +3,7 @@ export const NOTES_COPY = {
   title: 'Notulensi',
   badgeNone: 'Belum ada',
   badgeDraft: 'Draf',
+  badgeWaiting: 'Menunggu dikonfirmasi',
   badgeConfirmed: 'Dikonfirmasi',
   empty: 'Belum ada notulensi.',
   emptyCanceled: 'Acara dibatalkan, jadi notulensi tidak bisa ditulis.',

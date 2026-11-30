@@ -5,10 +5,10 @@
  * minutes are out of scope and have no control here (P6 non-scope: hidden, not greyed out).
  */
 import { Group, Paper, Stack, Text, Title } from '@mantine/core';
-import type { EventNoteStatus } from '@server/pm/enums';
+import type { EventNoteStatus, EventNoteWritableStatus } from '@server/pm/enums';
 import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useReducer, useState } from 'react';
-import { FiCheckCircle, FiEdit3, FiFileText } from 'react-icons/fi';
+import { FiCheckCircle, FiClock, FiEdit3, FiFileText } from 'react-icons/fi';
 import { LabelBadge } from '~/components/pm/LabelBadge';
 import { WRAP_PRE_ANYWHERE } from '~/components/pm/text-wrap';
 import { notify } from '~/components/ui/notify';
@@ -23,6 +23,7 @@ import { canEditNote, initialNoteState, noteEditorReducer } from './event-notes.
 const NOTE_BADGES: Record<EventNoteStatus | 'none', PmLabel> = {
   none: { label: C.badgeNone, icon: FiFileText, color: 'gray' },
   draft: { label: C.badgeDraft, icon: FiEdit3, color: 'warn' },
+  waiting_confirm: { label: C.badgeWaiting, icon: FiClock, color: 'warn' },
   confirmed: { label: C.badgeConfirmed, icon: FiCheckCircle, color: 'ok' },
 };
 
@@ -39,13 +40,13 @@ function ReadOnlyNote({ body, canceled }: { body: string; canceled: boolean }) {
 export function EventNotes({ event }: { event: EventDetail }) {
   const queryClient = useQueryClient();
   const [state, dispatch] = useReducer(noteEditorReducer, event.note, initialNoteState);
-  const [saving, setSaving] = useState<EventNoteStatus | null>(null);
+  const [saving, setSaving] = useState<EventNoteWritableStatus | null>(null);
   // A refetch (after any event write, or another tab) brings a newer copy; follow it unless typing.
   // The reducer ignores a copy whose version it already holds, so a same-version refetch is a no-op.
   useEffect(() => dispatch({ type: 'server', note: event.note }), [event.note]);
 
   const save = useApiMutation({
-    mutationFn: (status: EventNoteStatus) =>
+    mutationFn: (status: EventNoteWritableStatus) =>
       saveEventNote(event.id, { body: state.text, status, baseUpdatedAt: state.base }),
     errorTitle: C.saveFailed,
     onSuccess: async (outcome) => {
@@ -60,7 +61,7 @@ export function EventNotes({ event }: { event: EventDetail }) {
     // EVENT_CANCELED or a lost right: reload so the page shows what is true now.
     onError: () => void queryClient.invalidateQueries({ queryKey: eventKeys.all }),
   });
-  const onSave = async (status: EventNoteStatus) => {
+  const onSave = async (status: EventNoteWritableStatus) => {
     setSaving(status);
     await save.run(status);
     setSaving(null);

@@ -6,6 +6,7 @@ import { db, schema } from '../../server/db';
 import { introspectDrizzleSchema } from '../../server/db/schema-introspect';
 import { schemaStats } from '../../server/db/schema-stats';
 import { testUser } from '../support/accounts';
+import { downStatements } from '../support/rollback-statements';
 
 // Proves migration 0016 (S0B-06): idempotent, creates the five task tables, FKs cascade/null/restrict as
 // designed, rollback undoes it. Every test runs in a transaction that is rolled back, so the test DB is unchanged.
@@ -17,13 +18,9 @@ const ROLLBACK = path.join(import.meta.dir, `../../server/db/rollback/${TAG}.dow
 const STATEMENTS = readFileSync(MIGRATION, 'utf8')
   .split('--> statement-breakpoint')
   .filter((chunk) => chunk.replace(/^\s*--.*$/gm, '').trim().length > 0);
-const DOWN_STATEMENTS = readFileSync(ROLLBACK, 'utf8')
-  .split('\n')
-  .filter((line) => !line.startsWith('--'))
-  .join('\n')
-  .split(';')
-  .map((s) => s.trim())
-  .filter(Boolean);
+const DOWN_STATEMENTS = downStatements(TAG);
+// 0031's event_outcome references `task`, so its rollback runs first (newest first, as in 0015's test).
+const DEPENDENT_DOWN_STATEMENTS = downStatements('0031_event_outcomes');
 
 const TABLES = ['task', 'task_kind', 'task_checklist_item', 'task_comment', 'task_activity'];
 const PM_TABLES = ['project', 'project_member', 'project_activity', ...TABLES];
@@ -83,7 +80,7 @@ const runMigration = async (tx: Tx) => {
   for (const stmt of STATEMENTS) await exec(tx, stmt);
 };
 const runRollback = async (tx: Tx) => {
-  for (const stmt of DOWN_STATEMENTS) await exec(tx, stmt);
+  for (const stmt of [...DEPENDENT_DOWN_STATEMENTS, ...DOWN_STATEMENTS]) await exec(tx, stmt);
 };
 
 const listNames = async (tx: Tx, query: string) =>

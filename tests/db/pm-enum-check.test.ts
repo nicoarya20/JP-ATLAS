@@ -267,13 +267,43 @@ const TARGETS: Target[] = [
       statement: `INSERT INTO "notification_pref" ("user_id","category") VALUES (${lit(p.userId)},${lit(v)})`,
     }),
   },
+  // Putaran 1 meeting outcomes (migration 0031): one fresh event per row keeps the parents simple.
+  ...(['kind', 'status'] as const).map((column) => ({
+    tuple: column === 'kind' ? 'EVENT_OUTCOME_KINDS' : 'EVENT_OUTCOME_STATUSES',
+    table: 'event_outcome',
+    column,
+    plan: (v: string, p: Parents) => {
+      const eventId = newId();
+      const set = { kind: 'task', status: 'draft', [column]: v };
+      return {
+        setup: [eventInsert(p, { id: eventId })],
+        // confirmed_at is always set so `confirmed` passes event_outcome_confirmed_at_check.
+        statement: `INSERT INTO "event_outcome" ("id","event_id","kind","position","text","status","confirmed_at")
+          VALUES (${lit(newId())},${lit(eventId)},${lit(set.kind)},0,'Hasil uji',${lit(set.status)},now())`, // test-only
+      };
+    },
+  })),
+  ...(['kind', 'status'] as const).map((column) => ({
+    tuple: column === 'kind' ? 'EVENT_NOTE_SOURCE_KINDS' : 'EVENT_NOTE_SOURCE_STATUSES',
+    table: 'event_note_source',
+    column,
+    plan: (v: string) => {
+      const set = { kind: 'photo', status: 'pending', [column]: v };
+      return {
+        setup: [],
+        statement: `INSERT INTO "event_note_source" ("id","kind","status","mime","byte_size","delete_raw_after")
+          VALUES (${lit(newId())},${lit(set.kind)},${lit(set.status)},'image/jpeg',1,now())`, // test-only
+      };
+    },
+  })),
 ];
 
 // Tuples with no column:
 // EVENT_REMINDER_OFFSETS_MIN is not an enum at all — it is the DEFAULT of event.reminders_minutes (int[]),
 // proven by tests/db/events-schema.test.ts, and a per-event list may legitimately hold other offsets.
 // The coverage test below forces a new entry here or in TARGETS whenever enums.ts gains a tuple.
-const TUPLES_WITHOUT_COLUMN = ['EVENT_REMINDER_OFFSETS_MIN'];
+// EVENT_NOTE_WRITABLE_STATUSES is the API-side subset of EVENT_NOTE_STATUSES a client may send (PUT note).
+const TUPLES_WITHOUT_COLUMN = ['EVENT_REMINDER_OFFSETS_MIN', 'EVENT_NOTE_WRITABLE_STATUSES'];
 
 const tupleValues = (name: string) => [...ALL_TUPLES[name]];
 

@@ -28,7 +28,13 @@ const EXPECTED: Record<string, readonly (string | number)[]> = {
   APPROVAL_STATUSES: ['pending', 'approved', 'rejected'],
   EVENT_KINDS: ['meeting', 'review', 'important', 'team', 'other'],
   EVENT_LOCATION_TYPES: ['offline', 'online'],
-  EVENT_NOTE_STATUSES: ['draft', 'confirmed'],
+  EVENT_NOTE_STATUSES: ['draft', 'waiting_confirm', 'confirmed'],
+  // Putaran 1 meeting outcomes (migration 0031): the tuples behind event_outcome / event_note_source.
+  EVENT_NOTE_WRITABLE_STATUSES: ['draft', 'confirmed'],
+  EVENT_OUTCOME_KINDS: ['task', 'decision', 'info', 'question'],
+  EVENT_OUTCOME_STATUSES: ['draft', 'confirmed', 'discarded'],
+  EVENT_NOTE_SOURCE_KINDS: ['photo'],
+  EVENT_NOTE_SOURCE_STATUSES: ['pending', 'done', 'failed'],
   EVENT_REMINDER_OFFSETS_MIN: [1440, 30],
   // S5a-01 (P10 L5-01): enums of the project plan tables, see migration 0019.
   PHASE_STATUSES: ['not_started', 'in_progress', 'done'],

@@ -67,9 +67,30 @@ export type EventKind = (typeof EVENT_KINDS)[number];
 export const EVENT_LOCATION_TYPES = ['offline', 'online'] as const;
 export type EventLocationType = (typeof EVENT_LOCATION_TYPES)[number];
 
-// Notes stay editable while `draft`; `confirmed` is what participants are told to read.
-export const EVENT_NOTE_STATUSES = ['draft', 'confirmed'] as const;
+// Notes stay editable while `draft`; `waiting_confirm` = extracted meeting outcomes await a human
+// (set by the server only); `confirmed` is what participants are told to read.
+export const EVENT_NOTE_STATUSES = ['draft', 'waiting_confirm', 'confirmed'] as const;
 export type EventNoteStatus = (typeof EVENT_NOTE_STATUSES)[number];
+
+// What a client may send when saving the minutes: `waiting_confirm` is only ever set by extraction.
+export const EVENT_NOTE_WRITABLE_STATUSES = ['draft', 'confirmed'] as const;
+export type EventNoteWritableStatus = (typeof EVENT_NOTE_WRITABLE_STATUSES)[number];
+
+// One meeting outcome sorted out of the minutes (05-events #8): only `task` may become a task row.
+export const EVENT_OUTCOME_KINDS = ['task', 'decision', 'info', 'question'] as const;
+export type EventOutcomeKind = (typeof EVENT_OUTCOME_KINDS)[number];
+
+// Every outcome starts as a `draft` proposal; nothing becomes a task until a human confirms it.
+export const EVENT_OUTCOME_STATUSES = ['draft', 'confirmed', 'discarded'] as const;
+export type EventOutcomeStatus = (typeof EVENT_OUTCOME_STATUSES)[number];
+
+// Raw material the minutes were read from; voice comes later, so only `photo` exists for now.
+export const EVENT_NOTE_SOURCE_KINDS = ['photo'] as const;
+export type EventNoteSourceKind = (typeof EVENT_NOTE_SOURCE_KINDS)[number];
+
+// Reading a photo into text runs after the upload, so a source waits, succeeds or fails.
+export const EVENT_NOTE_SOURCE_STATUSES = ['pending', 'done', 'failed'] as const;
+export type EventNoteSourceStatus = (typeof EVENT_NOTE_SOURCE_STATUSES)[number];
 
 // Default reminder offsets in minutes before `starts_at`: one day ahead to plan, 30 minutes ahead to join.
 // Not an enum: this is the DEFAULT of `event.reminders_minutes`, and the per-event list may differ.

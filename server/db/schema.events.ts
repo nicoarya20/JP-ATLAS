@@ -1,5 +1,6 @@
 /**
- * Event tables (event, event_participant, event_note, event_reminder). Migration 0018 (S7 E-01) creates them.
+ * Event tables (event, event_participant, event_note, event_reminder). Migration 0018 (S7 E-01) creates them;
+ * 0031 adds the outcome columns of `event_note` (the outcome tables live in `schema.events-outcome.ts`).
  * Names are singular and there are no `relations()`; joins are written explicitly (R02 §3.1).
  * An event stands on its own: `project_id` is optional, so a one-off meeting needs no project, and a
  * deleted project leaves its events behind instead of taking them along (SET NULL + `deleted_with_project_id`).
@@ -126,6 +127,13 @@ export const eventNote = pgTable(
     status: text('status', { enum: EVENT_NOTE_STATUSES }).notNull().default('draft'),
     // Nullable + SET NULL: the minutes stay readable after the author's account is removed.
     writtenBy: text('written_by').references(() => user.id, { onDelete: 'set null' }),
+    // Bumped whenever the outcome list is replaced or edited, so a reviewer's stale confirm is refused (409).
+    outcomesRevision: integer('outcomes_revision').notNull().default(0),
+    // The note's `updated_at` the outcomes were extracted from; differs once the text moved on.
+    extractedVersion: tz('extracted_version'),
+    // Who finalized the minutes and when; SET NULL keeps the record after the account is removed.
+    confirmedBy: text('confirmed_by').references(() => user.id, { onDelete: 'set null' }),
+    confirmedAt: tz('confirmed_at'),
     createdAt: createdAt(),
     // `UPDATE … WHERE updated_at = baseUpdatedAt` is the lock: 0 rows means someone else saved first (409).
     updatedAt: updatedAt(),

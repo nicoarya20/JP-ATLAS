@@ -5,7 +5,7 @@
  */
 import { Alert, Button, Group, Stack, Text, Textarea } from '@mantine/core';
 import { EVENT_NOTE_BODY_MAX } from '@server/event/events.dto';
-import type { EventNoteStatus } from '@server/pm/enums';
+import type { EventNoteWritableStatus } from '@server/pm/enums';
 import type { Dispatch } from 'react';
 import { FiAlertTriangle } from 'react-icons/fi';
 import { WRAP_PRE_ANYWHERE } from '~/components/pm/text-wrap';
@@ -76,9 +76,9 @@ type Props = {
   state: NoteEditorState;
   dispatch: Dispatch<NoteEditorAction>;
   /** Saves the box with this status; the parent owns the request and its toasts. */
-  onSave: (status: EventNoteStatus) => void;
+  onSave: (status: EventNoteWritableStatus) => void;
   /** Which button's request is running, so only that one spins. */
-  saving: EventNoteStatus | null;
+  saving: EventNoteWritableStatus | null;
 };
 
 export function EventNoteEditor({ state, dispatch, onSave, saving }: Props) {

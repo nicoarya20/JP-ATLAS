@@ -4,7 +4,7 @@
  * answers 409 with the newer minutes in `note`; that comes back as a value, not a throw, so the page
  * can show the newer text beside what is still being typed instead of losing it (P6 §4).
  */
-import type { EventNoteStatus } from '@server/pm/enums';
+import type { EventNoteWritableStatus } from '@server/pm/enums';
 import { client } from './eden';
 import type { EventDetail } from './events-api';
 import { unwrapEvent } from './events-api';
@@ -14,7 +14,8 @@ export type EventNote = NonNullable<EventDetail['note']>;
 
 export type SaveNoteBody = {
   body: string;
-  status: EventNoteStatus;
+  /** `waiting_confirm` is set by the server only, so a save asks for one of these two. */
+  status: EventNoteWritableStatus;
   /** `updatedAt` of the version the writer loaded; null when there were no minutes yet. */
   baseUpdatedAt: string | null;
 };

@@ -19,7 +19,7 @@ import {
   EVENT_TABS,
   EVENT_TITLE_MAX,
 } from '../event/events.dto';
-import { EVENT_KINDS, EVENT_LOCATION_TYPES, EVENT_NOTE_STATUSES } from '../pm/enums';
+import { EVENT_KINDS, EVENT_LOCATION_TYPES, EVENT_NOTE_WRITABLE_STATUSES } from '../pm/enums';
 import { CursorQuery, oneOf } from './app-common';
 
 // Mirrors `app-tasks.schema.ts`: each route module decodes its own query, so neither module's
@@ -136,7 +136,8 @@ export const InviteBody = t.Object({ userIds: Guests }, { additionalProperties: 
 export const NoteBody = t.Object(
   {
     body: t.String({ maxLength: EVENT_NOTE_BODY_MAX }),
-    status: t.Optional(oneOf(EVENT_NOTE_STATUSES)),
+    // `waiting_confirm` is set by the server only (outcome extraction), so a client cannot send it.
+    status: t.Optional(oneOf(EVENT_NOTE_WRITABLE_STATUSES)),
     // The version the writer loaded; null or absent means "there were no minutes when I opened this".
     baseUpdatedAt: t.Optional(t.Nullable(t.String({ minLength: 1 }))),
   },

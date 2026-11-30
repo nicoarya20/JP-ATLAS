@@ -4,6 +4,7 @@ import path from 'node:path';
 import { sql } from 'drizzle-orm';
 import { db, schema } from '../../server/db';
 import { testUser } from '../support/accounts';
+import { downStatements } from '../support/rollback-statements';
 
 // Proves migration 0015 (S0B-03, P2): re-running it is harmless, it creates the three project tables with
 // their indexes/CHECKs, the foreign keys cascade or null as designed, and the rollback script undoes it.
@@ -16,25 +17,17 @@ const ROLLBACK = path.join(import.meta.dir, `../../server/db/rollback/${TAG}.dow
 const STATEMENTS = readFileSync(MIGRATION, 'utf8')
   .split('--> statement-breakpoint')
   .filter((chunk) => chunk.replace(/^\s*--.*$/gm, '').trim().length > 0);
-const downStatements = (file: string) =>
-  readFileSync(file, 'utf8')
-    .split('\n')
-    .filter((line) => !line.startsWith('--'))
-    .join('\n')
-    .split(';')
-    .map((s) => s.trim())
-    .filter(Boolean);
-const DOWN_STATEMENTS = downStatements(ROLLBACK);
+const DOWN_STATEMENTS = downStatements(TAG);
 // Migrations are rolled back newest first: 0019's plan tables, 0017's `notification` and 0016's `task` tables all reference
 // `project`, so their rollbacks must run before it (a later migration that points at `project` joins this list).
+// 0031's outcome tables reference `event` and `task`, so they go before 0018 and 0016.
 const DEPENDENT_DOWN_STATEMENTS = [
+  '0031_event_outcomes',
   '0019_project_plan',
   '0018_event_core',
   '0017_notification_core',
   '0016_task_core',
-].flatMap((tag) =>
-  downStatements(path.join(import.meta.dir, `../../server/db/rollback/${tag}.down.sql`)),
-);
+].flatMap(downStatements);
 
 const TABLES = ['project', 'project_member', 'project_activity'];
 const INDEXES = [

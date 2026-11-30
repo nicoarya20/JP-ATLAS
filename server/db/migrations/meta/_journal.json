@@ -218,6 +218,13 @@
       "when": 1795794833177,
       "tag": "0030_phase_status_manual",
       "breakpoints": true
+    },
+    {
+      "idx": 31,
+      "version": "7",
+      "when": 1796022590681,
+      "tag": "0031_event_outcomes",
+      "breakpoints": true
     }
   ]
 }
