@@ -1,30 +1,48 @@
-// SPIKE(tasks-views): diganti worker V2/V3 sebelum merge ke desktop-ui-revamp
 /**
- * Gantt chart of the task list (`?tampilan=gantt`, phase 2, worker V3). Props are final
- * (`TaskViewProps` in `~/lib/tasks-view`):
- * - `query`: the URL filters as a list query without `page` (status chips apply here); bars run
- *   from `TaskListItem.startDate` to `dueDate`, both `YYYY-MM-DD` or null.
- * - `filters`: the parsed URL filters.
- * - `viewerId`, `lockedProjectId`: as in `TaskListView` (project tab when set).
- * - `empty`: the empty state to show when no task matches.
- * Until V3 lands it only says the view is being prepared.
+ * Gantt view of the task list (`?tampilan=gantt`), on the Tugas page and a project's Tugas tab
+ * (`lockedProjectId`, already in `query`). Every task the URL filters let through is one row, a bar
+ * from `startDate` to `dueDate` on a week or month scale; tasks without dates are listed below.
+ * No pages: the first `TASK_GANTT_LIMIT` matches are drawn, with a note when more match. "Today"
+ * comes from the route loader (server clock), never the browser.
  */
-import { FiBarChart2 } from 'react-icons/fi';
-import { EmptyState } from '~/components/ui/EmptyState';
+import { Alert, Stack } from '@mantine/core';
+import { PAGE_LIMIT_MAX } from '@server/pm/limits';
+import { FiInfo } from 'react-icons/fi';
+import { useTaskPage } from '~/lib/tasks-api';
 import type { TaskViewProps } from '~/lib/tasks-view';
+import { TaskGanttChart } from './gantt/TaskGanttChart';
+import { TASK_GANTT_COPY } from './gantt/task-gantt.copy';
+import { useServerToday } from './gantt/useServerToday';
+import { TaskListSkeleton } from './TaskListSkeleton';
+import { TaskLoadError } from './TaskLoadError';
 
-/** Placeholder text until V3 lands; kept per stub so V2 and V3 replace their files independently. */
-const VIEW_PENDING_COPY = {
-  title: 'Tampilan ini sedang disiapkan',
-  description: 'Sementara itu, pakai tampilan Tabel untuk melihat dan mengurus tugas.',
-} as const;
+/** Most tasks one timeline draws: the API's page maximum, so one request fills it. */
+export const TASK_GANTT_LIMIT = PAGE_LIMIT_MAX;
+/** The previous rows stay, dimmed, while a changed filter loads. */
+const LOADING_OPACITY = 0.6;
 
-export function TaskGanttView(_props: TaskViewProps) {
+export function TaskGanttView({ query, empty }: TaskViewProps) {
+  const today = useServerToday();
+  const list = useTaskPage({ ...query, limit: TASK_GANTT_LIMIT }, 1);
+  const data = list.data;
+
+  if (list.isError && !data) {
+    return <TaskLoadError error={list.error} onRetry={() => void list.refetch()} />;
+  }
+  if (!data) return <TaskListSkeleton />;
+  if (data.items.length === 0) return <>{empty}</>;
   return (
-    <EmptyState
-      icon={FiBarChart2}
-      title={VIEW_PENDING_COPY.title}
-      description={VIEW_PENDING_COPY.description}
-    />
+    <Stack
+      gap="sm"
+      aria-busy={list.isPlaceholderData}
+      opacity={list.isPlaceholderData ? LOADING_OPACITY : undefined}
+    >
+      {data.total > data.items.length && (
+        <Alert color="atlas" variant="light" icon={<FiInfo size="1.25em" aria-hidden />}>
+          {TASK_GANTT_COPY.capped(data.items.length, data.total)}
+        </Alert>
+      )}
+      <TaskGanttChart tasks={data.items} today={today} />
+    </Stack>
   );
 }

@@ -55,17 +55,25 @@ export async function settle() {
  */
 const NO_MODAL_TRANSITION = { transitionProps: { duration: 0 } };
 
-type Options = { path?: string; scale?: number };
+type Options = {
+  path?: string;
+  scale?: number;
+  /** Extra loader data of the test route (e.g. a page loader's `today`), read by `useLoaderData()`. */
+  loaderData?: Record<string, unknown>;
+};
 
 /**
  * Renders `node` at `path` and returns Testing Library queries bound to `document.body` (modals render
  * there too) plus the router, so a test can assert where a click navigated. Mantine runs with
  * `env="test"`: no transitions and no portals, so dropdowns and dialogs appear synchronously.
  */
-export async function renderDom(node: ReactNode, { path = '/', scale = 1 }: Options = {}) {
+export async function renderDom(
+  node: ReactNode,
+  { path = '/', scale = 1, loaderData }: Options = {},
+) {
   const router = createMemoryRouter([{ id: 'root', path: '*', element: node }], {
     initialEntries: [path],
-    hydrationData: { loaderData: { root: { clock: CLOCK } } },
+    hydrationData: { loaderData: { root: { clock: CLOCK, ...loaderData } } },
   });
   const result = rtl.render(
     <QueryClientProvider client={new QueryClient()}>

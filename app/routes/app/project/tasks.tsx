@@ -47,6 +47,8 @@ export async function loader({ request, params }: Route.LoaderArgs) {
     projectId,
     projectName: project.name,
     viewerId: actor.user.id,
+    // The server's day in the team zone: the Gantt view draws its "today" line from it.
+    today: clock.today,
     // From the server's caps: a Pemantau or a non-member PM gets no button (P3 §2 Proyek ⑨).
     canCreate: project.can.createTask === true,
     people: (members ?? [])
