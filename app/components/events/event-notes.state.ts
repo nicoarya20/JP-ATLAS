@@ -23,6 +23,8 @@ export type NoteEditorState = {
 
 export type NoteEditorAction =
   | { type: 'type'; text: string }
+  /** A block from elsewhere (text read from a photo) goes under what is already there, unsaved. */
+  | { type: 'append'; text: string }
   | { type: 'saved'; note: EventNote }
   | { type: 'conflict'; conflict: NoteConflict }
   /** The server copy changed (a refetch) while nothing was being typed: follow it. */
@@ -42,6 +44,10 @@ export const initialNoteState = (note: EventNote | null): NoteEditorState => ({
 
 export const isDirty = (s: NoteEditorState): boolean => s.text !== s.saved;
 
+/** `block` under `text`, separated by one empty line; an empty box takes the block alone. */
+export const appendBlock = (text: string, block: string): string =>
+  text.trim() ? `${text.trimEnd()}\n\n${block}` : block;
+
 /** Moves the editor onto a version from the server; the box text follows. */
 const adopt = (s: NoteEditorState, note: EventNote | null): NoteEditorState => ({
   ...initialNoteState(note),
@@ -54,6 +60,8 @@ export function noteEditorReducer(s: NoteEditorState, a: NoteEditorAction): Note
   switch (a.type) {
     case 'type':
       return { ...s, text: a.text };
+    case 'append':
+      return { ...s, text: appendBlock(s.text, a.text) };
     case 'saved':
       return { ...s, base: a.note.updatedAt, saved: a.note.body, status: a.note.status };
     case 'conflict':

@@ -1,6 +1,6 @@
 /**
  * The minutes box (H-D3a): a Mantine `Textarea`, "Simpan draf" and "Tandai final" (T2 dialog: a
- * final document can no longer be changed by anyone). A 409 shows the newer version above the box
+ * final document can no longer be changed by anyone; not offered on project events). A 409 shows the newer version above the box
  * and never empties it; the reader chooses to load the newer text or keep their own.
  */
 import { Alert, Button, Group, Stack, Text, Textarea } from '@mantine/core';
@@ -79,9 +79,26 @@ type Props = {
   onSave: (status: EventNoteWritableStatus) => void;
   /** Which button's request is running, so only that one spins. */
   saving: EventNoteWritableStatus | null;
+  /**
+   * "Tandai final" is offered; false on a project event, whose minutes close by confirming the
+   * meeting outcomes instead (the server refuses a manual final there).
+   */
+  allowFinal?: boolean;
+  /** False when the page brings its own buttons (the notes steps): only the box is drawn. */
+  withActions?: boolean;
+  /** The line under the label; defaults to the draft-then-final hint. */
+  hint?: string;
 };
 
-export function EventNoteEditor({ state, dispatch, onSave, saving }: Props) {
+export function EventNoteEditor({
+  state,
+  dispatch,
+  onSave,
+  saving,
+  allowFinal = true,
+  withActions = true,
+  hint = C.hint,
+}: Props) {
   const tooLong = state.text.length > EVENT_NOTE_BODY_MAX;
   const blocked = state.conflict !== null || tooLong || saving !== null;
   const empty = state.text.trim() === '';
@@ -103,7 +120,7 @@ export function EventNoteEditor({ state, dispatch, onSave, saving }: Props) {
       )}
       <Textarea
         label={C.label}
-        description={C.hint}
+        description={hint}
         placeholder={C.placeholder}
         value={state.text}
         onChange={(e) => dispatch({ type: 'type', text: e.currentTarget.value })}
@@ -114,25 +131,29 @@ export function EventNoteEditor({ state, dispatch, onSave, saving }: Props) {
       />
       <Group justify="space-between" gap="xs" wrap="wrap">
         <Text size="xs" c="dimmed" aria-live="polite">
-          {status(state, empty)}
+          {status(state, empty && allowFinal)}
         </Text>
-        <Group gap="xs" wrap="wrap">
-          <Button
-            variant="default"
-            onClick={confirmFinal}
-            loading={saving === 'confirmed'}
-            disabled={blocked || empty}
-          >
-            {C.confirm}
-          </Button>
-          <Button
-            onClick={() => onSave('draft')}
-            loading={saving === 'draft'}
-            disabled={blocked || !isDirty(state)}
-          >
-            {C.saveDraft}
-          </Button>
-        </Group>
+        {withActions && (
+          <Group gap="xs" wrap="wrap">
+            {allowFinal && (
+              <Button
+                variant="default"
+                onClick={confirmFinal}
+                loading={saving === 'confirmed'}
+                disabled={blocked || empty}
+              >
+                {C.confirm}
+              </Button>
+            )}
+            <Button
+              onClick={() => onSave('draft')}
+              loading={saving === 'draft'}
+              disabled={blocked || !isDirty(state)}
+            >
+              {C.saveDraft}
+            </Button>
+          </Group>
+        )}
       </Group>
     </Stack>
   );
