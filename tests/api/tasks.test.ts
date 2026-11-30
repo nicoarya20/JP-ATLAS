@@ -33,6 +33,8 @@ const ITEM_KEYS = [
   'primary',
   'priority',
   'project',
+  // Tampilan Tugas V1: the Gantt view draws from the start date (additive).
+  'startDate',
   'status',
   'title',
 ];
@@ -47,7 +49,6 @@ const DETAIL_KEYS = [
   'needsReview',
   'reopenCount',
   'reviewer',
-  'startDate',
   'startedAt',
   'updatedAt',
 ];

@@ -41,6 +41,7 @@ const task = (over: Partial<TaskListItem> = {}): TaskListItem => ({
   status: 'todo',
   priority: 'high',
   dueDate: '2026-10-05',
+  startDate: null,
   assignee: { id: 'u-1', name: 'Dodi' },
   project: { id: 'p-1', name: 'Renovasi Dapur', status: 'active' },
   phase: null,

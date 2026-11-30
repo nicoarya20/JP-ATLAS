@@ -11,6 +11,7 @@ import {
   TASK_SORTS,
   TASK_TITLE_MAX,
 } from '../task/task.limits';
+import { TASK_PAGE_NUMBER_MAX } from '../task/task.paging';
 import { CursorQuery } from './app-common';
 
 // Not `t.UnionEnum`: it silently defaults to its first value, which would turn "no filter" into a filter.
@@ -25,9 +26,10 @@ const many = <const T extends string>(values: readonly T[]) =>
 export const asList = <T>(v: T | T[] | undefined): T[] | undefined =>
   v === undefined ? undefined : Array.isArray(v) ? v : [v];
 
-/** Query of `GET /tasks`. */
+/** Query of `GET /tasks`: keyset `cursor` by default, or a numbered `page` (never both). */
 export const ListQuery = t.Object({
   ...CursorQuery.properties,
+  page: t.Optional(t.Numeric({ minimum: 1, maximum: TASK_PAGE_NUMBER_MAX, multipleOf: 1 })),
   scope: t.Optional(oneOf(TASK_LIST_SCOPES)),
   projectId: t.Optional(t.String({ minLength: 1 })),
   status: many(TASK_STATUSES),

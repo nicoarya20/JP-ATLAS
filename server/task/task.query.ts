@@ -4,12 +4,10 @@
  * queries stays constant however many tasks match (the "Tugas saya" budget is at most 6).
  */
 import { and, eq, inArray, type SQL, sql } from 'drizzle-orm';
-import { type capOf, projectCaps } from '../access/capabilities';
-import { atLeast, levelOf } from '../access/level';
 import { projectListScope } from '../access/project.policy';
 import type { Principal } from '../access/types';
 import { db } from '../db';
-import { project, projectMember, projectPhase, task, taskKind } from '../db/schema';
+import { project, projectPhase, task, taskKind } from '../db/schema';
 import { SCHEDULE_GROUPS, type ScheduleGroup, scheduleBounds } from '../metrics/schedule';
 import { TASK_STATUSES, type TaskStatus } from '../pm/enums';
 import { decodeCursor, encodeCursor } from '../pm/keyset';
@@ -41,6 +39,7 @@ import {
   visibleTo,
 } from './task.sql';
 import { phaseOf, viewOf } from './task.view';
+import { createTaskCap } from './task-list.caps';
 
 const clampLimit = (n: number | undefined) =>
   Math.min(Math.max(Math.trunc(n ?? PAGE_LIMIT_DEFAULT), 1), PAGE_LIMIT_MAX);
@@ -60,53 +59,22 @@ function filtersOf(p: Principal, i: ListTasksInput, today: string): (SQL | undef
   ];
 }
 
-/** The create-task capability of the response: of one project for `scope=project`, else "is there any project I can add to". */
-async function createTaskCap(
-  p: Principal,
-  i: ListTasksInput,
-  memberships: Awaited<ReturnType<typeof loadMembership>>,
-  exec: Executor,
-): Promise<{ createTask?: true | NonNullable<ReturnType<typeof capOf>> }> {
-  if (i.scope === 'project') {
-    const [row] = await exec
-      .select({
-        id: project.id,
-        status: project.status,
-        leadId: project.leadId,
-        deletedAt: project.deletedAt,
-        deletedBy: project.deletedBy,
-      })
-      .from(project)
-      .where(eq(project.id, i.projectId as string));
-    // A missing project answers like a hidden one: no capability, no hint that it exists.
-    const cap = row ? projectCaps(p, row, memberships.get(row.id) ?? null).createTask : undefined;
-    return cap === undefined ? {} : { createTask: cap };
-  }
-  const anywhere = atLeast(levelOf(p, null), 'admin');
-  const [hit] = anywhere
-    ? await exec
-        .select({ one: sql<number>`1` })
-        .from(project)
-        .where(sql`${project.deletedAt} IS NULL`)
-        .limit(1)
-    : await exec
-        .select({ one: sql<number>`1` })
-        .from(projectMember)
-        .innerJoin(project, eq(project.id, projectMember.projectId))
-        .where(
-          and(
-            eq(projectMember.userId, p.id),
-            inArray(projectMember.role, ['manager', 'member']),
-            sql`${project.deletedAt} IS NULL`,
-          ),
-        )
-        .limit(1);
-  return hit ? { createTask: true } : {};
+/** Rows matching the WHERE, for a numbered page that landed past the last row (its window count is gone). */
+async function countMatching(where: SQL | undefined, exec: Executor): Promise<number> {
+  const [row] = await exec
+    .select({ n: sql<number>`count(*)::int` })
+    .from(task)
+    .innerJoin(project, eq(project.id, task.projectId))
+    .where(where);
+  return row?.n ?? 0;
 }
 
 /**
- * One keyset page of tasks the principal may see, with labels and `can{}` per row. A cursor that
- * is malformed or belongs to another sort answers `BAD_CURSOR` instead of throwing.
+ * One page of tasks the principal may see, with labels and `can{}` per row. Keyset by default
+ * (`cursor`, what the mobile app reads); `page` switches to a numbered OFFSET page that also
+ * answers `total`, counted by the same query (`count(*) OVER ()`). A cursor that is malformed or
+ * belongs to another sort answers `BAD_CURSOR`, and `page` with a `cursor` `PAGE_WITH_CURSOR`,
+ * instead of throwing.
  */
 export async function listTasks(
   p: Principal,
@@ -117,8 +85,12 @@ export async function listTasks(
   if (input.scope === 'project' && !input.projectId) {
     throw new Error('listTasks: scope "project" needs a projectId');
   }
+  if (input.page !== undefined && input.cursor !== undefined) {
+    return { ok: false, code: 'PAGE_WITH_CURSOR' };
+  }
   const sort = input.sort ?? TASK_SORT_DEFAULT;
   const limit = clampLimit(input.limit);
+  const pageNo = input.page === undefined ? null : Math.max(Math.trunc(input.page), 1);
   let after: SQL | undefined;
   if (input.cursor !== undefined) {
     const cursor = decodeCursor(input.cursor);
@@ -127,21 +99,42 @@ export async function listTasks(
     after = afterCursor(sort, cursor.key);
   }
 
+  const where = and(
+    liveTask,
+    visibleTo(projectListScope(p)),
+    ...filtersOf(p, input, clock.today),
+    after,
+  );
   const rows = await exec
-    .select({ ...cardColumns, ...kindColumns, sortKey: SORTS[sort].key })
+    .select({
+      ...cardColumns,
+      ...kindColumns,
+      startDate: task.startDate,
+      sortKey: SORTS[sort].key,
+      // The window runs after WHERE and before LIMIT, so every row carries the full match count.
+      total: pageNo === null ? sql<number>`0` : sql<number>`(count(*) OVER ())::int`,
+    })
     .from(task)
     .innerJoin(project, eq(project.id, task.projectId))
     .innerJoin(taskKind, onTaskKind)
     .leftJoin(projectPhase, onTaskPhase)
-    .where(
-      and(liveTask, visibleTo(projectListScope(p)), ...filtersOf(p, input, clock.today), after),
-    )
+    .where(where)
+    // `orderBy` ends in `id`, so the order is total and OFFSET pages neither repeat nor skip rows.
     .orderBy(...orderBy(sort))
-    // One extra row tells whether another page exists without a second count query.
-    .limit(limit + 1);
+    // Keyset: one extra row tells whether another page exists without a second count query.
+    .limit(pageNo === null ? limit + 1 : limit)
+    .offset(pageNo === null ? 0 : (pageNo - 1) * limit);
   const page = rows.slice(0, limit);
   const last = page.at(-1);
-  const nextCursor = rows.length > limit && last ? encodeCursor(last.sortKey, last.id) : null;
+  const nextCursor =
+    pageNo === null && rows.length > limit && last ? encodeCursor(last.sortKey, last.id) : null;
+  const numbered =
+    pageNo === null
+      ? {}
+      : {
+          page: pageNo,
+          total: rows[0]?.total ?? (pageNo > 1 ? await countMatching(where, exec) : 0),
+        };
 
   const projectIds = [...new Set(page.map((r) => r.projectId))];
   const [people, memberships, pools] = await Promise.all([
@@ -169,6 +162,7 @@ export async function listTasks(
       status: r.status,
       priority: r.priority,
       dueDate: r.dueDate,
+      startDate: r.startDate,
       assignee: r.assigneeId ? (people.get(r.assigneeId) ?? null) : null,
       project: { id: r.projectId, name: r.projectName, status: r.projectStatus },
       phase: phaseOf(r),
@@ -179,7 +173,7 @@ export async function listTasks(
       can,
     };
   });
-  return { ok: true, items, nextCursor, caps };
+  return { ok: true, items, nextCursor, caps, ...numbered };
 }
 
 /**

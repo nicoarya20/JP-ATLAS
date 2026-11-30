@@ -14,6 +14,7 @@ import { SUMMARY_COPY } from '../../app/components/projects/projects.copy';
 import { newTaskInProject } from '../../app/components/tasks/CreateTaskButton';
 import type { TaskListSeed } from '../../app/components/tasks/TaskListView';
 import { taskColumns } from '../../app/components/tasks/TaskTable';
+import { TASK_VIEW_COPY } from '../../app/components/tasks/TaskViewSwitch';
 import {
   EMPTY_COPY,
   FILTER_COPY,
@@ -58,6 +59,7 @@ const task = (over: Partial<TaskListItem> = {}): TaskListItem => ({
   status: 'todo',
   priority: 'high',
   dueDate: '2026-10-09',
+  startDate: null,
   assignee: { id: 'u-2', name: 'Dodi' },
   project: { id: PROJECT, name: 'Renovasi Dapur', status: 'active' },
   phase: null,
@@ -81,7 +83,7 @@ type TabData = {
 const tabData = (items: TaskListItem[], canCreate: boolean): TabData => ({
   seed: {
     query: toTaskQuery(DEFAULT_TASK_FILTERS, { viewerId: VIEWER, lockedProjectId: PROJECT }),
-    first: { items, nextCursor: null, caps: {} },
+    first: { items, nextCursor: null, caps: {}, total: items.length, page: 1 },
     counts: null,
     loadedAt: Date.now(),
   },
@@ -127,7 +129,9 @@ describe('Tugas tab', () => {
     expect(html).toContain(FILTER_COPY.personLabel);
     expect(html).toContain(FILTER_COPY.statusDoing);
     expect(html).toMatch(new RegExp(`<label[^>]*>${FILTER_COPY.dueLabel}</label>`));
-    expect(html).not.toMatch(/Papan|Kanban|CSV|\bTag\b/);
+    // Tampilan Tugas V1: the project tab gets the same Tabel / Kanban / Gantt switch.
+    expect(html).toContain(TASK_VIEW_COPY.kanban);
+    expect(html).not.toMatch(/Papan|CSV|\bTag\b/);
   });
 });
 

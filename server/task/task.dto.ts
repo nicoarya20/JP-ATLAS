@@ -40,7 +40,13 @@ export type ListTasksInput = {
   due?: ScheduleGroup;
   sort?: TaskSort;
   limit?: number;
+  /** Keyset position from `nextCursor`; never together with `page`. */
   cursor?: string;
+  /**
+   * 1-based numbered page (OFFSET paging): the answer adds `total` and `page`, `nextCursor` stays
+   * null. Absent = keyset paging, unchanged for the mobile app.
+   */
+  page?: number;
 };
 
 export type ProjectRef = { id: string; name: string; status: ProjectStatus };
@@ -60,6 +66,8 @@ export interface TaskListItem {
   priority: ProjectPriority;
   /** `YYYY-MM-DD` or null. */
   dueDate: string | null;
+  /** `YYYY-MM-DD` or null; the Gantt view draws a bar from it to `dueDate` (additive). */
+  startDate: string | null;
   assignee: PersonRef | null;
   project: ProjectRef;
   /** The phase of the task's project it belongs to (H-B5), or null. */
@@ -80,9 +88,13 @@ export type ListTasksResult =
       nextCursor: string | null;
       /** Response-level capabilities; a missing key means the control is hidden. */
       caps: { createTask?: CapValue };
+      /** Numbered paging only: rows matching the filters across all pages. */
+      total?: number;
+      /** Numbered paging only: the page answered (1-based). */
+      page?: number;
     }
   // The keyset decoder calls this VALIDATION (422); the list route maps it to the 400 `BAD_CURSOR` of R04.
-  | { ok: false; code: 'BAD_CURSOR' };
+  | { ok: false; code: 'BAD_CURSOR' | 'PAGE_WITH_CURSOR' };
 
 export interface TaskCounts {
   /** Open tasks assigned to me, per schedule group. */
@@ -100,7 +112,6 @@ export interface ChecklistItemDto {
 
 export interface TaskDetail extends Omit<TaskListItem, 'checklist'> {
   description: string | null;
-  startDate: string | null;
   creator: PersonRef | null;
   reviewer: PersonRef | null;
   needsReview: boolean;
