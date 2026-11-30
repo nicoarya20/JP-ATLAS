@@ -36,7 +36,11 @@ describe('envAiConfig', () => {
   });
 
   it('does not read the old TASK_AI_* names', () => {
-    const cfg = envAiConfig({ SIMPLE_PM_AI: 'k', TASK_AI_MAX_TOKENS: '7000', TASK_AI_MODEL: 'old' });
+    const cfg = envAiConfig({
+      SIMPLE_PM_AI: 'k',
+      TASK_AI_MAX_TOKENS: '7000',
+      TASK_AI_MODEL: 'old',
+    });
     expect(cfg?.maxTokens).toBe(4000);
     expect(cfg?.model).not.toBe('old');
   });

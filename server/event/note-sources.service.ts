@@ -7,7 +7,7 @@
 import { eq } from 'drizzle-orm';
 import { canManageEvent, canViewEvent, canWriteNote } from '../access/event.policy';
 import type { Principal } from '../access/types';
-import { aiEnabled } from '../ai/ai.config';
+import { aiAvailable } from '../ai/ai.resolve';
 import { aiFailureResponse, aiRateLimitedResponse } from '../ai/ai.respond';
 import { checkMeetingAiRate, transcribePhoto } from '../ai/meeting-photo.service';
 import { db } from '../db';
@@ -106,9 +106,9 @@ async function forWrite(p: Principal, eventId: string): Promise<Result<Access>> 
 }
 
 /** Storage and AI switched on; checked before anything is validated, stored or sent. */
-function gateServices(): Failure | null {
+async function gateServices(): Promise<Failure | null> {
   if (!storageEnabled()) return pmFail('STORAGE_DISABLED');
-  if (aiEnabled()) return null;
+  if (await aiAvailable('meeting_photo')) return null;
   const r = aiFailureResponse('disabled');
   return { ok: false, http: r.http, body: r.body };
 }
@@ -173,7 +173,7 @@ export async function uploadPhoto(
 ): Promise<Result<PhotoOutcome>> {
   const access = await forWrite(p, eventId);
   if (!access.ok) return access;
-  const off = gateServices();
+  const off = await gateServices();
   if (off) return off;
   if (!(file instanceof Blob) || file.size === 0)
     return raw(400, 'FILE_REQUIRED', MESSAGES.fileRequired);
@@ -224,7 +224,7 @@ export async function retryPhoto(
   if (!src) return pmFail('NOT_FOUND');
   if (!src.storageKey) return pmFail('RAW_DELETED');
   if (readingNow(src, Date.now())) return pmFail('WRONG_STATE', MESSAGES.pending);
-  const off = gateServices();
+  const off = await gateServices();
   if (off) return off;
   const limited = gateRate(p.id);
   if (limited) return limited;

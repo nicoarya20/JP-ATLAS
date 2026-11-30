@@ -1,6 +1,6 @@
 /** Test doubles for meeting photo suites: in-memory object storage and byte fixtures. */
 import { spyOn } from 'bun:test';
-import * as aiConfig from '../../server/ai/ai.config';
+import * as aiResolve from '../../server/ai/ai.resolve';
 import * as storageMod from '../../server/storage';
 
 export const PNG = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 1, 2, 3, 4]);
@@ -41,7 +41,7 @@ export function installFakeStorage(): FakeStorage {
   const spies = [
     spyOn(storageMod, 'storageEnabled').mockImplementation(() => fake.enabled),
     spyOn(storageMod, 'storage').mockImplementation(() => client as unknown as Bun.S3Client),
-    spyOn(aiConfig, 'aiEnabled').mockImplementation(() => aiState.enabled),
+    spyOn(aiResolve, 'aiAvailable').mockImplementation(async () => aiState.enabled),
   ];
   fake.restore = () => {
     for (const s of spies) s.mockRestore();
@@ -49,5 +49,5 @@ export function installFakeStorage(): FakeStorage {
   return fake;
 }
 
-/** Toggle for `aiEnabled()` while the fake storage is installed. */
+/** Toggle for `aiAvailable()` while the fake storage is installed. */
 export const aiState = { enabled: true };

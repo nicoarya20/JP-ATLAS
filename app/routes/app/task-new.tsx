@@ -1,5 +1,5 @@
 import { Alert, Box } from '@mantine/core';
-import { aiEnabled } from '@server/ai/ai.config';
+import { aiAvailable } from '@server/ai/ai.resolve';
 import { requireUser } from '@server/guard';
 import { toPrincipal } from '@server/project/membership.query';
 import { getProjectDetail, listProjectMembers, listProjects } from '@server/project/project.query';
@@ -58,7 +58,7 @@ export async function loader({ request }: Route.LoaderArgs) {
   return {
     allowed: true as const,
     // "Tulis saja ✦" needs a provider key; without one the page opens on "Isi form" (A1 answers 503 otherwise).
-    aiEnabled: aiEnabled(),
+    aiEnabled: await aiAvailable('task_draft'),
     projects,
     initial: { ...initial, kindId: start ? defaultKindId(start.kinds) : null },
     members,

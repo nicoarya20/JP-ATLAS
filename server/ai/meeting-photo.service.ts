@@ -6,7 +6,7 @@
  */
 import { logger } from '../logger';
 import { RateLimiter } from '../rate-limit';
-import { aiConfig } from './ai.config';
+import { resolveAi } from './ai.resolve';
 import { logProviderFailure } from './ai.failure-log';
 import {
   AiUnavailableError,
@@ -91,7 +91,7 @@ export async function transcribePhoto(
   input: TranscribeInput,
   ctx: MeetingAiLogContext = {},
 ): Promise<TranscribeResult> {
-  const cfg = aiConfig();
+  const cfg = await resolveAi('meeting_photo');
   if (!cfg) return { ok: false, reason: 'disabled' };
 
   const prompt = buildPhotoPrompt({

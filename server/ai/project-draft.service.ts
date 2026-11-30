@@ -14,7 +14,7 @@ import type { Principal } from '../access/types';
 import { logger } from '../logger';
 import type { PmCode } from '../pm/errors';
 import type { TaskClock } from '../task/task.dto';
-import { aiConfig } from './ai.config';
+import { resolveAi } from './ai.resolve';
 import { logProviderFailure } from './ai.failure-log';
 import { AiUnavailableError, type AiUsage, callTool } from './anthropic.client';
 import { composeProjectDraft } from './project-draft.compose';
@@ -52,7 +52,7 @@ export async function draftProject(
   const allowed = canCreateProject(principal);
   if (!allowed.ok) return refused(allowed.code);
 
-  const cfg = aiConfig();
+  const cfg = await resolveAi('project_draft');
   if (!cfg) return refused(PROJECT_DRAFT_CODES.disabled);
 
   // Shared bucket with "Tulis saja ✦" (plan §1.2): the two features spend from one per-user quota.
