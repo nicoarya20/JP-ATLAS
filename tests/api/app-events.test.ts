@@ -1,7 +1,6 @@
 /**
- * Event API (S7 E-06, sync point SP-E2): the sign-in gate, the list and detail shapes, the write
- * refusals that carry a code the UI reads (`NOT_MEMBER`, `PROJECT_IN_TRASH`), the 404 a hidden
- * event shares with a missing one, and the 409 `NOTE_CONFLICT` that hands the loser the newer text.
+ * Event API (S7 E-06, SP-E2): sign-in gate, list/detail shapes, write refusals with a UI code
+ * (`NOT_MEMBER`, `PROJECT_IN_TRASH`), the shared 404 of a hidden event, 409 `NOTE_CONFLICT` + newer text.
  */
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'bun:test';
 import { eq } from 'drizzle-orm';
@@ -49,6 +48,7 @@ const DETAIL_KEYS = [
   'meetingUrl',
   'note',
   'noteStatus',
+  'noteTasks',
   'participants',
   'project',
   'remindersMinutes',

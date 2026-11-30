@@ -37,6 +37,7 @@ export function detail(over: Partial<EventDetail> = {}): EventDetail {
     creator: ANA,
     participants: [ANA, BUDI],
     noteStatus: null,
+    noteTasks: 0,
     note: null,
     createdAt: '2026-10-18T02:00:00.000Z',
     updatedAt: '2026-10-18T02:00:00.000Z',

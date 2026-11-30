@@ -58,6 +58,7 @@ function item(id: string, startsAt: string, endsAt: string): EventListItem {
     createdByMe: true,
     noteStatus: null,
     hasNote: false,
+    noteTasks: 0,
     can: {},
   };
 }

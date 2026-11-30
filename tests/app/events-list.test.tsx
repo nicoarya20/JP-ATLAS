@@ -35,6 +35,7 @@ function item(id: string, startsAt: string, endsAt: string, over: Partial<EventL
     createdByMe: false,
     noteStatus: null,
     hasNote: false,
+    noteTasks: 0,
     can: {},
     ...over,
   } satisfies EventListItem;

@@ -7,7 +7,7 @@
  * `events.service` all read from here and nothing here reads from them.
  */
 import { and, asc, desc, eq, ilike, inArray, isNull, type SQL, sql } from 'drizzle-orm';
-import type { EventSubject, Membership, Principal } from '../access/types';
+import type { EventSubject, Membership, Principal, ProjectSubject } from '../access/types';
 import { db } from '../db';
 import { event, project } from '../db/schema';
 import { shiftDate, zonedDayStart } from '../metrics/dates';
@@ -48,6 +48,8 @@ export const eventColumns = {
   projectName: project.name,
   projectStatus: project.status,
   projectDeletedAt: project.deletedAt,
+  projectLeadId: project.leadId,
+  projectDeletedBy: project.deletedBy,
 } as const;
 
 // A personal event has no project row, so every read LEFT JOINs `project`: an INNER JOIN would
@@ -139,6 +141,18 @@ export function subjectOf(r: EventRow, isParticipant: boolean): EventSubject {
     deletedBy: r.deletedBy,
     projectDeletedAt: r.projectDeletedAt,
     isParticipant,
+  };
+}
+
+/** The policy's view of the event's project, or null for a personal event (or a purged project). */
+export function projectSubjectOf(r: EventRow): ProjectSubject | null {
+  if (!r.projectId || !r.projectStatus) return null;
+  return {
+    id: r.projectId,
+    status: r.projectStatus,
+    leadId: r.projectLeadId,
+    deletedAt: r.projectDeletedAt,
+    deletedBy: r.projectDeletedBy,
   };
 }
 

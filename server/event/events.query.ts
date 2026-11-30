@@ -32,6 +32,7 @@ import type {
   ListEventsResult,
 } from './events.dto';
 import { AGENDA_LIMIT, EVENT_TAB_DEFAULT } from './events.dto';
+import { loadConfirmedTaskCount, noteListColumns } from './events.note-badge';
 import { loadEventPeople, loadParticipantSummaries, loadParticipants } from './events.participants';
 import {
   afterCursor,
@@ -79,12 +80,7 @@ export async function listEvents(
 
   // Query 1: the page. One extra row tells whether another page exists without a count query.
   const rows = await exec
-    .select({
-      ...eventColumns,
-      noteStatus: eventNote.status,
-      // A cleared draft is a row with only whitespace; only minutes with words mark the row (H-I8).
-      hasNote: sql<boolean>`coalesce(${eventNote.body} ~ '\\S', false)`,
-    })
+    .select({ ...eventColumns, ...noteListColumns })
     .from(event)
     .leftJoin(project, onProject)
     // The minutes are one row per event (unique index), so this join cannot duplicate a page row.
@@ -138,6 +134,7 @@ export async function listEvents(
       createdByMe: r.createdBy === p.id,
       noteStatus: r.noteStatus ?? null,
       hasNote: r.hasNote,
+      noteTasks: r.noteTasks,
       can: eventCaps(p, subjectOf(r, summary.isParticipant), m),
     };
   });
@@ -157,11 +154,12 @@ export async function getEvent(
 ): Promise<EventDetailResult> {
   const row = await loadEventRow(id, exec);
   if (!row || row.deletedAt || row.projectDeletedAt) return { ok: false, code: 'NOT_FOUND' };
-  const [guests, m, participants, note] = await Promise.all([
+  const [guests, m, participants, note, noteTasks] = await Promise.all([
     loadParticipantSummaries(p.id, [id], exec),
     membershipFor(p, row.projectId, exec),
     loadParticipants(id, exec),
     exec.select().from(eventNote).where(eq(eventNote.eventId, id)),
+    loadConfirmedTaskCount(id, exec),
   ]);
   const subject = subjectOf(row, guests.get(id)?.isParticipant ?? false);
   if (!canViewEvent(p, subject, m).ok) return { ok: false, code: 'NOT_FOUND' };
@@ -186,6 +184,7 @@ export async function getEvent(
     canceledBy: row.canceledBy ? (people.get(row.canceledBy) ?? null) : null,
     participants,
     noteStatus: noteRow?.status ?? null,
+    noteTasks,
     note: noteRow
       ? { body: noteRow.body, status: noteRow.status, updatedAt: noteRow.updatedAt.toISOString() }
       : null,

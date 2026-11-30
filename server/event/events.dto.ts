@@ -101,6 +101,8 @@ export interface EventListItem {
   noteStatus: EventNoteStatus | null;
   /** The minutes have text (a cleared draft has none): the list marks the row, never shows the text. */
   hasNote: boolean;
+  /** Confirmed task outcomes of the meeting: the N of "Dikonfirmasi (N tugas)" (05-events #10). */
+  noteTasks: number;
   can: Caps<EventCapKey>;
 }
 
@@ -161,4 +163,7 @@ export type EventRow = {
   projectName: string | null;
   projectStatus: ProjectStatus | null;
   projectDeletedAt: Date | null;
+  /** Lead and trash actor of the project, so a row can be turned into a `ProjectSubject`. */
+  projectLeadId: string | null;
+  projectDeletedBy: string | null;
 };

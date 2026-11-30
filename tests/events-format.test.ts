@@ -40,6 +40,7 @@ function event(id: string, startsAt: string, endsAt: string, over: Partial<Event
     createdByMe: false,
     noteStatus: null,
     hasNote: false,
+    noteTasks: 0,
     can: {},
     ...over,
   } satisfies EventListItem;
