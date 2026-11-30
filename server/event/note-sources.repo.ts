@@ -1,8 +1,9 @@
 /** Queries on `event_note_source`: one event's photos and the rows the sweeper picks up. */
 import { and, count, desc, eq, isNotNull, isNull, lte, ne, or, sql } from 'drizzle-orm';
 import { db } from '../db';
-import { eventNoteSource, user } from '../db/schema';
+import { eventNoteSource, profile, user } from '../db/schema';
 import type { EventNoteSourceStatus } from '../pm/enums';
+import { displayNameSql } from '../profile/profile.name';
 import type { NoteSourceRow } from './note-sources.dto';
 
 const columns = {
@@ -13,14 +14,18 @@ const columns = {
   mime: eventNoteSource.mime,
   transcript: eventNoteSource.transcript,
   uploadedBy: eventNoteSource.uploadedBy,
-  uploaderName: user.name,
+  uploaderName: displayNameSql,
   createdAt: eventNoteSource.createdAt,
   updatedAt: eventNoteSource.updatedAt,
   deleteRawAfter: eventNoteSource.deleteRawAfter,
 } as const;
 
 const withUploader = () =>
-  db.select(columns).from(eventNoteSource).leftJoin(user, eq(user.id, eventNoteSource.uploadedBy));
+  db
+    .select(columns)
+    .from(eventNoteSource)
+    .leftJoin(user, eq(user.id, eventNoteSource.uploadedBy))
+    .leftJoin(profile, eq(profile.userId, eventNoteSource.uploadedBy));
 
 export async function countForEvent(eventId: string): Promise<number> {
   const [r] = await db
