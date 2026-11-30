@@ -350,6 +350,17 @@ describe('upload and read', () => {
     expect(img.headers.get('content-disposition')).toBe('inline');
   });
 
+  it('hides the list and the image from an outsider and across events with 404', async () => {
+    const e = await newEvent();
+    const e2 = await newEvent();
+    auth.as(host);
+    const id = (await upload(e.id)).body.source.id as string;
+    expect((await send('GET', `/${e2.id}/note/photos/${id}/image`)).status).toBe(404);
+    auth.as(outsider);
+    expect((await send('GET', `/${e.id}/note/photos`)).status).toBe(404);
+    expect((await send('GET', `/${e.id}/note/photos/${id}/image`)).status).toBe(404);
+  });
+
   it('does not serve events/ objects through the public storage route', async () => {
     const e = await newEvent();
     auth.as(host);
