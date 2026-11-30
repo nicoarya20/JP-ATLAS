@@ -14,6 +14,7 @@ import {
 } from './ai.config';
 import { decryptKey, masterKeyReady } from './ai.crypto';
 import { AI_FEATURES, type AiFeature } from './ai.features';
+import { isKeylessAllowed } from './ai.key-policy';
 import { listSlots } from './ai.slots.repo';
 import type { ResolvedAi } from './ai.types';
 
@@ -56,15 +57,10 @@ async function loadSlots(): Promise<Map<AiFeature, Loaded> | null> {
   }
 }
 
-/** Ollama and custom OpenAI-compatible endpoints may run without a key. */
-function keylessAllowed(row: SlotRow): boolean {
-  return row.preset === 'ollama' || (row.adapter === 'openai_chat' && row.preset === 'custom');
-}
-
 function problemOf({ row, apiKey, decryptFailed }: Loaded): SlotProblem | null {
   if (!row.enabled) return 'disabled';
   if (decryptFailed) return 'decrypt_failed';
-  if (!apiKey && !keylessAllowed(row)) return 'no_key';
+  if (!apiKey && !isKeylessAllowed(row.preset, row.adapter)) return 'no_key';
   return null;
 }
 

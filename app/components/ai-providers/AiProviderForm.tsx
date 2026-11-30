@@ -31,6 +31,15 @@ type Props = {
   onClose: () => void;
 };
 
+/** Same scheme, host and port; the server is authoritative, this only drives the hint. */
+function sameOrigin(a: string, b: string): boolean {
+  try {
+    return new URL(a.trim()).origin === new URL(b.trim()).origin;
+  } catch {
+    return false;
+  }
+}
+
 const MASTER_KEY_HELP = 'openssl rand -base64 32';
 const presetOptions = AI_PRESETS.map((p) => ({ value: p, label: PRESET_DEFAULTS[p].label }));
 const adapterOptions = AI_ADAPTERS.map((a) => ({ value: a, label: ADAPTER_LABEL[a] }));
@@ -73,11 +82,15 @@ function FormBody({ row, data, actions, onClose }: Omit<Props, 'row'> & { row: P
     const res = await actions.save.run({ feature: row.feature, form: payload() });
     if (res.ok) onClose();
   };
-  const keyHint = slot?.hasKey
-    ? `Tersimpan (••••${slot.keyLast4}) — kosongkan untuk mempertahankan`
-    : PRESET_DEFAULTS[form.preset].keyOptional
-      ? 'Opsional untuk model lokal'
-      : 'Tempel key dari penyedia';
+  const originChanged = Boolean(slot) && !sameOrigin(slot?.baseUrl ?? '', form.baseUrl);
+  const keyHint =
+    slot?.hasKey && originChanged
+      ? 'Base URL berubah — masukkan key baru untuk alamat ini'
+      : slot?.hasKey
+        ? `Tersimpan (••••${slot.keyLast4}) — kosongkan untuk mempertahankan`
+        : PRESET_DEFAULTS[form.preset].keyOptional
+          ? 'Opsional untuk model lokal'
+          : 'Tempel key dari penyedia';
 
   return (
     <Stack gap="md">
@@ -147,6 +160,11 @@ function FormBody({ row, data, actions, onClose }: Omit<Props, 'row'> & { row: P
       <PasswordInput
         label="Key API"
         placeholder={keyHint}
+        description={
+          slot?.hasKey && originChanged
+            ? 'Key tersimpan tidak dikirim ke alamat baru. Isi key baru, atau simpan tanpa key hanya untuk model lokal.'
+            : undefined
+        }
         autoComplete="off"
         value={form.apiKey ?? ''}
         onChange={(e) => patch({ apiKey: e.currentTarget.value })}

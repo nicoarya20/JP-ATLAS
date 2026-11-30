@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, spyOn, test } from 'bun:test';
-import { eq } from 'drizzle-orm';
+import { eq, inArray } from 'drizzle-orm';
 import Elysia from 'elysia';
+import { AI_FEATURES } from '../../server/ai/ai.features';
 import { invalidateAiSlots } from '../../server/ai/ai.resolve';
 import { aiProvidersApi } from '../../server/api/ai-providers';
 import { auth } from '../../server/auth';
@@ -8,6 +9,15 @@ import { db } from '../../server/db';
 import { aiProviderSlot, auditLog, user } from '../../server/db/schema';
 import * as rolesMod from '../../server/roles';
 import { testUser } from '../support/accounts';
+
+type FeatureRow = { feature: string; active: string; slot: Record<string, unknown> | null };
+type Json = {
+  features: FeatureRow[];
+  masterKeyReady?: boolean;
+  allowPrivateUrls?: boolean;
+  code?: string;
+  error?: string;
+};
 
 type Actor = { id: string; email: string } | null;
 const ctx: { actor: Actor; role: string } = { actor: null, role: 'member' };
@@ -43,7 +53,7 @@ async function req(method: string, path: string, body?: unknown) {
     }),
   );
   const text = await res.text();
-  return { status: res.status, text, body: JSON.parse(text || 'null') as Record<string, any> };
+  return { status: res.status, text, body: JSON.parse(text || 'null') as Json };
 }
 
 const asSuper = () => {
@@ -70,13 +80,13 @@ beforeEach(async () => {
     crypto.getRandomValues(new Uint8Array(32)),
   ).toString('base64');
   delete process.env.SIMPLE_PM_AI_ALLOW_PRIVATE_URL;
-  await db.delete(aiProviderSlot);
+  await db.delete(aiProviderSlot).where(inArray(aiProviderSlot.feature, [...AI_FEATURES]));
   invalidateAiSlots();
   asSuper();
 });
 
 afterAll(async () => {
-  await db.delete(aiProviderSlot);
+  await db.delete(aiProviderSlot).where(inArray(aiProviderSlot.feature, [...AI_FEATURES]));
   await db.delete(auditLog).where(eq(auditLog.actorId, actorId));
   await db.delete(user).where(eq(user.id, actorId));
   if (prevMaster === undefined) delete process.env.SIMPLE_PM_AI_MASTER_KEY;
@@ -102,7 +112,7 @@ describe('/api/ai-providers settings', () => {
   test('GET lists the five features without any key material', async () => {
     const res = await req('GET', '/');
     expect(res.status).toBe(200);
-    expect(res.body.features.map((f: { feature: string }) => f.feature)).toEqual([
+    expect(res.body.features.map((f) => f.feature)).toEqual([
       'default',
       'task_draft',
       'project_draft',
@@ -119,9 +129,7 @@ describe('/api/ai-providers settings', () => {
     expect(put.body).toMatchObject({ hasKey: true, keyLast4: PLAIN_KEY.slice(-4) });
     const [row] = await db.select().from(aiProviderSlot);
     const get = await req('GET', '/');
-    const slot = get.body.features.find(
-      (f: { feature: string }) => f.feature === 'task_draft',
-    ).slot;
+    const slot = get.body.features.find((f) => f.feature === 'task_draft')?.slot;
     expect(slot).toMatchObject({ model: 'gpt-test', hasKey: true, keyLast4: PLAIN_KEY.slice(-4) });
     for (const text of [put.text, get.text]) {
       expect(text).not.toContain(PLAIN_KEY);
@@ -129,8 +137,23 @@ describe('/api/ai-providers settings', () => {
       expect(text).not.toContain(row?.keyIv ?? 'x-none');
       expect(text).not.toContain('keyCiphertext');
     }
-    const active = get.body.features.find((f: { feature: string }) => f.feature === 'task_draft');
-    expect(active.active).toBe('db');
+    const active = get.body.features.find((f) => f.feature === 'task_draft');
+    expect(active?.active).toBe('db');
+  });
+
+  test('PUT changing the base URL origin without a key is 422; the same origin keeps the key', async () => {
+    await req('PUT', '/default', { ...form, apiKey: PLAIN_KEY });
+    const [before] = await db.select().from(aiProviderSlot);
+    const moved = await req('PUT', '/default', {
+      ...form,
+      baseUrl: 'https://api.openai.com:8443/v1',
+    });
+    expect(moved.status).toBe(422);
+    expect(moved.body.code).toBe('AI_KEY_REQUIRED');
+    const same = await req('PUT', '/default', { ...form, baseUrl: 'https://api.openai.com/v1/x' });
+    expect(same.status).toBe(200);
+    const [after] = await db.select().from(aiProviderSlot);
+    expect(after?.keyCiphertext).toBe(before?.keyCiphertext ?? 'missing');
   });
 
   test('PUT without apiKey keeps the stored key; clearKey removes it', async () => {
@@ -188,9 +211,9 @@ describe('/api/ai-providers settings', () => {
     const again = await req('DELETE', '/task_draft');
     expect(again.status).toBe(404);
     const get = await req('GET', '/');
-    const row = get.body.features.find((f: { feature: string }) => f.feature === 'task_draft');
-    expect(row.slot).toBeNull();
-    expect(['env', 'none']).toContain(row.active);
+    const row = get.body.features.find((f) => f.feature === 'task_draft');
+    expect(row?.slot).toBeNull();
+    expect(['env', 'none']).toContain(row?.active ?? '');
   });
 
   test('audit rows carry feature, host and model but never the key', async () => {
@@ -201,7 +224,11 @@ describe('/api/ai-providers settings', () => {
     const actions = rows.map((r) => r.action);
     expect(actions).toContain('ai_provider.update');
     expect(actions).toContain('ai_provider.delete');
-    const update = rows.find((r) => r.action === 'ai_provider.update');
+    const update = rows.find(
+      (r) =>
+        r.action === 'ai_provider.update' &&
+        (r.meta as { model?: string } | null)?.model === 'gpt-test',
+    );
     expect(update?.meta).toMatchObject({
       feature: 'task_draft',
       adapter: 'openai_chat',

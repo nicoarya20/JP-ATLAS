@@ -4,6 +4,7 @@ import { allowPrivateUrls, checkBaseUrl } from '../ai/ai.base-url';
 import { DEFAULT_AI_MAX_TOKENS, DEFAULT_AI_TIMEOUT_MS } from '../ai/ai.config';
 import { decryptKey } from '../ai/ai.crypto';
 import { AI_FEATURE_LABEL, type AiFeature } from '../ai/ai.features';
+import { isKeylessAllowed, KEY_REQUIRED_MESSAGE, sameOrigin } from '../ai/ai.key-policy';
 import { checkTestRate, runProviderTest } from '../ai/ai.provider-test';
 import { getSlot, recordTest } from '../ai/ai.slots.repo';
 import { AUDIT_ACTIONS, audit } from '../audit';
@@ -11,9 +12,6 @@ import { requireRole } from '../guard';
 import { ROLES } from '../permissions';
 import { hostOf } from './ai-providers';
 import { FeatureParams, TestBody } from './ai-providers.schema';
-
-/** Presets that may run without a credential (local models, custom gateways). */
-const KEYLESS_PRESETS = new Set(['ollama', 'custom']);
 
 export const aiProvidersTestApi = new Elysia({ prefix: '/ai-providers' }).post(
   '/:feature/test',
@@ -40,12 +38,17 @@ export const aiProvidersTestApi = new Elysia({ prefix: '/ai-providers' }).post(
       });
     }
     const check = await checkBaseUrl(baseUrl, { allowPrivate: allowPrivateUrls() });
-    if (!check.ok) return status(422, { error: check.reason, code: 'AI_BASE_URL_BLOCKED' });
+    if (!check.ok) return status(422, { error: check.reason, code: check.code });
 
     const typed = form.apiKey?.trim();
-    const credential = typed || (saved ? ((await decryptKey(saved)) ?? '') : '');
+    // The saved key is only reused for the saved origin; it is never sent to another host.
+    const reuseSaved = saved !== null && sameOrigin(saved.baseUrl, baseUrl);
+    if (saved && !reuseSaved && !typed && !isKeylessAllowed(preset, adapter)) {
+      return status(422, { error: KEY_REQUIRED_MESSAGE, code: 'AI_KEY_REQUIRED' });
+    }
+    const credential = typed || (saved && reuseSaved ? ((await decryptKey(saved)) ?? '') : '');
     const result =
-      credential || KEYLESS_PRESETS.has(preset)
+      credential || isKeylessAllowed(preset, adapter)
         ? await runProviderTest(
             {
               adapter,

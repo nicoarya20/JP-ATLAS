@@ -8,8 +8,9 @@ import {
   spyOn,
   test,
 } from 'bun:test';
-import { eq } from 'drizzle-orm';
+import { eq, inArray } from 'drizzle-orm';
 import Elysia from 'elysia';
+import { AI_FEATURES } from '../../server/ai/ai.features';
 import { resetTestRate } from '../../server/ai/ai.provider-test';
 import { aiProvidersApi } from '../../server/api/ai-providers';
 import { aiProvidersTestApi } from '../../server/api/ai-providers.test-call';
@@ -33,6 +34,7 @@ const realFetch = globalThis.fetch;
 let fetchStatus = 200;
 let fetchBody: unknown = {};
 let fetchedBodies: string[] = [];
+let fetchedAuth: string[] = [];
 
 const form = {
   preset: 'openai',
@@ -82,15 +84,17 @@ beforeEach(async () => {
   process.env.SIMPLE_PM_AI_MASTER_KEY = Buffer.from(
     crypto.getRandomValues(new Uint8Array(32)),
   ).toString('base64');
-  await db.delete(aiProviderSlot);
+  await db.delete(aiProviderSlot).where(inArray(aiProviderSlot.feature, [...AI_FEATURES]));
   resetTestRate();
   fetchStatus = 200;
   fetchBody = okAnswer;
   fetchedBodies = [];
-  globalThis.fetch = (async (input: unknown, init?: { body?: unknown }) => {
+  fetchedAuth = [];
+  globalThis.fetch = (async (input: unknown, init?: { body?: unknown; headers?: unknown }) => {
     const url = String(input instanceof Request ? input.url : input);
     if (!url.startsWith('http://localhost/api')) {
       fetchedBodies.push(String(init?.body ?? ''));
+      fetchedAuth.push(JSON.stringify(init?.headers ?? {}));
       return new Response(JSON.stringify(fetchBody), { status: fetchStatus });
     }
     return realFetch(input as never, init as never);
@@ -102,7 +106,7 @@ afterEach(() => {
 });
 
 afterAll(async () => {
-  await db.delete(aiProviderSlot);
+  await db.delete(aiProviderSlot).where(inArray(aiProviderSlot.feature, [...AI_FEATURES]));
   await db.delete(auditLog).where(eq(auditLog.actorId, actorId));
   await db.delete(user).where(eq(user.id, actorId));
   if (prevMaster === undefined) delete process.env.SIMPLE_PM_AI_MASTER_KEY;
@@ -153,6 +157,22 @@ describe('POST /api/ai-providers/:feature/test', () => {
     });
     expect(res.status).toBe(422);
     expect(fetchedBodies).toHaveLength(0);
+  });
+
+  test('a changed origin without a typed key is 422 and the saved key is never sent', async () => {
+    await post('/task_draft', { ...form, apiKey: PLAIN_KEY });
+    const res = await post('/task_draft/test', { baseUrl: 'https://api.openai.com:8443/v1' });
+    expect(res.status).toBe(422);
+    expect(((await res.json()) as { code: string }).code).toBe('AI_KEY_REQUIRED');
+    expect(fetchedBodies).toHaveLength(0);
+    expect(fetchedAuth.join()).not.toContain(PLAIN_KEY);
+  });
+
+  test('the same origin without a typed key reuses the saved key', async () => {
+    await post('/task_draft', { ...form, apiKey: PLAIN_KEY });
+    const res = await post('/task_draft/test', { baseUrl: 'https://api.openai.com/v1/other' });
+    expect(res.status).toBe(200);
+    expect(fetchedAuth.join()).toContain(PLAIN_KEY);
   });
 
   test('the sixth test within a minute is 429 AI_TEST_RATE_LIMITED', async () => {
