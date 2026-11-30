@@ -61,6 +61,7 @@ describe('page stubs', () => {
       'app/routes/app/event-detail.tsx',
       'app/routes/app/event-edit.tsx',
       'app/routes/app/event-new.tsx',
+      'app/routes/app/event-notes.tsx',
       'app/routes/app/events.tsx',
       'app/routes/app/home.tsx',
       'app/routes/app/inbox.tsx',
