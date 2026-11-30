@@ -73,8 +73,8 @@ export async function patchOutcome(
   ) as PatchOutcomeResponse;
 }
 
-/** The fresh review data a 409 carries. */
-export type OutcomesFresh = Omit<ConfirmOutcomesResponse, 'replayed'>;
+/** The fresh review data a 409 carries, with the count the summary shows. */
+export type OutcomesFresh = Omit<ConfirmOutcomesResponse, 'replayed'> & { createdTaskCount: number };
 
 export type ConfirmOutcome =
   | { ok: true; value: ConfirmOutcomesResponse }
@@ -104,7 +104,12 @@ export async function confirmOutcomes(eventId: string, revision: number): Promis
         ok: false,
         kind: 'changed',
         message,
-        fresh: { items: v.items, note: v.note, createdTasks: v.createdTasks ?? [] },
+        fresh: {
+          items: v.items,
+          note: v.note,
+          createdTasks: v.createdTasks ?? [],
+          createdTaskCount: v.createdTasks?.length ?? 0,
+        },
       };
     }
     if (res.error.status === HTTP_UNPROCESSABLE && typeof v.outcomeId === 'string') {

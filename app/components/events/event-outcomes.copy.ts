@@ -101,6 +101,7 @@ export const OUTCOMES_COPY = {
   confirmedBadge: (n: number) => `Dikonfirmasi · ${n} tugas`,
   createdTitle: 'Tugas yang dibuat',
   noCreated: 'Tidak ada tugas yang dibuat dari rapat ini.',
+  createdHidden: 'Tugasnya ada di proyek yang tidak kamu ikuti.',
   taskRef: (n: number, title: string) => `#${n} ${title}`,
 } as const;
 

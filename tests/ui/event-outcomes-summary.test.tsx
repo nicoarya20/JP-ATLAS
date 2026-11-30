@@ -20,6 +20,7 @@ const CONFIRMED = outcomesView({
     { id: 't-1', number: 16, title: 'Siapkan materi demo', status: 'todo' },
     { id: 't-2', number: 17, title: 'Kirim notulensi', status: 'done' },
   ],
+  createdTaskCount: 2,
   can: { extract: false, edit: false, confirm: false, reasons: { confirm: 'WRONG_STATE' } },
 });
 
@@ -45,10 +46,20 @@ describe('OutcomesSummary (⑦)', () => {
   });
 
   it('says so when the meeting made no task', async () => {
-    const html = await render(<OutcomesSummary view={{ items: [], createdTasks: [] }} />);
+    const html = await render(
+      <OutcomesSummary view={{ items: [], createdTasks: [], createdTaskCount: 0 }} />,
+    );
     expect(html).toContain(C.confirmedBadge(0));
     expect(html).toContain(C.noCreated);
     expect(html).toContain(C.summaryEmpty);
+  });
+
+  it('shows a guest outside the project the count but no task names', async () => {
+    const view = { items: [], createdTasks: [], createdTaskCount: 2 };
+    const html = await render(<OutcomesSummary view={view} />);
+    expect(html).toContain(C.confirmedBadge(2));
+    expect(html).toContain(C.createdHidden);
+    expect(html).not.toContain(C.noCreated);
   });
 
   it('the digest lists only the kinds that have items, in order', async () => {

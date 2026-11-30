@@ -1,7 +1,7 @@
 /**
  * Screen ⑦ on the event detail once the outcomes are confirmed (05-events #10): "Dikonfirmasi · N
  * tugas", the tasks created from the meeting as "#nomor judul" with their status (each a link to
- * the task), then the Keputusan / Informasi / Pertanyaan of the meeting. `OutcomeDigest` is the same
+ * the task; a guest outside the project sees the count only), then the Keputusan / Informasi / Pertanyaan of the meeting. `OutcomeDigest` is the same
  * read-only digest the review screen folds into "Ringkasan rapat ▾".
  */
 import { Anchor, Badge, Group, List, Paper, Stack, Text, Title } from '@mantine/core';
@@ -43,11 +43,12 @@ export function OutcomeDigest({ summary }: { summary: OutcomeGroups['summary'] }
   );
 }
 
-function CreatedTasks({ tasks }: { tasks: CreatedTaskRef[] }) {
+function CreatedTasks({ tasks, count }: { tasks: CreatedTaskRef[]; count: number }) {
   if (tasks.length === 0) {
+    // A guest from outside the project gets the count only (`createdTasks` is `[]` for them).
     return (
       <Text size="sm" c="dimmed">
-        {C.noCreated}
+        {count > 0 ? C.createdHidden : C.noCreated}
       </Text>
     );
   }
@@ -71,7 +72,9 @@ function CreatedTasks({ tasks }: { tasks: CreatedTaskRef[] }) {
   );
 }
 
-export function OutcomesSummary({ view }: { view: Pick<OutcomesView, 'items' | 'createdTasks'> }) {
+type SummaryView = Pick<OutcomesView, 'items' | 'createdTasks' | 'createdTaskCount'>;
+
+export function OutcomesSummary({ view }: { view: SummaryView }) {
   const { summary } = groupOutcomes(view.items);
   return (
     <Paper withBorder p={{ base: 'sm', md: 'md' }}>
@@ -84,14 +87,14 @@ export function OutcomesSummary({ view }: { view: Pick<OutcomesView, 'items' | '
             tt="none"
             leftSection={<FiCheckCircle size="1.25em" aria-hidden />}
           >
-            {C.confirmedBadge(view.createdTasks.length)}
+            {C.confirmedBadge(view.createdTaskCount)}
           </Badge>
         </Group>
         <Stack gap={4}>
           <Text size="sm" fw={700}>
             {C.createdTitle}
           </Text>
-          <CreatedTasks tasks={view.createdTasks} />
+          <CreatedTasks tasks={view.createdTasks} count={view.createdTaskCount} />
         </Stack>
         <OutcomeDigest summary={summary} />
       </Stack>

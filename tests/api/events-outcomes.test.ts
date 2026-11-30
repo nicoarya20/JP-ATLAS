@@ -152,6 +152,7 @@ describe('GET /:id/outcomes', () => {
       edit: 'NOT_MANAGER',
       confirm: 'NOT_MANAGER',
     });
+    expect(guest.body.assignees).toEqual([]);
     expect(guest.body.waitingFor).toMatchObject({ id: host.id });
   });
 

@@ -32,6 +32,7 @@ export function outcomesView(over: Partial<OutcomesView> = {}): OutcomesView {
     },
     items: [outcome()],
     createdTasks: [],
+    createdTaskCount: 0,
     assignees: [NICO, DODI],
     waitingFor: NICO,
     can: { extract: true, edit: true, confirm: true, reasons: {} },

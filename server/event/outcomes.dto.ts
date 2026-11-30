@@ -70,8 +70,14 @@ export type OutcomeCan = Record<OutcomeAction, boolean> & {
 export type OutcomesView = {
   note: OutcomeNoteView;
   items: OutcomeView[];
+  /** Empty unless the viewer may see the event's project (a guest from outside it gets `[]`). */
   createdTasks: CreatedTaskRef[];
-  /** Who may be assigned: managers and members of the event's project (at most 200). */
+  /** How many tasks the outcomes became (Trash excluded), shown even when `createdTasks` is hidden. */
+  createdTaskCount: number;
+  /**
+   * Who may be assigned: managers and members of the event's project (at most 200); empty unless
+   * `can.edit`, so a guest does not get the project's member list.
+   */
   assignees: PersonRef[];
   /** Who the confirm is waiting on ("Menunggu dikonfirmasi oleh …"): the creator by default. */
   waitingFor: PersonRef | null;

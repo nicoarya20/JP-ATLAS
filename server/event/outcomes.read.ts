@@ -2,9 +2,14 @@
  * The review screen of the meeting outcomes in one read (`GET /api/app/events/:id/outcomes`,
  * screens ⑥ ⑦): the outcomes, the minutes' lock state, the tasks already created, the assignee
  * list, who the confirm waits on, and `can` from the same policies the write routes run.
+ *
+ * Names stay inside the project: the assignee list goes only to whoever may edit (`can.edit`),
+ * and the created tasks' numbers and titles only to whoever may see the project; others get `[]`
+ * and the count (`createdTaskCount`).
  */
 import { canViewEvent } from '../access/event.policy';
 import { canConfirmOutcomes, canExtractOutcomes } from '../access/event-outcome.policy';
+import { canViewProject } from '../access/project.policy';
 import type { Principal } from '../access/types';
 import type { DenyCode, PmCode } from '../pm/errors';
 import {
@@ -82,15 +87,19 @@ export async function getOutcomes(
     toOutcomeViews(rows, today),
     loadCreatedTasks(rows),
   ]);
+  const can = outcomeCan(p, c, note, hasOpenDrafts(rows));
+  // A guest from outside the project sees the meeting, not the project's people or tasks.
+  const seesProject = c.project !== null && canViewProject(p, c.project, c.m).ok;
   return {
     ok: true,
     view: {
       note,
       items,
-      createdTasks,
-      assignees: people.map(({ id, name }) => ({ id, name })),
+      createdTasks: seesProject ? createdTasks : [],
+      createdTaskCount: createdTasks.length,
+      assignees: can.edit ? people.map(({ id, name }) => ({ id, name })) : [],
       waitingFor,
-      can: outcomeCan(p, c, note, hasOpenDrafts(rows)),
+      can,
     },
   };
 }
