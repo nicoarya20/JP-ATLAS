@@ -89,7 +89,7 @@ beforeEach(() => {
     async (): Promise<TranscribeResult> => ({
       ok: true,
       text: 'Rapat setuju.',
-      legibility: 'clear',
+      legibility: 'full',
     }),
   );
 });
