@@ -152,7 +152,10 @@ describe('ticks and grid', () => {
 
   it('paints one gradient for all columns, or none without columns', () => {
     expect(tickGridImage([], 'red')).toBe('none');
-    const image = tickGridImage(ticksFor('week', dayNum('2026-10-05'), dayNum('2026-10-18')), 'red');
+    const image = tickGridImage(
+      ticksFor('week', dayNum('2026-10-05'), dayNum('2026-10-18')),
+      'red',
+    );
     expect(image.startsWith('linear-gradient(to right,')).toBe(true);
     expect(image.match(/red/g)?.length).toBe(4); // two columns, two stops each
   });
