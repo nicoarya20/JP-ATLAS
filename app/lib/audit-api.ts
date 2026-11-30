@@ -134,6 +134,9 @@ const ACTION_META: Record<string, { label: string; color: string }> = {
   'leave.set': { label: 'Catat cuti', color: 'indigo' },
   'leave.clear': { label: 'Akhiri cuti', color: 'orange' },
   'data.export': { label: 'Ekspor data ke CSV', color: 'orange' },
+  'ai_provider.update': { label: 'Ubah penyedia AI', color: 'indigo' },
+  'ai_provider.delete': { label: 'Hapus penyedia AI', color: 'red' },
+  'ai_provider.test': { label: 'Uji penyedia AI', color: 'gray' },
 };
 
 export function actionMeta(action: string): { label: string; color: string } {

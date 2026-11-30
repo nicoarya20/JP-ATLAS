@@ -166,6 +166,8 @@ export function requiredScope(method: string, pathname: string): Scope | null {
   if (
     p.startsWith('/api/auth/') ||
     p.startsWith('/api/api-keys') ||
+    // Provider slots hold encrypted third-party keys: session-only, super-admin, no API key ever.
+    p.startsWith('/api/ai-providers') ||
     p.startsWith('/api/me/api-keys')
   )
     return null;

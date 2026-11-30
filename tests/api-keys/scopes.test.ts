@@ -16,6 +16,12 @@ describe('requiredScope', () => {
     expect(requiredScope('DELETE', '/api/analytics/purge')).toBe('analytics:write');
     expect(requiredScope('GET', '/api/admin/users')).toBe('users:read');
     expect(requiredScope('POST', '/api/admin/users/x/ban')).toBe('users:write');
+    // Provider slots hold encrypted third-party keys: no API key may ever reach them.
+    for (const m of ['GET', 'PUT', 'DELETE', 'POST']) {
+      expect(requiredScope(m, '/api/ai-providers')).toBeNull();
+      expect(requiredScope(m, '/api/ai-providers/task_draft')).toBeNull();
+      expect(requiredScope(m, '/api/ai-providers/task_draft/test')).toBeNull();
+    }
     expect(requiredScope('GET', '/api/settings')).toBe('settings:read');
     expect(requiredScope('PUT', '/api/settings/rate-limit')).toBe('settings:write');
     // AD-05/AD-06 routes ride the one /api/settings scope: reachable only by a super-admin key

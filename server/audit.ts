@@ -65,6 +65,10 @@ export const AUDIT_ACTIONS = {
   LEAVE_CLEAR: 'leave.clear',
   // CSV export from Pengaturan (P11 AD-10); the entry records the kind and the row count, never a row.
   DATA_EXPORT: 'data.export',
+  // AI provider slots of /dev/ai; the meta holds feature, adapter, host and model, never a key.
+  AI_PROVIDER_UPDATE: 'ai_provider.update',
+  AI_PROVIDER_DELETE: 'ai_provider.delete',
+  AI_PROVIDER_TEST: 'ai_provider.test',
 } as const;
 
 export type AuditAction = (typeof AUDIT_ACTIONS)[keyof typeof AUDIT_ACTIONS];
@@ -80,6 +84,7 @@ export type AuditTargetType =
   | 'task'
   | 'event'
   | 'leave'
+  | 'ai_provider'
   // `trash` is the retention sweep itself: an entry that covers several rows, not one record.
   | 'trash';
 

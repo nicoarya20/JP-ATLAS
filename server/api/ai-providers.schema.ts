@@ -1,0 +1,39 @@
+/** Request bodies and param validation of the AI provider settings API. */
+import { type TSchema, t } from 'elysia';
+import { MAX_AI_MAX_TOKENS, MAX_AI_TIMEOUT_MS } from '../ai/ai.config';
+import { AI_ADAPTERS, AI_FEATURES, AI_PRESETS } from '../ai/ai.features';
+
+// Same literal-union helper as app-tasks.schema.ts (cast keeps the literal type a mapped `t.Union` loses).
+const literals = <const T extends string>(values: readonly T[]) =>
+  t.Union(values.map((v) => t.Literal(v))) as unknown as TSchema & { static: T };
+
+export const FeatureParams = t.Object({ feature: literals(AI_FEATURES) });
+
+const BASE_FIELDS = {
+  preset: literals(AI_PRESETS),
+  adapter: literals(AI_ADAPTERS),
+  baseUrl: t.String({ minLength: 1, maxLength: 500 }),
+  model: t.String({ minLength: 1, maxLength: 200 }),
+  apiKey: t.Optional(t.String({ maxLength: 500 })),
+  timeoutMs: t.Optional(t.Nullable(t.Integer({ minimum: 1000, maximum: MAX_AI_TIMEOUT_MS }))),
+  maxTokens: t.Optional(t.Nullable(t.Integer({ minimum: 1, maximum: MAX_AI_MAX_TOKENS }))),
+};
+
+export const SlotBody = t.Object({
+  ...BASE_FIELDS,
+  clearKey: t.Optional(t.Boolean()),
+  enabled: t.Boolean(),
+});
+
+/** The unsaved form sent to the test endpoint; every field is optional (falls back to the saved slot). */
+export const TestBody = t.Optional(
+  t.Object({
+    preset: t.Optional(BASE_FIELDS.preset),
+    adapter: t.Optional(BASE_FIELDS.adapter),
+    baseUrl: t.Optional(BASE_FIELDS.baseUrl),
+    model: t.Optional(BASE_FIELDS.model),
+    apiKey: BASE_FIELDS.apiKey,
+    timeoutMs: BASE_FIELDS.timeoutMs,
+    maxTokens: BASE_FIELDS.maxTokens,
+  }),
+);

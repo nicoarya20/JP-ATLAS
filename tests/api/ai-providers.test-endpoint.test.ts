@@ -1,0 +1,170 @@
+import {
+  afterAll,
+  afterEach,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  spyOn,
+  test,
+} from 'bun:test';
+import { eq } from 'drizzle-orm';
+import Elysia from 'elysia';
+import { resetTestRate } from '../../server/ai/ai.provider-test';
+import { aiProvidersApi } from '../../server/api/ai-providers';
+import { aiProvidersTestApi } from '../../server/api/ai-providers.test-call';
+import { auth } from '../../server/auth';
+import { db } from '../../server/db';
+import { aiProviderSlot, auditLog, user } from '../../server/db/schema';
+import * as rolesMod from '../../server/roles';
+import { testUser } from '../support/accounts';
+
+const actorId = `aipt-${crypto.randomUUID().slice(0, 8)}`;
+const spies = [
+  spyOn(auth.api, 'getSession').mockImplementation((async () => ({
+    user: { approvalStatus: 'approved', id: actorId, email: `${actorId}@test.local` },
+  })) as unknown as typeof auth.api.getSession),
+  spyOn(rolesMod, 'resolveUserRole').mockImplementation(async () => 'super-admin' as 'member'),
+];
+const app = new Elysia({ prefix: '/api' }).use(aiProvidersApi).use(aiProvidersTestApi);
+const PLAIN_KEY = 'sk-test-plaintext-abcdef123456'; // test-only
+const prevMaster = process.env.SIMPLE_PM_AI_MASTER_KEY;
+const realFetch = globalThis.fetch;
+let fetchStatus = 200;
+let fetchBody: unknown = {};
+let fetchedBodies: string[] = [];
+
+const form = {
+  preset: 'openai',
+  adapter: 'openai_chat',
+  baseUrl: 'https://api.openai.com/v1',
+  model: 'gpt-test',
+  enabled: true,
+};
+
+function post(path: string, body?: unknown) {
+  return app.handle(
+    new Request(`http://localhost/api/ai-providers${path}`, {
+      method: path.endsWith('/test') ? 'POST' : 'PUT',
+      headers: body ? { 'Content-Type': 'application/json' } : {},
+      body: body ? JSON.stringify(body) : undefined,
+    }),
+  );
+}
+
+const okAnswer = {
+  choices: [
+    {
+      finish_reason: 'tool_calls',
+      message: {
+        tool_calls: [{ function: { name: 'ping', arguments: JSON.stringify({ ok: true }) } }],
+      },
+    },
+  ],
+  usage: { prompt_tokens: 3, completion_tokens: 2 },
+};
+
+beforeAll(async () => {
+  await db.insert(user).values(
+    testUser({
+      id: actorId,
+      name: actorId,
+      email: `${actorId}@test.local`,
+      emailVerified: false,
+      role: 'admin',
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    }),
+  );
+});
+
+beforeEach(async () => {
+  process.env.SIMPLE_PM_AI_MASTER_KEY = Buffer.from(
+    crypto.getRandomValues(new Uint8Array(32)),
+  ).toString('base64');
+  await db.delete(aiProviderSlot);
+  resetTestRate();
+  fetchStatus = 200;
+  fetchBody = okAnswer;
+  fetchedBodies = [];
+  globalThis.fetch = (async (input: unknown, init?: { body?: unknown }) => {
+    const url = String(input instanceof Request ? input.url : input);
+    if (!url.startsWith('http://localhost/api')) {
+      fetchedBodies.push(String(init?.body ?? ''));
+      return new Response(JSON.stringify(fetchBody), { status: fetchStatus });
+    }
+    return realFetch(input as never, init as never);
+  }) as typeof fetch;
+});
+
+afterEach(() => {
+  globalThis.fetch = realFetch;
+});
+
+afterAll(async () => {
+  await db.delete(aiProviderSlot);
+  await db.delete(auditLog).where(eq(auditLog.actorId, actorId));
+  await db.delete(user).where(eq(user.id, actorId));
+  if (prevMaster === undefined) delete process.env.SIMPLE_PM_AI_MASTER_KEY;
+  else process.env.SIMPLE_PM_AI_MASTER_KEY = prevMaster;
+  for (const s of spies) s.mockRestore();
+  resetTestRate();
+});
+
+describe('POST /api/ai-providers/:feature/test', () => {
+  test('a working provider answers ok with a latency and records the test', async () => {
+    await post('/task_draft', { ...form, apiKey: PLAIN_KEY });
+    const res = await post('/task_draft/test');
+    const body = (await res.json()) as { ok: boolean; latencyMs: number };
+    expect(res.status).toBe(200);
+    expect(body.ok).toBe(true);
+    expect(typeof body.latencyMs).toBe('number');
+    const [row] = await db.select().from(aiProviderSlot);
+    expect(row?.lastTestOk).toBe(true);
+    expect(row?.lastTestedAt).not.toBeNull();
+  });
+
+  test('a 401 is ok:false with the auth reason, persisted, and the key is not echoed', async () => {
+    await post('/task_draft', { ...form, apiKey: PLAIN_KEY });
+    fetchStatus = 401;
+    fetchBody = { error: { message: `bad key ${PLAIN_KEY}` } };
+    const res = await post('/task_draft/test');
+    const text = await res.text();
+    const body = JSON.parse(text) as { ok: boolean; reason: string; httpStatus: number };
+    expect(body).toMatchObject({ ok: false, reason: 'Key ditolak provider', httpStatus: 401 });
+    expect(text).not.toContain(PLAIN_KEY);
+    const [row] = await db.select().from(aiProviderSlot);
+    expect(row?.lastTestOk).toBe(false);
+    expect(row?.lastTestReason).toBe('Key ditolak provider');
+  });
+
+  test('an unsaved form is tested with its typed key and is not recorded', async () => {
+    const res = await post('/meeting_photo/test', { ...form, apiKey: PLAIN_KEY });
+    expect(((await res.json()) as { ok: boolean }).ok).toBe(true);
+    expect(fetchedBodies[0]).toContain('image_url');
+    expect(await db.select().from(aiProviderSlot)).toHaveLength(0);
+  });
+
+  test('a blocked URL in the form is 422 and never fetched', async () => {
+    const res = await post('/task_draft/test', {
+      ...form,
+      baseUrl: 'http://169.254.169.254',
+      apiKey: PLAIN_KEY,
+    });
+    expect(res.status).toBe(422);
+    expect(fetchedBodies).toHaveLength(0);
+  });
+
+  test('the sixth test within a minute is 429 AI_TEST_RATE_LIMITED', async () => {
+    const codes: number[] = [];
+    let last: { code?: string } = {};
+    for (let i = 0; i < 6; i++) {
+      const res = await post('/task_draft/test', { ...form, apiKey: PLAIN_KEY });
+      codes.push(res.status);
+      last = (await res.json()) as { code?: string };
+    }
+    expect(codes.slice(0, 5).every((c) => c === 200)).toBe(true);
+    expect(codes[5]).toBe(429);
+    expect(last.code).toBe('AI_TEST_RATE_LIMITED');
+  });
+});
