@@ -7,6 +7,10 @@ Semua perubahan penting di project ini dicatat di sini. Format mengikuti
 ## [Unreleased]
 
 ### Added
+- **Pilihan tampilan di halaman Tugas dan tab Tugas proyek: Tabel, Kanban, dan Gantt** (di samping "Tugas saya / Semua tugas"; tersimpan di alamat halaman `?tampilan=`, saringan lain tetap).
+- **Kanban:** kolom Belum dikerjakan, Sedang dikerjakan, Selesai, dan Dibatalkan, masing-masing 20 kartu per halaman dengan nomor halaman sendiri. Kartu menampilkan jenis, prioritas, progres langkah, tenggat, dan pengerja, dan tugas bisa dipindah status lewat tombol langkah berikutnya.
+- **Gantt tugas:** garis waktu dari tanggal mulai sampai tenggat dengan garis hari ini, tanda terlambat, dan bagian "Tanpa tanggal"; menampilkan 100 tugas pertama yang cocok dengan saringan.
+- **Paginasi bernomor di tampilan Tabel:** 20 tugas per halaman dengan keterangan "1–20 dari N tugas" (`?hal=`). Lewat API: `GET /api/app/tasks?page=` mengembalikan `total` dan `page`; item kini membawa `startDate`. Tanpa `page`, paginasi kursor tetap seperti sebelumnya.
 - **Pengaturan tim untuk Admin** (Admin › Pengaturan › Pemberitahuan): bawaan "Kabar terbaru" dan "Pengingat acara" untuk orang yang belum memilih sendiri, serta pengingat yang otomatis tercentang di acara baru (bisa lebih dari satu). Kartu "Pengaturan tim" di Pengaturan mengarah ke sana. Lewat API: `GET`/`PUT /api/settings/team-notifications`.
 - **Detail tugas** menyebut siapa pembuatnya, tahapannya (bertautan ke tab Tahapan), dan tanggal mulai; di layar lebar rinciannya tampil di panel samping kanan.
 - **Tab Tugas proyek:** saringan cepat Semua / Tugas saya / Terlambat dan kolom Jenis di layar lebar. Item `GET /api/app/tasks` membawa `kind`.
@@ -295,6 +299,7 @@ Semua perubahan penting di project ini dicatat di sini. Format mengikuti
 - **Layar Admin (`/dashboard`) dirapikan ke jalur token tema** — tidak ada perilaku yang berubah: tidak ada tombol yang hilang atau bertambah, tidak ada data dan izin yang bergeser. Judul kelima halaman Admin (Dashboard, Pengguna, Pengaturan, Peran & izin, Ekspor data) kini memakai satu komponen judul halaman yang sama, sehingga semuanya 32 px — sebelumnya **Pengguna** memakai ukuran judul bagian (20 px) dan terlihat lebih kecil dari tetangganya tanpa alasan. Jarak, lebar, dan bingkai di halaman-halaman itu kini disusun lewat prop Mantine dan skala jarak JP Atlas (4/8/12/16/24/32), bukan gaya yang disetel satu per satu di tempat: semua jarak yang tadinya 2 px atau 6 px kini jatuh ke skala, dan lebar minimum tabel ikut membesar saat skala teks pengguna dinaikkan ke 1,25 atau 1,5 — yang sebelumnya tidak terjadi karena angkanya terkunci dalam piksel. Email undangan yang panjang di kartu HP sekarang dipotong dengan elipsis alih-alih dipaksa patah di tengah, jadi tinggi tiap kartu dalam daftar sama; di layar detail teks tetap ditampilkan utuh. Perapihan yang sama diterapkan pada komponen bersama konsol (petak statistik, panel rincian, sel log dan kunjungan, kartu Pengaturan, dan halaman error) tanpa mengubah satu pun nama atau tipe propertinya.
 
 ### Fixed
+- Nama dan email akun yang panjang tidak lagi meluber keluar menu akun; keduanya dipotong dengan "…" dan nama lengkap tampil saat kursor diarahkan.
 - Super-admin tidak bisa lagi menghapus pengguna yang masih Pengelola tunggal proyek aktif; halaman Pengguna menampilkan proyek yang perlu dialihkan dulu.
 - Anggota yang dikeluarkan dari proyek atau diturunkan jadi Pemantau dilepas dari tugas terbukanya; riwayat tugas menyebut alasannya dan dialog menyebut berapa tugas yang dilepas.
 - Lonceng memberi titik bila ada kabar belum dibaca (mis. pengingat rapat), jadi pengingat tidak lagi mudah terlewat.

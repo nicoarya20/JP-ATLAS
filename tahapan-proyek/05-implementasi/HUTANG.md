@@ -77,7 +77,7 @@ Menurut [`KEPUTUSAN-MVP-INTI.md`](KEPUTUSAN-MVP-INTI.md) §1, **MVP Inti = S0 (a
 | H-C2 | **Periksa** (T7): minta diperiksa, setujui/kembalikan, pemeriksa tidak boleh menyetujui hasil sendiri | pasca | `P10` L4-05, L4-09 |
 | H-C3 | **Dependensi** ("Menunggu tugas lain") + "Giliran Anda" | pasca | `P10` L4-02, L4-04, L4-10 |
 | H-C4 | **Tag** pada tugas | pasca | `P10` L4-06, L4-11 |
-| H-C5 | **Papan/Kanban** di daftar tugas dan tab Tugas proyek (`?tampilan=papan`) | pasca | `P10` L4-12 |
+| H-C5 | ✅ **Selesai 30 Nov 2026** (cabang `feature/tasks-views`, `run_7f75977f979d`): Kanban per status dengan paginasi per kolom, plus tampilan Gantt tugas dan paginasi bernomor di Tabel. Tanpa drag & drop (pindah lewat tombol langkah). **Papan/Kanban** di daftar tugas dan tab Tugas proyek (`?tampilan=papan`) | pasca | `P10` L4-12 |
 | H-C6 | **Mention** (@nama) di komentar | pasca | `P10` L4-03, L4-13 |
 | H-C7 | ~~Hapus tugas ke Sampah dengan tombol Urungkan (T1)~~ **Selesai 19 Okt 2026 (D1)**: `DELETE /api/app/tasks/:ref` (hapus lunak, izin pembuat + Pengelola + Admin), pulihkan, bagian Tugas di `/app/trash`. **Sisa:** hapus permanen dan pembersihan 30 hari tetap di H-D5 | selesai | laporan `tm-D1` |
 | H-C8 | **Bukti** (unggah foto/PDF ≤10 MB) dan **kelola jenis tugas** (S5b) | pasca | `P10` L5-05..07, L5-12..14 |
