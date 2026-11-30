@@ -76,8 +76,8 @@ export default function AiProvidersPage({ loaderData }: Route.ComponentProps) {
             <Text span ff="monospace">
               openssl rand -base64 32
             </Text>
-            ) lalu restart server. Sebelum itu, slot di database tidak dipakai dan key tidak bisa
-            disimpan.
+            ) lalu restart server. Sebelum itu, semua slot di database (termasuk Ollama tanpa key)
+            diabaikan, app memakai env SIMPLE_PM_AI*, dan key tidak bisa disimpan.
           </Text>
         </Alert>
       )}

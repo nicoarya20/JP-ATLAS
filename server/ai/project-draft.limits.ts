@@ -12,7 +12,7 @@ export const PROJECT_DRAFT_TEXT_MAX = 4000;
  * Most phases and most tasks (summed across every phase plus the loose ones) one story may yield.
  * Both are well under the real ceilings (`PHASES_PER_PROJECT` = 20, no task-count ceiling) on purpose:
  * a first draft stays short enough to review on a phone and to fit the shared token budget
- * (`aiConfig().maxTokens`, plan §4.5 — whether the current cap is enough is still open, plan §12).
+ * (`resolveAi(...).maxTokens`, plan §4.5 — whether the current cap is enough is still open, plan §12).
  */
 export const PROJECT_DRAFT_PHASES_MAX = 6;
 export const PROJECT_DRAFT_TASKS_MAX = 20;

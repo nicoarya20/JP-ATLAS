@@ -41,17 +41,18 @@ export async function loader({ request, params }: Route.LoaderArgs) {
   const res = await getEvent(principal, params.id);
   // Missing, in the Trash and hidden from this viewer all answer the same friendly 404 as the detail.
   if (!res.ok) throw data(DETAIL_COPY.notFound, { status: 404 });
-  const [outcomes, photos, aiOn] = await Promise.all([
+  const [outcomes, photos, aiOn, photoOn] = await Promise.all([
     getOutcomes(principal, params.id, clock.today),
     listPhotos(principal, params.id),
     aiAvailable('meeting_outcomes'),
+    aiAvailable('meeting_photo'),
   ]);
   return {
     event: toJson<EventDetail>(res.event),
     outcomes: outcomes.ok ? toJson<OutcomesView>(outcomes.view) : null,
     photos: photos.ok ? toJson<NoteSourceView[]>(photos.value.items) : [],
     aiEnabled: aiOn,
-    photoReason: photoReason(await aiAvailable('meeting_photo')),
+    photoReason: photoReason(photoOn),
     viewerId: actor.user.id,
     timeZone: clock.timeZone,
     loadedAt: Date.now(),

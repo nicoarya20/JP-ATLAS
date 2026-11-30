@@ -33,14 +33,12 @@ async function cleanup() {
 beforeEach(async () => {
   process.env[ENV] = Buffer.from(crypto.getRandomValues(new Uint8Array(32))).toString('base64');
   await cleanup();
-  await db
-    .insert(user)
-    .values({
-      id: ACTOR,
-      name: 'AI Slots Test',
-      email: 'ai-slots-test@example.test',
-      emailVerified: true,
-    });
+  await db.insert(user).values({
+    id: ACTOR,
+    name: 'AI Slots Test',
+    email: 'ai-slots-test@example.test',
+    emailVerified: true,
+  });
 });
 
 afterEach(async () => {

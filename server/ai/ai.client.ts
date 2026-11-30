@@ -10,7 +10,6 @@ import type {
   ToolCall,
 } from './ai.types';
 
-export { AiUnavailableError } from './ai.types';
 export type {
   AiAdapter,
   AiAdapterKind,
@@ -23,6 +22,7 @@ export type {
   ResolvedAi,
   ToolCall,
 } from './ai.types';
+export { AiUnavailableError } from './ai.types';
 
 const ADAPTERS: Record<AiAdapterKind, AiAdapter> = {
   anthropic_messages: anthropicAdapter,
