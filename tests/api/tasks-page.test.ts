@@ -4,7 +4,7 @@
  * `cursor` is refused, and every list item carries `startDate` for the Gantt view.
  */
 import { afterAll, afterEach, beforeEach, describe, expect, it } from 'bun:test';
-import { TASK_PAGE_NUMBER_MAX } from '../../server/api/app-tasks.schema';
+import { TASK_PAGE_NUMBER_MAX } from '../../server/task/task.paging';
 import { call, expectApiError, type Json } from '../support/api';
 import { installAuthSpies } from '../support/auth';
 import { createCleaner } from '../support/cleanup';

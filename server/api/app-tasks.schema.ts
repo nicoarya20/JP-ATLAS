@@ -11,6 +11,7 @@ import {
   TASK_SORTS,
   TASK_TITLE_MAX,
 } from '../task/task.limits';
+import { TASK_PAGE_NUMBER_MAX } from '../task/task.paging';
 import { CursorQuery } from './app-common';
 
 // Not `t.UnionEnum`: it silently defaults to its first value, which would turn "no filter" into a filter.
@@ -24,12 +25,6 @@ const many = <const T extends string>(values: readonly T[]) =>
 
 export const asList = <T>(v: T | T[] | undefined): T[] | undefined =>
   v === undefined ? undefined : Array.isArray(v) ? v : [v];
-
-/**
- * Highest numbered page `GET /tasks?page=` accepts; with the largest `limit` that is an OFFSET of
- * about a million rows, far past any team's list, so a forged page cannot ask for more.
- */
-export const TASK_PAGE_NUMBER_MAX = 10_000;
 
 /** Query of `GET /tasks`: keyset `cursor` by default, or a numbered `page` (never both). */
 export const ListQuery = t.Object({

@@ -21,7 +21,6 @@ import type {
   TaskCounts,
   TaskListItem,
 } from './task.dto';
-import { createTaskCap } from './task-list.caps';
 import { TASK_SEARCH_MAX, TASK_SORT_DEFAULT } from './task.limits';
 import { loadPeople, loadReviewerPools } from './task.lookup.query';
 import {
@@ -40,6 +39,7 @@ import {
   visibleTo,
 } from './task.sql';
 import { phaseOf, viewOf } from './task.view';
+import { createTaskCap } from './task-list.caps';
 
 const clampLimit = (n: number | undefined) =>
   Math.min(Math.max(Math.trunc(n ?? PAGE_LIMIT_DEFAULT), 1), PAGE_LIMIT_MAX);
