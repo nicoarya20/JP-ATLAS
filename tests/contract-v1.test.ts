@@ -20,6 +20,8 @@ const EXPORT_SNAPSHOT: Record<string, string> = {
   'server/access/capabilities.ts':
     'AppCaps CapValue Caps EVENT_CAP_KEYS EventCapKey EventCaps PROJECT_CAP_KEYS ProjectCapKey ProjectCaps TASK_CAP_KEYS TaskCapKey TaskCaps Verdict appCaps buildCaps capMessage capOf eventCaps projectCaps taskCaps',
   'server/access/decision.ts': 'DENY_CODES DENY_UI Decision DenyCode DenyUi allow deny',
+  // Addition for the meeting outcomes (Putaran 1): confirm/extract policy, nothing existing changes.
+  'server/access/event-outcome.policy.ts': 'OutcomeDecision canConfirmOutcomes canExtractOutcomes',
   'server/access/event.policy.ts':
     'EventDecision NOT_VISIBLE canCancelEvent canCreateEvent canManageEvent canManageParticipants canRestoreEvent canTrashEvent canViewEvent canWriteNote eventLevel eventOpen',
   'server/access/level.ts': 'LEVELS LEVEL_RANK Level atLeast isPmOrAbove levelOf',
@@ -81,7 +83,9 @@ const EXPORT_SNAPSHOT: Record<string, string> = {
     // (docs/plans/project-create-story-template.md §2 "menambah"): what a saved template was built from.
     // NOTIFICATION_*/RESOLVE_REASONS moved here from schema.notification.ts (HUTANG H-E2, 27 Nov 2026):
     // same values, same CHECKs, only the home of the tuples changed, so this is an addition to enums.ts.
-    'APPROVAL_STATUSES ApprovalStatus EVENT_KINDS EVENT_LOCATION_TYPES EVENT_NOTE_STATUSES EVENT_REMINDER_OFFSETS_MIN EXTENSION_REASON_CATEGORIES EventKind EventLocationType EventNoteStatus EventReminderOffset ExtensionReasonCategory NOTIFICATION_LANES NOTIFICATION_PREF_CATEGORIES NOTIFICATION_REF_TYPES NotificationLane NotificationPrefCategory NotificationRefType PHASE_STATUSES PROJECT_CONDITIONS PROJECT_MEMBER_ROLES PROJECT_PRIORITIES PROJECT_STATUSES PROJECT_TEMPLATE_SOURCES PhaseStatus ProjectCondition ProjectMemberRole ProjectPriority ProjectStatus ProjectTemplateSource RESOLVE_REASONS ResolveReason TASK_BASE_KINDS TASK_CANCEL_CATEGORIES TASK_STATUSES TEXT_SIZES TaskBaseKind TaskCancelCategory TaskStatus TextSize',
+    // EVENT_OUTCOME_*/EVENT_NOTE_SOURCE_*/EVENT_NOTE_WRITABLE_STATUSES are additions for the meeting
+    // outcomes (Putaran 1, migration 0031); EVENT_NOTE_STATUSES gained `waiting_confirm` (widened, not renamed).
+    'APPROVAL_STATUSES ApprovalStatus EVENT_KINDS EVENT_LOCATION_TYPES EVENT_NOTE_SOURCE_KINDS EVENT_NOTE_SOURCE_STATUSES EVENT_NOTE_STATUSES EVENT_NOTE_WRITABLE_STATUSES EVENT_OUTCOME_KINDS EVENT_OUTCOME_STATUSES EVENT_REMINDER_OFFSETS_MIN EXTENSION_REASON_CATEGORIES EventKind EventLocationType EventNoteSourceKind EventNoteSourceStatus EventNoteStatus EventNoteWritableStatus EventOutcomeKind EventOutcomeStatus EventReminderOffset ExtensionReasonCategory NOTIFICATION_LANES NOTIFICATION_PREF_CATEGORIES NOTIFICATION_REF_TYPES NotificationLane NotificationPrefCategory NotificationRefType PHASE_STATUSES PROJECT_CONDITIONS PROJECT_MEMBER_ROLES PROJECT_PRIORITIES PROJECT_STATUSES PROJECT_TEMPLATE_SOURCES PhaseStatus ProjectCondition ProjectMemberRole ProjectPriority ProjectStatus ProjectTemplateSource RESOLVE_REASONS ResolveReason TASK_BASE_KINDS TASK_CANCEL_CATEGORIES TASK_STATUSES TEXT_SIZES TaskBaseKind TaskCancelCategory TaskStatus TextSize',
   'server/pm/errors.ts':
     'DENY_CODES DenyCode PM_API_CODES PM_ERRORS PmApiCode PmCode PmErrorEntry PmHttp isDenyCode',
   'server/pm/limits.ts':

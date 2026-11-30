@@ -135,6 +135,12 @@ export const DENY_UI: Record<DenyCode, DenyUi> = {
     ui: 'hide',
     message: 'Data ini tidak ada di Sampah. Muat ulang halaman, lalu coba lagi.',
   },
+  // Greyed out, not hidden: the reviewer can fix it by linking the event to a project.
+  EVENT_NO_PROJECT: {
+    http: 422,
+    ui: 'disable',
+    message: 'Hubungkan acara ini ke proyek dulu agar hasil rapat bisa jadi tugas.',
+  },
 };
 
 /** Build the allow decision. */

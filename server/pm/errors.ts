@@ -27,6 +27,10 @@ export const PM_API_CODES = [
   'SORT_NOT_ALLOWED', // sorting by someone else's numbers: only for managers and Admin (S6 D10)
   'LEAVE_OVERLAP', // a recorded leave period that shares a day with another one of the same person
   'DUE_DATE_LOCKED', // KB-3: a due date already set only moves through "Perpanjang tenggat"
+  'OUTCOMES_CHANGED', // meeting outcomes: the list was re-extracted or edited since the reviewer loaded it
+  'PHOTO_UNREADABLE', // meeting outcomes: a notes photo held no text the reader could use
+  'PHOTO_LIMIT', // meeting outcomes: the event already holds the most photos one minutes document may have
+  'RAW_DELETED', // meeting outcomes: the raw photo was removed after its retention period
 ] as const;
 
 /**
@@ -57,6 +61,7 @@ export const DENY_CODES = [
   'EXPIRED', // restore after TRASH_RETENTION_DAYS (R04 spelling, 410; added with the S1 project Trash)
   'ROLE_CANNOT_PURGE', // permanent delete is Admin/Super-admin only (S6, P8 §5)
   'NOT_IN_TRASH', // permanent delete asked for an item that is still live (S6, P8 §5)
+  'EVENT_NO_PROJECT', // meeting outcomes become tasks, and a task needs a project (05-events #6)
 ] as const;
 
 export type PmApiCode = (typeof PM_API_CODES)[number];
@@ -181,6 +186,27 @@ export const PM_ERRORS: Record<PmCode, PmErrorEntry> = {
   NOT_IN_TRASH: {
     http: 409,
     message: 'Data ini tidak ada di Sampah. Muat ulang halaman, lalu coba lagi.',
+  },
+  // Its own code, not STALE_VERSION: the review screen reloads the outcome list, not the whole page.
+  OUTCOMES_CHANGED: {
+    http: 409,
+    message: 'Hasil rapat ini baru diubah orang lain. Muat ulang daftarnya, lalu periksa lagi.',
+  },
+  PHOTO_UNREADABLE: {
+    http: 422,
+    message: 'Tulisan di foto ini tidak terbaca. Ambil foto yang lebih jelas, lalu coba lagi.',
+  },
+  PHOTO_LIMIT: {
+    http: 409,
+    message: 'Jumlah foto notulensi acara ini sudah mencapai batas. Hapus salah satu dulu.',
+  },
+  RAW_DELETED: {
+    http: 410,
+    message: 'Foto aslinya sudah dihapus sesuai masa simpan. Teks hasil bacaannya tetap tersimpan.',
+  },
+  EVENT_NO_PROJECT: {
+    http: 422,
+    message: 'Hubungkan acara ini ke proyek dulu agar hasil rapat bisa jadi tugas.',
   },
   DUE_DATE_LOCKED: {
     http: 409,
