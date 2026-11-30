@@ -6,7 +6,7 @@
  *
  * The list and the detail select their note columns from here, so `events.query.ts` stays a reader.
  */
-import { and, count, eq, sql } from 'drizzle-orm';
+import { and, count, eq, isNotNull, sql } from 'drizzle-orm';
 import { db } from '../db';
 import { event, eventNote, eventOutcome } from '../db/schema';
 import type { EventNoteStatus } from '../pm/enums';
@@ -29,8 +29,15 @@ export const noteBadge = (status: EventNoteStatus | null, tasks: number): EventN
   tasks,
 });
 
-/** Outcomes that became tasks: the only ones the badge counts. */
-const confirmedTask = and(eq(eventOutcome.kind, 'task'), eq(eventOutcome.status, 'confirmed'));
+/**
+ * Outcomes that became tasks: the only ones the badge counts. `task_id IS NOT NULL` leaves out a
+ * confirmed task outcome whose task was purged (`ON DELETE SET NULL`), so N is tasks that exist.
+ */
+const confirmedTask = and(
+  eq(eventOutcome.kind, 'task'),
+  eq(eventOutcome.status, 'confirmed'),
+  isNotNull(eventOutcome.taskId),
+);
 
 /** How many confirmed task outcomes the event of the current row has; a correlated subquery. */
 export const confirmedTaskCount = sql<number>`(

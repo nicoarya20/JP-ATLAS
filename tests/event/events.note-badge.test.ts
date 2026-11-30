@@ -56,12 +56,14 @@ const outcome = (
   kind: EventOutcomeKind,
   status: EventOutcomeStatus,
   i: number,
+  taskId: string | null = null,
 ) => ({
   eventId,
   kind,
   status,
   position: i,
   text: `Hasil ${i}`, // test-only
+  taskId,
   confirmedAt: status === 'confirmed' ? ATLAS_NOW : null,
 });
 
@@ -74,12 +76,18 @@ beforeAll(async () => {
     await events.event({ project, creator: lead, note: { body: 'Rapat.', status: 'confirmed' } })
   ).id;
   empty = (await events.event({ project, creator: lead, startsInMin: 90 })).id;
-  // Two confirmed tasks count; a draft task, a discarded task and a confirmed decision do not.
+  const [a, b] = await cleaner.shared(() =>
+    Promise.all([f.task({ project, title: 'Badge A' }), f.task({ project, title: 'Badge B' })]),
+  );
+  if (!a || !b) throw new Error('badge fixture tasks were not created');
+  // Two confirmed tasks count; a draft task, a discarded task, a confirmed decision and a confirmed
+  // task outcome whose task was purged (task_id nulled) do not.
   await db
     .insert(eventOutcome)
     .values([
-      outcome(counted, 'task', 'confirmed', 0),
-      outcome(counted, 'task', 'confirmed', 1),
+      outcome(counted, 'task', 'confirmed', 0, a.id),
+      outcome(counted, 'task', 'confirmed', 1, b.id),
+      outcome(counted, 'task', 'confirmed', 5),
       outcome(counted, 'task', 'draft', 2),
       outcome(counted, 'task', 'discarded', 3),
       outcome(counted, 'decision', 'confirmed', 4),
