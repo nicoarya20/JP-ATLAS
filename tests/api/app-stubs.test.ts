@@ -104,8 +104,11 @@ describe('module hygiene', () => {
   });
 
   test('every module instance stays within the route budget', async () => {
-    // app.ts and the schedule assembler only aggregate routers that each stay within the budget.
-    const modules = appFiles().filter((f) => !['app.ts', 'app-projects.schedule.ts'].includes(f));
+    // app.ts and the assemblers (schedule, events: it mounts write, notes, photos and outcomes) only
+    // aggregate routers that each stay within the budget.
+    const modules = appFiles().filter(
+      (f) => !['app.ts', 'app-projects.schedule.ts', 'app-events.ts'].includes(f),
+    );
     for (const file of modules) {
       const mod = (await import(path.join(API_DIR, file))) as Record<string, unknown>;
       for (const value of Object.values(mod)) {

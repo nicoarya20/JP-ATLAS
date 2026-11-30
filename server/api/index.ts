@@ -4,6 +4,7 @@ import { apiKeyPlugin } from '../api-keys/plugin';
 import { startUsageRollupScheduler } from '../api-keys/rollup';
 import { auth } from '../auth';
 import { schedulePurgeLegacyDemoUsers } from '../demo/cleanup';
+import { startNoteSourceSweeper } from '../event/note-sources.scheduler';
 import { startEventReminderScheduler } from '../event/events.reminders';
 import { mcpPlugin } from '../mcp';
 import { maintenancePlugin } from '../middleware/maintenance';
@@ -54,6 +55,7 @@ if (process.env.NODE_ENV !== 'test') {
   schedulePurgeLegacyDemoUsers();
   startNotificationPurgeScheduler();
   startEventReminderScheduler();
+  startNoteSourceSweeper();
   startTrashPurgeScheduler();
   startOverdueCardScheduler();
 }

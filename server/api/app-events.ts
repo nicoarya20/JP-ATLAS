@@ -21,6 +21,9 @@ import { toPrincipal } from '../project/membership.query';
 import { IdParam } from './app-common';
 import { appContext } from './app-context';
 import { eventNotesApi } from './app-events.notes';
+import { eventOutcomesApi } from './app-events.outcomes';
+import { eventOutcomesExtractApi } from './app-events.outcomes.extract';
+import { eventPhotosApi } from './app-events.photos';
 import { asList, ListQuery, PeopleQuery } from './app-events.schema';
 import { eventWriteApi } from './app-events.write';
 
@@ -28,6 +31,9 @@ export const eventsApi = new Elysia({ prefix: '/events' })
   .use(appContext)
   .use(eventWriteApi)
   .use(eventNotesApi)
+  .use(eventPhotosApi)
+  .use(eventOutcomesApi)
+  .use(eventOutcomesExtractApi)
   /**
    * One page of the events the caller may see: `{ items, nextCursor, caps }`. The tab defaults to
    * `upcoming`; a malformed or foreign cursor answers 400 `BAD_CURSOR` instead of an empty page.
