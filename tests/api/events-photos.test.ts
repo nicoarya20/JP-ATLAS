@@ -20,7 +20,7 @@ import {
   PNG,
   SVG,
 } from '../event/support.note-sources';
-import { resetApiLimiters } from '../support/api';
+import { type Json, resetApiLimiters } from '../support/api';
 import { installAuthSpies } from '../support/auth';
 import { createCleaner } from '../support/cleanup';
 import type { TestProject } from '../support/factory.project';
@@ -35,19 +35,22 @@ const fake = installFakeStorage();
 const router = new Elysia({ prefix: '/api/app/events' }).use(eventPhotosApi);
 const files = new Elysia({ prefix: '/api' }).use(storageFilesApi);
 
-type Out = { status: number; body: any; headers: Headers };
+type Out = { status: number; body: Json; headers: Headers };
+/** A JSON object body as `Json`; anything else (an image, an empty 204) as `{ raw }`. */
+function toBody(text: string): Json {
+  let parsed: unknown = null;
+  try {
+    parsed = JSON.parse(text);
+  } catch {
+    return { raw: text };
+  }
+  return typeof parsed === 'object' && parsed !== null ? (parsed as Json) : { raw: text };
+}
 async function send(method: string, path: string, form?: FormData): Promise<Out> {
   const res = await router.handle(
     new Request(`http://localhost/api/app/events${path}`, { method, body: form }),
   );
-  const text = await res.text();
-  let body: any = null;
-  try {
-    body = JSON.parse(text);
-  } catch {
-    body = text;
-  }
-  return { status: res.status, body, headers: res.headers };
+  return { status: res.status, body: toBody(await res.text()), headers: res.headers };
 }
 const upload = (id: string, bytes: Uint8Array = PNG, name = 'foto.png') => {
   const form = new FormData();
