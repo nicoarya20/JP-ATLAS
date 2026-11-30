@@ -1,0 +1,147 @@
+/**
+ * Step ⑤b "Periksa teksnya" (05-events #17): the minutes box, "Cara lain" (photo → text), the photos
+ * of the minutes, "Simpan dan keluar" and the big "Lanjut ›" that lets the AI sort the text into
+ * tasks. "Lanjut" is greyed out with its reason when sorting cannot happen now (no project, AI off,
+ * empty text, no right); the reason is written out, not only in a tooltip.
+ */
+import { Alert, Button, Divider, Group, Stack, Text, Title } from '@mantine/core';
+import { MEETING_AI_MESSAGES } from '@server/ai/meeting.limits';
+import { FiAlertTriangle, FiLink, FiSave } from 'react-icons/fi';
+import { Link } from 'react-router';
+import { WRAP_PRE_ANYWHERE } from '~/components/pm/text-wrap';
+import { type EventDetail, eventEditHref } from '~/lib/events-api';
+import type { OutcomesView } from '~/lib/events-outcomes-api';
+import type { NoteSourceView } from '~/lib/events-photos-api';
+import { EventNoteEditor } from './EventNoteEditor';
+import { NOTES_COPY } from './event-notes.copy';
+import { OUTCOMES_COPY as C } from './event-outcomes.copy';
+import { NotePhotoList } from './NotePhotoList';
+import { PhotoToTextButton } from './PhotoToTextButton';
+import { useNoteTextStep } from './useNoteTextStep';
+
+type Props = {
+  event: EventDetail;
+  outcomes: OutcomesView | null;
+  aiEnabled: boolean;
+  /** Why photos cannot be read here (AI or storage off), or null when they can. */
+  photoReason: string | null;
+  photos: NoteSourceView[];
+  loadedAt: number;
+  viewerId: string;
+  timeZone: string;
+};
+
+function NoProjectAlert({ event, reason }: { event: EventDetail; reason: string }) {
+  return (
+    <Alert color="warn" icon={<FiLink size="1.25em" aria-hidden />}>
+      <Stack gap="xs">
+        <Text size="sm">{reason}</Text>
+        {event.can.update === true && (
+          <Group>
+            <Button component={Link} to={eventEditHref(event.id)} variant="light">
+              {C.editEvent}
+            </Button>
+          </Group>
+        )}
+      </Stack>
+    </Alert>
+  );
+}
+
+export function NoteTextStep(props: Props) {
+  const { event, outcomes, aiEnabled, photoReason, timeZone } = props;
+  const step = useNoteTextStep({ event, outcomes, aiEnabled });
+  const { state, dispatch, busy, editable, next, aiOn } = step;
+  const blocked = next.kind === 'blocked' ? next : null;
+  const conflictOrBusy = state.conflict !== null || busy !== null;
+  const insert = (text: string) => dispatch({ type: 'append', text });
+  return (
+    <Stack gap="md">
+      <Stack gap={4}>
+        <Text size="sm" c="dimmed" fw={600}>
+          {C.stepOf(1, C.steps)}
+        </Text>
+        <Title order={2}>{C.textTitle}</Title>
+      </Stack>
+      {blocked?.noProject && <NoProjectAlert event={event} reason={blocked.reason} />}
+      {!aiOn && (
+        <Alert color="warn" icon={<FiAlertTriangle size="1.25em" aria-hidden />}>
+          {C.aiOff}
+        </Alert>
+      )}
+      {editable ? (
+        <EventNoteEditor
+          state={state}
+          dispatch={dispatch}
+          onSave={() => undefined}
+          saving={null}
+          allowFinal={false}
+          withActions={false}
+          hint={C.textHint}
+        />
+      ) : (
+        <Stack gap={4}>
+          <Text style={WRAP_PRE_ANYWHERE}>
+            {state.saved.trim() ? state.saved : NOTES_COPY.empty}
+          </Text>
+          <Text size="xs" c="dimmed">
+            {C.readOnly}
+          </Text>
+        </Stack>
+      )}
+      {editable && (
+        <Stack gap="xs">
+          <Divider label={C.otherWays} labelPosition="left" />
+          <PhotoToTextButton
+            eventId={event.id}
+            timeZone={timeZone}
+            disabledReason={aiOn ? photoReason : MEETING_AI_MESSAGES.disabled}
+            onText={insert}
+          />
+        </Stack>
+      )}
+      <NotePhotoList
+        eventId={event.id}
+        timeZone={timeZone}
+        initial={props.photos}
+        loadedAt={props.loadedAt}
+        canWrite={editable}
+        viewerId={props.viewerId}
+        canManage={event.can.update === true}
+        onInsert={insert}
+      />
+      <Divider />
+      <Stack gap="xs" align="flex-end">
+        <Group gap="xs" wrap="wrap" justify="flex-end">
+          {editable && (
+            <Button
+              variant="default"
+              leftSection={<FiSave size="1.25em" aria-hidden />}
+              loading={busy === 'save'}
+              disabled={conflictOrBusy && busy !== 'save'}
+              onClick={() => void step.saveAndExit()}
+            >
+              {C.saveAndExit}
+            </Button>
+          )}
+          <Button
+            size="md"
+            loading={busy === 'next'}
+            disabled={blocked !== null || (conflictOrBusy && busy !== 'next')}
+            onClick={() => void step.onNext()}
+          >
+            {C.next}
+          </Button>
+        </Group>
+        <Text size="xs" c="dimmed" ta="right" aria-live="polite">
+          {busy === 'next' ? `${C.extracting} ${MEETING_AI_MESSAGES.waitHint}` : C.nextCaption}
+        </Text>
+        {blocked && !blocked.noProject && !blocked.aiOff && (
+          <Text size="sm" c="dimmed" ta="right">
+            {blocked.reason}
+          </Text>
+        )}
+      </Stack>
+    </Stack>
+  );
+}

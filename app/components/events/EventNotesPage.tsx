@@ -1,0 +1,75 @@
+/**
+ * The meeting notes steps page (05-events #17, `/app/events/:id/notes`): one job per screen.
+ * `?langkah=teks` is ⑤b (check the text), `?langkah=tugas` is ⑥ (tasks from the meeting). Voice
+ * minutes do not exist yet, so there are two steps. Confirmed outcomes show ⑦ instead of a step.
+ */
+import { Alert, Box, Button, Stack, Text, Title } from '@mantine/core';
+import { FiArrowLeft, FiCheckCircle } from 'react-icons/fi';
+import { Link } from 'react-router';
+import { WRAP_ANYWHERE } from '~/components/pm/text-wrap';
+import { PageContainer } from '~/components/ui/PageContainer';
+import { type EventDetail, eventHref } from '~/lib/events-api';
+import type { NoteStep, OutcomesView } from '~/lib/events-outcomes-api';
+import type { NoteSourceView } from '~/lib/events-photos-api';
+import { OUTCOMES_COPY as C } from './event-outcomes.copy';
+import { NoteTextStep } from './NoteTextStep';
+import { OutcomesStep } from './OutcomesStep';
+import { OutcomesSummary } from './OutcomesSummary';
+
+type Props = {
+  step: NoteStep;
+  event: EventDetail;
+  outcomes: OutcomesView | null;
+  photos: NoteSourceView[];
+  aiEnabled: boolean;
+  /** Why photos cannot be read here (AI or storage off), or null. */
+  photoReason: string | null;
+  viewerId: string;
+  timeZone: string;
+  loadedAt: number;
+};
+
+function Body(props: Props) {
+  const { step, event, outcomes } = props;
+  if (outcomes?.note.status === 'confirmed') {
+    return (
+      <Stack gap="md">
+        <Alert color="ok" icon={<FiCheckCircle size="1.25em" aria-hidden />}>
+          {C.alreadyConfirmed}
+        </Alert>
+        <OutcomesSummary view={outcomes} />
+      </Stack>
+    );
+  }
+  if (step === 'tugas' && outcomes) {
+    return <OutcomesStep eventId={event.id} view={outcomes} aiEnabled={props.aiEnabled} />;
+  }
+  return <NoteTextStep {...props} />;
+}
+
+export function EventNotesPage(props: Props) {
+  const { event } = props;
+  return (
+    <PageContainer size="narrow">
+      <Box>
+        {/* A plain link, not BackLink: going back in history would only return to the other step. */}
+        <Button
+          component={Link}
+          to={eventHref(event.id)}
+          variant="subtle"
+          px="xs"
+          leftSection={<FiArrowLeft size="1.25em" aria-hidden />}
+        >
+          {C.back}
+        </Button>
+      </Box>
+      <Stack gap={4}>
+        <Title order={1}>{C.pageTitle}</Title>
+        <Text c="dimmed" style={WRAP_ANYWHERE}>
+          {event.title}
+        </Text>
+      </Stack>
+      <Body {...props} />
+    </PageContainer>
+  );
+}

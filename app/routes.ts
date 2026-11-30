@@ -34,6 +34,7 @@ export default [
     route('app/events', 'routes/app/events.tsx'),
     route('app/events/:id', 'routes/app/event-detail.tsx'),
     route('app/events/:id/edit', 'routes/app/event-edit.tsx'),
+    route('app/events/:id/notes', 'routes/app/event-notes.tsx'),
     route('app/team', 'routes/app/team.tsx'),
     route('app/team/:userId', 'routes/app/team-detail.tsx'),
     route('app/trash', 'routes/app/trash.tsx'),

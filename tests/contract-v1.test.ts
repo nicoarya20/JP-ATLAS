@@ -103,7 +103,7 @@ const SHARED_FILES = words(`
 /**
  * The twenty-one /app URLs (/app/settings/profile added with the Pengaturan wireframe: the "Ubah profil" screen, a compatible addition; S7 E-10 added /app/events/new, the two-stage event form, and E-11 /app/events/:id, the event detail; docs/decisions/0004-contract-v1-hybrid-menus.md added /app/inbox, /app/events and /app/team; S5a UI-05 added the Tahapan tab and S5a tim-b2 the person detail, see 0002 §6): the thirteen: the eleven of X1 D4 (/app plus ten children), /app/trash (S1-18, user decision
  * 15 Oct 2026, option B), /app/tasks/:number/edit (S2-13, "Ubah tugas") and /app/events/:id/edit (S7,
- * "Ubah acara"); all compatible additions, see 0002-contract-v1.md §6. /profile is outside /app/.
+ * "Ubah acara"), /app/events/:id/notes (the meeting notes steps, 05-events #17); all compatible additions, see 0002-contract-v1.md §6. /profile is outside /app/.
  */
 const APP_URLS = words(`
   /app /app/projects /app/projects/new /app/projects/:projectId /app/projects/:projectId/tasks
@@ -111,6 +111,7 @@ const APP_URLS = words(`
   /app/projects/:projectId/activity /app/tasks /app/tasks/new
   /app/tasks/:number /app/tasks/:number/edit /app/settings /app/settings/profile /app/trash
   /app/inbox /app/events /app/events/new /app/events/:id /app/events/:id/edit /app/team /app/team/:userId
+  /app/events/:id/notes
 `);
 
 const DECLARATION =
@@ -181,8 +182,9 @@ describe('contract-v1 routes and menu', () => {
   );
 
   // The project's full activity history joined as its own tab (H-B12).
-  it('registers exactly twenty-three /app URLs', () => {
-    expect(appUrls).toHaveLength(23);
+  // The meeting notes steps (05-events #17) joined as their own page, outside the menu.
+  it('registers exactly twenty-four /app URLs', () => {
+    expect(appUrls).toHaveLength(24);
     expect(appUrls.sort()).toEqual([...APP_URLS].sort());
   });
 
