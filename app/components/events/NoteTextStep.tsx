@@ -9,6 +9,7 @@ import { MEETING_AI_MESSAGES } from '@server/ai/meeting.limits';
 import { FiAlertTriangle, FiLink, FiSave } from 'react-icons/fi';
 import { Link } from 'react-router';
 import { WRAP_PRE_ANYWHERE } from '~/components/pm/text-wrap';
+import { FROM_EVENT_NOTES } from '~/lib/event-return';
 import { type EventDetail, eventEditHref } from '~/lib/events-api';
 import type { OutcomesView } from '~/lib/events-outcomes-api';
 import type { NoteSourceView } from '~/lib/events-photos-api';
@@ -38,7 +39,12 @@ function NoProjectAlert({ event, reason }: { event: EventDetail; reason: string 
         <Text size="sm">{reason}</Text>
         {event.can.update === true && (
           <Group>
-            <Button component={Link} to={eventEditHref(event.id)} variant="light">
+            <Button
+              component={Link}
+              to={eventEditHref(event.id)}
+              state={FROM_EVENT_NOTES}
+              variant="light"
+            >
               {C.editEvent}
             </Button>
           </Group>

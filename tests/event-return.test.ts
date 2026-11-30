@@ -1,9 +1,10 @@
 /** Back navigation of the event sub-pages (edit, notes): pop or replace, and the entry points. */
 import { describe, expect, it } from 'bun:test';
 import {
-  cameFromEventDetail,
+  cameFromEventPage,
   decideEventReturn,
   FROM_EVENT_DETAIL,
+  FROM_EVENT_NOTES,
   isPlainLeftClick,
 } from '../app/lib/event-return';
 
@@ -13,6 +14,11 @@ describe('decideEventReturn', () => {
   it('pops when the user came from the detail and there is history', () => {
     expect(decideEventReturn(FROM_EVENT_DETAIL, { idx: 2 })).toBe('pop');
     expect(decideEventReturn({ fromEventDetail: true }, { idx: 1 })).toBe('pop');
+  });
+  it('pops back to notes when edit was opened from notes', () => {
+    expect(decideEventReturn(FROM_EVENT_NOTES, { idx: 2 })).toBe('pop');
+    expect(decideEventReturn(FROM_EVENT_NOTES, { idx: 0 })).toBe('replace');
+    expect(decideEventReturn(FROM_EVENT_NOTES, null)).toBe('replace');
   });
   it('replaces without navigation state (direct visit or refresh)', () => {
     expect(decideEventReturn(null, { idx: 3 })).toBe('replace');
@@ -26,11 +32,13 @@ describe('decideEventReturn', () => {
   });
 });
 
-describe('cameFromEventDetail', () => {
-  it('only accepts the exact marker', () => {
-    expect(cameFromEventDetail(FROM_EVENT_DETAIL)).toBe(true);
-    expect(cameFromEventDetail({ fromEventDetail: 'true' })).toBe(false);
-    expect(cameFromEventDetail('fromEventDetail')).toBe(false);
+describe('cameFromEventPage', () => {
+  it('only accepts the exact markers', () => {
+    expect(cameFromEventPage(FROM_EVENT_DETAIL)).toBe(true);
+    expect(cameFromEventPage(FROM_EVENT_NOTES)).toBe(true);
+    expect(cameFromEventPage({ fromEventDetail: 'true' })).toBe(false);
+    expect(cameFromEventPage({ fromEventNotes: 1 })).toBe(false);
+    expect(cameFromEventPage('fromEventNotes')).toBe(false);
   });
 });
 
@@ -56,6 +64,10 @@ describe('entry points from the detail pass the marker', () => {
     const states = src.match(/state=\{FROM_EVENT_DETAIL\}/g)?.length ?? 0;
     expect(links).toBe(3);
     expect(states).toBe(links);
+  });
+  it('the edit link in the notes step passes the notes marker', async () => {
+    const src = await read('components/events/NoteTextStep.tsx');
+    expect(src).toMatch(/to=\{eventEditHref\(event\.id\)\}\s+state=\{FROM_EVENT_NOTES\}/);
   });
   it('switching note steps replaces the entry', async () => {
     const hook = await read('components/events/useNoteTextStep.ts');
