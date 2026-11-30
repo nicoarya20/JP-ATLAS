@@ -3,15 +3,15 @@
  * tasks of the event's project, all or nothing, and closes the minutes. Nothing becomes a task
  * before this call (#8).
  *
- * One transaction, the minutes row locked first: a second confirm racing the first waits on that
- * lock, then finds the minutes confirmed and answers the same list as a replay instead of creating
+ * One transaction, the project row locked first and the minutes row next (the Trash purge's order):
+ * a second confirm racing the first waits on those locks, then finds the minutes confirmed and answers the same list as a replay instead of creating
  * the tasks twice. A refused task (e.g. an assignee who left the project meanwhile) throws, so every
  * task already inserted in this call rolls back with it, and the route answers 422 with the outcome.
  * An empty assignee or due date never blocks (user decision); only an empty title does.
  *
  * The minutes' `updated_at` is kept (`setNoteStatusKeepingVersion`). Logs carry ids and counts only.
  */
-import { and, eq, isNull } from 'drizzle-orm';
+import { and, eq, inArray, isNull } from 'drizzle-orm';
 import { canViewEvent } from '../access/event.policy';
 import { canConfirmOutcomes } from '../access/event-outcome.policy';
 import type { Principal } from '../access/types';
@@ -120,18 +120,13 @@ export async function confirmOutcomes(
   const p: Principal = author.principal;
   try {
     return await inTx(async (tx): Promise<ConfirmResult> => {
-      const note = await loadNoteState(input.eventId, tx, true);
       const c = await loadOutcomeContext(p, input.eventId, tx);
       if (!c) return { ok: false, code: 'NOT_FOUND' };
       const view = canViewEvent(p, c.subject, c.m);
       if (!view.ok) return { ok: false, code: apiCodeOf(view.code) };
-      if (note.status === 'confirmed') {
-        return {
-          ok: true,
-          value: { ...(await snapshot(tx, input.eventId, clock.today)), replayed: true },
-        };
-      }
-      // Lock the project so a Trash move or a role change cannot land halfway through the tasks.
+      // Project row first, then the minutes: the same order as the Trash purge
+      // (`trash.purge-item.service.ts`), so the two never deadlock. The project lock also keeps a
+      // Trash move or a role change from landing halfway through the tasks.
       if (c.row.projectId) {
         await tx
           .select({ id: project.id })
@@ -139,12 +134,29 @@ export async function confirmOutcomes(
           .where(eq(project.id, c.row.projectId))
           .for('update');
       }
+      const note = await loadNoteState(input.eventId, tx, true);
+      if (note.status === 'confirmed') {
+        return {
+          ok: true,
+          value: { ...(await snapshot(tx, input.eventId, clock.today)), replayed: true },
+        };
+      }
       const locked = await loadOutcomeContext(p, input.eventId, tx);
       if (!locked) return { ok: false, code: 'NOT_FOUND' };
+      // Moved to another project before our lock: the one we hold is not the one to write to.
+      if (locked.row.projectId !== c.row.projectId) {
+        return {
+          ok: false,
+          code: 'OUTCOMES_CHANGED',
+          fresh: await snapshot(tx, input.eventId, clock.today),
+        };
+      }
       const d = canConfirmOutcomes(p, locked.subject, locked.project, locked.m);
       if (!d.ok) return { ok: false, code: apiCodeOf(d.code) };
       const projectId = locked.row.projectId;
       if (!projectId) return { ok: false, code: 'EVENT_NO_PROJECT' };
+      // Stale minutes (edited after the sort) may still be confirmed on purpose: the review screen
+      // warns about it, and the person confirming decides.
       if (note.status !== 'waiting_confirm') {
         return { ok: false, code: 'WRONG_STATE', error: OUTCOME_MESSAGES.notWaiting };
       }
@@ -163,11 +175,16 @@ export async function confirmOutcomes(
         await confirmTaskOutcome(tx, author, r, ctx);
       }
       const others = drafts.filter((x) => x.kind !== 'task');
-      for (const r of others) {
+      if (others.length > 0) {
         await tx
           .update(eventOutcome)
           .set({ status: 'confirmed', confirmedBy: p.id, confirmedAt: clock.now })
-          .where(eq(eventOutcome.id, r.id));
+          .where(
+            inArray(
+              eventOutcome.id,
+              others.map((r) => r.id),
+            ),
+          );
       }
       await setNoteStatusKeepingVersion(
         input.eventId,
