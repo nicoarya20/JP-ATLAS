@@ -71,6 +71,8 @@ export async function loader({ request }: Route.LoaderArgs) {
   return {
     seed,
     viewerId: actor.user.id,
+    // The server's day in the team zone: the Gantt view draws its "today" line from it.
+    today: clock.today,
     // `caps.createTask` absent = not a worker in any live project; seeing projects then means "only viewing".
     create: createTaskState(ok.caps.createTask === true, projects.items.length > 0),
     projects: projects.items.map((p): FilterOption => ({ value: p.id, label: p.name })),
