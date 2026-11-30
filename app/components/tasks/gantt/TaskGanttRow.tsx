@@ -64,14 +64,14 @@ export function TaskStatusLine({ task }: { task: TaskListItem }) {
   const StatusIcon = status.icon;
   return (
     <Group gap={6} wrap="wrap">
-      <Group gap={4} wrap="nowrap" c={`${status.color}.8`}>
+      <Group gap={4} wrap="wrap" c={`${status.color}.8`}>
         <StatusIcon size="1.25em" aria-hidden />
         <Text size="xs" fw={600} inherit>
           {status.label}
         </Text>
       </Group>
       {isLate(task) && (
-        <Group gap={4} wrap="nowrap" c="danger.8">
+        <Group gap={4} wrap="wrap" c="danger.8">
           <FiClock size="1.25em" aria-hidden />
           <Text size="xs" fw={700} inherit>
             {COPY.overdue}

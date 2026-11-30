@@ -30,7 +30,7 @@ export function TaskGanttLegend({
         {LEGEND_STATUSES.map((s) => {
           const { label, icon: Icon } = TASK_STATUS_LABELS[s];
           return (
-            <Group key={s} gap="xs" wrap="nowrap">
+            <Group key={s} gap="xs" wrap="wrap">
               <Box
                 aria-hidden
                 w={SWATCH_WIDTH_EM}
