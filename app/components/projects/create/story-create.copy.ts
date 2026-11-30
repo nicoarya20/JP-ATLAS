@@ -12,14 +12,14 @@ export const STORY_COPY = {
   /** Review screen: back to the story form with the text kept (it drops the draft, not the story). */
   editStory: 'Ubah cerita',
   fallbackNotice:
-    'Ceritakan proyeknya belum bisa dipakai sekarang. Ceritamu sudah dipindahkan ke kolom deskripsi — lanjutkan di form.',
+    'Ceritakan proyeknya belum bisa dipakai sekarang. Cerita Anda sudah dipindahkan ke kolom deskripsi — lanjutkan di form.',
   rateLimited: (seconds: number) => `Terlalu sering memakai ini. Coba lagi dalam ${seconds} detik.`,
   genericError: 'Gagal menyusun draf. Coba lagi.',
   reviewTitle: 'Periksa draf proyek',
   reviewDescription:
     'AI menyusun tahapan dan tugas yang Anda sebut di cerita, tanpa menambah tugas sendiri. Ubah, lengkapi, atau hapus sebelum disimpan.',
   questionTitle: 'Ceritanya belum jelas',
-  questionHint: 'Tambahkan keterangan di ceritamu, lalu susun draf lagi.',
+  questionHint: 'Tambahkan keterangan di cerita Anda, lalu susun draf lagi.',
   questionFallback: 'Isi form saja',
   phasesTitle: 'Tahapan',
   looseTasksTitle: 'Tugas tanpa tahapan',
