@@ -2,7 +2,8 @@
  * Search, "Tugas saya / Semua tugas", status chips, Tenggat · Proyek · Orang · Prioritas and sort
  * for the task list (P3 §2 Tugas ①②); the state lives in the URL. The project tab swaps the scope
  * toggle for the quick filters Semua / Tugas saya / Terlambat (P3 §2 Proyek ⑨, audit P-02).
- * No Papan toggle, CSV or Tag filter in S2.
+ * Beside it sits the Tabel / Kanban / Gantt switch (`?tampilan=`); switching keeps every filter.
+ * Kanban hides the status chips, since its columns are the statuses (`statusChipsApply`).
  */
 import { Chip, Group, SegmentedControl, Select, Stack, TextInput } from '@mantine/core';
 import { useDebouncedCallback } from '@mantine/hooks';
@@ -19,9 +20,11 @@ import {
   type TaskStatusSlug,
 } from '~/lib/tasks-filters';
 import { isTaskPreset, presetOf, presetPatch, type TaskPreset } from '~/lib/tasks-presets';
+import { statusChipsApply } from '~/lib/tasks-view';
 import type { FilterPatch } from '~/lib/use-url-filters';
 import type { FilterOption } from './TaskFilterSelects';
 import { TaskFilterSelects } from './TaskFilterSelects';
+import { TaskViewSwitch } from './TaskViewSwitch';
 import { FILTER_COPY } from './tasks.copy';
 
 /** Typing pauses this long before the URL (and the query) changes. */
@@ -80,31 +83,35 @@ export function TaskFilters({ filters, onChange, projects, people, locked }: Pro
   const orDefault = (v: string, d: string) => (v === d ? null : v);
   return (
     <Stack gap="sm">
-      {locked ? (
-        <SegmentedControl
-          aria-label={FILTER_COPY.presetLabel}
-          data={PRESETS}
-          // No segment is lit when Orang and Tenggat match no preset (e.g. another person picked).
-          value={presetOf(filters) ?? ''}
-          onChange={(v) => isTaskPreset(v) && onChange(presetPatch(v, filters))}
-          style={{ alignSelf: 'flex-start' }}
+      <Group justify="space-between" align="center" wrap="wrap" gap="sm">
+        {locked ? (
+          <SegmentedControl
+            aria-label={FILTER_COPY.presetLabel}
+            data={PRESETS}
+            // No segment is lit when Orang and Tenggat match no preset (e.g. another person picked).
+            value={presetOf(filters) ?? ''}
+            onChange={(v) => isTaskPreset(v) && onChange(presetPatch(v, filters))}
+          />
+        ) : (
+          <SegmentedControl
+            aria-label={FILTER_COPY.scopeLabel}
+            data={SCOPES}
+            value={filters.lingkup}
+            // "Tugas saya" is already one person, so leaving an Orang filter behind would empty it.
+            onChange={(v) =>
+              onChange({
+                [P.scope]: orDefault(v, D.lingkup),
+                ...(v === 'saya' ? { [P.person]: null } : {}),
+              })
+            }
+          />
+        )}
+        {/* Only `tampilan` changes; the other filters stay and the page starts over. */}
+        <TaskViewSwitch
+          value={filters.tampilan}
+          onChange={(v) => onChange({ [P.view]: orDefault(v, D.tampilan) })}
         />
-      ) : (
-        <SegmentedControl
-          aria-label={FILTER_COPY.scopeLabel}
-          data={SCOPES}
-          value={filters.lingkup}
-          // "Tugas saya" is already one person, so leaving an Orang filter behind would empty it.
-          onChange={(v) =>
-            onChange({
-              [P.scope]: orDefault(v, D.lingkup),
-              ...(v === 'saya' ? { [P.person]: null } : {}),
-            })
-          }
-          // Mantine has no `align-self` style prop, and aligning the Stack would move every child.
-          style={{ alignSelf: 'flex-start' }}
-        />
-      )}
+      </Group>
       <Group gap="sm" wrap="wrap" align="flex-end">
         <TextInput
           label={FILTER_COPY.searchLabel}
@@ -127,25 +134,27 @@ export function TaskFilters({ filters, onChange, projects, people, locked }: Pro
           flex="0 1 14rem"
         />
       </Group>
-      <Chip.Group
-        multiple={false}
-        value={filters.status}
-        // A finished or canceled task has no due date group, so that filter goes with the chip.
-        onChange={(v) =>
-          onChange({
-            [P.status]: orDefault(v, D.status),
-            ...(dueApplies((v || D.status) as TaskStatusSlug) ? {} : { [P.due]: null }),
-          })
-        }
-      >
-        <Group gap="xs" wrap="wrap" role="group" aria-label={FILTER_COPY.statusLabel}>
-          {STATUS_CHIPS.map((c) => (
-            <Chip key={c.value} value={c.value}>
-              {c.label}
-            </Chip>
-          ))}
-        </Group>
-      </Chip.Group>
+      {statusChipsApply(filters) && (
+        <Chip.Group
+          multiple={false}
+          value={filters.status}
+          // A finished or canceled task has no due date group, so that filter goes with the chip.
+          onChange={(v) =>
+            onChange({
+              [P.status]: orDefault(v, D.status),
+              ...(dueApplies((v || D.status) as TaskStatusSlug) ? {} : { [P.due]: null }),
+            })
+          }
+        >
+          <Group gap="xs" wrap="wrap" role="group" aria-label={FILTER_COPY.statusLabel}>
+            {STATUS_CHIPS.map((c) => (
+              <Chip key={c.value} value={c.value}>
+                {c.label}
+              </Chip>
+            ))}
+          </Group>
+        </Chip.Group>
+      )}
       <TaskFilterSelects
         filters={filters}
         onChange={onChange}

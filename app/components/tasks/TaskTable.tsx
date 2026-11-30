@@ -3,8 +3,9 @@
  * Mengerjakan · Tenggat · Prioritas (K15) — and a card per task below it. The number and the
  * phase ride under the title instead of taking columns of their own (H-C12). The project tab adds
  * Jenis from `md` up (P3 §2 Proyek ⑨, audit P-03); the Tugas page keeps five. No tag or CSV.
+ * Paging is the caller's (`TaskListView` puts numbered pages under it).
  */
-import { Button, Group, Stack, Text } from '@mantine/core';
+import { Group, Stack, Text } from '@mantine/core';
 import type { ReactNode } from 'react';
 import { StatusBadge } from '~/components/pm/StatusBadge';
 import { DateText } from '~/components/ui/DateText';
@@ -91,27 +92,17 @@ type Props = {
   withKind?: boolean;
   /** Shown instead of the table when `rows` is empty. */
   empty: ReactNode;
-  hasMore: boolean;
-  loadingMore: boolean;
-  onMore: () => void;
 };
 
-export function TaskTable({ rows, withKind = false, empty, hasMore, loadingMore, onMore }: Props) {
+export function TaskTable({ rows, withKind = false, empty }: Props) {
   return (
-    <Stack gap="sm">
-      <ResponsiveTable
-        columns={taskColumns(withKind)}
-        rows={rows}
-        getRowKey={(t) => t.id}
-        renderCard={(t) => <TaskCard task={t} />}
-        empty={empty}
-        label={LIST_COPY.tableLabel}
-      />
-      {hasMore && (
-        <Button variant="subtle" loading={loadingMore} onClick={onMore}>
-          {LIST_COPY.showMore}
-        </Button>
-      )}
-    </Stack>
+    <ResponsiveTable
+      columns={taskColumns(withKind)}
+      rows={rows}
+      getRowKey={(t) => t.id}
+      renderCard={(t) => <TaskCard task={t} />}
+      empty={empty}
+      label={LIST_COPY.tableLabel}
+    />
   );
 }

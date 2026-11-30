@@ -1,7 +1,8 @@
 /**
  * Tugas page (S2-10, P3 §2 Tugas ①②④): "Tugas saya" in schedule groups in order with the server's
  * counts, the five-column "Semua tugas" table, the empty state ④ and the Q5 reason when the viewer
- * cannot create a task yet. No Papan toggle, CSV or Tag filter in S2.
+ * cannot create a task yet. The Tabel / Kanban / Gantt switch and numbered table pages come from
+ * Tampilan Tugas V1; still no CSV or Tag filter.
  */
 import { describe, expect, it } from 'bun:test';
 import { MantineProvider } from '@mantine/core';
@@ -15,6 +16,7 @@ import {
   NEW_TASK_PATH,
 } from '../../app/components/tasks/CreateTaskButton';
 import type { TaskListSeed } from '../../app/components/tasks/TaskListView';
+import { TASK_VIEW_COPY } from '../../app/components/tasks/TaskViewSwitch';
 import {
   EMPTY_COPY,
   FILTER_COPY,
@@ -22,8 +24,10 @@ import {
   PAGE_COPY,
   SCHEDULE_GROUP_LABELS,
 } from '../../app/components/tasks/tasks.copy';
+import { PAGINATION_COPY } from '../../app/components/ui/ListPagination';
 import { type TaskCounts, type TaskListItem, taskKeys } from '../../app/lib/tasks-api';
 import { parseTaskFilters, toTaskQuery } from '../../app/lib/tasks-filters';
+import { TASK_TABLE_PAGE_SIZE } from '../../app/lib/tasks-view';
 import TasksPage from '../../app/routes/app/tasks';
 
 const CLOCK = { now: Date.parse('2026-10-07T03:00:00.000Z'), timeZone: 'UTC' }; // test-only
@@ -98,7 +102,10 @@ function data(
     seed: {
       query: toTaskQuery(filters, { viewerId: VIEWER }),
       counts: over.counts ?? null,
-      first: over.items ? { items: over.items, nextCursor: null, caps: {} } : null,
+      // The flat table is numbered (Tampilan Tugas V1): the loader's first page carries `total`.
+      first: over.items
+        ? { items: over.items, nextCursor: null, caps: {}, total: over.items.length, page: 1 }
+        : null,
       loadedAt: Date.now(),
     },
     viewerId: VIEWER,
@@ -241,12 +248,12 @@ describe('filters', () => {
     }
   });
 
-  it('sizes the status chips and the scope toggle like the other Teamify controls (QC-01)', async () => {
+  it('sizes the status chips, the scope toggle and the view switch like the other Teamify controls (QC-01)', async () => {
     const html = await render('?', data('', { counts: counts({ today: 1 }) }));
     const chips = html.match(/<[^>]*mantine-Chip-root"[^>]*>/g) ?? [];
     const toggle = html.match(/<[^>]*mantine-SegmentedControl-root"[^>]*>/g) ?? [];
     expect(chips).toHaveLength(5);
-    expect(toggle).toHaveLength(1);
+    expect(toggle).toHaveLength(2);
     for (const tag of [...chips, ...toggle]) expect(tag).not.toMatch(/data-size="(lg|xl)"/);
   });
 
@@ -283,10 +290,17 @@ describe('filters', () => {
     expect(html).toContain('#12');
   });
 
-  it.each(['?', '?lingkup=semua'])('%s has no Papan toggle, CSV or Tag filter', async (search) => {
-    const html = await render(search, data(search.slice(1), { counts: counts(), items: [] }));
-    expect(html).not.toMatch(/Papan|Kanban|CSV|Unduh|Impor|\bTag\b/);
-  });
+  it.each(['?', '?lingkup=semua'])(
+    '%s offers Tabel / Kanban / Gantt but no CSV or Tag filter',
+    async (search) => {
+      const html = await render(search, data(search.slice(1), { counts: counts(), items: [] }));
+      expect(html).toContain(`aria-label="${TASK_VIEW_COPY.label}"`);
+      for (const view of [TASK_VIEW_COPY.tabel, TASK_VIEW_COPY.kanban, TASK_VIEW_COPY.gantt]) {
+        expect(html).toContain(view);
+      }
+      expect(html).not.toMatch(/Papan|CSV|Unduh|Impor|\bTag\b/);
+    },
+  );
 });
 
 describe('one due date, one status', () => {
@@ -328,11 +342,11 @@ describe('loading and errors', () => {
     const client = new QueryClient({
       defaultOptions: { queries: { retry: false, retryOnMount: false } },
     });
-    const query = seeded.seed.query;
-    client.setQueryData(taskKeys.list(query), { pages: [], pageParams: [] });
+    const query = { ...seeded.seed.query, page: 1 };
+    client.setQueryData(taskKeys.page(query), { items: [], nextCursor: null, caps: {} });
     client
       .getQueryCache()
-      .find({ queryKey: taskKeys.list(query) })
+      .find({ queryKey: taskKeys.page(query) })
       ?.setState({
         data: undefined,
         status: 'error',
@@ -347,26 +361,28 @@ describe('loading and errors', () => {
     expect(html).toContain(LIST_COPY.retry);
   });
 
-  it('keeps the rows and reports the failed next page with a retry button', async () => {
+  it('numbers the table pages once more than 20 tasks match, with the range text', async () => {
     const search = 'lingkup=semua';
-    const seeded = data(search, { items: [task()] });
-    const client = new QueryClient({
-      defaultOptions: { queries: { retry: false, retryOnMount: false } },
-    });
-    const query = seeded.seed.query;
-    const page = { items: [task()], nextCursor: 'c1', caps: {} };
-    client.setQueryData(taskKeys.list(query), { pages: [page], pageParams: [undefined] });
-    client
-      .getQueryCache()
-      .find({ queryKey: taskKeys.list(query) })
-      ?.setState({
-        status: 'error',
-        error: new Error('boom'),
-        fetchMeta: { fetchMore: { direction: 'forward' } },
-      });
-    const html = await render(`?${search}`, seeded, client);
+    const rows = Array.from({ length: TASK_TABLE_PAGE_SIZE }, (_, i) => task({ id: `t-${i}` }));
+    const seeded = data(search, { items: rows });
+    const first = {
+      ...seeded.seed.first,
+      items: rows,
+      nextCursor: null,
+      caps: {},
+      total: 45,
+      page: 1,
+    };
+    const html = await render(`?${search}`, { ...seeded, seed: { ...seeded.seed, first } });
+    expect(html).toContain(PAGINATION_COPY.range(1, 20, 45, 'tugas'));
+    expect(html).toContain(`aria-label="${PAGINATION_COPY.page(3)}"`);
+    expect(html).not.toContain(PAGINATION_COPY.page(4));
+  });
+
+  it('shows no pager while every task fits on one page', async () => {
+    const search = 'lingkup=semua';
+    const html = await render(`?${search}`, data(search, { items: [task()] }));
     expect(html).toContain('Pasang keramik dapur');
-    expect(html).toContain(LIST_COPY.loadMoreFailed);
-    expect(html).toContain(LIST_COPY.retry);
+    expect(html).not.toContain(PAGINATION_COPY.label);
   });
 });
