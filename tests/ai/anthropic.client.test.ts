@@ -1,10 +1,10 @@
 /** Anthropic client (A1): request shape, and every failure becomes AiUnavailableError without leaking content. */
 import { describe, expect, it } from 'bun:test';
-import { aiConfig } from '../../server/ai/ai.config';
+import { envAiConfig } from '../../server/ai/ai.config';
 import { type AiFailure, AiUnavailableError, callTool } from '../../server/ai/anthropic.client';
 import { installProviderStub, jsonResponse, TOOL_NAME, toolUse } from '../support/ai';
 
-const CFG = aiConfig({ SIMPLE_PM_AI: 'test-key-not-real', SIMPLE_PM_AI_TIMEOUT_MS: '500' }); // test-only
+const CFG = envAiConfig({ SIMPLE_PM_AI: 'test-key-not-real', SIMPLE_PM_AI_TIMEOUT_MS: '500' }); // test-only
 if (!CFG) throw new Error('test config must have a key');
 const CALL = {
   system: 'SYS',
@@ -45,7 +45,7 @@ describe('callTool', () => {
   });
 
   it('sends an OpenRouter key as a bearer token to the OpenRouter Messages endpoint', async () => {
-    const or = aiConfig({ SIMPLE_PM_AI: 'sk-or-v1-not-real' }); // test-only
+    const or = envAiConfig({ SIMPLE_PM_AI: 'sk-or-v1-not-real' }); // test-only
     if (!or) throw new Error('test config must have a key');
     reply(toolUse({ drafts: [] }));
     expect(await callTool(or, CALL)).toEqual({ drafts: [] });
@@ -100,7 +100,7 @@ describe('callTool', () => {
           init.signal?.addEventListener('abort', () => reject(init.signal?.reason));
         }),
     );
-    const slow = aiConfig({ SIMPLE_PM_AI: 'k', SIMPLE_PM_AI_TIMEOUT_MS: '30' }); // test-only
+    const slow = envAiConfig({ SIMPLE_PM_AI: 'k', SIMPLE_PM_AI_TIMEOUT_MS: '30' }); // test-only
     if (!slow) throw new Error('config');
     expect((await reasonOf(callTool(slow, CALL))).reason).toBe('timeout');
   });

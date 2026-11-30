@@ -1,10 +1,10 @@
 /** Token usage of one provider call (H-C14): reported through `onUsage`, also for a cut-off answer. */
 import { describe, expect, it } from 'bun:test';
-import { aiConfig } from '../../server/ai/ai.config';
+import { envAiConfig } from '../../server/ai/ai.config';
 import { AiUnavailableError, type AiUsage, callTool } from '../../server/ai/anthropic.client';
 import { installProviderStub, jsonResponse, TOOL_NAME, toolUse } from '../support/ai';
 
-const CFG = aiConfig({ SIMPLE_PM_AI: 'test-key-not-real' }); // test-only
+const CFG = envAiConfig({ SIMPLE_PM_AI: 'test-key-not-real' }); // test-only
 if (!CFG) throw new Error('test config must have a key');
 const CALL = {
   system: 'SYS',

@@ -1,10 +1,10 @@
 /** Messages client: image blocks in the user message and per-call timeout/max_tokens overrides. */
 import { describe, expect, it } from 'bun:test';
-import { aiConfig } from '../../server/ai/ai.config';
+import { envAiConfig } from '../../server/ai/ai.config';
 import { AiUnavailableError, type ContentBlock, callTool } from '../../server/ai/anthropic.client';
 import { installProviderStub, jsonResponse, TOOL_NAME, toolUse } from '../support/ai';
 
-const CFG = aiConfig({ SIMPLE_PM_AI: 'test-key-not-real', SIMPLE_PM_AI_TIMEOUT_MS: '30' }); // test-only
+const CFG = envAiConfig({ SIMPLE_PM_AI: 'test-key-not-real', SIMPLE_PM_AI_TIMEOUT_MS: '30' }); // test-only
 if (!CFG) throw new Error('test config must have a key');
 const TOOL = { name: TOOL_NAME, description: 'd', input_schema: { type: 'object' } };
 const BLOCKS: ContentBlock[] = [
@@ -35,7 +35,7 @@ describe('callTool with content blocks', () => {
   });
 
   it('works the same through OpenRouter (same Messages body, bearer key)', async () => {
-    const or = aiConfig({ SIMPLE_PM_AI: 'sk-or-v1-not-real' }); // test-only
+    const or = envAiConfig({ SIMPLE_PM_AI: 'sk-or-v1-not-real' }); // test-only
     if (!or) throw new Error('config');
     provider.answer({ text: 'x' });
     await callTool(or, { system: 'S', user: BLOCKS, tool: TOOL });

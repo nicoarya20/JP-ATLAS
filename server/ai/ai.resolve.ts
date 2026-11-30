@@ -1,0 +1,152 @@
+/**
+ * Picks the AI settings one feature runs with: its own DB slot, else the `default` slot, else the
+ * `SIMPLE_PM_AI*` env config, else nothing. Slots are loaded and decrypted once and cached 60 s.
+ *
+ * Base URL safety (SSRF) is enforced when a slot is saved; the resolver does not re-resolve DNS.
+ */
+import { logger } from '../logger';
+import {
+  DEFAULT_AI_MAX_TOKENS,
+  DEFAULT_AI_TIMEOUT_MS,
+  envAiConfig,
+  MAX_AI_MAX_TOKENS,
+  MAX_AI_TIMEOUT_MS,
+} from './ai.config';
+import { decryptKey, masterKeyReady } from './ai.crypto';
+import { AI_FEATURES, type AiFeature } from './ai.features';
+import { listSlots } from './ai.slots.repo';
+import type { ResolvedAi } from './ai.types';
+
+export type ActiveSource = 'db' | 'default' | 'env' | 'none';
+type SlotProblem = 'decrypt_failed' | 'disabled' | 'no_key';
+type ResolvableFeature = Exclude<AiFeature, 'default'>;
+
+type SlotRow = Awaited<ReturnType<typeof listSlots>>[number];
+type Loaded = { row: SlotRow; apiKey: string | null; decryptFailed: boolean };
+type Cache = { at: number; slots: Map<AiFeature, Loaded> };
+
+const CACHE_TTL_MS = 60_000;
+const CACHE_KEY = '__simplePmAiSlots';
+const g = globalThis as unknown as Record<string, Cache | null | undefined>;
+
+/** Drops the cached slots so the next call re-reads the database (after a save or an ops reset). */
+export function invalidateAiSlots(): void {
+  g[CACHE_KEY] = null;
+}
+
+/** Primary slots with their keys decrypted, or null when the database cannot be read. */
+async function loadSlots(): Promise<Map<AiFeature, Loaded> | null> {
+  const hit = g[CACHE_KEY];
+  if (hit && Date.now() - hit.at < CACHE_TTL_MS) return hit.slots;
+  try {
+    const slots = new Map<AiFeature, Loaded>();
+    for (const row of await listSlots()) {
+      if (row.role !== 'primary') continue;
+      const apiKey = await decryptKey(row);
+      slots.set(row.feature, { row, apiKey, decryptFailed: Boolean(row.keyCiphertext) && !apiKey });
+    }
+    g[CACHE_KEY] = { at: Date.now(), slots };
+    return slots;
+  } catch (err) {
+    logger.warn(
+      { err: err instanceof Error ? err.message : String(err) },
+      'ai provider slots could not be read; falling back to env',
+    );
+    return null;
+  }
+}
+
+/** Ollama and custom OpenAI-compatible endpoints may run without a key. */
+function keylessAllowed(row: SlotRow): boolean {
+  return row.preset === 'ollama' || (row.adapter === 'openai_chat' && row.preset === 'custom');
+}
+
+function problemOf({ row, apiKey, decryptFailed }: Loaded): SlotProblem | null {
+  if (!row.enabled) return 'disabled';
+  if (decryptFailed) return 'decrypt_failed';
+  if (!apiKey && !keylessAllowed(row)) return 'no_key';
+  return null;
+}
+
+function toResolved(l: Loaded, source: 'db' | 'default'): ResolvedAi {
+  const { row } = l;
+  return {
+    adapter: row.adapter,
+    source,
+    slotId: row.id,
+    provider: row.preset === 'openrouter' ? 'openrouter' : 'anthropic',
+    keyRecognized: true,
+    auth: row.preset === 'anthropic' ? 'x-api-key' : 'bearer',
+    apiKey: l.apiKey ?? '',
+    baseUrl: row.baseUrl.replace(/\/+$/, ''),
+    model: row.model,
+    timeoutMs: Math.min(row.timeoutMs ?? DEFAULT_AI_TIMEOUT_MS, MAX_AI_TIMEOUT_MS),
+    maxTokens: Math.min(row.maxTokens ?? DEFAULT_AI_MAX_TOKENS, MAX_AI_MAX_TOKENS),
+  };
+}
+
+/** The usable slots by feature, empty when the master key is not ready or the database is down. */
+async function usableSlots(): Promise<Map<AiFeature, Loaded>> {
+  if (!masterKeyReady()) return new Map();
+  return (await loadSlots()) ?? new Map();
+}
+
+/** The settings `feature` runs with, or null when nothing is configured. */
+export async function resolveAi(feature: ResolvableFeature): Promise<ResolvedAi | null> {
+  const slots = await usableSlots();
+  const own = slots.get(feature);
+  if (own && !problemOf(own)) return toResolved(own, 'db');
+  const dflt = slots.get('default');
+  if (dflt && !problemOf(dflt)) return toResolved(dflt, 'default');
+  return envAiConfig();
+}
+
+/** True when `resolveAi(feature)` would find settings. */
+export async function aiAvailable(feature: ResolvableFeature): Promise<boolean> {
+  return (await resolveAi(feature)) !== null;
+}
+
+/** Where each feature gets its settings from, for the super-admin settings page; never includes a key. */
+export async function describeSources(): Promise<{
+  masterKeyReady: boolean;
+  env: {
+    configured: boolean;
+    provider: string | null;
+    model: string | null;
+    keyLast4: string | null;
+  };
+  features: Array<{
+    feature: AiFeature;
+    active: ActiveSource;
+    usable: boolean;
+    problem: SlotProblem | null;
+  }>;
+}> {
+  const ready = masterKeyReady();
+  const slots = await usableSlots();
+  const env = envAiConfig();
+  const dflt = slots.get('default');
+  const dfltOk = dflt ? !problemOf(dflt) : false;
+  const fallback: ActiveSource = env ? 'env' : 'none';
+
+  const features = AI_FEATURES.map((feature) => {
+    const own = slots.get(feature);
+    const problem = own ? problemOf(own) : null;
+    let active: ActiveSource;
+    if (own && !problem) active = 'db';
+    else if (feature !== 'default' && dfltOk) active = 'default';
+    else active = fallback;
+    return { feature, active, usable: active !== 'none', problem };
+  });
+
+  return {
+    masterKeyReady: ready,
+    env: {
+      configured: env !== null,
+      provider: env?.provider ?? null,
+      model: env?.model ?? null,
+      keyLast4: env ? env.apiKey.slice(-4) : null,
+    },
+    features,
+  };
+}
