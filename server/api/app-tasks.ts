@@ -19,6 +19,18 @@ import { taskGroupsApi } from './app-tasks.groups';
 import { asList, FormOptionsQuery, ListQuery, PeopleQuery } from './app-tasks.schema';
 import { taskWriteApi } from './app-tasks.write';
 
+/** The 400 bodies of the list; Indonesian, with the step that fixes it. */
+const LIST_REFUSALS = {
+  BAD_CURSOR: {
+    error: 'Halaman daftar tidak dikenali. Muat ulang daftar dari awal.',
+    code: 'BAD_CURSOR',
+  },
+  PAGE_WITH_CURSOR: {
+    error: 'Pakai nomor halaman atau kursor, jangan keduanya. Muat ulang daftar dari awal.',
+    code: 'PAGE_WITH_CURSOR',
+  },
+} as const;
+
 export const tasksApi = new Elysia({ prefix: '/tasks' })
   .use(appContext)
   .use(taskWriteApi)
@@ -26,8 +38,10 @@ export const tasksApi = new Elysia({ prefix: '/tasks' })
   .use(taskDraftApi)
   .use(taskGroupsApi)
   /**
-   * One page of tasks the caller may see: `{ items, nextCursor, caps }`. `scope=project` needs a
-   * `projectId` (422 otherwise); a malformed or foreign cursor answers 400 `BAD_CURSOR`.
+   * One page of tasks the caller may see: `{ items, nextCursor, caps }` (keyset), or with `page`
+   * `{ items, nextCursor: null, caps, total, page }` (numbered). `scope=project` needs a
+   * `projectId` (422 otherwise); a malformed or foreign cursor answers 400 `BAD_CURSOR`, and
+   * `page` with `cursor` 400 `PAGE_WITH_CURSOR`.
    */
   .get(
     '/',
@@ -49,16 +63,15 @@ export const tasksApi = new Elysia({ prefix: '/tasks' })
           sort: query.sort,
           limit: query.limit,
           cursor: query.cursor,
+          page: query.page,
         },
         requestClock(),
       );
-      if (!result.ok) {
-        return status(400, {
-          error: 'Halaman daftar tidak dikenali. Muat ulang daftar dari awal.',
-          code: 'BAD_CURSOR',
-        });
-      }
-      return { items: result.items, nextCursor: result.nextCursor, caps: result.caps };
+      if (!result.ok) return status(400, LIST_REFUSALS[result.code]);
+      const { items, nextCursor, caps, total, page } = result;
+      return page === undefined
+        ? { items, nextCursor, caps }
+        : { items, nextCursor, caps, total, page };
     },
     { query: ListQuery },
   )

@@ -25,9 +25,16 @@ const many = <const T extends string>(values: readonly T[]) =>
 export const asList = <T>(v: T | T[] | undefined): T[] | undefined =>
   v === undefined ? undefined : Array.isArray(v) ? v : [v];
 
-/** Query of `GET /tasks`. */
+/**
+ * Highest numbered page `GET /tasks?page=` accepts; with the largest `limit` that is an OFFSET of
+ * about a million rows, far past any team's list, so a forged page cannot ask for more.
+ */
+export const TASK_PAGE_NUMBER_MAX = 10_000;
+
+/** Query of `GET /tasks`: keyset `cursor` by default, or a numbered `page` (never both). */
 export const ListQuery = t.Object({
   ...CursorQuery.properties,
+  page: t.Optional(t.Numeric({ minimum: 1, maximum: TASK_PAGE_NUMBER_MAX, multipleOf: 1 })),
   scope: t.Optional(oneOf(TASK_LIST_SCOPES)),
   projectId: t.Optional(t.String({ minLength: 1 })),
   status: many(TASK_STATUSES),
