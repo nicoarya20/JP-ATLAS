@@ -9,6 +9,7 @@ import { Alert, Box, Button, Group, SimpleGrid, Stack, Text, TextInput } from '@
 import { DateInput, TimeInput } from '@mantine/dates';
 import type { UseFormReturnType } from '@mantine/form';
 import { EVENT_LOCATION_TEXT_MAX, EVENT_TITLE_MAX } from '@server/event/events.dto';
+import type { MouseEvent } from 'react';
 import { FiAlertCircle, FiChevronDown, FiChevronUp } from 'react-icons/fi';
 import { Link } from 'react-router';
 import {
@@ -38,6 +39,8 @@ type Props = {
   /** The sentence for a refused save; field messages sit on their own fields. */
   serverError: string | null;
   cancelTo: string;
+  /** Edit mode: Batal goes back through history instead of pushing the detail again. */
+  onCancelClick?: (e: MouseEvent<HTMLAnchorElement>) => void;
   /** Set in edit mode: project and guests are read out, and the submit button changes its label. */
   locked?: EventFormLocked;
   /** Called by the native submit; `EventForm` passes `form.onSubmit(...)`. */
@@ -52,6 +55,7 @@ export function EventFormView({
   saving,
   serverError,
   cancelTo,
+  onCancelClick,
   locked,
   onSubmit,
 }: Props) {
@@ -160,7 +164,7 @@ export function EventFormView({
           </Alert>
         )}
         <Group justify="flex-end" gap="xs" wrap="wrap">
-          <Button component={Link} to={cancelTo} variant="default">
+          <Button component={Link} to={cancelTo} onClick={onCancelClick} variant="default">
             {COPY.cancel}
           </Button>
           <Button type="submit" loading={saving}>

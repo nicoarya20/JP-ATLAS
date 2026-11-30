@@ -8,6 +8,7 @@ import { ActionIcon, Menu, Stack, Text } from '@mantine/core';
 import { FiEdit2, FiMoreHorizontal, FiTrash2, FiXCircle } from 'react-icons/fi';
 import { useNavigate } from 'react-router';
 import { capReason, isShown } from '~/components/tasks/task-caps';
+import { FROM_EVENT_DETAIL } from '~/lib/event-return';
 import type { EventDetail } from '~/lib/events-api';
 import { eventEditHref } from '~/lib/events-api';
 import type { EventStatus } from '~/lib/events-format';
@@ -73,7 +74,7 @@ export function EventDetailMenu({ event, status, afterDelete, afterRestore }: Pr
           <Menu.Item
             leftSection={<FiEdit2 size="1.25em" aria-hidden />}
             disabled={event.can.update !== true}
-            onClick={() => void navigate(eventEditHref(event.id))}
+            onClick={() => void navigate(eventEditHref(event.id), { state: FROM_EVENT_DETAIL })}
           >
             <Stack gap={4}>
               <Text inherit>{ACTION_COPY.editItem}</Text>

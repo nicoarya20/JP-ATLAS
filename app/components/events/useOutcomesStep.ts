@@ -6,9 +6,8 @@
  */
 import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
-import { useNavigate } from 'react-router';
 import { notify } from '~/components/ui/notify';
-import { eventHref, eventKeys } from '~/lib/events-api';
+import { eventKeys } from '~/lib/events-api';
 import {
   confirmOutcomes,
   extractOutcomes,
@@ -22,13 +21,14 @@ import { describeApiError } from '~/lib/http';
 import { OUTCOMES_COPY as C } from './event-outcomes.copy';
 import { codeMessage } from './event-outcomes.view';
 import { aiErrorMessage } from './useNoteTextStep';
+import { useReturnToEvent } from './useReturnToEvent';
 
 /** The card whose task the server refused, and why. */
 export type Refused = { outcomeId: string; message: string };
 
 export function useOutcomesStep(eventId: string, view: OutcomesView) {
   const queryClient = useQueryClient();
-  const navigate = useNavigate();
+  const { goBack } = useReturnToEvent(eventId);
   const key = outcomeKeys.detail(eventId);
   const [pendingId, setPendingId] = useState<string | null>(null);
   const [confirming, setConfirming] = useState(false);
@@ -97,7 +97,7 @@ export function useOutcomesStep(eventId: string, view: OutcomesView) {
       if (res.ok) {
         notify.success(C.created(res.value.createdTasks.length));
         await queryClient.invalidateQueries({ queryKey: eventKeys.all });
-        navigate(eventHref(eventId));
+        goBack();
         return;
       }
       if (res.kind === 'changed') {

@@ -15,6 +15,7 @@ import { OUTCOMES_COPY as C } from './event-outcomes.copy';
 import { NoteTextStep } from './NoteTextStep';
 import { OutcomesStep } from './OutcomesStep';
 import { OutcomesSummary } from './OutcomesSummary';
+import { useReturnToEvent } from './useReturnToEvent';
 
 type Props = {
   step: NoteStep;
@@ -49,13 +50,15 @@ function Body(props: Props) {
 
 export function EventNotesPage(props: Props) {
   const { event } = props;
+  const { onLinkClick } = useReturnToEvent(event.id);
   return (
     <PageContainer size="narrow">
       <Box>
-        {/* A plain link, not BackLink: going back in history would only return to the other step. */}
+        {/* Still a Link (new tab, SSR); a plain click pops to the detail or replaces with it. */}
         <Button
           component={Link}
           to={eventHref(event.id)}
+          onClick={onLinkClick}
           variant="subtle"
           px="xs"
           leftSection={<FiArrowLeft size="1.25em" aria-hidden />}
