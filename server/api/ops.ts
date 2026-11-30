@@ -2,6 +2,7 @@
 import { sql } from 'drizzle-orm';
 import { Elysia } from 'elysia';
 import { APP_VERSION } from '../app-info';
+import { invalidateAiSlots } from '../ai/ai.resolve';
 import { AUDIT_ACTIONS, audit } from '../audit';
 import { db } from '../db';
 import { env } from '../env';
@@ -32,6 +33,11 @@ export const RESET_TARGETS = {
     label: 'Cache settings',
     description: 'Baca ulang baris app_setting dari database.',
     run: () => invalidateSettingsCache(),
+  },
+  ai: {
+    label: 'Cache provider AI',
+    description: 'Baca ulang slot provider AI dari database.',
+    run: () => invalidateAiSlots(),
   },
   logs: {
     label: 'Buffer log server',

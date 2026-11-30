@@ -64,12 +64,13 @@ describe('ops API', () => {
     expect(logBuffer.size()).toBe(0);
     expect((await call('/ops/reset/nope', { method: 'POST' })).status).toBe(404);
     expect(Object.keys(RESET_TARGETS).sort()).toEqual([
+      'ai',
       'file-health',
       'limiter',
       'logs',
       'settings',
     ]);
     const targets = await call('/ops/reset-targets');
-    expect((targets.body as unknown as Array<{ key: string }>).length).toBe(4);
+    expect((targets.body as unknown as Array<{ key: string }>).length).toBe(5);
   });
 });
