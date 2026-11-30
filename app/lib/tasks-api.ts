@@ -9,24 +9,34 @@ import type { TaskCounts, TaskDetail, TaskListItem } from '@server/task/task.dto
 import { ENABLED_TASK_ACTIONS } from '@server/task/task.limits';
 import type { TimelineEntry } from '@server/task/task-timeline.query';
 import type { TransitionResult } from '@server/task/task-workflow.service';
-import { type InfiniteData, useInfiniteQuery, useQuery } from '@tanstack/react-query';
+import {
+  type InfiniteData,
+  keepPreviousData,
+  useInfiniteQuery,
+  useQuery,
+} from '@tanstack/react-query';
 import { TASK_ERROR_MESSAGES } from '../components/tasks/tasks.copy';
 import { client } from './eden';
 import { ApiError, type ApiIssue, describeApiError, redirectToSession } from './http';
 import type { TaskListQuery } from './tasks-filters';
 
 export type { TaskCounts, TaskDetail, TaskListItem };
-/** One keyset page; `caps.createTask` absent = the "Tugas baru" button is hidden. */
+/** One page; `caps.createTask` absent = the "Tugas baru" button is hidden. `total`/`page` only when numbered. */
 export type TaskPage = {
   items: TaskListItem[];
   nextCursor: string | null;
   caps: { createTask?: CapValue };
+  total?: number;
+  page?: number;
 };
+/** One numbered page (`?page=`): `total` counts every task the filters let through. */
+export type TaskNumberedPage = TaskPage & { total: number; page: number };
 
 /** React-query keys; invalidate `taskKeys.all` after any write so lists, counts and detail agree. */
 export const taskKeys = {
   all: ['tasks'] as const,
   list: (q: TaskListQuery) => ['tasks', 'list', q] as const,
+  page: (q: TaskListQuery & { page: number }) => ['tasks', 'page', q] as const,
   counts: () => ['tasks', 'counts'] as const,
   detail: (ref: string) => ['tasks', 'detail', ref] as const,
   timeline: (ref: string) => ['tasks', 'timeline', ref] as const,
@@ -101,9 +111,18 @@ export function unwrapTask<T>(res: EdenResult<T>, onUnauthorized = redirectToSes
 }
 
 export async function fetchTasks(query: TaskListQuery, cursor?: string): Promise<TaskPage> {
+  // A cursor continues a keyset list; the server refuses it next to `page` (PAGE_WITH_CURSOR).
+  const { page: _page, ...keyset } = query;
   return unwrapTask(
-    await client.api.app.tasks.get({ query: cursor ? { ...query, cursor } : query }),
+    await client.api.app.tasks.get({ query: cursor ? { ...keyset, cursor } : query }),
   ) as TaskPage;
+}
+
+/** One numbered page of `query`; `total`/`page` are always present because `page` is sent. */
+export async function fetchTaskPage(query: TaskListQuery, page: number): Promise<TaskNumberedPage> {
+  return unwrapTask(
+    await client.api.app.tasks.get({ query: { ...query, page } }),
+  ) as TaskNumberedPage;
 }
 
 export async function fetchTaskCounts(): Promise<TaskCounts> {
@@ -128,6 +147,27 @@ export function useTaskList(
     queryFn: ({ pageParam }) => fetchTasks(query, pageParam),
     initialPageParam: undefined as string | undefined,
     getNextPageParam: (last) => last.nextCursor ?? undefined,
+    initialData: opts.initialData,
+    initialDataUpdatedAt: opts.initialDataUpdatedAt,
+    enabled: opts.enabled,
+  });
+}
+
+/**
+ * Numbered page `page` of `query` (Tabel view; Kanban calls it per column with its own `status`).
+ * `page` overrides any `query.page`; the previous page stays on screen while the next one loads
+ * (`isPlaceholderData`), so the pager does not jump to a skeleton.
+ */
+export function useTaskPage(
+  query: TaskListQuery,
+  page: number,
+  opts: { initialData?: TaskNumberedPage; initialDataUpdatedAt?: number; enabled?: boolean } = {},
+) {
+  const q = { ...query, page };
+  return useQuery({
+    queryKey: taskKeys.page(q),
+    queryFn: () => fetchTaskPage(query, page),
+    placeholderData: keepPreviousData,
     initialData: opts.initialData,
     initialDataUpdatedAt: opts.initialDataUpdatedAt,
     enabled: opts.enabled,

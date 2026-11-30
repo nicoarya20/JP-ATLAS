@@ -36,6 +36,8 @@ describe('parseTaskFilters', () => {
       tenggat: 'minggu-ini',
       urut: 'prioritas',
       q: 'Cat',
+      tampilan: 'tabel',
+      hal: 1,
     });
   });
 
@@ -89,6 +91,8 @@ describe('round trip URL ⇄ filters', () => {
       tenggat: null,
       urut: 'dibuat',
       q: 'pasang keramik',
+      tampilan: 'kanban',
+      hal: 1,
     },
     { ...DEFAULT_TASK_FILTERS, lingkup: 'semua', status: 'belum', tenggat: 'terlambat' },
   ];
@@ -124,6 +128,8 @@ describe('toTaskQuery', () => {
       q: 'Cat',
       sort: 'due',
       limit: 10,
+      // The flat Tabel view pages by number (Tampilan Tugas V1).
+      page: 1,
     });
   });
 

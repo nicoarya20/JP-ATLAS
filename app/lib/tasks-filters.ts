@@ -6,6 +6,7 @@
 import type { ScheduleGroup } from '@server/metrics/schedule';
 import type { ProjectPriority, TaskStatus } from '@server/pm/enums';
 import { TASK_SEARCH_MAX, type TaskListScope, type TaskSort } from '@server/task/task.limits';
+import { TASK_PAGE_NUMBER_MAX } from '@server/task/task.paging';
 import {
   DUE_SLUGS,
   dueApplies,
@@ -19,8 +20,18 @@ import {
   type TaskSortSlug,
   type TaskStatusSlug,
 } from './tasks-filter-slugs';
-import { readEnum, readList, readString } from './use-url-filters';
+import {
+  isNumberedTable,
+  statusChipsApply,
+  TASK_PAGE_SIZE,
+  TASK_TABLE_PAGE_SIZE,
+  TASK_VIEW_DEFAULT,
+  TASK_VIEWS,
+  type TaskView,
+} from './tasks-view';
+import { PAGE_PARAM, readEnum, readInt, readList, readString } from './use-url-filters';
 
+export { isGroupedView } from './tasks-view';
 export type { PrioritySlug, TaskDueSlug, TaskScopeSlug, TaskSortSlug, TaskStatusSlug };
 export { PRIORITY_SLUGS };
 
@@ -33,6 +44,8 @@ export const TASK_FILTER_PARAMS = {
   due: 'tenggat',
   sort: 'urut',
   q: 'q',
+  view: 'tampilan',
+  page: PAGE_PARAM,
 } as const;
 
 /** `orang=saya`: the signed-in reader, resolved to an id by `toTaskQuery`. */
@@ -51,6 +64,9 @@ export type TaskFilters = {
   tenggat: TaskDueSlug | null;
   urut: TaskSortSlug;
   q: string;
+  tampilan: TaskView;
+  /** 1-based page of the flat Tabel view; any other filter change drops it (`mergeFilterParams`). */
+  hal: number;
 };
 
 export const DEFAULT_TASK_FILTERS: TaskFilters = {
@@ -62,10 +78,9 @@ export const DEFAULT_TASK_FILTERS: TaskFilters = {
   tenggat: null,
   urut: 'tenggat',
   q: '',
+  tampilan: TASK_VIEW_DEFAULT,
+  hal: 1,
 };
-
-/** Page size of one keyset page; the server clamps it to `MAX_PAGE_SIZE` anyway. */
-export const TASK_PAGE_SIZE = 30;
 
 const keysOf = <T extends object>(o: T) => Object.keys(o) as (keyof T & string)[];
 const isSlug = <T extends object>(o: T, v: string): v is keyof T & string => Object.hasOwn(o, v);
@@ -85,6 +100,8 @@ export function parseTaskFilters(sp: URLSearchParams): TaskFilters {
     tenggat: dueApplies(status) && isSlug(DUE_SLUGS, due) ? due : null,
     urut: readEnum(sp, P.sort, keysOf(SORT_SLUGS), D.urut),
     q: readString(sp, P.q).slice(0, TASK_SEARCH_MAX),
+    tampilan: readEnum(sp, P.view, TASK_VIEWS, D.tampilan),
+    hal: readInt(sp, P.page, { fallback: D.hal, min: 1, max: TASK_PAGE_NUMBER_MAX }),
   };
 }
 
@@ -101,10 +118,12 @@ export function taskFiltersToParams(f: TaskFilters): URLSearchParams {
   if (f.tenggat) sp.set(P.due, f.tenggat);
   if (f.urut !== D.urut) sp.set(P.sort, f.urut);
   if (f.q.trim()) sp.set(P.q, f.q.trim());
+  if (f.tampilan !== D.tampilan) sp.set(P.view, f.tampilan);
+  if (f.hal !== D.hal) sp.set(P.page, String(f.hal));
   return sp;
 }
 
-/** Query for `GET /api/app/tasks` (names from `server/api/app-tasks.schema.ts`); the cursor is added per page. */
+/** Query for `GET /api/app/tasks` (`server/api/app-tasks.schema.ts`); `page` only in the flat Tabel view, else a per-page cursor. */
 export type TaskListQuery = {
   scope: TaskListScope;
   projectId?: string;
@@ -115,6 +134,7 @@ export type TaskListQuery = {
   due?: ScheduleGroup;
   sort: TaskSort;
   limit: number;
+  page?: number;
 };
 
 export type TaskQueryContext = {
@@ -137,6 +157,7 @@ export function toTaskQuery(f: TaskFilters, ctx: TaskQueryContext): TaskListQuer
   const person = personApplies(f, Boolean(ctx.lockedProjectId)) ? f.orang : null;
   const assigneeId = person === PERSON_ME ? ctx.viewerId : (person ?? undefined);
   const q = f.q.trim();
+  const numbered = isNumberedTable(f, ctx);
   return {
     scope: ctx.lockedProjectId ? 'project' : SCOPE_SLUGS[f.lingkup],
     ...(projectId ? { projectId } : {}),
@@ -146,7 +167,8 @@ export function toTaskQuery(f: TaskFilters, ctx: TaskQueryContext): TaskListQuer
     ...(q ? { q } : {}),
     ...(f.tenggat ? { due: DUE_SLUGS[f.tenggat] } : {}),
     sort: SORT_SLUGS[f.urut],
-    limit: ctx.limit ?? TASK_PAGE_SIZE,
+    limit: ctx.limit ?? (numbered ? TASK_TABLE_PAGE_SIZE : TASK_PAGE_SIZE),
+    ...(numbered ? { page: f.hal } : {}),
   };
 }
 
@@ -161,25 +183,16 @@ export const TASK_NARROWING_PARAMS = [
 ] as const;
 
 /**
- * True when a status chip other than "Aktif", a due date, project, person, priority or search
- * narrows the list, so an empty result says "no match" and offers "Hapus saringan" instead of the
- * first-use text.
+ * True when a status chip other than "Aktif" (not in Kanban), a due date, project, person, priority
+ * or search narrows the list, so an empty result offers "Hapus saringan" instead of the first-use text.
  */
 export function hasTaskFilters(f: TaskFilters, opts: { lockedProjectId?: string } = {}): boolean {
   return (
-    f.status !== DEFAULT_TASK_FILTERS.status ||
+    (statusChipsApply(f) && f.status !== DEFAULT_TASK_FILTERS.status) ||
     f.tenggat !== null ||
     (!opts.lockedProjectId && f.proyek !== null) ||
     (f.orang !== null && personApplies(f, Boolean(opts.lockedProjectId))) ||
     f.prioritas.length > 0 ||
     f.q.trim() !== ''
   );
-}
-
-/**
- * "Tugas saya" is shown in schedule groups; only open tasks belong to one, a project tab is a plain
- * list, and picking one due date already is a single group, shown as a flat list.
- */
-export function isGroupedView(f: TaskFilters, opts: { lockedProjectId?: string } = {}): boolean {
-  return !opts.lockedProjectId && f.lingkup === 'saya' && f.status === 'aktif' && !f.tenggat;
 }
