@@ -33,8 +33,11 @@ export const notify = {
   fail(title: string, err: unknown) {
     notify.error(title, err instanceof Error ? err.message : FALLBACK_ERROR);
   },
-  /** Confirmation with an "Urungkan" button, available for `UNDO_WINDOW_SECONDS` (T1 undo, no dialog). */
-  undo(message: string, onUndo: () => void) {
+  /**
+   * Confirmation with an "Urungkan" button, available for `UNDO_WINDOW_SECONDS` (T1 undo, no dialog).
+   * `label` renames the button where the screen has its own word for it ("Kembalikan").
+   */
+  undo(message: string, onUndo: () => void, label: string = UNDO_LABEL) {
     const id = `undo-${++undoSeq}`;
     notifications.show({
       id,
@@ -54,7 +57,7 @@ export const notify = {
               onUndo();
             },
           },
-          UNDO_LABEL,
+          label,
         ),
       ),
     });
