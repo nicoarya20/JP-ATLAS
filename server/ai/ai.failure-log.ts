@@ -4,8 +4,8 @@
  * anything else (timeout, rate limit, 5xx) is transient and stays `warn`. Never logs the key itself.
  */
 import { logger } from '../logger';
+import type { AiUnavailableError } from './ai.client';
 import type { AiConfig } from './ai.config';
-import type { AiUnavailableError } from './anthropic.client';
 
 const HTTP_UNAUTHORIZED = 401;
 const HTTP_FORBIDDEN = 403;

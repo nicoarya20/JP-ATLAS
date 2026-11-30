@@ -6,9 +6,9 @@
  * outcomes or a provider message.
  */
 import { logger } from '../logger';
-import { resolveAi } from './ai.resolve';
+import { AiUnavailableError, type AiUsage, callTool } from './ai.client';
 import { logProviderFailure } from './ai.failure-log';
-import { AiUnavailableError, type AiUsage, callTool } from './anthropic.client';
+import { resolveAi } from './ai.resolve';
 import {
   MEETING_AI_TIMEOUT_MS,
   MEETING_NOTE_TEXT_MAX,

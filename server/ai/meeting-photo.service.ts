@@ -6,14 +6,9 @@
  */
 import { logger } from '../logger';
 import { RateLimiter } from '../rate-limit';
-import { resolveAi } from './ai.resolve';
+import { AiUnavailableError, type AiUsage, callTool, type ImageMediaType } from './ai.client';
 import { logProviderFailure } from './ai.failure-log';
-import {
-  AiUnavailableError,
-  type AiUsage,
-  callTool,
-  type ImageMediaType,
-} from './anthropic.client';
+import { resolveAi } from './ai.resolve';
 import {
   MEETING_AI_RATE_MAX,
   MEETING_AI_RATE_WINDOW_MS,

@@ -4,7 +4,7 @@
  * draft, validates it, and lets the code (not the model) match names and compute dates. Logs carry
  * ids, latency and an outcome word only: never the story or the draft itself.
  *
- * Model/provider settings (plan §1.1): decided to reuse `aiConfig()` exactly as `task-draft.*`
+ * Model/provider settings (plan §1.1): decided to reuse `envAiConfig`/`resolveAi` exactly as `task-draft.*`
  * already reads it (`SIMPLE_PM_AI`, `SIMPLE_PM_AI_MODEL`, …) — no separate env var for this
  * feature. `envman run claude:nico-opus` only configured the implementing agent's own session
  * model and is unrelated to how this module reads its provider settings at runtime.
@@ -14,9 +14,9 @@ import type { Principal } from '../access/types';
 import { logger } from '../logger';
 import type { PmCode } from '../pm/errors';
 import type { TaskClock } from '../task/task.dto';
-import { resolveAi } from './ai.resolve';
+import { AiUnavailableError, type AiUsage, callTool } from './ai.client';
 import { logProviderFailure } from './ai.failure-log';
-import { AiUnavailableError, type AiUsage, callTool } from './anthropic.client';
+import { resolveAi } from './ai.resolve';
 import { composeProjectDraft } from './project-draft.compose';
 import { PROJECT_DRAFT_CODES, PROJECT_DRAFT_TEXT_MAX } from './project-draft.limits';
 import { matchDraftPeople } from './project-draft.people';

@@ -1,7 +1,7 @@
 /** Anthropic client (A1): request shape, and every failure becomes AiUnavailableError without leaking content. */
 import { describe, expect, it } from 'bun:test';
+import { type AiFailure, AiUnavailableError, callTool } from '../../server/ai/ai.client';
 import { envAiConfig } from '../../server/ai/ai.config';
-import { type AiFailure, AiUnavailableError, callTool } from '../../server/ai/anthropic.client';
 import { installProviderStub, jsonResponse, TOOL_NAME, toolUse } from '../support/ai';
 
 const CFG = envAiConfig({ SIMPLE_PM_AI: 'test-key-not-real', SIMPLE_PM_AI_TIMEOUT_MS: '500' }); // test-only

@@ -9,9 +9,9 @@ import { logger } from '../logger';
 import type { PmCode } from '../pm/errors';
 import { RateLimiter } from '../rate-limit';
 import type { TaskClock } from '../task/task.dto';
-import { resolveAi } from './ai.resolve';
+import { AiUnavailableError, type AiUsage, callTool } from './ai.client';
 import { logProviderFailure } from './ai.failure-log';
-import { AiUnavailableError, type AiUsage, callTool } from './anthropic.client';
+import { resolveAi } from './ai.resolve';
 import { composeDrafts } from './task-draft.compose';
 import {
   TASK_DRAFT_CODES,

@@ -1,7 +1,7 @@
 /** Messages client: image blocks in the user message and per-call timeout/max_tokens overrides. */
 import { describe, expect, it } from 'bun:test';
+import { AiUnavailableError, type ContentBlock, callTool } from '../../server/ai/ai.client';
 import { envAiConfig } from '../../server/ai/ai.config';
-import { AiUnavailableError, type ContentBlock, callTool } from '../../server/ai/anthropic.client';
 import { installProviderStub, jsonResponse, TOOL_NAME, toolUse } from '../support/ai';
 
 const CFG = envAiConfig({ SIMPLE_PM_AI: 'test-key-not-real', SIMPLE_PM_AI_TIMEOUT_MS: '30' }); // test-only
