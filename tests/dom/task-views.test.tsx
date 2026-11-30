@@ -5,6 +5,7 @@
  */
 import '../support/dom-env';
 import { afterEach, beforeEach, describe, expect, spyOn, test } from 'bun:test';
+import { KANBAN_COPY } from '../../app/components/tasks/kanban/kanban';
 import { TaskFilters } from '../../app/components/tasks/TaskFilters';
 import { TaskListView } from '../../app/components/tasks/TaskListView';
 import { TASK_VIEW_COPY } from '../../app/components/tasks/TaskViewSwitch';
@@ -99,7 +100,7 @@ describe('view switch', () => {
     expect([sp.get('lingkup'), sp.get('status'), sp.get('q')]).toEqual(['semua', 'belum', 'cat']);
     expect(sp.get('hal')).toBeNull();
     expect(screen.queryByRole('group', { name: FILTER_COPY.statusLabel })).toBeNull();
-    expect(screen.getByText('Tampilan ini sedang disiapkan')).toBeDefined();
+    expect(screen.getByRole('region', { name: KANBAN_COPY.boardLabel })).toBeDefined();
 
     fireEvent.click(radio(TASK_VIEW_COPY.tabel));
     await loaded();

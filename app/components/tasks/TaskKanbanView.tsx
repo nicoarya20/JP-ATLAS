@@ -1,32 +1,57 @@
-// SPIKE(tasks-views): diganti worker V2/V3 sebelum merge ke desktop-ui-revamp
 /**
- * Kanban board of the task list (`?tampilan=kanban`, phase 2, worker V2). Props are final
- * (`TaskViewProps` in `~/lib/tasks-view`):
- * - `query`: the URL filters as a list query without `page`; one column per status, each with
- *   `query.status = [status]` and its own numbered pages through
- *   `useTaskPage({ ...query, status: [s] }, n)` and `ListPagination` (20 per page, `TASK_TABLE_PAGE_SIZE`).
- * - `filters`: the parsed URL filters; the status chips are hidden in this view (`statusChipsApply`),
- *   so `filters.status` must not narrow the board.
- * - `viewerId`, `lockedProjectId`: as in `TaskListView` (project tab when set).
- * - `empty`: the empty state to show when no column has a task.
- * Until V2 lands it only says the view is being prepared.
+ * Kanban board of the task list (`?tampilan=kanban`): one column per status (Belum dikerjakan,
+ * Sedang dikerjakan, Selesai, Dibatalkan; Menunggu diperiksa joins when the review flow is on),
+ * side by side in a horizontal scroller that snaps per column on a phone. Each column loads its own
+ * numbered pages (`KanbanColumn`); a filter change remounts the board, so every column starts at
+ * page 1 again. Tasks move with each card's next-step button, not by dragging. `filters.status` is
+ * not used here (the status chips are hidden in this view, `statusChipsApply`).
  */
-import { FiColumns } from 'react-icons/fi';
-import { EmptyState } from '~/components/ui/EmptyState';
+import { Box, Group } from '@mantine/core';
+import type { TaskStatus } from '@server/pm/enums';
+import { useCallback, useState } from 'react';
 import type { TaskViewProps } from '~/lib/tasks-view';
+import { KanbanColumn } from './kanban/KanbanColumn';
+import { KANBAN_COPY, kanbanStatuses } from './kanban/kanban';
 
-/** Placeholder text until V2 lands; kept per stub so V2 and V3 replace their files independently. */
-const VIEW_PENDING_COPY = {
-  title: 'Tampilan ini sedang disiapkan',
-  description: 'Sementara itu, pakai tampilan Tabel untuk melihat dan mengurus tugas.',
-} as const;
+// Mantine has no scroll-snap or overscroll style props: the board scrolls sideways one column at a time.
+const SCROLLER_STYLE = { scrollSnapType: 'x proximity', overscrollBehaviorX: 'contain' } as const;
 
-export function TaskKanbanView(_props: TaskViewProps) {
+export function TaskKanbanView(props: TaskViewProps) {
+  return <KanbanBoard key={JSON.stringify(props.query)} {...props} />;
+}
+
+function KanbanBoard({ query, lockedProjectId, empty }: TaskViewProps) {
+  const statuses = kanbanStatuses();
+  const [totals, setTotals] = useState<Partial<Record<TaskStatus, number | null>>>({});
+  const onTotal = useCallback((status: TaskStatus, total: number | null) => {
+    setTotals((prev) => (prev[status] === total ? prev : { ...prev, [status]: total }));
+  }, []);
+  // The board's own empty state (first use, or "Hapus saringan") once every column has loaded empty.
+  // The columns stay mounted underneath, so a task created later brings the board back.
+  const boardEmpty = statuses.every((s) => totals[s] === 0);
+
   return (
-    <EmptyState
-      icon={FiColumns}
-      title={VIEW_PENDING_COPY.title}
-      description={VIEW_PENDING_COPY.description}
-    />
+    <>
+      {boardEmpty && empty}
+      <Box
+        role="region"
+        aria-label={KANBAN_COPY.boardLabel}
+        display={boardEmpty ? 'none' : undefined}
+        style={{ overflowX: 'auto', ...SCROLLER_STYLE }}
+        pb="xs"
+      >
+        <Group align="flex-start" wrap="nowrap" gap="md">
+          {statuses.map((status) => (
+            <KanbanColumn
+              key={status}
+              status={status}
+              query={query}
+              withProject={lockedProjectId === undefined}
+              onTotal={onTotal}
+            />
+          ))}
+        </Group>
+      </Box>
+    </>
   );
 }
