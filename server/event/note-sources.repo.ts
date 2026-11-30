@@ -1,5 +1,5 @@
 /** Queries on `event_note_source`: one event's photos and the rows the sweeper picks up. */
-import { and, count, desc, eq, isNotNull, isNull, lte } from 'drizzle-orm';
+import { and, count, desc, eq, isNotNull, isNull, lte, ne, or, sql } from 'drizzle-orm';
 import { db } from '../db';
 import { eventNoteSource, user } from '../db/schema';
 import type { EventNoteSourceStatus } from '../pm/enums';
@@ -15,6 +15,7 @@ const columns = {
   uploadedBy: eventNoteSource.uploadedBy,
   uploaderName: user.name,
   createdAt: eventNoteSource.createdAt,
+  updatedAt: eventNoteSource.updatedAt,
   deleteRawAfter: eventNoteSource.deleteRawAfter,
 } as const;
 
@@ -57,6 +58,28 @@ export const listSources = (eventId: string): Promise<NoteSourceRow[]> =>
   withUploader()
     .where(eq(eventNoteSource.eventId, eventId))
     .orderBy(desc(eventNoteSource.createdAt), desc(eventNoteSource.id));
+
+/**
+ * Claims one photo for a new read: sets it `pending` unless another read holds it, i.e. it is
+ * already `pending` and changed less than `stuckMs` ago (compared on the DB clock). False = lost.
+ */
+export async function claimForRead(eventId: string, id: string, stuckMs: number): Promise<boolean> {
+  const rows = await db
+    .update(eventNoteSource)
+    .set({ status: 'pending', updatedAt: sql`now()` })
+    .where(
+      and(
+        eq(eventNoteSource.id, id),
+        eq(eventNoteSource.eventId, eventId),
+        or(
+          ne(eventNoteSource.status, 'pending'),
+          sql`${eventNoteSource.updatedAt} < now() - ${stuckMs}::int * interval '1 millisecond'`,
+        ),
+      ),
+    )
+    .returning({ id: eventNoteSource.id });
+  return rows.length === 1;
+}
 
 export async function setResult(
   id: string,

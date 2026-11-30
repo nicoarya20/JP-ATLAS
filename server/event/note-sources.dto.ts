@@ -22,6 +22,8 @@ export type NoteSourceRow = {
   uploadedBy: string | null;
   uploaderName: string | null;
   createdAt: Date;
+  /** Last state change; tells a running read from a stuck `pending` one. */
+  updatedAt: Date;
   deleteRawAfter: Date;
 };
 

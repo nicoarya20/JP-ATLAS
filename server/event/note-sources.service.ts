@@ -26,6 +26,7 @@ import {
   dropPhoto,
   NOTE_PHOTO_MAX_BYTES,
   NOTE_PHOTO_MAX_PER_EVENT,
+  NOTE_PHOTO_STUCK_MS,
   NOTE_PHOTO_TYPES,
   openPhoto,
   photoKey,
@@ -104,18 +105,25 @@ async function forWrite(p: Principal, eventId: string): Promise<Result<Access>> 
   return ok(a);
 }
 
-/** Storage, AI and the per-user AI limit, checked before anything is stored or sent. */
-function gateAi(userId: string): Failure | null {
+/** Storage and AI switched on; checked before anything is validated, stored or sent. */
+function gateServices(): Failure | null {
   if (!storageEnabled()) return pmFail('STORAGE_DISABLED');
-  if (!aiEnabled()) {
-    const r = aiFailureResponse('disabled');
-    return { ok: false, http: r.http, body: r.body };
-  }
+  if (aiEnabled()) return null;
+  const r = aiFailureResponse('disabled');
+  return { ok: false, http: r.http, body: r.body };
+}
+
+/** The per-user AI limit; checked last, so a refused file never spends the caller's quota. */
+function gateRate(userId: string): Failure | null {
   const rate = checkMeetingAiRate(userId);
   if (!rate.limited) return null;
   const r = aiRateLimitedResponse(rate.retryAfterSeconds);
   return { ok: false, http: r.http, body: r.body, headers: r.headers };
 }
+
+/** Whether a `pending` row is a read still running (not one that died with its process). */
+const readingNow = (src: { status: string; updatedAt: Date }, now: number) =>
+  src.status === 'pending' && now - src.updatedAt.getTime() < NOTE_PHOTO_STUCK_MS;
 
 export type PhotoOutcome = { source: NoteSourceView; text: string };
 
@@ -165,8 +173,8 @@ export async function uploadPhoto(
 ): Promise<Result<PhotoOutcome>> {
   const access = await forWrite(p, eventId);
   if (!access.ok) return access;
-  const gate = gateAi(p.id);
-  if (gate) return gate;
+  const off = gateServices();
+  if (off) return off;
   if (!(file instanceof Blob) || file.size === 0)
     return raw(400, 'FILE_REQUIRED', MESSAGES.fileRequired);
   if (file.size > NOTE_PHOTO_MAX_BYTES) return raw(413, 'FILE_TOO_LARGE', MESSAGES.tooLarge);
@@ -174,6 +182,8 @@ export async function uploadPhoto(
   const ext = sniffPhoto(bytes);
   if (!ext) return raw(415, 'UNSUPPORTED_TYPE', MESSAGES.badType);
   if ((await repo.countForEvent(eventId)) >= NOTE_PHOTO_MAX_PER_EVENT) return pmFail('PHOTO_LIMIT');
+  const limited = gateRate(p.id);
+  if (limited) return limited;
 
   const key = photoKey(eventId, p.id, ext);
   const mime = NOTE_PHOTO_TYPES[ext];
@@ -198,7 +208,11 @@ export async function uploadPhoto(
   return transcribeStored(access.value, sourceId, bytes, mime);
 }
 
-/** Retry: read the stored raw photo again. */
+/**
+ * Retry: read the stored raw photo again. A `pending` row is refused while its read may still be
+ * running; past `NOTE_PHOTO_STUCK_MS` it is a read that died, and the retry may take it over. The
+ * row is claimed with a conditional update, so of two racing retries only one calls the AI.
+ */
 export async function retryPhoto(
   p: Principal,
   eventId: string,
@@ -209,11 +223,19 @@ export async function retryPhoto(
   const src = await repo.getSource(eventId, sourceId);
   if (!src) return pmFail('NOT_FOUND');
   if (!src.storageKey) return pmFail('RAW_DELETED');
-  if (src.status === 'pending') return pmFail('WRONG_STATE', MESSAGES.pending);
-  const gate = gateAi(p.id);
-  if (gate) return gate;
+  if (readingNow(src, Date.now())) return pmFail('WRONG_STATE', MESSAGES.pending);
+  const off = gateServices();
+  if (off) return off;
+  const limited = gateRate(p.id);
+  if (limited) return limited;
+  if (!(await repo.claimForRead(eventId, sourceId, NOTE_PHOTO_STUCK_MS))) {
+    return pmFail('WRONG_STATE', MESSAGES.pending);
+  }
   const bytes = await readPhoto(src.storageKey);
-  if (!bytes) return pmFail('RAW_DELETED');
+  if (!bytes) {
+    await repo.setResult(sourceId, 'failed');
+    return pmFail('RAW_DELETED');
+  }
   return transcribeStored(access.value, sourceId, bytes, src.mime);
 }
 

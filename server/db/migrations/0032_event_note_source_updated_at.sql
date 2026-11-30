@@ -1,0 +1,2 @@
+-- Why: A meeting photo whose read died with its process stays pending forever; the retry needs a last-change time to tell a stuck read from a running one.
+ALTER TABLE "event_note_source" ADD COLUMN IF NOT EXISTS "updated_at" timestamp with time zone DEFAULT now() NOT NULL;

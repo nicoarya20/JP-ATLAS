@@ -95,6 +95,9 @@ export const eventNoteSource = pgTable(
     transcript: text('transcript'),
     uploadedBy: text('uploaded_by').references(() => user.id, { onDelete: 'set null' }),
     createdAt: createdAt(),
+    // When the row last changed state; a `pending` row older than the stuck threshold is a read
+    // that died with its process, so a retry may claim it again (migration 0032).
+    updatedAt: updatedAt(),
     // Raw photos are kept only as long as needed to re-read them; the sweeper deletes after this.
     deleteRawAfter: tz('delete_raw_after').notNull(),
   },

@@ -1,11 +1,14 @@
 /** Raw meeting photos on object storage: type sniffing, keys and fail-soft object calls. */
 import { sniffImage } from '../api/app-avatar';
+import { MEETING_AI_TIMEOUT_MS } from '../ai/meeting.limits';
 import { logger } from '../logger';
 import { storage } from '../storage';
 
 export const NOTE_PHOTO_MAX_BYTES = 3 * 1024 * 1024;
 export const NOTE_PHOTO_MAX_PER_EVENT = 10;
 export const NOTE_PHOTO_RETENTION_DAYS = 30;
+/** A `pending` photo untouched this long is a read that died (twice the AI timeout); a retry may claim it. */
+export const NOTE_PHOTO_STUCK_MS = 2 * MEETING_AI_TIMEOUT_MS;
 const MS_PER_DAY = 86_400_000;
 
 /** Only photo formats the reader accepts; GIF, SVG and HEIC are refused. */

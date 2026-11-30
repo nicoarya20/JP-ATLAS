@@ -9,7 +9,10 @@ import { eventPhotosApi } from '../../server/api/app-events.photos';
 import { storageFilesApi } from '../../server/api/storage-files';
 import { db } from '../../server/db';
 import { eventNote, eventNoteSource } from '../../server/db/schema';
-import { NOTE_PHOTO_MAX_BYTES } from '../../server/event/note-sources.storage';
+import {
+  NOTE_PHOTO_MAX_BYTES,
+  NOTE_PHOTO_STUCK_MS,
+} from '../../server/event/note-sources.storage';
 import { createEventFactory } from '../event/factory.event';
 import {
   aiState,
@@ -211,6 +214,13 @@ describe('upload validation', () => {
     expect(fake.objects.size).toBe(0);
   });
 
+  it('refuses a bad file before spending the AI limit', async () => {
+    const e = await newEvent();
+    auth.as(host);
+    for (let i = 0; i < 8; i++) expect((await upload(e.id, SVG, 'x.jpg')).status).toBe(415);
+    expect((await upload(e.id)).status).toBe(201);
+  });
+
   it('answers 409 PHOTO_LIMIT at ten photos', async () => {
     const e = await newEvent();
     auth.as(host);
@@ -270,6 +280,41 @@ describe('upload and read', () => {
     expect(r.status).toBe(422);
     expect(r.body.code).toBe('PHOTO_UNREADABLE');
     expect((await rowsOf(e.id))[0]?.status).toBe('failed');
+  });
+
+  it('refuses a retry while a read runs, and takes over one stuck past the threshold', async () => {
+    const e = await newEvent();
+    auth.as(host);
+    const id = (await upload(e.id)).body.source.id as string;
+    const path = `/${e.id}/note/photos/${id}/transcribe`;
+    const setRow = (updatedAt: Date) =>
+      db
+        .update(eventNoteSource)
+        .set({ status: 'pending', updatedAt })
+        .where(eq(eventNoteSource.id, id));
+    await setRow(new Date());
+    const busy = await send('POST', path);
+    expect([busy.status, busy.body.code]).toEqual([409, 'WRONG_STATE']);
+    await setRow(new Date(Date.now() - NOTE_PHOTO_STUCK_MS - 1000));
+    const again = await send('POST', path);
+    expect([again.status, again.body.source.status]).toEqual([200, 'done']);
+  });
+
+  it('lets only one of two racing retries call the AI', async () => {
+    const e = await newEvent();
+    auth.as(host);
+    read.mockImplementationOnce(async () => ({ ok: false, reason: 'unavailable' }));
+    const id = (await upload(e.id)).body.source.id as string;
+    read.mockClear();
+    // A slow read keeps the winner's claim held while the other retry tries to take it.
+    read.mockImplementation(async () => {
+      await Bun.sleep(50);
+      return { ok: true, text: 'Rapat setuju.', legibility: 'full' };
+    });
+    const path = `/${e.id}/note/photos/${id}/transcribe`;
+    const both = await Promise.all([send('POST', path), send('POST', path)]);
+    expect(both.map((r) => r.status).sort()).toEqual([200, 409]);
+    expect(read).toHaveBeenCalledTimes(1);
   });
 
   it('answers 410 RAW_DELETED when retrying a swept photo', async () => {
