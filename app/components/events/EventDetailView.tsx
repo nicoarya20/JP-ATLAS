@@ -1,7 +1,8 @@
 /**
  * The event detail body (S7 E-11, P6 §4): title, status and kind, the canceled banner, when and
- * where, agenda, guests and the typed minutes (`EventNotes`, H-D3a). There is no edit form and no
- * guest editing here; the actions live in the ⋯ menu and follow the server's `can{}`.
+ * where, agenda, guests and the typed minutes (`EventNotes`, H-D3a), then the confirmed meeting
+ * outcomes (`OutcomesSummary`, 05-events ⑦). There is no edit form and no guest editing here; the
+ * actions live in the ⋯ menu and follow the server's `can{}`.
  */
 import { Alert, Box, Group, Paper, Stack, Text, Title } from '@mantine/core';
 import type { ReactNode } from 'react';
@@ -12,6 +13,7 @@ import { BackLink } from '~/components/ui/BackLink';
 import { PageContainer } from '~/components/ui/PageContainer';
 import { EVENTS_PATH, type EventDetail, eventHref } from '~/lib/events-api';
 import { type EventsClock, eventStatus } from '~/lib/events-format';
+import type { OutcomesView } from '~/lib/events-outcomes-api';
 import { EventDetailFacts } from './EventDetailFacts';
 import { EventDetailMenu } from './EventDetailMenu';
 import { EventDetailPeople } from './EventDetailPeople';
@@ -19,6 +21,7 @@ import { EventKindBadge } from './EventKindBadge';
 import { EventNotes } from './EventNotes';
 import { EventStatusBadge } from './EventStatusBadge';
 import { DETAIL_COPY } from './event-detail.copy';
+import { OutcomesSummary } from './OutcomesSummary';
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
@@ -54,9 +57,14 @@ function CanceledBanner({ event }: { event: EventDetail }) {
   );
 }
 
-type Props = { event: EventDetail; clock: EventsClock };
+type Props = {
+  event: EventDetail;
+  clock: EventsClock;
+  /** The meeting outcomes, when they could be read; absent on a failed or skipped read. */
+  outcomes?: OutcomesView | null;
+};
 
-export function EventDetailView({ event, clock }: Props) {
+export function EventDetailView({ event, clock, outcomes = null }: Props) {
   const navigate = useNavigate();
   const status = eventStatus(event, clock.now);
   return (
@@ -102,7 +110,10 @@ export function EventDetailView({ event, clock }: Props) {
         <Section title={`${DETAIL_COPY.participants} (${event.participants.length})`}>
           <EventDetailPeople people={event.participants} creatorId={event.creator?.id ?? null} />
         </Section>
-        <EventNotes key={event.id} event={event} />
+        <EventNotes key={event.id} event={event} canConfirm={outcomes?.can.confirm ?? null} />
+        {outcomes?.note.status === 'confirmed' && event.project && (
+          <OutcomesSummary view={outcomes} />
+        )}
       </Stack>
     </PageContainer>
   );

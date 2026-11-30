@@ -1,4 +1,4 @@
-/** Indonesian copy of the typed minutes on the event detail (H-D3a). */
+/** Indonesian copy of the typed minutes on the event detail (H-D3a) and its ways into the notes steps. */
 export const NOTES_COPY = {
   title: 'Notulensi',
   badgeNone: 'Belum ada',
@@ -34,4 +34,10 @@ export const NOTES_COPY = {
   takeLatest: 'Muat versi terbaru',
   takeFinal: 'Muat versi final',
   keepMine: 'Pertahankan tulisanku',
+  photoEntry: 'Foto catatan ✦',
+  toOutcomes: 'Lanjut ke hasil rapat ›',
+  reviewResult: 'Periksa hasil',
+  seeResult: 'Lihat hasil',
+  hintProject:
+    'Simpan sebagai draf selama rapat. Sesudah rapat, lanjut ke hasil rapat agar AI memilah tugasnya.',
 } as const;

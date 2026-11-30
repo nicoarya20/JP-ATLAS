@@ -25,8 +25,10 @@ const NEWER = {
 const FINAL = { ...NEWER, status: 'confirmed' as const };
 
 describe('the Notulensi section', () => {
-  it('shows the box, Simpan draf and Tandai final to a guest the server allows', async () => {
-    const html = await view(detail({ can: { writeNote: true }, note: DRAFT, noteStatus: 'draft' }));
+  it('shows the box, Simpan draf and Tandai final to a guest of an event without project', async () => {
+    const html = await view(
+      detail({ can: { writeNote: true }, note: DRAFT, noteStatus: 'draft', project: null }),
+    );
     expect(html).toContain(NOTES_COPY.title);
     expect(html).toContain(NOTES_COPY.badgeDraft);
     expect(html).toContain('<textarea');
@@ -35,9 +37,17 @@ describe('the Notulensi section', () => {
     expect(html).toContain(NOTES_COPY.confirm);
   });
 
-  it('never offers photo, voice or AI minutes (out of scope, hidden)', async () => {
+  it('hides Tandai final on a project event: its minutes close by confirming the outcomes', async () => {
+    const html = await view(detail({ can: { writeNote: true }, note: DRAFT, noteStatus: 'draft' }));
+    expect(html).toContain(NOTES_COPY.saveDraft);
+    expect(html).not.toContain(NOTES_COPY.confirm);
+    expect(html).toContain(NOTES_COPY.hintProject);
+  });
+
+  it('offers the photo entry but never voice minutes (out of scope, hidden)', async () => {
     const html = await view(detail({ can: { writeNote: true } }));
-    for (const word of ['segera hadir', 'Foto', 'Suara', 'Rekam', ' AI']) {
+    expect(html).toContain(NOTES_COPY.photoEntry);
+    for (const word of ['segera hadir', 'Suara', 'Rekam']) {
       expect(html).not.toContain(word);
     }
   });
