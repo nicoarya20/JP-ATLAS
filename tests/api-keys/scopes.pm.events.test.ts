@@ -66,3 +66,28 @@ describe('Meeting outcome confirm over HTTP', () => {
     expect(res.body.error).toBe('Endpoint ini tidak bisa diakses dengan API key');
   });
 });
+
+describe('meeting recording routes are session only', () => {
+  const recordings = [
+    ['POST', '/app/events/e1/note/recordings'],
+    ['GET', '/app/events/e1/note/recordings'],
+    ['GET', '/app/events/e1/note/recordings/s1'],
+    ['POST', '/app/events/e1/note/recordings/s1/transcribe'],
+    ['DELETE', '/app/events/e1/note/recordings/s1'],
+  ] as const;
+
+  test.each(recordings)('%s %s is denied to every API key and has no scope', (method, path) => {
+    expect(isPmKeyDenied(method, `/api${path}`)).toBe(true);
+    expect(requiredScope(method, `/api${path}`)).toBeNull();
+  });
+
+  test.each(recordings)('refuses an API key on %s %s outright', async (method, path) => {
+    const res = await call(method, path, {}, key);
+    expect(res.status).toBe(403);
+    expect(res.body.error).toBe('Endpoint ini tidak bisa diakses dengan API key');
+  });
+
+  test('the deny pattern is owned by the recordings plugin', () => {
+    expect(PM_DENY_OWNER['* events/*/note/recordings*']).toBe('app-events.recordings.ts');
+  });
+});

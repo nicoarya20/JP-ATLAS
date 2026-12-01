@@ -93,6 +93,13 @@ export const PM_KEY_DENY: readonly Deny[] = [
     method: '*',
     path: /^\/api\/admin\/users\/.*\/leave(?:\/.*)?$/i,
   },
+  // A recording carries a personal statement (everyone agreed to be recorded) and every minute of
+  // speech-to-text costs money: upload, read, retry and delete are session only, every method.
+  {
+    id: '* events/*/note/recordings*',
+    method: '*',
+    path: /^\/api\/app\/events\/.*\/note\/recordings(?:\/.*)?$/i,
+  },
   // The assistant (D2) answers from the caller's own data and spends the AI quota: session only, every method.
   { id: '* assistant*', method: '*', path: /^\/api\/app\/assistant(?:\/.*)?$/i },
   // Handing a project to another Pengelola from the Admin console (P11 AD-13) changes who runs it:
@@ -127,6 +134,7 @@ export const PM_DENY_OWNER: Readonly<Record<string, string>> = {
   'POST projects/*/extend-deadline': 'app-projects.deadline.ts',
   '* admin users/*/leave': 'admin-leave.ts',
   'PUT admin projects/*/manager': 'admin-projects.manager.ts',
+  '* events/*/note/recordings*': 'app-events.recordings.ts',
   '* assistant*': 'app-assistant.ts',
 };
 
