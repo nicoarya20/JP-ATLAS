@@ -14,6 +14,10 @@ export const recordingKeys = {
 
 export const RECORDING_ACCEPT = 'audio/*,.mp3,.m4a,.wav,.webm,.ogg,.flac';
 const NETWORK_MESSAGE = 'Tidak bisa terhubung ke server. Periksa koneksi internet, lalu coba lagi.';
+const TIMEOUT_MESSAGE =
+  'Unggahan terlalu lama dan dihentikan. Coba lagi dengan koneksi yang lebih stabil.';
+const ABORT_MESSAGE = 'Unggahan dibatalkan. Pilih rekaman lagi untuk mengulang.';
+const BAD_RESPONSE_MESSAGE = 'Jawaban server tidak terbaca. Coba lagi sebentar lagi.';
 
 const base = (eventId: string) => `/api/app/events/${encodeURIComponent(eventId)}/note/recordings`;
 const one = (eventId: string, id: string) => `${base(eventId)}/${encodeURIComponent(id)}`;
@@ -41,14 +45,24 @@ export function uploadNoteRecording(
       if (e.lengthComputable) onProgress(Math.round((e.loaded / e.total) * 100));
     };
     xhr.onerror = () => reject(new Error(NETWORK_MESSAGE));
+    xhr.ontimeout = () => reject(new Error(TIMEOUT_MESSAGE));
+    xhr.onabort = () => reject(new Error(ABORT_MESSAGE));
     xhr.onload = async () => {
       if (xhr.status >= 200 && xhr.status < 300) {
-        resolve((JSON.parse(xhr.responseText) as { source: RecordingView }).source);
+        try {
+          resolve((JSON.parse(xhr.responseText) as { source: RecordingView }).source);
+        } catch {
+          reject(new Error(BAD_RESPONSE_MESSAGE));
+        }
         return;
       }
-      const err = await xhrError(xhr);
-      if (err.status === 401) redirectToSession();
-      reject(err);
+      try {
+        const err = await xhrError(xhr);
+        if (err.status === 401) redirectToSession();
+        reject(err);
+      } catch {
+        reject(new Error(BAD_RESPONSE_MESSAGE));
+      }
     };
     const form = new FormData();
     form.append('file', file);
