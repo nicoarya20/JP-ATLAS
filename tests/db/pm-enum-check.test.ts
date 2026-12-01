@@ -291,8 +291,9 @@ const TARGETS: Target[] = [
       const set = { kind: 'photo', status: 'pending', [column]: v };
       return {
         setup: [],
-        statement: `INSERT INTO "event_note_source" ("id","kind","status","mime","byte_size","delete_raw_after")
-          VALUES (${lit(newId())},${lit(set.kind)},${lit(set.status)},'image/jpeg',1,now())`, // test-only
+        // consent_confirmed_at: an audio row must carry it (event_note_source_audio_consent_check)
+        statement: `INSERT INTO "event_note_source" ("id","kind","status","mime","byte_size","delete_raw_after","consent_confirmed_at")
+          VALUES (${lit(newId())},${lit(set.kind)},${lit(set.status)},'image/jpeg',1,now(),now())`, // test-only
       };
     },
   })),

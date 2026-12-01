@@ -93,6 +93,14 @@ export const eventNoteSource = pgTable(
     mime: text('mime').notNull(),
     byteSize: integer('byte_size').notNull(),
     transcript: text('transcript'),
+    // Audio only (migration 0039): length and spoken language of the recording, and who confirmed
+    // that everyone in the meeting agreed to be recorded.
+    durationSeconds: integer('duration_seconds'),
+    language: text('language'),
+    consentConfirmedBy: text('consent_confirmed_by').references(() => user.id, {
+      onDelete: 'set null',
+    }),
+    consentConfirmedAt: tz('consent_confirmed_at'),
     uploadedBy: text('uploaded_by').references(() => user.id, { onDelete: 'set null' }),
     createdAt: createdAt(),
     // When the row last changed state; a `pending` row older than the stuck threshold is a read
@@ -104,6 +112,11 @@ export const eventNoteSource = pgTable(
   (t) => [
     oneOf(t.kind, EVENT_NOTE_SOURCE_KINDS),
     oneOf(t.status, EVENT_NOTE_SOURCE_STATUSES),
+    // A recording may only be stored once someone confirmed consent; the time stays if the account goes.
+    check(
+      'event_note_source_audio_consent_check',
+      sql`${t.kind} <> 'audio' OR ${t.consentConfirmedAt} IS NOT NULL`,
+    ),
     // The event's sources in upload order.
     index('event_note_source_event_id_created_at_idx').on(t.eventId, t.createdAt),
     // The retention sweeper only looks at rows whose raw object still exists.

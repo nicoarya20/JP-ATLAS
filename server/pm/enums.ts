@@ -85,7 +85,7 @@ export const EVENT_OUTCOME_STATUSES = ['draft', 'confirmed', 'discarded'] as con
 export type EventOutcomeStatus = (typeof EVENT_OUTCOME_STATUSES)[number];
 
 // Raw material the minutes were read from; voice comes later, so only `photo` exists for now.
-export const EVENT_NOTE_SOURCE_KINDS = ['photo'] as const;
+export const EVENT_NOTE_SOURCE_KINDS = ['photo', 'audio'] as const;
 export type EventNoteSourceKind = (typeof EVENT_NOTE_SOURCE_KINDS)[number];
 
 // Reading a photo into text runs after the upload, so a source waits, succeeds or fails.

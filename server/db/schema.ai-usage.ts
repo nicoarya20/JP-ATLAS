@@ -53,6 +53,8 @@ export const aiUsageEvent = pgTable(
     outputTokens: integer('output_tokens'),
     /** Price snapshot at write time; null when the model has no price or the provider sent no usage. */
     costUsd: numeric('cost_usd', { precision: 12, scale: 6 }),
+    /** Billed audio length of a transcription attempt (migration 0039); null for token-priced calls. */
+    audioSeconds: integer('audio_seconds'),
   },
   (t) => [
     index('ai_usage_event_created_at_idx').on(t.createdAt),
@@ -71,6 +73,8 @@ export const aiModelPrice = pgTable('ai_model_price', {
   model: text('model').notNull().unique('ai_model_price_model_key'),
   inputUsdPerMtok: numeric('input_usd_per_mtok', { precision: 12, scale: 4 }).notNull(),
   outputUsdPerMtok: numeric('output_usd_per_mtok', { precision: 12, scale: 4 }).notNull(),
+  /** Per-minute price of a speech-to-text model (migration 0039); null for token-priced models. */
+  usdPerAudioMinute: numeric('usd_per_audio_minute', { precision: 12, scale: 6 }),
   updatedBy: text('updated_by').references(() => user.id, { onDelete: 'set null' }),
   createdAt: createdAt(),
   updatedAt: updatedAt(),

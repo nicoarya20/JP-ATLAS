@@ -16,7 +16,8 @@ type StreamAdapter = (
   opts: CallOptions & { signal?: AbortSignal },
 ) => AsyncGenerator<StreamEvent>;
 
-const ADAPTERS: Record<AiAdapterKind, StreamAdapter> = {
+// The transcription adapter has no chat stream, so it is absent here (a slot on it throws `unsupported`).
+const ADAPTERS: Partial<Record<AiAdapterKind, StreamAdapter>> = {
   anthropic_messages: streamAnthropicChat,
   openai_chat: streamOpenAiChat,
 };

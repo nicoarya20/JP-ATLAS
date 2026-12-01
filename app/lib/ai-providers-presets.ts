@@ -1,5 +1,5 @@
 /** Provider presets of the AI settings form: what each one prefills (the owner can still edit every field). */
-import type { AiAdapter, AiPreset } from '@server/ai/ai.features';
+import type { AiAdapter, AiFeature, AiPreset } from '@server/ai/ai.features';
 
 export type PresetDefaults = {
   label: string;
@@ -49,8 +49,34 @@ export const PRESET_DEFAULTS: Record<AiPreset, PresetDefaults> = {
     model: 'llama3.1',
     keyOptional: true,
   },
+  groq: {
+    label: 'Groq',
+    adapter: 'openai_chat',
+    baseUrl: 'https://api.groq.com/openai/v1',
+    model: 'whisper-large-v3-turbo',
+  },
   custom: { label: 'Kustom', adapter: 'openai_chat', baseUrl: '', model: '', keyOptional: true },
 };
+
+/** Presets a speech-to-text slot (`meeting_audio`) offers, with what each prefills. */
+export const AUDIO_PRESET_DEFAULTS: Partial<Record<AiPreset, PresetDefaults>> = {
+  groq: { ...PRESET_DEFAULTS.groq, adapter: 'openai_transcription' },
+  openai: {
+    ...PRESET_DEFAULTS.openai,
+    adapter: 'openai_transcription',
+    model: 'gpt-transcribe',
+  },
+  // A local whisper-server: key optional, base URL from the operator.
+  custom: { ...PRESET_DEFAULTS.custom, adapter: 'openai_transcription' },
+};
+
+/** What `preset` prefills for `feature`: the transcription variants for `meeting_audio`, else the chat ones. */
+export function presetDefaultsFor(preset: AiPreset, feature: AiFeature): PresetDefaults {
+  return (
+    (feature === 'meeting_audio' ? AUDIO_PRESET_DEFAULTS[preset] : undefined) ??
+    PRESET_DEFAULTS[preset]
+  );
+}
 
 /** Extra line under the preset picker; only the custom (gateway/proxy) preset has one. */
 export const PRESET_HINT: Partial<Record<AiPreset, string>> = {
@@ -67,4 +93,5 @@ export const AUTH_HEADER_OPTIONS = [
 export const ADAPTER_LABEL: Record<AiAdapter, string> = {
   anthropic_messages: 'Anthropic Messages',
   openai_chat: 'OpenAI Chat Completions',
+  openai_transcription: 'OpenAI Transcriptions (suara ke teks)',
 };

@@ -7,6 +7,7 @@ export const AI_FEATURES = [
   'project_draft',
   'meeting_photo',
   'meeting_outcomes',
+  'meeting_audio',
   'assistant',
 ] as const;
 export type AiFeature = (typeof AI_FEATURES)[number];
@@ -18,6 +19,7 @@ export const AI_FEATURE_LABEL: Record<AiFeature, string> = {
   project_draft: 'Draf proyek',
   meeting_photo: 'Foto rapat',
   meeting_outcomes: 'Hasil rapat',
+  meeting_audio: 'Suara rapat',
   assistant: 'Asisten',
 };
 
@@ -25,7 +27,7 @@ export const AI_FEATURE_LABEL: Record<AiFeature, string> = {
 export type ResolvableFeature = Exclude<AiFeature, 'default'>;
 
 /** Wire protocols a slot can speak. */
-export const AI_ADAPTERS = ['anthropic_messages', 'openai_chat'] as const;
+export const AI_ADAPTERS = ['anthropic_messages', 'openai_chat', 'openai_transcription'] as const;
 export type AiAdapter = (typeof AI_ADAPTERS)[number];
 
 /** Provider presets offered in the settings form; `custom` is a free base URL. */
@@ -36,6 +38,7 @@ export const AI_PRESETS = [
   'gemini',
   'deepseek',
   'ollama',
+  'groq',
   'custom',
 ] as const;
 export type AiPreset = (typeof AI_PRESETS)[number];

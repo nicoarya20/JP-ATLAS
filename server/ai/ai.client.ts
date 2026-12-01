@@ -1,6 +1,7 @@
 /** Entry point for AI calls: picks the wire adapter by `cfg.adapter` (absent means Anthropic). */
 import { anthropicAdapter } from './adapters/anthropic.adapter';
 import { openAiAdapter } from './adapters/openai.adapter';
+import { AiUnavailableError } from './ai.types';
 import type {
   AiAdapter,
   AiAdapterKind,
@@ -22,11 +23,17 @@ export type {
   ResolvedAi,
   ToolCall,
 } from './ai.types';
-export { AiUnavailableError } from './ai.types';
+export { AiUnavailableError };
+
+/** A transcription slot cannot force a tool call; it is driven by `ai.run.transcribe.ts` instead. */
+const transcriptionAdapter: AiAdapter = {
+  callTool: () => Promise.reject(new AiUnavailableError('unsupported')),
+};
 
 const ADAPTERS: Record<AiAdapterKind, AiAdapter> = {
   anthropic_messages: anthropicAdapter,
   openai_chat: openAiAdapter,
+  openai_transcription: transcriptionAdapter,
 };
 
 /** Forces one tool call through the configured adapter; throws `AiUnavailableError` on failure. */
