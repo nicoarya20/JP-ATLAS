@@ -48,7 +48,7 @@ export function LanguageCard() {
     <Paper withBorder p={{ base: 'md', md: 'lg' }}>
       <Stack gap="sm">
         <Box>
-          <Group gap="xs" wrap="nowrap">
+          <Group gap="xs" wrap="nowrap" miw={0}>
             <Text fw={700}>{COPY.label}</Text>
             {save.isPending && <Loader size="xs" />}
           </Group>
