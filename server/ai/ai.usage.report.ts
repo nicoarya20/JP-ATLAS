@@ -7,6 +7,7 @@ import { dayWindowIn, localMidnight } from './ai.quota';
 
 export const DEFAULT_RANGE_DAYS = 14;
 export const MAX_RANGE_DAYS = 90;
+const CURSOR_TS = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{6}Z$/;
 export const ERRORS_PAGE_DEFAULT = 20;
 export const ERRORS_PAGE_MAX = 50;
 
@@ -193,7 +194,7 @@ export async function usageErrors(
   const key = sql<string>`to_char(${aiUsageEvent.createdAt} at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"')`;
   const [ts, id] = (cursor ?? '').split('|');
   const after =
-    ts && id
+    ts && id && CURSOR_TS.test(ts)
       ? sql`(${aiUsageEvent.createdAt}, ${aiUsageEvent.id}) < (${ts}::timestamptz, ${id})`
       : undefined;
   const rows = await db
