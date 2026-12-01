@@ -16,12 +16,15 @@ export type Totals = {
   errors: number;
   inputTokens: number;
   outputTokens: number;
+  /** Billed speech-to-text seconds (0 when there were none). */
+  audioSeconds: number;
   costUsd: number;
 };
 export type DailyPoint = {
   date: string;
   calls: number;
   tokens: number;
+  audioSeconds: number;
   costUsd: number;
   errors: number;
 };
@@ -29,6 +32,7 @@ export type FeatureRow = {
   feature: string;
   calls: number;
   tokens: number;
+  audioSeconds: number;
   costUsd: number | null;
   errors: number;
 };
@@ -38,6 +42,7 @@ export type ModelRow = {
   calls: number;
   inputTokens: number;
   outputTokens: number;
+  audioSeconds: number;
   costUsd: number | null;
   priced: boolean;
 };
@@ -68,6 +73,7 @@ const callsF = sql<number>`count(*) filter (where ${aiUsageEvent.attempt} = 1)::
 const errorsF = sql<number>`count(*) filter (where ${aiUsageEvent.status} = 'error')::int`;
 const inTok = sql<number>`coalesce(sum(${aiUsageEvent.inputTokens}),0)::float8`;
 const outTok = sql<number>`coalesce(sum(${aiUsageEvent.outputTokens}),0)::float8`;
+const audioSec = sql<number>`coalesce(sum(${aiUsageEvent.audioSeconds}),0)::float8`;
 const cost = sql<number>`coalesce(sum(${aiUsageEvent.costUsd}),0)::float8`;
 const costOrNull = sql<number | null>`sum(${aiUsageEvent.costUsd})::float8`;
 const since = (d: Date) => gte(aiUsageEvent.createdAt, sql`${d.toISOString()}::timestamptz`);
@@ -97,11 +103,12 @@ async function totalsSince(from: Date): Promise<Totals> {
       errors: errorsF,
       inputTokens: inTok,
       outputTokens: outTok,
+      audioSeconds: audioSec,
       costUsd: cost,
     })
     .from(aiUsageEvent)
     .where(since(from));
-  return r ?? { calls: 0, errors: 0, inputTokens: 0, outputTokens: 0, costUsd: 0 };
+  return r ?? { calls: 0, errors: 0, inputTokens: 0, outputTokens: 0, audioSeconds: 0, costUsd: 0 };
 }
 
 /** Builds the full usage report for the last `range` local days (today included). */
@@ -122,6 +129,7 @@ export async function usageReport(range: number, now: Date = new Date()): Promis
         calls: callsF,
         errors: errorsF,
         tokens: sql<number>`(coalesce(sum(${aiUsageEvent.inputTokens}),0) + coalesce(sum(${aiUsageEvent.outputTokens}),0))::float8`,
+        audioSeconds: audioSec,
         costUsd: cost,
       })
       .from(aiUsageEvent)
@@ -133,6 +141,7 @@ export async function usageReport(range: number, now: Date = new Date()): Promis
         calls: callsF,
         errors: errorsF,
         tokens: sql<number>`(coalesce(sum(${aiUsageEvent.inputTokens}),0) + coalesce(sum(${aiUsageEvent.outputTokens}),0))::float8`,
+        audioSeconds: audioSec,
         costUsd: costOrNull,
       })
       .from(aiUsageEvent)
@@ -146,6 +155,7 @@ export async function usageReport(range: number, now: Date = new Date()): Promis
         calls: callsF,
         inputTokens: inTok,
         outputTokens: outTok,
+        audioSeconds: audioSec,
         costUsd: costOrNull,
         priceId: sql<string | null>`max(${aiModelPrice.id})`,
       })
@@ -164,6 +174,7 @@ export async function usageReport(range: number, now: Date = new Date()): Promis
       date,
       calls: r?.calls ?? 0,
       tokens: r?.tokens ?? 0,
+      audioSeconds: r?.audioSeconds ?? 0,
       costUsd: r?.costUsd ?? 0,
       errors: r?.errors ?? 0,
     };

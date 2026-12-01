@@ -25,10 +25,13 @@ export type UsageEventInput = {
   httpStatus: number | null;
   latencyMs: number;
   usage: AiUsage | null;
+  /** Billed audio length of a transcription attempt; null for token-priced calls and failures. */
+  audioSeconds?: number | null;
 };
 
 async function insertEvent(e: UsageEventInput): Promise<void> {
-  const cost = await costUsd(e.model, e.usage);
+  const audioSeconds = e.audioSeconds ?? null;
+  const cost = await costUsd(e.model, e.usage, audioSeconds);
   await db.insert(aiUsageEvent).values({
     feature: e.feature,
     slotId: e.slotId,
@@ -46,6 +49,7 @@ async function insertEvent(e: UsageEventInput): Promise<void> {
     inputTokens: e.usage?.inputTokens ?? null,
     outputTokens: e.usage?.outputTokens ?? null,
     costUsd: cost === null ? null : cost.toFixed(6),
+    audioSeconds,
   });
 }
 

@@ -22,6 +22,8 @@ const body = t.Object({
   model: t.String(),
   inputUsdPerMtok: t.Number(),
   outputUsdPerMtok: t.Number(),
+  /** Speech-to-text models: USD per audio minute; omit or null for token-priced models. */
+  usdPerAudioMinute: t.Optional(t.Nullable(t.Number())),
 });
 type Body = typeof body.static;
 type Row = typeof aiModelPrice.$inferSelect;
@@ -31,6 +33,7 @@ const dto = (r: Row) => ({
   model: r.model,
   inputUsdPerMtok: Number(r.inputUsdPerMtok),
   outputUsdPerMtok: Number(r.outputUsdPerMtok),
+  usdPerAudioMinute: r.usdPerAudioMinute === null ? null : Number(r.usdPerAudioMinute),
   updatedAt: r.updatedAt.toISOString(),
 });
 
@@ -42,8 +45,14 @@ function invalid(b: Body): string | null {
     if (!Number.isFinite(v) || v < 0 || v > MAX_PRICE_USD)
       return 'Tarif harus angka 0 atau lebih (USD per juta token).';
   }
+  const audio = b.usdPerAudioMinute;
+  if (audio != null && (!Number.isFinite(audio) || audio < 0 || audio > MAX_PRICE_USD))
+    return 'Tarif suara harus angka 0 atau lebih (USD per menit audio).';
   return null;
 }
+
+const audioOf = (b: Body): string | null =>
+  b.usdPerAudioMinute == null ? null : String(b.usdPerAudioMinute);
 
 const bad = (error: string) => status(400, { error, code: 'INVALID_PRICE' });
 
@@ -64,6 +73,7 @@ export const aiPricesApi = new Elysia({ prefix: '/ai-providers/prices' })
         model: b.model.trim(),
         inputUsdPerMtok: String(b.inputUsdPerMtok),
         outputUsdPerMtok: String(b.outputUsdPerMtok),
+        usdPerAudioMinute: audioOf(b),
         updatedBy: user.id,
       };
       const [row] = await db
@@ -111,6 +121,7 @@ export const aiPricesApi = new Elysia({ prefix: '/ai-providers/prices' })
           model,
           inputUsdPerMtok: String(b.inputUsdPerMtok),
           outputUsdPerMtok: String(b.outputUsdPerMtok),
+          usdPerAudioMinute: audioOf(b),
           updatedBy: user.id,
           updatedAt: new Date(),
         })

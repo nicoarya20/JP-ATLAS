@@ -46,6 +46,19 @@ afterAll(async () => {
 });
 
 describe('prices API', () => {
+  test('stores a per-minute audio price and rejects a negative one', async () => {
+    const saved = (await (
+      await call('', 'PUT', price({ usdPerAudioMinute: 0.0045 }))
+    ).json()) as any;
+    expect(saved.item.usdPerAudioMinute).toBe(0.0045);
+    const cleared = (await (
+      await call('', 'PUT', price({ usdPerAudioMinute: null }))
+    ).json()) as any;
+    expect(cleared.item.usdPerAudioMinute).toBeNull();
+    const bad = await call('', 'PUT', price({ usdPerAudioMinute: -1 }));
+    expect(bad.status).toBe(400);
+  });
+
   test('admin gets 403 on every verb', async () => {
     ctx.role = 'admin';
     expect((await call('')).status).toBe(403);
