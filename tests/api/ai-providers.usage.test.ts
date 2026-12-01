@@ -25,7 +25,11 @@ const MODEL = `pr-model-${crypto.randomUUID().slice(0, 8)}`;
 const call = (path: string, init?: RequestInit) =>
   app.handle(new Request(`http://localhost/api/ai-providers${path}`, init));
 const put = (path: string, body: unknown) =>
-  call(path, { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
+  call(path, {
+    method: 'PUT',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify(body),
+  });
 
 beforeAll(async () => {
   await db.insert(user).values(root);
@@ -88,7 +92,9 @@ describe('usage as super-admin', () => {
     const p1 = (await (await call('/usage/errors?limit=2')).json()) as any;
     expect(p1.items).toHaveLength(2);
     expect(p1.nextCursor).toBeString();
-    const p2 = (await (await call(`/usage/errors?limit=2&cursor=${encodeURIComponent(p1.nextCursor)}`)).json()) as any;
+    const p2 = (await (
+      await call(`/usage/errors?limit=2&cursor=${encodeURIComponent(p1.nextCursor)}`)
+    ).json()) as any;
     expect(p2.items.length).toBeGreaterThan(0);
     const ids = new Set([...p1.items, ...p2.items].map((i: any) => i.id));
     expect(ids.size).toBe(p1.items.length + p2.items.length);
@@ -101,27 +107,42 @@ describe('usage as super-admin', () => {
 describe('prices', () => {
   test('upsert, list, update, delete with audit and 404', async () => {
     as('super-admin');
-    const created = await put('/prices', { model: MODEL, inputUsdPerMtok: 1.5, outputUsdPerMtok: 6 });
+    const created = await put('/prices', {
+      model: MODEL,
+      inputUsdPerMtok: 1.5,
+      outputUsdPerMtok: 6,
+    });
     expect(created.status).toBe(200);
     const { item } = (await created.json()) as any;
     expect(item).toMatchObject({ model: MODEL, inputUsdPerMtok: 1.5, outputUsdPerMtok: 6 });
-    const again = (await (await put('/prices', { model: MODEL, inputUsdPerMtok: 2, outputUsdPerMtok: 6 })).json()) as any;
+    const again = (await (
+      await put('/prices', { model: MODEL, inputUsdPerMtok: 2, outputUsdPerMtok: 6 })
+    ).json()) as any;
     expect(again.item.id).toBe(item.id);
     const list = (await (await call('/prices')).json()) as any;
     expect(list.items.find((i: any) => i.model === MODEL).inputUsdPerMtok).toBe(2);
-    const upd = await put(`/prices/${item.id}`, { model: MODEL, inputUsdPerMtok: 3, outputUsdPerMtok: 9 });
+    const upd = await put(`/prices/${item.id}`, {
+      model: MODEL,
+      inputUsdPerMtok: 3,
+      outputUsdPerMtok: 9,
+    });
     expect(((await upd.json()) as any).item.outputUsdPerMtok).toBe(9);
     const neg = await put('/prices', { model: MODEL, inputUsdPerMtok: -1, outputUsdPerMtok: 1 });
     expect(neg.status).toBe(400);
     expect(((await neg.json()) as any).code).toBe('INVALID_PRICE');
-    expect((await put('/prices/nope', { model: 'x', inputUsdPerMtok: 1, outputUsdPerMtok: 1 })).status).toBe(404);
+    expect(
+      (await put('/prices/nope', { model: 'x', inputUsdPerMtok: 1, outputUsdPerMtok: 1 })).status,
+    ).toBe(404);
     const del = await call(`/prices/${item.id}`, { method: 'DELETE' });
     expect(await del.json()).toEqual({ ok: true });
     const gone = await call(`/prices/${item.id}`, { method: 'DELETE' });
     expect(gone.status).toBe(404);
     expect(((await gone.json()) as any).code).toBe('PRICE_NOT_FOUND');
     await Bun.sleep(50);
-    const audits = await db.select().from(auditLog).where(eq(auditLog.actorId, root.id as string));
+    const audits = await db
+      .select()
+      .from(auditLog)
+      .where(eq(auditLog.actorId, root.id as string));
     expect(audits.filter((a) => a.action === 'ai_price.update').length).toBeGreaterThanOrEqual(3);
   });
 });

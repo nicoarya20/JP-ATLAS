@@ -1,7 +1,7 @@
 import { afterAll, afterEach, beforeAll, describe, expect, test } from 'bun:test';
 import { eq } from 'drizzle-orm';
-import { admitCall, AiQuotaError, dayWindowIn, quotaDayWindow } from '../../server/ai/ai.quota';
-import { getAiPolicy, updateAiPolicy, type AiPolicy } from '../../server/ai/ai.policy.repo';
+import { type AiPolicy, getAiPolicy, updateAiPolicy } from '../../server/ai/ai.policy.repo';
+import { AiQuotaError, admitCall, dayWindowIn, quotaDayWindow } from '../../server/ai/ai.quota';
 import { db } from '../../server/db';
 import { aiPolicy, aiUsageEvent, user } from '../../server/db/schema';
 import { setTeamTimeZone } from '../../server/metrics/team-zone';

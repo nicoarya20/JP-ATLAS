@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'bun:test';
-import { buildAnswerRequest, HISTORY_MAX_MESSAGES, serializeFacts } from '../../server/assistant/assistant.prompt';
+import {
+  buildAnswerRequest,
+  HISTORY_MAX_MESSAGES,
+  serializeFacts,
+} from '../../server/assistant/assistant.prompt';
 import { CORE_RULES } from '../../server/assistant/assistant.rules';
 
 describe('buildAnswerRequest', () => {
@@ -16,7 +20,10 @@ describe('buildAnswerRequest', () => {
   });
 
   it('keeps only the latest history messages', () => {
-    const history = Array.from({ length: 10 }, (_, i) => ({ role: 'user' as const, content: `m${i}` }));
+    const history = Array.from({ length: 10 }, (_, i) => ({
+      role: 'user' as const,
+      content: `m${i}`,
+    }));
     const r = buildAnswerRequest({ facts: [], history, question: 'q' });
     expect(r.messages).toHaveLength(HISTORY_MAX_MESSAGES + 1);
     expect(r.messages[0].content).toBe('m4');

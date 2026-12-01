@@ -24,7 +24,9 @@ const row = (over: Partial<typeof aiUsageEvent.$inferInsert> = {}) => ({
 
 beforeAll(async () => {
   await db.insert(user).values(u);
-  await db.insert(aiModelPrice).values({ model: PRICED, inputUsdPerMtok: '1', outputUsdPerMtok: '2' });
+  await db
+    .insert(aiModelPrice)
+    .values({ model: PRICED, inputUsdPerMtok: '1', outputUsdPerMtok: '2' });
 });
 afterEach(async () => {
   await db.delete(aiUsageEvent).where(eq(aiUsageEvent.userId, u.id as string));
@@ -56,11 +58,13 @@ describe('usageReport', () => {
 
   test('counts calls (attempt 1), errors, tokens and cost for this test model', async () => {
     const before = await usageReport(14);
-    await db.insert(aiUsageEvent).values([
-      row({ inputTokens: 100, outputTokens: 50, costUsd: '0.5' }),
-      row({ attempt: 2, status: 'error', failureKind: 'timeout', inputTokens: 10 }),
-      row({ model: PRICED, inputTokens: 1, outputTokens: 1 }),
-    ]);
+    await db
+      .insert(aiUsageEvent)
+      .values([
+        row({ inputTokens: 100, outputTokens: 50, costUsd: '0.5' }),
+        row({ attempt: 2, status: 'error', failureKind: 'timeout', inputTokens: 10 }),
+        row({ model: PRICED, inputTokens: 1, outputTokens: 1 }),
+      ]);
     const after = await usageReport(14);
     expect(after.today.calls - before.today.calls).toBe(2);
     expect(after.today.errors - before.today.errors).toBe(1);
@@ -73,11 +77,15 @@ describe('usageReport', () => {
     expect(after.unpricedModels).not.toContain(PRICED);
     const today = after.daily[after.daily.length - 1];
     expect(today.calls).toBeGreaterThanOrEqual(2);
-    expect(after.byFeature.find((f) => f.feature === 'task_draft')?.calls).toBeGreaterThanOrEqual(2);
+    expect(after.byFeature.find((f) => f.feature === 'task_draft')?.calls).toBeGreaterThanOrEqual(
+      2,
+    );
   });
   test('aborted attempts are not errors but keep their tokens', async () => {
     const before = await usageReport(14);
-    await db.insert(aiUsageEvent).values(row({ status: 'aborted', inputTokens: 4, outputTokens: 2 }));
+    await db
+      .insert(aiUsageEvent)
+      .values(row({ status: 'aborted', inputTokens: 4, outputTokens: 2 }));
     const after = await usageReport(14);
     expect(after.today.errors - before.today.errors).toBe(0);
     expect(after.today.inputTokens - before.today.inputTokens).toBe(4);
@@ -89,7 +97,12 @@ describe('usageErrors', () => {
     const t = Date.now();
     await db.insert(aiUsageEvent).values(
       [0, 1, 2].map((i) =>
-        row({ status: 'error', failureKind: 'http', httpStatus: 500, createdAt: new Date(t + 5_000_000 + i * 1000) }),
+        row({
+          status: 'error',
+          failureKind: 'http',
+          httpStatus: 500,
+          createdAt: new Date(t + 5_000_000 + i * 1000),
+        }),
       ),
     );
     const p1 = await usageErrors(undefined, 2);

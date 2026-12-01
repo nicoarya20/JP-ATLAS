@@ -276,6 +276,7 @@ describe('runStream abort errors', () => {
       report,
       recordHop,
       spyOn(failoverMod, 'failoverAllowed').mockReturnValue(true),
+      // biome-ignore lint/correctness/useYield: stream mock must fail before yielding any chunk
       spyOn(streamMod, 'streamChat').mockImplementation(async function* () {
         n += 1;
         ac.abort();

@@ -4,7 +4,7 @@
  */
 import { Elysia, status, t } from 'elysia';
 import { type AiPolicy, getAiPolicy, updateAiPolicy } from '../ai/ai.policy.repo';
-import { LIMITABLE_FEATURES, parsePolicyBody, POLICY_ROLES } from '../ai/ai.policy.validate';
+import { LIMITABLE_FEATURES, POLICY_ROLES, parsePolicyBody } from '../ai/ai.policy.validate';
 import { AUDIT_ACTIONS, audit } from '../audit';
 import { requireRole } from '../guard';
 import { ROLES } from '../permissions';
