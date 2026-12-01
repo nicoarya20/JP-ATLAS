@@ -1,3 +1,4 @@
+import { Group } from '@mantine/core';
 import { appCaps } from '@server/access/capabilities';
 import { canCreateProject } from '@server/access/project.policy';
 import { frameInfo } from '@server/app-info';
@@ -7,6 +8,7 @@ import { toPrincipal } from '@server/project/membership.query';
 import { getSidebarCollapsed } from '@server/sidebar';
 import { Outlet } from 'react-router';
 import { AppFrame } from '~/components/AppFrame';
+import { AssistantButton } from '~/components/assistant/AssistantButton';
 import { AreaErrorBoundary } from '~/components/errors/AreaErrorBoundary';
 import { GlobalSearch } from '~/components/frame/GlobalSearch';
 import { QuickCreateMenu } from '~/components/frame/QuickCreateMenu';
@@ -67,7 +69,13 @@ function Frame({
       navBadges={{ [INBOX_PATH]: inboxNavBadge(counts) }}
       bell={<NotificationBell count={counts.action} infoUnread={counts.infoUnread} />}
       search={<GlobalSearch nav={NAV_GROUPS} scopes={SEARCH_SCOPES} />}
-      actions={<QuickCreateMenu canCreateProject={data.canCreateProject} />}
+      actions={
+        <Group gap="xs" wrap="nowrap">
+          <AssistantButton />
+          <QuickCreateMenu canCreateProject={data.canCreateProject} />
+        </Group>
+      }
+      mobileActions={<AssistantButton />}
       secondaryNav={secondaryNav(data.caps)}
       role={data.role}
       user={data.user}

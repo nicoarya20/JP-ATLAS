@@ -72,6 +72,8 @@ type Props = {
   search?: ReactNode;
   /** Primary action(s) in the desktop top bar, e.g. the "+ Tambah" quick-create menu. */
   actions?: ReactNode;
+  /** Extra controls in the mobile header beside the bell (the desktop top bar uses `actions`). */
+  mobileActions?: ReactNode;
   env?: string;
   version?: string;
   /** App name/tagline from settings (defaults to Simple PM). */
@@ -109,6 +111,7 @@ export function AppFrame(props: Props) {
     bell,
     search,
     actions,
+    mobileActions,
     initialCollapsed = false,
   } = props;
   const appName = branding?.appName ?? 'Simple PM';
@@ -191,7 +194,12 @@ export function AppFrame(props: Props) {
               <EnvBadge env={env} />
             </Group>
           </Link>
-          {bell && <div style={{ marginLeft: 'auto', flexShrink: 0 }}>{bell}</div>}
+          {(bell || mobileActions) && (
+            <Group gap="xs" wrap="nowrap" style={{ marginLeft: 'auto', flexShrink: 0 }}>
+              {mobileActions}
+              {bell}
+            </Group>
+          )}
         </Group>
       </AppShell.Header>
 
