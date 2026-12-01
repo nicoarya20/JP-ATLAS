@@ -55,7 +55,7 @@ Format sumber: `[W x.y.z]` = halaman "Understanding" WCAG 2.2 untuk SC itu (URL 
 | D5 | `primaryShade` 8 + palet kustom `ok`/`warn`/`danger`; `dimmed`, placeholder, garis input dikoreksi | Warna default Mantine; hijau/teal/kuning bawaan | Hanya biru dan merah bawaan yang lolos pada shade 8; hijau maks 4,37, kuning 3,00 (hasil hitung §2.1 T4) |
 | D6 | Status/kondisi/prioritas = **ikon + teks + warna**, teks ≥ 16 px | Warna saja; Badge bawaan 9-13 px | WCAG 1.4.1 [W 1.4.1]; kondisi proyek sudah dirancang ikon + teks (`02-proyek.md` #9) |
 | D7 | Konfirmasi **3 tingkat** (§3.3); hapus-ke-Sampah memakai Urungkan | Konfirmasi untuk semua penghapusan (CLAUDE.md saat ini) | NN/g: jangan konfirmasi aksi rutin, sediakan undo [S9]; user sudah memutuskan Urungkan (`08-sampah.md` #3). **Bentrok dengan CLAUDE.md, butuh keputusan user (Q1)** |
-| D8 | Glosarium baku 40+ istilah (§3.4); **Inbox & Events dipertahankan** dengan keterangan Indonesia | Mengganti jadi "Kotak masuk"/"Acara" | Sudah diputuskan user (`06-inbox.md` #2, `05-events.md` #1); mitigasi cukup murah |
+| D8 | Glosarium baku 40+ istilah (§3.4); ~~**Inbox & Events dipertahankan** dengan keterangan Indonesia~~ **Diganti 2 Des 2026:** UI Bahasa Indonesia memakai **Kotak masuk** dan **Acara**; Inbox/Events hanya untuk UI bahasa Inggris | Mengganti jadi "Kotak masuk"/"Acara" | Sudah diputuskan user (`06-inbox.md` #2, `05-events.md` #1); mitigasi cukup murah |
 | D9 | Titik pindah sidebar → drawer **dikali skala** (768 → 960 → 1152 px) | Breakpoint tetap `sm` | Media query `em` tidak ikut skala (T8; §3.7) |
 | D10 | `<html lang="id">`, toast sukses 7 dtk, galat tidak menutup sendiri, info penting tidak pernah hanya di Tooltip | Pengaturan bawaan | T5, T6, T10; SC 3.1.1, 2.2.1 |
 
@@ -219,7 +219,7 @@ Prinsip: satu konsep = satu kata di semua layar (SC 3.2.4); kata Inggris hanya b
 | Pemberitahuan | notifikasi, notification, alert | Desain memakai keduanya; pilih satu |
 | Sampah · Pulihkan · Hapus permanen | trash/recycle bin/archive, restore, purge | `08-sampah.md` |
 | Tim · Pengaturan · Beranda · Profil | team/org, settings, home/dashboard, profile | `app/routes/app/layout.tsx:20,24,27` memakai Profile/Dashboard |
-| **Inbox** · **Events** (dipertahankan user) | Kotak masuk, Acara | Pakai keterangan di judul halaman: "Inbox — kabar untuk Anda"; "Events — rapat dan acara tim" (subjudul sudah ada, `05-events.md` #1) |
+| ~~**Inbox** · **Events** (dipertahankan user)~~ **Kotak masuk** · **Acara** (diganti 2 Des 2026; Inbox/Events hanya UI Inggris) | Kotak masuk, Acara | Pakai keterangan di judul halaman: "Inbox — kabar untuk Anda"; "Events — rapat dan acara tim" (subjudul sudah ada, `05-events.md` #1) |
 | Jenis default "Bug" (dipertahankan, R10:35) | — | Kategori dasar tetap "Masalah"; bantuan teks: "Bug = ada yang rusak atau tidak berjalan" |
 | **Peran akun**: Admin · Manajer Proyek · Anggota tim | Project Manager/PM, Member, Role | `00-role-dan-area.md:12-15` memakai label Inggris; "Super-admin" hanya tampil di `/dev` |
 | **Peran di proyek**: Pengelola · Anggota · Pemantau | manager, member, viewer, guest, read-only | `02-proyek.md` #11. "Anggota" muncul di dua tingkat ⇒ selalu tulis "peran akun" vs "peran di proyek" |

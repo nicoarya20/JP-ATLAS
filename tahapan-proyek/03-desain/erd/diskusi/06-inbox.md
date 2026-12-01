@@ -10,7 +10,7 @@
 | # | Keputusan | Asal |
 |---|---|---|
 | 1 | **Satu tempat.** Inbox adalah satu-satunya halaman pemberitahuan. Lonceng di top bar hanya menampilkan angka dan, kalau diklik, langsung membuka Inbox (tidak ada panel lonceng terpisah). Beranda tidak punya feed aktivitas sendiri | User |
-| 2 | Nama menu tetap **Inbox** (tidak diganti "Kotak masuk") | User |
+| 2 | ~~Nama menu tetap **Inbox** (tidak diganti "Kotak masuk")~~ **Diganti 2 Des 2026:** di UI Bahasa Indonesia nama menu **Kotak masuk**; **Inbox** hanya untuk UI bahasa Inggris | User |
 | 3 | Angka di lonceng **sama** dengan angka badge menu Inbox: jumlah kartu **Perlu Anda tanggapi**. Kabar yang belum dibaca tidak ikut dihitung (diberi titik hitam saja) | Claude |
 | 4 | Dua tab dengan bahasa polos: **Perlu Anda tanggapi** (= "Butuh aksi" di W-8) dan **Kabar terbaru** (= "Untuk diketahui") | Claude |
 | 5 | Kartu: inisial pengirim, satu kalimat tebal, isi atau kutipan, keterangan "proyek · waktu", dan **satu tombol aksi**. Titik hitam di kiri = belum dibaca | Claude |
