@@ -4,6 +4,7 @@ import { eq } from 'drizzle-orm';
 import { API_KEY_PREFIX } from '../../server/auth';
 import { db } from '../../server/db';
 import { profile, user } from '../../server/db/schema';
+import { LOCALE_COOKIE } from '../../server/locale';
 import { TEXT_SIZES } from '../../server/pm/enums';
 import { PROFILE_NAME_MAX, PROFILE_PHONE_MAX } from '../../server/profile/profile.service';
 import { TEXT_SIZE_COOKIE } from '../../server/text-size';
@@ -43,6 +44,7 @@ describe('GET /profile', () => {
       jobTitle: null,
       department: null,
       textSize: 'normal',
+      locale: 'id',
     });
   });
 
@@ -220,5 +222,45 @@ describe('cookie written by PATCH is what the root loader reads (S1-07)', () => 
     await call('PATCH', PATH, { textSize: 'besar' });
     const fresh = new Request('http://localhost/app', { headers: { cookie: SESSION_COOKIE } });
     expect(await resolveTextSize(fresh)).toBe('besar');
+  });
+});
+
+describe('PATCH /profile locale', () => {
+  test('accepts en, stores it and sets the mk-locale cookie', async () => {
+    const me = await users.user();
+    auth.as(me);
+    const res = await call('PATCH', PATH, { locale: 'en' });
+    expect<number>(res.status).toBe(200);
+    expect(res.body.locale).toBe('en');
+    expect((await profileRow(me.id))?.locale).toBe('en');
+    expect(res.headers.get('set-cookie')).toContain(`${LOCALE_COOKIE}=en; Path=/`);
+  });
+
+  test('rejects an unsupported language with 422 and writes nothing', async () => {
+    const me = await users.user();
+    await db.insert(profile).values({ userId: me.id, locale: 'id' });
+    auth.as(me);
+    const res = await call('PATCH', PATH, { locale: 'fr' });
+    expect<number>(res.status).toBe(422);
+    expect((await profileRow(me.id))?.locale).toBe('id');
+    expect(res.headers.get('set-cookie')).toBeNull();
+  });
+
+  test('sending both text size and locale sets both cookies', async () => {
+    const me = await users.user();
+    auth.as(me);
+    const res = await call('PATCH', PATH, { locale: 'en', textSize: 'besar' });
+    const cookies = res.headers.getSetCookie();
+    expect(cookies.some((c) => c.startsWith(`${LOCALE_COOKIE}=en`))).toBe(true);
+    expect(cookies.some((c) => c.startsWith(`${TEXT_SIZE_COOKIE}=besar`))).toBe(true);
+  });
+
+  test('an old client that omits locale leaves it alone', async () => {
+    const me = await users.user();
+    await db.insert(profile).values({ userId: me.id, locale: 'en' });
+    auth.as(me);
+    const res = await call('PATCH', PATH, { textSize: 'besar' });
+    expect(res.body.locale).toBe('en');
+    expect(res.headers.getSetCookie().some((c) => c.startsWith(LOCALE_COOKIE))).toBe(false);
   });
 });

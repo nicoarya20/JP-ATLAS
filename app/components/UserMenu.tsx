@@ -8,10 +8,10 @@ import {
 import { useState } from 'react';
 import { FiChevronDown, FiLogOut, FiMoreVertical, FiPlus, FiSettings } from 'react-icons/fi';
 import { useNavigate } from 'react-router';
+import { useT } from '~/i18n';
 import type { AppUser } from '~/lib/app-context';
 import { authClient, signOut, useSession } from '~/lib/auth-client';
 import { AccountIdentity, AccountMenuItem } from './account/AccountIdentity';
-import { SIGN_OUT_COPY } from './account/account.copy';
 
 /** The top-bar chip never pushes the search box: long names truncate inside this width (px). */
 const TOPBAR_CHIP_MAX_WIDTH = 280;
@@ -40,6 +40,8 @@ export function UserMenu({
   /** `topbar`: compact chip that opens downward (desktop top bar); `sidebar`: full-width row opening right. */
   placement?: 'sidebar' | 'topbar';
 }) {
+  const t = useT('shell').userMenu;
+  const SIGN_OUT_COPY = useT('account').signOut;
   const topbar = placement === 'topbar';
   const navigate = useNavigate();
   const { data } = useSession();
@@ -85,7 +87,7 @@ export function UserMenu({
             padding: 8,
             borderRadius: 8,
           }}
-          aria-label="Menu akun"
+          aria-label={t.accountMenu}
         >
           <Group gap="sm" wrap="nowrap" w="100%">
             <Avatar
@@ -133,10 +135,10 @@ export function UserMenu({
           leftSection={<FiSettings size="1.25em" />}
           onClick={() => navigate(ACCOUNT_SETTINGS.to)}
         >
-          {ACCOUNT_SETTINGS.label}
+          {t.accountSettings}
         </Menu.Item>
         <Menu.Divider />
-        <Menu.Label>Akun</Menu.Label>
+        <Menu.Label>{t.accounts}</Menu.Label>
         {loading ? (
           <Group justify="center" py="xs">
             <Loader size="xs" />
@@ -155,7 +157,7 @@ export function UserMenu({
           ))
         )}
         <Menu.Item leftSection={<FiPlus size="1.25em" />} onClick={() => navigate('/login')}>
-          Tambah akun lain
+          {t.addAccount}
         </Menu.Item>
         <Menu.Divider />
         <Menu.Item
@@ -165,7 +167,7 @@ export function UserMenu({
             modals.openConfirmModal({
               title: SIGN_OUT_COPY.title,
               children: <Text size="sm">{SIGN_OUT_COPY.body}</Text>,
-              labels: { confirm: SIGN_OUT_COPY.confirm, cancel: 'Batal' },
+              labels: { confirm: SIGN_OUT_COPY.confirm, cancel: t.cancel },
               confirmProps: { color: 'red' },
               onConfirm: async () => {
                 await signOut();
@@ -174,7 +176,7 @@ export function UserMenu({
             })
           }
         >
-          Keluar
+          {t.signOut}
         </Menu.Item>
       </Menu.Dropdown>
     </Menu>

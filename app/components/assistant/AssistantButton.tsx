@@ -2,7 +2,7 @@ import { ActionIcon, Button } from '@mantine/core';
 import { useDisclosure } from '@mantine/hooks';
 import { lazy, Suspense, useState } from 'react';
 import { FiMessageCircle } from 'react-icons/fi';
-import { ASSISTANT_LABELS as L } from './assistant-labels';
+import { useT } from '~/i18n';
 
 const AssistantDrawer = lazy(() =>
   import('./AssistantDrawer').then((m) => ({ default: m.AssistantDrawer })),
@@ -10,6 +10,7 @@ const AssistantDrawer = lazy(() =>
 
 /** Header button that opens the assistant drawer; the drawer is mounted at the first open and kept so a running answer survives closing. */
 export function AssistantButton() {
+  const L = useT('shell').assistant;
   const [opened, { open: show, close }] = useDisclosure(false);
   const [mounted, setMounted] = useState(false);
   const open = () => {

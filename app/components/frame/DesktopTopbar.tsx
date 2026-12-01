@@ -5,6 +5,7 @@
  */
 import { Box, Divider, Group } from '@mantine/core';
 import type { ReactNode } from 'react';
+import { useT } from '~/i18n';
 import { ThemeToggle } from '../ThemeToggle';
 
 /** Height of the stuck bar (px); in-page anchors use it to land below the bar. */
@@ -25,10 +26,11 @@ type Props = {
 };
 
 export function DesktopTopbar({ search, actions, bell, account }: Props) {
+  const topbarLabel = useT('shell').frame.topbar;
   return (
     <Box
       component="header"
-      aria-label="Bilah atas"
+      aria-label={topbarLabel}
       visibleFrom="sm"
       pos="sticky"
       top={0}

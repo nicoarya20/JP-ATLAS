@@ -111,3 +111,18 @@ describe('root text size (SSR)', () => {
     expect(data.branding.appName).toBe('Simple PM');
   });
 });
+
+describe('root language (SSR)', () => {
+  it('renders lang="en" for the mk-locale cookie and lang="id" without one', async () => {
+    expect(await renderRoot('mk-locale=en')).toContain('lang="en"');
+    expect(await renderRoot()).toContain('lang="id"');
+    expect(await renderRoot('mk-locale=fr')).toContain('lang="id"');
+  });
+
+  it('exposes the resolved language in the root loader data', async () => {
+    const data = await root.loader({
+      request: new Request('http://localhost/', { headers: { cookie: 'mk-locale=en' } }),
+    } as never);
+    expect(data.locale).toBe('en');
+  });
+});

@@ -14,8 +14,9 @@ import { GlobalSearch } from '~/components/frame/GlobalSearch';
 import { QuickCreateMenu } from '~/components/frame/QuickCreateMenu';
 import { inboxNavBadge } from '~/components/inbox/bell.view';
 import { NotificationBell } from '~/components/inbox/NotificationBell';
+import { useT } from '~/i18n';
 import type { AppContext } from '~/lib/app-context';
-import { NAV_GROUPS, SEARCH_SCOPES, secondaryNav } from '~/lib/app-nav';
+import { navGroups, searchScopes, secondaryNav } from '~/lib/app-nav';
 import { INBOX_PATH } from '~/lib/inbox-api';
 import { useInboxCounts } from '~/lib/use-inbox';
 import type { Route } from './+types/layout';
@@ -62,13 +63,15 @@ function Frame({
   children: React.ReactNode;
 }) {
   // The loader's numbers are the first render; the hook then polls, so bell and badge never disagree.
+  const t = useT('shell');
+  const groups = navGroups(t);
   const counts = useInboxCounts(data.inbox).data ?? data.inbox.counts;
   return (
     <AppFrame
-      navItems={NAV_GROUPS}
+      navItems={groups}
       navBadges={{ [INBOX_PATH]: inboxNavBadge(counts) }}
       bell={<NotificationBell count={counts.action} infoUnread={counts.infoUnread} />}
-      search={<GlobalSearch nav={NAV_GROUPS} scopes={SEARCH_SCOPES} />}
+      search={<GlobalSearch nav={groups} scopes={searchScopes(t)} />}
       actions={
         <Group gap="xs" wrap="nowrap" miw={0}>
           <AssistantButton />

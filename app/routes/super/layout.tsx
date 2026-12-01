@@ -30,6 +30,7 @@ import { Outlet } from 'react-router';
 import { AppFrame, type NavGroup, type NavItem } from '~/components/AppFrame';
 import { AreaErrorBoundary } from '~/components/errors/AreaErrorBoundary';
 import { ProxySetupBanner } from '~/components/frame/ProxySetupBanner';
+import { LocaleProvider } from '~/i18n';
 import type { AppContext } from '~/lib/app-context';
 import type { Route } from './+types/layout';
 
@@ -187,6 +188,7 @@ export async function loader({ request }: Route.LoaderArgs) {
   };
 }
 
+// Pinned to Indonesian: this area's pages are not translated yet (/dev stays Indonesian by owner decision), and a half-English shell would mix languages.
 function Frame({
   data,
   children,
@@ -195,23 +197,25 @@ function Frame({
   children: React.ReactNode;
 }) {
   return (
-    <AppFrame
-      navItems={NAV}
-      secondaryNav={OTHER}
-      navBadges={data.navBadges}
-      consoleLabel="Dev Console"
-      env={data.env}
-      branding={data.branding}
-      maintenance={data.maintenance}
-      announcement={data.announcement}
-      version={data.version}
-      role={data.role}
-      user={data.user}
-      badgeColor="grape"
-      initialCollapsed={data.collapsed}
-    >
-      {children}
-    </AppFrame>
+    <LocaleProvider locale="id">
+      <AppFrame
+        navItems={NAV}
+        secondaryNav={OTHER}
+        navBadges={data.navBadges}
+        consoleLabel="Dev Console"
+        env={data.env}
+        branding={data.branding}
+        maintenance={data.maintenance}
+        announcement={data.announcement}
+        version={data.version}
+        role={data.role}
+        user={data.user}
+        badgeColor="grape"
+        initialCollapsed={data.collapsed}
+      >
+        {children}
+      </AppFrame>
+    </LocaleProvider>
   );
 }
 

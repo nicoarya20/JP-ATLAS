@@ -12,6 +12,7 @@ import {
 } from '@mantine/core';
 import { FiArrowRight } from 'react-icons/fi';
 import { Link, useLocation } from 'react-router';
+import { useT } from '~/i18n';
 import { isNavActive, type NavGroup, type NavItem } from './nav';
 
 type Props = { groups: NavGroup[]; collapsed: boolean; onNavigate?: () => void };
@@ -129,8 +130,9 @@ function CollapsedItem({
 /** Grouped sidebar navigation; icon-only with tooltips when collapsed. */
 export function NavList({ groups, collapsed, onNavigate }: Props) {
   const { pathname } = useLocation();
+  const mainNavigation = useT('shell').nav.mainNavigation;
   return (
-    <Stack gap={collapsed ? 'xs' : 'md'} component="nav" aria-label="Navigasi utama">
+    <Stack gap={collapsed ? 'xs' : 'md'} component="nav" aria-label={mainNavigation}>
       {groups.map((g, gi) => (
         <Box key={g.label ?? `group-${gi}`}>
           {collapsed

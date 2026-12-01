@@ -2,6 +2,7 @@ import { ActionIcon, Anchor, Badge, Group, Stack, Text, Tooltip } from '@mantine
 import { FiZap } from 'react-icons/fi';
 import { TbLayoutSidebarLeftCollapse, TbLayoutSidebarLeftExpand } from 'react-icons/tb';
 import { Link } from 'react-router';
+import { useT } from '~/i18n';
 
 type Props = {
   collapsed: boolean;
@@ -44,13 +45,18 @@ export function BrandHeader({
   extra,
   appName = 'Simple PM',
 }: Props) {
+  const frame = useT('shell').frame;
   const toggle = (
-    <Tooltip label={collapsed ? 'Perlebar sidebar' : 'Ciutkan sidebar'} position="right" withArrow>
+    <Tooltip
+      label={collapsed ? frame.expandSidebar : frame.collapseSidebar}
+      position="right"
+      withArrow
+    >
       <ActionIcon
         variant="subtle"
         color="gray"
         onClick={onToggle}
-        aria-label={collapsed ? 'Perlebar sidebar' : 'Ciutkan sidebar'}
+        aria-label={collapsed ? frame.expandSidebar : frame.collapseSidebar}
         aria-expanded={!collapsed}
       >
         {collapsed ? (
@@ -75,7 +81,7 @@ export function BrandHeader({
             to={homePath}
             variant="filled"
             size="lg"
-            aria-label="Beranda"
+            aria-label={frame.brandHome}
           >
             <FiZap size={20} />
           </ActionIcon>

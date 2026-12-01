@@ -17,6 +17,7 @@ import {
 import { Outlet } from 'react-router';
 import { AppFrame, type NavItem } from '~/components/AppFrame';
 import { AreaErrorBoundary } from '~/components/errors/AreaErrorBoundary';
+import { LocaleProvider } from '~/i18n';
 import type { AppContext } from '~/lib/app-context';
 import type { Route } from './+types/layout';
 
@@ -56,6 +57,7 @@ export async function loader({ request }: Route.LoaderArgs) {
   return { ...auth, collapsed: getSidebarCollapsed(request), navBadges, ...(await frameInfo()) };
 }
 
+// Pinned to Indonesian: this area's pages are not translated yet (/dev stays Indonesian by owner decision), and a half-English shell would mix languages.
 function Frame({
   data,
   children,
@@ -64,23 +66,25 @@ function Frame({
   children: React.ReactNode;
 }) {
   return (
-    <AppFrame
-      navItems={NAV}
-      navBadges={data.navBadges}
-      secondaryNav={SECONDARY[data.role]}
-      role={data.role}
-      user={data.user}
-      badgeColor="blue"
-      consoleLabel="Admin"
-      env={data.env}
-      branding={data.branding}
-      maintenance={data.maintenance}
-      announcement={data.announcement}
-      version={data.version}
-      initialCollapsed={data.collapsed}
-    >
-      {children}
-    </AppFrame>
+    <LocaleProvider locale="id">
+      <AppFrame
+        navItems={NAV}
+        navBadges={data.navBadges}
+        secondaryNav={SECONDARY[data.role]}
+        role={data.role}
+        user={data.user}
+        badgeColor="blue"
+        consoleLabel="Admin"
+        env={data.env}
+        branding={data.branding}
+        maintenance={data.maintenance}
+        announcement={data.announcement}
+        version={data.version}
+        initialCollapsed={data.collapsed}
+      >
+        {children}
+      </AppFrame>
+    </LocaleProvider>
   );
 }
 

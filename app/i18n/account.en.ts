@@ -34,7 +34,7 @@ export const accountEn = {
     title: 'Appearance',
     sizeTitle: 'Text size',
     description: 'Choose the size that is most comfortable to read. Applies on every screen.',
-    sample: 'Sample text: Exhibition planning meeting, Thursday at 09:00.',
+    sample: 'Sample text: Exhibition planning session, Thursday at 09:00.',
     active: 'In use',
     choose: 'Use this size',
     saved: 'Text size changed.',

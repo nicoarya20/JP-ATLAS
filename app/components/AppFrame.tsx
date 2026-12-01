@@ -21,6 +21,7 @@ import type { Branding } from '@server/settings-branding';
 import { type ReactNode, useEffect, useState } from 'react';
 import { FiAlertTriangle, FiCornerUpLeft, FiInfo, FiTool, FiXOctagon, FiZap } from 'react-icons/fi';
 import { Link } from 'react-router';
+import { useT } from '~/i18n';
 import type { AppUser } from '~/lib/app-context';
 import { authClient, useSession } from '~/lib/auth-client';
 import { BrandHeader, EnvBadge } from './frame/BrandHeader';
@@ -114,6 +115,8 @@ export function AppFrame(props: Props) {
     mobileActions,
     initialCollapsed = false,
   } = props;
+  const t = useT('shell');
+  const frameCopy = t.frame;
   const appName = branding?.appName ?? 'Simple PM';
   const [mobileOpened, { toggle: toggleMobile, close: closeMobile }] = useDisclosure();
   // Initialized from server-resolved value — no useEffect needed, no flash.
@@ -139,7 +142,7 @@ export function AppFrame(props: Props) {
   const roleBadge = (
     <Tooltip label={`Role: ${role}`} withArrow>
       <Badge size="xs" variant="light" color={badgeColor} style={{ flexShrink: 0 }}>
-        {ROLE_SHORT[role] ?? role}
+        {role === 'member' ? frameCopy.roleMember : (ROLE_SHORT[role] ?? role)}
       </Badge>
     </Tooltip>
   );
@@ -178,7 +181,7 @@ export function AppFrame(props: Props) {
             opened={mobileOpened}
             onClick={toggleMobile}
             size="sm"
-            aria-label="Buka navigasi"
+            aria-label={frameCopy.openNavigation}
           />
           <Link to={home} style={{ textDecoration: 'none', color: 'inherit', minWidth: 0 }}>
             <Group gap={6} wrap="nowrap">
@@ -226,7 +229,7 @@ export function AppFrame(props: Props) {
           {impersonating && (
             <AppShell.Section mt="sm">
               {collapsed ? (
-                <Tooltip label="Berhenti impersonasi" position="right" withArrow>
+                <Tooltip label={frameCopy.stopImpersonating} position="right" withArrow>
                   <ActionIcon
                     variant="light"
                     color="orange"
@@ -234,7 +237,7 @@ export function AppFrame(props: Props) {
                     mx="auto"
                     display="block"
                     onClick={stopImpersonating}
-                    aria-label="Berhenti impersonasi"
+                    aria-label={frameCopy.stopImpersonating}
                   >
                     <FiCornerUpLeft size="1.25em" />
                   </ActionIcon>
@@ -248,7 +251,7 @@ export function AppFrame(props: Props) {
                   leftSection={<FiCornerUpLeft size="1.25em" />}
                   onClick={stopImpersonating}
                 >
-                  Berhenti impersonasi
+                  {frameCopy.stopImpersonating}
                 </Button>
               )}
             </AppShell.Section>
@@ -269,7 +272,9 @@ export function AppFrame(props: Props) {
             <AppShell.Section mb="sm">
               <Divider mb="sm" />
               <NavList
-                groups={[{ label: collapsed ? undefined : 'Area lain', items: secondary[0].items }]}
+                groups={[
+                  { label: collapsed ? undefined : t.nav.otherAreas, items: secondary[0].items },
+                ]}
                 collapsed={collapsed}
                 onNavigate={closeMobile}
               />
@@ -347,6 +352,7 @@ export function announcementSignature(a: Pick<ShellAnnouncement, 'text' | 'level
  * banner (past its `dismissibleUntil`) carries no close button and ignores any stored dismissal.
  */
 function AnnouncementBanner({ announcement }: { announcement: ShellAnnouncement }) {
+  const closeLabel = useT('shell').frame.closeAnnouncement;
   const signature = announcementSignature(announcement);
   // Starts shown so SSR and the first client render agree (no hydration mismatch); the effect then
   // hides it if this reader had already closed this exact content.
@@ -370,7 +376,7 @@ function AnnouncementBanner({ announcement }: { announcement: ShellAnnouncement 
       mb="md"
       icon={<Icon size="1.25em" aria-hidden />}
       withCloseButton={announcement.dismissible}
-      closeButtonLabel="Tutup pengumuman"
+      closeButtonLabel={closeLabel}
       onClose={() => {
         try {
           localStorage.setItem(ANNOUNCEMENT_DISMISS_KEY, signature);

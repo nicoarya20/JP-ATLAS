@@ -13,82 +13,51 @@ import {
 } from 'react-icons/fi';
 import type { SearchScope } from '~/components/frame/global-search';
 import type { NavGroup, NavItem } from '~/components/frame/nav';
+import type { NamespaceMessages } from '~/i18n';
+import { shellId } from '~/i18n/shell.id';
 import { PROJECT_FILTER_PARAMS } from './projects-filters';
 import { TASK_FILTER_PARAMS } from './tasks-filters';
 
+type ShellMessages = NamespaceMessages<'shell'>;
+
 // Order is the sidebar order; the labels head each group like the reference layout ("Menu", "Umum"). Projects, tasks and the rest
 // keep their sub-pages highlighted via matchPrefix; Home stays exact so it is not lit on every /app/* page.
-export const NAV_GROUPS: NavGroup[] = [
-  {
-    label: 'Menu',
-    items: [
-      {
-        to: '/app',
-        label: 'Beranda',
-        icon: FiHome,
-        description: 'Ringkasan pekerjaan Anda hari ini.',
-      },
-      {
-        to: '/app/inbox',
-        label: 'Kotak masuk',
-        icon: FiBell,
-        matchPrefix: true,
-        description: 'Pemberitahuan dan permintaan untuk Anda.',
-      },
-      {
-        to: '/app/projects',
-        label: 'Proyek',
-        icon: FiFolder,
-        matchPrefix: true,
-        description: 'Daftar proyek yang Anda ikuti.',
-      },
-      {
-        to: '/app/tasks',
-        label: 'Tugas',
-        icon: FiCheckSquare,
-        matchPrefix: true,
-        description: 'Daftar tugas yang perlu dikerjakan.',
-      },
-      {
-        to: '/app/events',
-        label: 'Acara',
-        icon: FiCalendar,
-        matchPrefix: true,
-        description: 'Jadwal rapat dan acara tim.',
-      },
-      {
-        to: '/app/team',
-        label: 'Tim',
-        icon: FiUsers,
-        matchPrefix: true,
-        description: 'Anggota tim dan beban kerjanya.',
-      },
-    ],
-  },
-  {
-    label: 'Umum',
-    items: [
-      {
-        to: '/app/trash',
-        label: 'Sampah',
-        icon: FiTrash2,
-        description: 'Proyek yang dihapus dan masih bisa dipulihkan.',
-      },
-      {
-        to: '/app/settings',
-        label: 'Pengaturan',
-        icon: FiSettings,
-        description: 'Atur profil dan tampilan akun Anda.',
-      },
-    ],
-  },
-];
+export function navGroups(t: ShellMessages): NavGroup[] {
+  const { nav } = t;
+  return [
+    {
+      label: nav.groupMenu,
+      items: [
+        { to: '/app', icon: FiHome, ...nav.home },
+        { to: '/app/inbox', icon: FiBell, matchPrefix: true, ...nav.inbox },
+        { to: '/app/projects', icon: FiFolder, matchPrefix: true, ...nav.projects },
+        { to: '/app/tasks', icon: FiCheckSquare, matchPrefix: true, ...nav.tasks },
+        { to: '/app/events', icon: FiCalendar, matchPrefix: true, ...nav.events },
+        { to: '/app/team', icon: FiUsers, matchPrefix: true, ...nav.team },
+      ],
+    },
+    {
+      label: nav.groupGeneral,
+      items: [
+        { to: '/app/trash', icon: FiTrash2, ...nav.trash },
+        { to: '/app/settings', icon: FiSettings, ...nav.settings },
+      ],
+    },
+  ];
+}
+
+/** Indonesian groups, for tests and code that has no language context. */
+export const NAV_GROUPS: NavGroup[] = navGroups(shellId);
 
 /** Lists the top-bar search can carry a term into; each filters itself from that URL parameter. */
-export const SEARCH_SCOPES: SearchScope[] = [
-  { label: 'Proyek', path: '/app/projects', param: PROJECT_FILTER_PARAMS.q },
-  { label: 'Tugas', path: '/app/tasks', param: TASK_FILTER_PARAMS.q },
-];
+export function searchScopes(t: ShellMessages): SearchScope[] {
+  return [
+    { label: t.search.scopeProjects, path: '/app/projects', param: PROJECT_FILTER_PARAMS.q },
+    { label: t.search.scopeTasks, path: '/app/tasks', param: TASK_FILTER_PARAMS.q },
+  ];
+}
+
+export const SEARCH_SCOPES: SearchScope[] = searchScopes(shellId);
 
 /** Flat view of NAV_GROUPS, for tests and anything that only needs the links. */
 export const NAV: NavItem[] = NAV_GROUPS.flatMap((g) => g.items);
