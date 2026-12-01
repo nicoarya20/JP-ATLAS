@@ -1,19 +1,10 @@
 /**
- * AI usage ledger, prices, policy and turns (migration 0035). One `ai_usage_event` row per provider
+ * AI usage ledger, prices, policy and turns (migration 0035) plus failover events (0036). One `ai_usage_event` row per provider
  * attempt, written fire-and-forget after the call; it holds counts and timings only, never the prompt
  * or the answer. Daily quotas count these rows (and `ai_turn` for the assistant) in the team time zone.
  */
 import { sql } from 'drizzle-orm';
-import {
-  bigint,
-  check,
-  index,
-  integer,
-  jsonb,
-  numeric,
-  pgTable,
-  text,
-} from 'drizzle-orm/pg-core';
+import { bigint, check, index, integer, jsonb, numeric, pgTable, text } from 'drizzle-orm/pg-core';
 import { AI_ADAPTERS, AI_FEATURES } from '../ai/ai.features';
 import { aiProviderSlot } from './schema.ai';
 import { user } from './schema.auth';
@@ -130,3 +121,29 @@ export type AiUsageEvent = typeof aiUsageEvent.$inferSelect;
 export type AiModelPrice = typeof aiModelPrice.$inferSelect;
 export type AiPolicy = typeof aiPolicy.$inferSelect;
 export type AiTurn = typeof aiTurn.$inferSelect;
+
+/** Outcome of one failover: the next candidate answered, or every candidate failed. */
+export const AI_FAILOVER_OUTCOMES = ['recovered', 'exhausted'] as const;
+
+/** One switch from a failing slot to the next candidate (migration 0036). */
+export const aiFailoverEvent = pgTable(
+  'ai_failover_event',
+  {
+    id: pk(),
+    createdAt: createdAt(),
+    feature: text('feature', { enum: AI_FEATURES }).notNull(),
+    turnId: text('turn_id'),
+    // SET NULL: deleting a slot keeps the failover history readable.
+    fromSlotId: text('from_slot_id').references(() => aiProviderSlot.id, { onDelete: 'set null' }),
+    toSlotId: text('to_slot_id').references(() => aiProviderSlot.id, { onDelete: 'set null' }),
+    failureKind: text('failure_kind').notNull(),
+    httpStatus: integer('http_status'),
+    outcome: text('outcome', { enum: AI_FAILOVER_OUTCOMES }).notNull(),
+  },
+  (t) => [
+    index('ai_failover_event_created_at_idx').on(t.createdAt),
+    oneOf(t.outcome, AI_FAILOVER_OUTCOMES),
+  ],
+);
+
+export type AiFailoverEvent = typeof aiFailoverEvent.$inferSelect;
