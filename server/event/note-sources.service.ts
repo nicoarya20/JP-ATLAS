@@ -4,107 +4,51 @@
  * optimistic lock stays the single write path of the minutes. Logs carry ids, sizes and status,
  * never the transcript or the file name.
  */
-import { eq } from 'drizzle-orm';
-import { canManageEvent, canViewEvent, canWriteNote } from '../access/event.policy';
+import { canManageEvent } from '../access/event.policy';
 import type { Principal } from '../access/types';
 import { AiQuotaError } from '../ai/ai.quota';
 import { aiAvailable } from '../ai/ai.resolve';
-import { aiFailureResponse, aiQuotaResponse, aiRateLimitedResponse } from '../ai/ai.respond';
-import { checkMeetingAiRate, transcribePhoto } from '../ai/meeting-photo.service';
-import { db } from '../db';
-import { eventNote } from '../db/schema';
+import { aiFailureResponse, aiQuotaResponse } from '../ai/ai.respond';
+import { transcribePhoto } from '../ai/meeting-photo.service';
 import { logger } from '../logger';
-import { PM_ERRORS, type PmCode } from '../pm/errors';
 import { storageEnabled } from '../storage';
-import type { EventRow } from './events.dto';
-import { loadParticipantSummaries } from './events.participants';
-import { loadEventRow, membershipFor, subjectOf } from './events.sql';
 import { refuse } from './events.validate';
+import {
+  type Access,
+  type Failure,
+  forView,
+  forWrite,
+  gateRate,
+  ok,
+  pmFail,
+  type Result,
+  raw,
+  subject,
+} from './note-sources.access';
 import { type NoteSourceView, toView } from './note-sources.dto';
 import * as repo from './note-sources.repo';
 import {
   deleteRawAfterFor,
-  dropPhoto,
+  dropRaw,
   NOTE_PHOTO_MAX_BYTES,
   NOTE_PHOTO_MAX_PER_EVENT,
   NOTE_PHOTO_STUCK_MS,
   NOTE_PHOTO_TYPES,
   openPhoto,
   photoKey,
-  readPhoto,
+  readRaw,
   sniffPhoto,
-  writePhoto,
+  writeRaw,
 } from './note-sources.storage';
 
-export type Failure = {
-  ok: false;
-  http: number;
-  body: { error: string; code: string; [extra: string]: unknown };
-  headers?: Record<string, string>;
-};
-export type Result<T> = { ok: true; value: T } | Failure;
-
-const ok = <T>(value: T): Result<T> => ({ ok: true, value });
-const pmFail = (code: PmCode, error?: string): Failure => {
-  const { http, message } = PM_ERRORS[code];
-  return { ok: false, http, body: { error: http < 500 && error ? error : message, code } };
-};
-const raw = (http: number, code: string, error: string): Failure => ({
-  ok: false,
-  http,
-  body: { error, code },
-});
+export type { Failure, Result } from './note-sources.access';
 
 const MESSAGES = {
-  canceled: 'Acara ini sudah dibatalkan, jadi foto notulensi tidak bisa ditambah lagi.',
-  final: 'Notulensi ini sudah ditandai final, jadi foto tidak bisa ditambah lagi.',
   fileRequired: 'Pilih foto notulensi untuk diunggah.',
   tooLarge: 'Ukuran foto maksimal 3 MB. Kecilkan foto atau potret lebih dekat, lalu coba lagi.',
   badType: 'Format foto harus JPEG, PNG, atau WEBP.',
   pending: 'Foto ini masih dibaca. Tunggu sebentar, lalu coba lagi.',
 } as const;
-
-type Access = {
-  row: EventRow;
-  principal: Principal;
-  isGuest: boolean;
-  membership: Awaited<ReturnType<typeof membershipFor>>;
-};
-
-async function loadAccess(p: Principal, eventId: string): Promise<Access | null> {
-  const row = await loadEventRow(eventId);
-  if (!row) return null;
-  const [guests, membership] = await Promise.all([
-    loadParticipantSummaries(p.id, [eventId], db),
-    membershipFor(p, row.projectId, db),
-  ]);
-  return { row, principal: p, isGuest: guests.get(eventId)?.isParticipant ?? false, membership };
-}
-
-const subject = (a: Access) => subjectOf(a.row, a.isGuest);
-
-/** Event + policy for reading photos; a hidden event answers the same 404 as a missing one. */
-async function forView(p: Principal, eventId: string): Promise<Result<Access>> {
-  const a = await loadAccess(p, eventId);
-  if (!a) return pmFail('NOT_FOUND');
-  const d = canViewEvent(p, subject(a), a.membership);
-  return d.ok ? ok(a) : pmFail(refuse(d.code).code);
-}
-
-/** Event + policy for adding or re-reading photos: writer, live event, minutes not final. */
-async function forWrite(p: Principal, eventId: string): Promise<Result<Access>> {
-  const a = await loadAccess(p, eventId);
-  if (!a) return pmFail('NOT_FOUND');
-  const d = canWriteNote(p, subject(a), a.membership);
-  if (!d.ok) return pmFail(refuse(d.code).code);
-  if (a.row.canceledAt) return pmFail('EVENT_CANCELED', MESSAGES.canceled);
-  const [note] = await db
-    .select({ status: eventNote.status })
-    .from(eventNote)
-    .where(eq(eventNote.eventId, eventId));
-  if (note?.status === 'confirmed') return pmFail('WRONG_STATE', MESSAGES.final);
-  return ok(a);
-}
 
 /** Storage and AI switched on; checked before anything is validated, stored or sent. */
 async function gateServices(): Promise<Failure | null> {
@@ -112,14 +56,6 @@ async function gateServices(): Promise<Failure | null> {
   if (await aiAvailable('meeting_photo')) return null;
   const r = aiFailureResponse('disabled');
   return { ok: false, http: r.http, body: r.body };
-}
-
-/** The per-user AI limit; checked last, so a refused file never spends the caller's quota. */
-function gateRate(userId: string): Failure | null {
-  const rate = checkMeetingAiRate(userId);
-  if (!rate.limited) return null;
-  const r = aiRateLimitedResponse(rate.retryAfterSeconds);
-  return { ok: false, http: r.http, body: r.body, headers: r.headers };
 }
 
 /** Whether a `pending` row is a read still running (not one that died with its process). */
@@ -150,7 +86,7 @@ async function transcribeStored(
     await repo.setResult(sourceId, 'failed');
     if (err instanceof AiQuotaError) {
       const q = aiQuotaResponse(err);
-      const row = await repo.getSource(eventId, sourceId);
+      const row = await repo.getSource(eventId, sourceId, 'photo');
       return {
         ok: false,
         http: q.http,
@@ -160,7 +96,7 @@ async function transcribeStored(
     throw new Error(`Failed to read meeting photo ${sourceId}: ${(err as Error).message}`);
   }
   const current = async () => {
-    const row = await repo.getSource(eventId, sourceId);
+    const row = await repo.getSource(eventId, sourceId, 'photo');
     if (!row) throw new Error(`Meeting photo ${sourceId} vanished while being read`);
     return toView(row, eventId);
   };
@@ -181,7 +117,7 @@ export async function uploadPhoto(
   eventId: string,
   file: unknown,
 ): Promise<Result<PhotoOutcome>> {
-  const access = await forWrite(p, eventId);
+  const access = await forWrite(p, eventId, 'foto');
   if (!access.ok) return access;
   const off = await gateServices();
   if (off) return off;
@@ -191,13 +127,14 @@ export async function uploadPhoto(
   const bytes = new Uint8Array(await file.arrayBuffer());
   const ext = sniffPhoto(bytes);
   if (!ext) return raw(415, 'UNSUPPORTED_TYPE', MESSAGES.badType);
-  if ((await repo.countForEvent(eventId)) >= NOTE_PHOTO_MAX_PER_EVENT) return pmFail('PHOTO_LIMIT');
+  if ((await repo.countForEvent(eventId, 'photo')) >= NOTE_PHOTO_MAX_PER_EVENT)
+    return pmFail('PHOTO_LIMIT');
   const limited = gateRate(p.id);
   if (limited) return limited;
 
   const key = photoKey(eventId, p.id, ext);
   const mime = NOTE_PHOTO_TYPES[ext];
-  await writePhoto(key, bytes, mime);
+  await writeRaw(key, bytes, mime);
   let sourceId: string;
   try {
     sourceId = await repo.insertPhoto({
@@ -209,7 +146,7 @@ export async function uploadPhoto(
       deleteRawAfter: deleteRawAfterFor(new Date()),
     });
   } catch (err) {
-    await dropPhoto(key);
+    await dropRaw(key);
     throw new Error(
       `Failed to record meeting photo for event ${eventId}: ${(err as Error).message}`,
     );
@@ -228,9 +165,9 @@ export async function retryPhoto(
   eventId: string,
   sourceId: string,
 ): Promise<Result<PhotoOutcome>> {
-  const access = await forWrite(p, eventId);
+  const access = await forWrite(p, eventId, 'foto');
   if (!access.ok) return access;
-  const src = await repo.getSource(eventId, sourceId);
+  const src = await repo.getSource(eventId, sourceId, 'photo');
   if (!src) return pmFail('NOT_FOUND');
   if (!src.storageKey) return pmFail('RAW_DELETED');
   if (readingNow(src, Date.now())) return pmFail('WRONG_STATE', MESSAGES.pending);
@@ -241,7 +178,7 @@ export async function retryPhoto(
   if (!(await repo.claimForRead(eventId, sourceId, NOTE_PHOTO_STUCK_MS))) {
     return pmFail('WRONG_STATE', MESSAGES.pending);
   }
-  const bytes = await readPhoto(src.storageKey);
+  const bytes = await readRaw(src.storageKey);
   if (!bytes) {
     await repo.setResult(sourceId, 'failed');
     return pmFail('RAW_DELETED');
@@ -255,7 +192,7 @@ export async function listPhotos(
 ): Promise<Result<{ items: NoteSourceView[] }>> {
   const access = await forView(p, eventId);
   if (!access.ok) return access;
-  const rows = await repo.listSources(eventId);
+  const rows = await repo.listSources(eventId, 'photo');
   return ok({ items: rows.map((r) => toView(r, eventId)) });
 }
 
@@ -267,7 +204,7 @@ export async function photoImage(
 ): Promise<Result<{ stream: ReadableStream; mime: string }>> {
   const access = await forView(p, eventId);
   if (!access.ok) return access;
-  const src = await repo.getSource(eventId, sourceId);
+  const src = await repo.getSource(eventId, sourceId, 'photo');
   if (!src) return pmFail('NOT_FOUND');
   if (!src.storageKey) return pmFail('RAW_DELETED');
   if (!storageEnabled()) return pmFail('STORAGE_DISABLED');
@@ -283,13 +220,13 @@ export async function removePhoto(
 ): Promise<Result<null>> {
   const access = await forView(p, eventId);
   if (!access.ok) return access;
-  const src = await repo.getSource(eventId, sourceId);
+  const src = await repo.getSource(eventId, sourceId, 'photo');
   if (!src) return pmFail('NOT_FOUND');
   if (src.uploadedBy !== p.id) {
     const d = canManageEvent(p, subject(access.value), access.value.membership);
     if (!d.ok) return pmFail(refuse(d.code).code);
   }
-  if (src.storageKey && storageEnabled()) await dropPhoto(src.storageKey, sourceId);
+  if (src.storageKey && storageEnabled()) await dropRaw(src.storageKey, sourceId);
   await repo.deleteSource(sourceId);
   logger.info({ eventId, sourceId, actorId: p.id }, 'meeting photo deleted');
   return ok(null);

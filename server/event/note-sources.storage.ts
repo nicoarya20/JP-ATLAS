@@ -19,7 +19,6 @@ export const NOTE_PHOTO_TYPES = {
   webp: 'image/webp',
 } as const;
 export type NotePhotoExt = keyof typeof NOTE_PHOTO_TYPES;
-export type NotePhotoMime = (typeof NOTE_PHOTO_TYPES)[NotePhotoExt];
 
 /** Type from the first bytes (the client's content-type is not trusted), or null when unsupported. */
 export function sniffPhoto(bytes: Uint8Array): NotePhotoExt | null {
@@ -35,12 +34,12 @@ export const photoKey = (eventId: string, userId: string, ext: NotePhotoExt) =>
 export const deleteRawAfterFor = (now: Date) =>
   new Date(now.getTime() + NOTE_PHOTO_RETENTION_DAYS * MS_PER_DAY);
 
-export async function writePhoto(key: string, bytes: Uint8Array, mime: NotePhotoMime) {
+export async function writeRaw(key: string, bytes: Uint8Array, mime: string) {
   await storage().write(key, bytes, { type: mime });
 }
 
 /** The stored bytes, or null when the object is gone. */
-export async function readPhoto(key: string): Promise<Uint8Array | null> {
+export async function readRaw(key: string): Promise<Uint8Array | null> {
   const obj = storage().file(key);
   if (!(await obj.exists())) return null;
   return obj.bytes();
@@ -53,12 +52,12 @@ export async function openPhoto(key: string): Promise<ReadableStream | null> {
 }
 
 /** Deletes the object; a failure is logged (ids only) and reported as false, never thrown. */
-export async function dropPhoto(key: string, sourceId?: string): Promise<boolean> {
+export async function dropRaw(key: string, sourceId?: string): Promise<boolean> {
   try {
     await storage().file(key).delete();
     return true;
   } catch (err) {
-    logger.warn({ err, sourceId }, 'failed to delete meeting photo object');
+    logger.warn({ err, sourceId }, 'failed to delete meeting source object');
     return false;
   }
 }

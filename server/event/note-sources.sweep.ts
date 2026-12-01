@@ -7,7 +7,7 @@ import {
   orphans,
   postponeSweep,
 } from './note-sources.repo';
-import { dropPhoto } from './note-sources.storage';
+import { dropRaw } from './note-sources.storage';
 
 /** Rows handled per step and run; a backlog drains over the next runs. */
 export const SWEEP_BATCH = 100;
@@ -25,7 +25,7 @@ export async function sweepNoteSources(now: Date): Promise<SweepResult> {
   const retryAt = new Date(now.getTime() + SWEEP_RETRY_DELAY_MS);
 
   for (const row of await expiredRaw(now, SWEEP_BATCH)) {
-    if (row.storageKey && !(await dropPhoto(row.storageKey, row.id))) {
+    if (row.storageKey && !(await dropRaw(row.storageKey, row.id))) {
       await postponeSweep(row.id, retryAt);
       result.failed += 1;
       continue;
@@ -35,7 +35,7 @@ export async function sweepNoteSources(now: Date): Promise<SweepResult> {
   }
 
   for (const row of await orphans(SWEEP_BATCH)) {
-    if (row.storageKey && !(await dropPhoto(row.storageKey, row.id))) {
+    if (row.storageKey && !(await dropRaw(row.storageKey, row.id))) {
       await postponeSweep(row.id, retryAt);
       result.failed += 1;
       continue;

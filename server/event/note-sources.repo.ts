@@ -2,16 +2,20 @@
 import { and, count, desc, eq, isNotNull, isNull, lte, ne, or, sql } from 'drizzle-orm';
 import { db } from '../db';
 import { eventNoteSource, profile, user } from '../db/schema';
-import type { EventNoteSourceStatus } from '../pm/enums';
+import type { EventNoteSourceKind, EventNoteSourceStatus } from '../pm/enums';
 import { displayNameSql } from '../profile/profile.name';
 import type { NoteSourceRow } from './note-sources.dto';
 
 const columns = {
   id: eventNoteSource.id,
   eventId: eventNoteSource.eventId,
+  kind: eventNoteSource.kind,
   status: eventNoteSource.status,
   storageKey: eventNoteSource.storageKey,
   mime: eventNoteSource.mime,
+  byteSize: eventNoteSource.byteSize,
+  durationSeconds: eventNoteSource.durationSeconds,
+  language: eventNoteSource.language,
   transcript: eventNoteSource.transcript,
   uploadedBy: eventNoteSource.uploadedBy,
   uploaderName: displayNameSql,
@@ -27,22 +31,25 @@ const withUploader = () =>
     .leftJoin(user, eq(user.id, eventNoteSource.uploadedBy))
     .leftJoin(profile, eq(profile.userId, eventNoteSource.uploadedBy));
 
-export async function countForEvent(eventId: string): Promise<number> {
+/** How many sources of `kind` the event holds (photos and recordings have separate limits). */
+export async function countForEvent(eventId: string, kind: EventNoteSourceKind): Promise<number> {
   const [r] = await db
     .select({ n: count() })
     .from(eventNoteSource)
-    .where(eq(eventNoteSource.eventId, eventId));
+    .where(and(eq(eventNoteSource.eventId, eventId), eq(eventNoteSource.kind, kind)));
   return r?.n ?? 0;
 }
 
-export async function insertPhoto(v: {
+type NewSource = {
   eventId: string;
   storageKey: string;
   mime: string;
   byteSize: number;
   uploadedBy: string;
   deleteRawAfter: Date;
-}): Promise<string> {
+};
+
+export async function insertPhoto(v: NewSource): Promise<string> {
   const [row] = await db
     .insert(eventNoteSource)
     .values({ ...v, kind: 'photo', status: 'pending' })
@@ -51,17 +58,47 @@ export async function insertPhoto(v: {
   return row.id;
 }
 
+/** A recording row, `pending` until transcribed; the DB refuses it without a consent time. */
+export async function insertAudio(v: NewSource & { consentConfirmedAt: Date }): Promise<string> {
+  const { consentConfirmedAt, ...rest } = v;
+  const [row] = await db
+    .insert(eventNoteSource)
+    .values({
+      ...rest,
+      kind: 'audio',
+      status: 'pending',
+      consentConfirmedBy: v.uploadedBy,
+      consentConfirmedAt,
+    })
+    .returning({ id: eventNoteSource.id });
+  if (!row) throw new Error('Failed to insert meeting recording row');
+  return row.id;
+}
+
 /** One source of one event (a source of another event answers undefined). */
-export async function getSource(eventId: string, id: string): Promise<NoteSourceRow | undefined> {
+export async function getSource(
+  eventId: string,
+  id: string,
+  kind?: EventNoteSourceKind,
+): Promise<NoteSourceRow | undefined> {
   const [row] = await withUploader().where(
-    and(eq(eventNoteSource.id, id), eq(eventNoteSource.eventId, eventId)),
+    and(
+      eq(eventNoteSource.id, id),
+      eq(eventNoteSource.eventId, eventId),
+      kind ? eq(eventNoteSource.kind, kind) : undefined,
+    ),
   );
   return row;
 }
 
-export const listSources = (eventId: string): Promise<NoteSourceRow[]> =>
+export const listSources = (
+  eventId: string,
+  kind?: EventNoteSourceKind,
+): Promise<NoteSourceRow[]> =>
   withUploader()
-    .where(eq(eventNoteSource.eventId, eventId))
+    .where(
+      and(eq(eventNoteSource.eventId, eventId), kind ? eq(eventNoteSource.kind, kind) : undefined),
+    )
     .orderBy(desc(eventNoteSource.createdAt), desc(eventNoteSource.id));
 
 /**
@@ -94,6 +131,17 @@ export async function setResult(
   await db
     .update(eventNoteSource)
     .set({ status, ...(transcript === undefined ? {} : { transcript }) })
+    .where(eq(eventNoteSource.id, id));
+}
+
+/** Records a finished transcription: text, billed length and language. */
+export async function setAudioDone(
+  id: string,
+  v: { transcript: string; durationSeconds: number | null; language: string },
+): Promise<void> {
+  await db
+    .update(eventNoteSource)
+    .set({ status: 'done', ...v })
     .where(eq(eventNoteSource.id, id));
 }
 
