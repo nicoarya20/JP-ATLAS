@@ -16,7 +16,9 @@ export type AiFailure =
   | 'http_client'
   | 'http_server'
   | 'bad_response'
-  | 'truncated';
+  | 'truncated'
+  /** Every candidate in the chain is skipped by an open breaker; no provider was called. */
+  | 'breaker_open';
 
 /** The provider could not give a usable answer; the caller falls back to the form. */
 export class AiUnavailableError extends Error {

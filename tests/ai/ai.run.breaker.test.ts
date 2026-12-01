@@ -9,6 +9,7 @@ import {
 } from '../../server/ai/ai.breaker';
 import * as chainMod from '../../server/ai/ai.chain';
 import * as clientMod from '../../server/ai/ai.client';
+import { AI_TEST_FAILURE_TEXT } from '../../server/ai/ai.provider-test';
 import { runStream, runTool } from '../../server/ai/ai.run';
 import * as streamMod from '../../server/ai/ai.stream';
 import { AiUnavailableError, type ResolvedAi } from '../../server/ai/ai.types';
@@ -121,5 +122,17 @@ describe('breaker half-open probe release', () => {
     spies.push(spyOn(clientMod, 'callTool').mockRejectedValue(new AiUnavailableError('network')));
     await expect(runTool(ctx, call)).rejects.toBeInstanceOf(AiUnavailableError);
     expect(breakerView(SLOT).state).toBe('open');
+  });
+});
+
+describe('all candidates breaker-skipped', () => {
+  it('throws breaker_open with an Indonesian message instead of network', async () => {
+    for (let i = 0; i < 3; i++) breakerReport(SLOT, { ok: false, kind: 'network' });
+    await expect(runTool(ctx, call)).rejects.toMatchObject({ reason: 'breaker_open' });
+    const g = runStream(ctx, req, { signal: new AbortController().signal });
+    await expect(g.next()).rejects.toMatchObject({ reason: 'breaker_open' });
+    expect(AI_TEST_FAILURE_TEXT.breaker_open).toBe(
+      'Semua penyedia AI sedang dijeda sementara, coba lagi sebentar lagi.',
+    );
   });
 });

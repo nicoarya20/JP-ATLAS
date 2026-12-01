@@ -96,7 +96,7 @@ function flushHops(ctx: AiCallCtx, hops: Hop[], outcome: FailoverEventInput['out
 
 /** The error to throw when every candidate was skipped by an open breaker. */
 function allBrokenError(): AiUnavailableError {
-  return new AiUnavailableError('network');
+  return new AiUnavailableError('breaker_open');
 }
 
 /** The provider failure in `err`; anything else is rethrown after freeing the slot's probe. */
