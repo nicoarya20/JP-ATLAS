@@ -3,6 +3,8 @@
  * feature), with the failure kind mapped to an Indonesian sentence. Never returns the provider's body.
  */
 import { RateLimiter } from '../rate-limit';
+import { transcribeOpenAi } from './adapters/openai-transcription.adapter';
+import { silentWav } from './ai.audio.silence';
 import { callTool } from './ai.client';
 import type { AiFeature } from './ai.features';
 import type { AiFailure, AiUsage, CallConfig, ToolCall } from './ai.types';
@@ -31,6 +33,7 @@ export const AI_TEST_FAILURE_TEXT: Record<AiFailure, string> = {
   http_server: 'Provider sedang bermasalah',
   bad_response: 'Jawaban provider tidak bisa dipahami',
   truncated: 'Jawaban provider terpotong sebelum selesai',
+  too_large: 'Berkas terlalu besar untuk provider',
   breaker_open: 'Semua penyedia AI sedang dijeda sementara, coba lagi sebentar lagi.',
 };
 
@@ -119,14 +122,23 @@ export async function runProviderTest(
   const started = Date.now();
   let usage: AiUsage | null = null;
   try {
-    await callTool(
-      cfg,
-      pingCall(feature),
-      (u) => {
-        usage = u;
-      },
-      { timeoutMs: Math.min(cfg.timeoutMs, TEST_TIMEOUT_MS), maxTokens: TEST_MAX_TOKENS },
-    );
+    if (cfg.adapter === 'openai_transcription') {
+      // 2xx with a string `text` is a pass; silence usually transcribes to an empty string.
+      await transcribeOpenAi(cfg, {
+        audio: new Blob([silentWav()], { type: 'audio/wav' }),
+        filename: 'ping.wav',
+        timeoutMs: Math.min(cfg.timeoutMs, TEST_TIMEOUT_MS),
+      });
+    } else {
+      await callTool(
+        cfg,
+        pingCall(feature),
+        (u) => {
+          usage = u;
+        },
+        { timeoutMs: Math.min(cfg.timeoutMs, TEST_TIMEOUT_MS), maxTokens: TEST_MAX_TOKENS },
+      );
+    }
     recordPing(cfg, feature, userId, started, usage, null);
     return { ok: true, latencyMs: Date.now() - started };
   } catch (err) {

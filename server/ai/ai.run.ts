@@ -31,11 +31,14 @@ export class AiNotConfiguredError extends Error {
 }
 
 /** A hop away from a failed candidate, written once the final outcome of the request is known. */
-type Hop = Pick<FailoverEventInput, 'fromSlotId' | 'toSlotId' | 'failureKind' | 'httpStatus'> & {
+export type Hop = Pick<
+  FailoverEventInput,
+  'fromSlotId' | 'toSlotId' | 'failureKind' | 'httpStatus'
+> & {
   linked: boolean;
 };
 
-function newHop(slotId: string | null, e: AiUnavailableError): Hop {
+export function newHop(slotId: string | null, e: AiUnavailableError): Hop {
   return {
     fromSlotId: slotId,
     toSlotId: null,
@@ -46,7 +49,7 @@ function newHop(slotId: string | null, e: AiUnavailableError): Hop {
 }
 
 /** Points the latest hop at the candidate that is about to be tried. */
-function linkHop(hops: Hop[], slotId: string | null): void {
+export function linkHop(hops: Hop[], slotId: string | null): void {
   const prev = hops[hops.length - 1];
   if (prev && !prev.linked) {
     prev.toSlotId = slotId;
@@ -54,20 +57,21 @@ function linkHop(hops: Hop[], slotId: string | null): void {
   }
 }
 
-async function chainOrThrow(ctx: AiCallCtx): Promise<ChainCandidate[]> {
+export async function chainOrThrow(ctx: AiCallCtx): Promise<ChainCandidate[]> {
   await admitCall(ctx);
   const chain = await resolveChain(ctx.feature);
   if (chain.length === 0) throw new AiNotConfiguredError(ctx.feature);
   return chain;
 }
 
-function ledger(
+export function ledger(
   ctx: AiCallCtx,
   cand: ChainCandidate,
   attempt: number,
   startedAt: number,
   usage: AiUsage | null,
   failure: { kind: AiFailure; httpStatus: number | null } | 'aborted' | null,
+  audioSeconds: number | null = null,
 ): void {
   const failed = failure !== null && failure !== 'aborted';
   recordUsage({
@@ -85,22 +89,27 @@ function ledger(
     httpStatus: failed ? failure.httpStatus : null,
     latencyMs: Math.round(performance.now() - startedAt),
     usage,
+    audioSeconds,
   });
 }
 
-function flushHops(ctx: AiCallCtx, hops: Hop[], outcome: FailoverEventInput['outcome']): void {
+export function flushHops(
+  ctx: AiCallCtx,
+  hops: Hop[],
+  outcome: FailoverEventInput['outcome'],
+): void {
   for (const { linked: _linked, ...hop } of hops) {
     recordFailover({ feature: ctx.feature, turnId: ctx.turnId ?? null, ...hop, outcome });
   }
 }
 
 /** The error to throw when every candidate was skipped by an open breaker. */
-function allBrokenError(): AiUnavailableError {
+export function allBrokenError(): AiUnavailableError {
   return new AiUnavailableError('breaker_open');
 }
 
 /** The provider failure in `err`; anything else is rethrown after freeing the slot's probe. */
-function failureOf(err: unknown, slotId: string | null): AiUnavailableError {
+export function failureOf(err: unknown, slotId: string | null): AiUnavailableError {
   if (err instanceof AiUnavailableError) return err;
   breakerRelease(slotId);
   throw err;

@@ -3,6 +3,7 @@
 import type { AiProviderSlot } from '../db/schema';
 import { allowPrivateUrls, checkBaseUrl } from './ai.base-url';
 import { clearBreaker } from './ai.breaker';
+import { MAX_AI_TIMEOUT_MS } from './ai.config';
 import { masterKeyReady } from './ai.crypto';
 import type { AiAdapter, AiFeature, AiPreset, AiSlotRole } from './ai.features';
 import { isKeylessAllowed, KEY_REQUIRED_MESSAGE, sameOrigin } from './ai.key-policy';
@@ -24,7 +25,26 @@ export type SaveSlotBody = {
 
 export type SaveSlotResult =
   | { ok: true; row: AiProviderSlot; keyChanged: boolean; baseUrl: string }
-  | { ok: false; httpStatus: 422 | 503; error: string; code: string };
+  | { ok: false; httpStatus: 400 | 422 | 503; error: string; code: string };
+
+/** The Indonesian reason this feature/adapter/timeout pairing is refused, or null when it is allowed. */
+export function slotRuleError(
+  feature: AiFeature,
+  adapter: AiAdapter,
+  timeoutMs?: number | null,
+): string | null {
+  const speech = adapter === 'openai_transcription';
+  if (feature === 'meeting_audio' && !speech) {
+    return 'Slot Suara rapat hanya bisa memakai adapter OpenAI Transcriptions (suara ke teks).';
+  }
+  if (feature !== 'meeting_audio' && speech) {
+    return 'Adapter OpenAI Transcriptions hanya bisa dipakai oleh fitur Suara rapat.';
+  }
+  if (!speech && timeoutMs != null && timeoutMs > MAX_AI_TIMEOUT_MS) {
+    return `Batas waktu maksimal ${MAX_AI_TIMEOUT_MS / 1000} detik; lebih lama hanya untuk Suara rapat.`;
+  }
+  return null;
+}
 
 /** Validates and stores the (feature, role) slot, then drops the slot cache and the breaker state. */
 export async function saveSlot(
@@ -33,6 +53,8 @@ export async function saveSlot(
   body: SaveSlotBody,
   actorId: string,
 ): Promise<SaveSlotResult> {
+  const rule = slotRuleError(feature, body.adapter, body.timeoutMs);
+  if (rule) return { ok: false, httpStatus: 400, error: rule, code: 'AI_ADAPTER_NOT_ALLOWED' };
   if (!masterKeyReady()) {
     return {
       ok: false,

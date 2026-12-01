@@ -1,16 +1,20 @@
 /**
  * Picks the AI settings one feature runs with: its own DB slot, else the `default` slot, else the
- * `SIMPLE_PM_AI*` env config, else nothing. Slots are loaded and decrypted once and cached 60 s.
+ * `SIMPLE_PM_AI*` env config, else nothing. `meeting_audio` is the exception: a chat model cannot
+ * transcribe, so it never uses the `default` slot or the chat env; only its own slots, else Groq from `GROQ_API_KEY`. Slots are loaded and decrypted once and cached 60 s.
  *
  * Base URL safety (SSRF) is enforced when a slot is saved; the resolver does not re-resolve DNS.
  */
 import { logger } from '../logger';
+import { groqEnvConfig } from './ai.audio.config';
 import {
   DEFAULT_AI_MAX_TOKENS,
   DEFAULT_AI_TIMEOUT_MS,
+  DEFAULT_AUDIO_TIMEOUT_MS,
   envAiConfig,
   MAX_AI_MAX_TOKENS,
   MAX_AI_TIMEOUT_MS,
+  MAX_AUDIO_TIMEOUT_MS,
 } from './ai.config';
 import { decryptKey, masterKeyReady } from './ai.crypto';
 import { AI_FEATURES, type AiFeature, type ResolvableFeature } from './ai.features';
@@ -77,7 +81,10 @@ function toResolved(l: Loaded, source: 'db' | 'default'): ResolvedAi {
     apiKey: l.apiKey ?? '',
     baseUrl: row.baseUrl.replace(/\/+$/, ''),
     model: row.model,
-    timeoutMs: Math.min(row.timeoutMs ?? DEFAULT_AI_TIMEOUT_MS, MAX_AI_TIMEOUT_MS),
+    timeoutMs:
+      row.adapter === 'openai_transcription'
+        ? Math.min(row.timeoutMs ?? DEFAULT_AUDIO_TIMEOUT_MS, MAX_AUDIO_TIMEOUT_MS)
+        : Math.min(row.timeoutMs ?? DEFAULT_AI_TIMEOUT_MS, MAX_AI_TIMEOUT_MS),
     maxTokens: Math.min(row.maxTokens ?? DEFAULT_AI_MAX_TOKENS, MAX_AI_MAX_TOKENS),
   };
 }
@@ -106,6 +113,12 @@ export async function resolveCandidates(
     out.push({ cfg: toResolved(l, source), slotRole });
   };
   add(slots.get(feature), 'db', 'primary');
+  if (feature === 'meeting_audio') {
+    add(backups.get(feature), 'db', 'backup');
+    const groq = out.length === 0 ? groqEnvConfig() : null;
+    if (groq) out.push({ cfg: groq, slotRole: 'env' });
+    return out;
+  }
   const dflt = slots.get('default');
   if (dflt && !problemOf(dflt)) add(dflt, 'default', 'primary');
   else {
@@ -122,6 +135,7 @@ export async function resolveAi(feature: ResolvableFeature): Promise<ResolvedAi 
   const slots = await usableSlots();
   const own = slots.get(feature);
   if (own && !problemOf(own)) return toResolved(own, 'db');
+  if (feature === 'meeting_audio') return groqEnvConfig();
   const dflt = slots.get('default');
   if (dflt && !problemOf(dflt)) return toResolved(dflt, 'default');
   return envAiConfig();
@@ -130,6 +144,11 @@ export async function resolveAi(feature: ResolvableFeature): Promise<ResolvedAi 
 /** True when `resolveAi(feature)` would find settings. */
 export async function aiAvailable(feature: ResolvableFeature): Promise<boolean> {
   return (await resolveAi(feature)) !== null;
+}
+
+/** True when a speech-to-text provider is set up (a usable `meeting_audio` slot or `GROQ_API_KEY`); hides the upload button otherwise. */
+export async function isMeetingAudioAvailable(): Promise<boolean> {
+  return (await resolveCandidates('meeting_audio')).length > 0;
 }
 
 /** Where each feature gets its settings from, for the super-admin settings page; never includes a key. */
@@ -160,6 +179,7 @@ export async function describeSources(): Promise<{
     const problem = own ? problemOf(own) : null;
     let active: ActiveSource;
     if (own && !problem) active = 'db';
+    else if (feature === 'meeting_audio') active = groqEnvConfig() ? 'env' : 'none';
     else if (feature !== 'default' && dfltOk) active = 'default';
     else active = fallback;
     return { feature, active, usable: active !== 'none', problem };

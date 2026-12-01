@@ -17,6 +17,8 @@ const ACTOR = 'ai-resolve-test-actor';
 const FEATURES = ['task_draft', 'project_draft', 'meeting_photo', 'meeting_outcomes'] as const;
 const savedMaster = process.env[MASTER];
 const savedEnv = process.env[ENVKEY];
+const GROQ = 'GROQ_API_KEY';
+const savedGroq = process.env[GROQ];
 const newMaster = () => Buffer.from(crypto.getRandomValues(new Uint8Array(32))).toString('base64');
 
 const slot = (feature: (typeof AI_FEATURES)[number], over: Record<string, unknown> = {}) =>
@@ -41,6 +43,7 @@ async function cleanup() {
 beforeEach(async () => {
   process.env[MASTER] = newMaster();
   delete process.env[ENVKEY];
+  delete process.env[GROQ]; // the meeting_audio fallback must not depend on the machine's env
   await cleanup();
   await db.insert(user).values({
     id: ACTOR,
@@ -61,6 +64,8 @@ afterAll(() => {
   else process.env[MASTER] = savedMaster;
   if (savedEnv === undefined) delete process.env[ENVKEY];
   else process.env[ENVKEY] = savedEnv;
+  if (savedGroq === undefined) delete process.env[GROQ];
+  else process.env[GROQ] = savedGroq;
 });
 
 describe('resolveAi', () => {

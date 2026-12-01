@@ -1,6 +1,6 @@
 /** Request bodies and param validation of the AI provider settings API. */
 import { type TSchema, t } from 'elysia';
-import { MAX_AI_MAX_TOKENS, MAX_AI_TIMEOUT_MS } from '../ai/ai.config';
+import { MAX_AI_MAX_TOKENS, MAX_AUDIO_TIMEOUT_MS } from '../ai/ai.config';
 import { AI_ADAPTERS, AI_FEATURES, AI_PRESETS, AI_SLOT_ROLES } from '../ai/ai.features';
 import { AI_AUTH_HEADERS } from '../ai/ai.key-policy';
 
@@ -17,7 +17,7 @@ const BASE_FIELDS = {
   model: t.String({ minLength: 1, maxLength: 200 }),
   authHeader: t.Optional(t.Nullable(literals(AI_AUTH_HEADERS))),
   apiKey: t.Optional(t.String({ maxLength: 500 })),
-  timeoutMs: t.Optional(t.Nullable(t.Integer({ minimum: 1000, maximum: MAX_AI_TIMEOUT_MS }))),
+  timeoutMs: t.Optional(t.Nullable(t.Integer({ minimum: 1000, maximum: MAX_AUDIO_TIMEOUT_MS }))),
   maxTokens: t.Optional(t.Nullable(t.Integer({ minimum: 1, maximum: MAX_AI_MAX_TOKENS }))),
 };
 

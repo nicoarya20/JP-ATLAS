@@ -2,9 +2,12 @@
 
 export const KEY_REQUIRED_MESSAGE = 'Base URL berubah — masukkan ulang key untuk alamat baru.';
 
-/** Ollama and custom OpenAI-compatible endpoints may run without a key. */
+/** Ollama and custom OpenAI-compatible endpoints (chat or a local whisper-server) may run without a key. */
 export function isKeylessAllowed(preset: string, adapter: string): boolean {
-  return preset === 'ollama' || (adapter === 'openai_chat' && preset === 'custom');
+  return (
+    preset === 'ollama' ||
+    (preset === 'custom' && (adapter === 'openai_chat' || adapter === 'openai_transcription'))
+  );
 }
 
 /** The header choices a slot may store; null in the DB means automatic. */

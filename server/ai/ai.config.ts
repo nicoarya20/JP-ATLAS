@@ -13,6 +13,9 @@ export const DEFAULT_AI_TIMEOUT_MS = 15_000;
 export const DEFAULT_AI_MAX_TOKENS = 4_000; // room for a full project draft (6 phases, 20 tasks); a ceiling, not a spend
 export const MAX_AI_TIMEOUT_MS = 60_000;
 export const MAX_AI_MAX_TOKENS = 8_000;
+/** Speech-to-text of a long recording takes far longer than a chat answer. */
+export const DEFAULT_AUDIO_TIMEOUT_MS = 120_000;
+export const MAX_AUDIO_TIMEOUT_MS = 300_000;
 
 export type AiProvider = 'anthropic' | 'openrouter';
 /** `x-api-key` is Anthropic's header; OpenRouter's Messages endpoint wants `Authorization: Bearer`. */

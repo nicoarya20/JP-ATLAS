@@ -55,7 +55,7 @@ function tokenField(baseUrl: string): 'max_completion_tokens' | 'max_tokens' {
 }
 
 /** The key in the header the slot chose (bearer unless `x-api-key`); no header when keyless. */
-function keyHeader(cfg: CallConfig): Record<string, string> {
+export function keyHeader(cfg: CallConfig): Record<string, string> {
   if (!cfg.apiKey) return {};
   return cfg.auth === 'x-api-key'
     ? { 'x-api-key': cfg.apiKey }

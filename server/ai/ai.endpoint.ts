@@ -2,6 +2,7 @@
 
 const MESSAGES_PATH = '/v1/messages';
 const CHAT_PATH = '/chat/completions';
+const TRANSCRIPTIONS_PATH = '/audio/transcriptions';
 
 function trimmed(baseUrl: string): string {
   return baseUrl.trim().replace(/\/+$/, '');
@@ -21,7 +22,13 @@ export function chatUrl(baseUrl: string): string {
   return `${trimmed(baseUrl)}${CHAT_PATH}`;
 }
 
+/** The OpenAI-compatible speech-to-text endpoint (OpenAI, Groq, a local whisper-server). */
+export function transcriptionsUrl(baseUrl: string): string {
+  return `${trimmed(baseUrl)}${TRANSCRIPTIONS_PATH}`;
+}
+
 /** The URL requests go to for `adapter` and `baseUrl`. */
 export function endpointUrl(adapter: string, baseUrl: string): string {
-  return adapter === 'anthropic_messages' ? messagesUrl(baseUrl) : chatUrl(baseUrl);
+  if (adapter === 'anthropic_messages') return messagesUrl(baseUrl);
+  return adapter === 'openai_transcription' ? transcriptionsUrl(baseUrl) : chatUrl(baseUrl);
 }

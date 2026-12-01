@@ -17,6 +17,8 @@ export type AiFailure =
   | 'http_server'
   | 'bad_response'
   | 'truncated'
+  /** The provider refused the upload for its size (HTTP 413), e.g. a recording over its file limit. */
+  | 'too_large'
   /** Every candidate in the chain is skipped by an open breaker; no provider was called. */
   | 'breaker_open';
 

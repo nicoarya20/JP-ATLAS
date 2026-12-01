@@ -1,7 +1,6 @@
 /** Entry point for AI calls: picks the wire adapter by `cfg.adapter` (absent means Anthropic). */
 import { anthropicAdapter } from './adapters/anthropic.adapter';
 import { openAiAdapter } from './adapters/openai.adapter';
-import { AiUnavailableError } from './ai.types';
 import type {
   AiAdapter,
   AiAdapterKind,
@@ -10,6 +9,7 @@ import type {
   CallOptions,
   ToolCall,
 } from './ai.types';
+import { AiUnavailableError } from './ai.types';
 
 export type {
   AiAdapter,

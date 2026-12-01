@@ -7,6 +7,7 @@ const HTTP_FORBIDDEN = 403;
 const HTTP_NOT_FOUND = 404;
 const HTTP_BAD_REQUEST = 400;
 const HTTP_RATE_LIMITED = 429;
+const HTTP_TOO_LARGE = 413;
 const HTTP_SERVER_ERROR_MIN = 500;
 // Same ceilings as `ai.config.ts` (MAX_TIMEOUT_MS, MAX_MAX_TOKENS): a per-call override may raise
 // the default but never past what the environment itself may ask for.
@@ -56,6 +57,26 @@ export async function postJson(
   }
 }
 
+/** POSTs multipart form data without following redirects; the content type (with boundary) is set by fetch. */
+export async function postForm(
+  url: string,
+  headers: Record<string, string>,
+  form: FormData,
+  timeoutMs: number,
+): Promise<Response> {
+  try {
+    return await fetch(url, {
+      method: 'POST',
+      headers,
+      body: form,
+      redirect: 'manual',
+      signal: AbortSignal.timeout(timeoutMs),
+    });
+  } catch (e) {
+    throw new AiUnavailableError(isTimeout(e) ? 'timeout' : 'network');
+  }
+}
+
 /** Throws the failure for a non-2xx answer; reads the body only to spot an unsupported feature. */
 export async function throwIfNotOk(res: Response): Promise<void> {
   if (res.status <= HTTP_OK_MAX) return;
@@ -63,6 +84,7 @@ export async function throwIfNotOk(res: Response): Promise<void> {
   if (res.status === HTTP_RATE_LIMITED) reason = 'rate_limited';
   else if (res.status === HTTP_UNAUTHORIZED || res.status === HTTP_FORBIDDEN) reason = 'auth';
   else if (res.status === HTTP_NOT_FOUND) reason = 'not_found';
+  else if (res.status === HTTP_TOO_LARGE) reason = 'too_large';
   else if (res.status >= HTTP_SERVER_ERROR_MIN) reason = 'http_server';
   else reason = 'http_client';
   if (res.status === HTTP_BAD_REQUEST) {
