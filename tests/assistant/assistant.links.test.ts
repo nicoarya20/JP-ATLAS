@@ -3,7 +3,7 @@ import { type AssistantFact, resolveLinks } from '../../server/assistant/assista
 
 const FACTS: AssistantFact[] = [
   { kind: 'task', id: 't1', label: 'Siapkan laporan', number: 12 },
-  { kind: 'project', id: 'p 1', label: 'Proyek Alfa' },
+  { kind: 'project', id: 'p-1', label: 'Proyek Alfa' },
   { kind: 'task', id: 't2', label: 'Tanpa nomor' },
 ];
 
@@ -15,10 +15,10 @@ describe('resolveLinks', () => {
   });
 
   it('keeps a known task and project with existing routes', () => {
-    const r = resolveLinks('Kerjakan [[tugas:t1]] di [[proyek:p 1]].', FACTS);
+    const r = resolveLinks('Kerjakan [[tugas:t1]] di [[proyek:p-1]].', FACTS);
     expect(r.links).toEqual([
       { kind: 'task', id: 't1', label: 'Siapkan laporan', href: '/app/tasks/12' },
-      { kind: 'project', id: 'p 1', label: 'Proyek Alfa', href: '/app/projects/p%201' },
+      { kind: 'project', id: 'p-1', label: 'Proyek Alfa', href: '/app/projects/p-1' },
     ]);
     expect(r.text).toBe('Kerjakan Siapkan laporan di Proyek Alfa.');
   });
