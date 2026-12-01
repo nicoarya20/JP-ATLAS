@@ -26,7 +26,7 @@ export const SOLE_MANAGER_CODE = 'SOLE_MANAGER';
 export function soleManagerMessage(names: readonly string[], total: number): string {
   const shown = names.slice(0, 3).join(', ');
   const more = total > 3 ? ` dan ${total - 3} proyek lain` : '';
-  return `Tunjuk pengelola lain untuk proyek ${shown}${more} dulu, lalu hapus akunmu.`;
+  return `Tunjuk pengelola lain untuk proyek ${shown}${more} dulu, lalu hapus akun Anda.`;
 }
 
 type SessionUser = { id: string; email: string; role?: string | null; emailVerified: boolean };

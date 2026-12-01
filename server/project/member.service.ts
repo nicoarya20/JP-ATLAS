@@ -33,7 +33,7 @@ export const MEMBER_WRITE_MESSAGES = {
     'Proyek harus punya minimal satu pengelola. Tambahkan pengelola lain, lalu Jadikan Pengelola utama lain.',
   IS_LEAD: 'Dia masih Pengelola utama. Jadikan Pengelola utama lain dulu, lalu ubah perannya lagi.',
   NO_SELF_LEAVE:
-    'Kamu tidak bisa mengeluarkan dirimu sendiri. Minta pengelola lain untuk melakukannya.',
+    'Anda tidak bisa mengeluarkan diri Anda sendiri. Minta pengelola lain untuk melakukannya.',
 } as const;
 
 /** The target of a successful change and their role afterwards (null once removed). */

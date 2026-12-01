@@ -41,7 +41,7 @@ function EmptyQueue() {
       </ThemeIcon>
       <Text fw={600}>Tidak ada yang menunggu persetujuan</Text>
       <Text size="sm" c="dimmed" ta="center" maw={380}>
-        Orang yang baru mendaftar akan muncul di sini. Untuk orang yang sudah kamu kenal, buat
+        Orang yang baru mendaftar akan muncul di sini. Untuk orang yang sudah Anda kenal, buat
         undangan di tab Undangan supaya mereka langsung disetujui.
       </Text>
     </Stack>

@@ -110,8 +110,8 @@ export function jsonRequest(method: string, body?: unknown): RequestInit {
 }
 
 const FALLBACK_MESSAGES: Record<number, string> = {
-  401: 'Sesi kamu sudah berakhir. Masuk lagi untuk melanjutkan.',
-  403: 'Kamu tidak punya izin untuk melakukan ini. Hubungi pengelola proyek bila perlu.',
+  401: 'Sesi Anda sudah berakhir. Masuk lagi untuk melanjutkan.',
+  403: 'Anda tidak punya izin untuk melakukan ini. Hubungi pengelola proyek bila perlu.',
   404: 'Data tidak ditemukan. Mungkin sudah dihapus; muat ulang halaman.',
   409: 'Data sudah berubah oleh orang lain. Muat ulang halaman, lalu coba lagi.',
   429: 'Terlalu banyak permintaan. Tunggu sebentar, lalu coba lagi.',

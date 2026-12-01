@@ -33,7 +33,8 @@ export type EventNoteView = NonNullable<EventDetail['note']>;
 
 /** User-facing refusals of a save, in Indonesian and actionable (R04). */
 export const EVENT_NOTE_MESSAGES = {
-  conflict: 'Notulensi ini baru diubah orang lain. Muat versi terbaru, lalu gabungkan tulisanmu.',
+  conflict:
+    'Notulensi ini baru diubah orang lain. Muat versi terbaru, lalu gabungkan tulisan Anda.',
   canceled: 'Acara ini sudah dibatalkan, jadi notulensinya tidak bisa diubah lagi.',
   final: 'Notulensi ini sudah ditandai final, jadi tidak bisa diubah lagi.',
   tooLong: `Notulensi maksimal ${EVENT_NOTE_BODY_MAX.toLocaleString('id-ID')} karakter.`,

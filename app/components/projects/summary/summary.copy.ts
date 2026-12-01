@@ -48,7 +48,7 @@ export const OVERRIDE_COPY = {
   menuSet: 'Atur kondisi',
   menuClear: 'Hapus penimpaan kondisi',
   title: 'Atur kondisi proyek',
-  intro: 'Kondisi ini menggantikan kondisi otomatis sampai kamu menghapusnya.',
+  intro: 'Kondisi ini menggantikan kondisi otomatis sampai Anda menghapusnya.',
   condition: 'Kondisi',
   reason: 'Alasan',
   reasonHint: 'Alasan ini tampil di bawah judul proyek.',

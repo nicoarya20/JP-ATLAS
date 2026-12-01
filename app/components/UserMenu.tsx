@@ -11,6 +11,7 @@ import { useNavigate } from 'react-router';
 import type { AppUser } from '~/lib/app-context';
 import { authClient, signOut, useSession } from '~/lib/auth-client';
 import { AccountIdentity, AccountMenuItem } from './account/AccountIdentity';
+import { SIGN_OUT_COPY } from './account/account.copy';
 
 /** The top-bar chip never pushes the search box: long names truncate inside this width (px). */
 const TOPBAR_CHIP_MAX_WIDTH = 280;
@@ -162,11 +163,9 @@ export function UserMenu({
           leftSection={<FiLogOut size="1.25em" />}
           onClick={() =>
             modals.openConfirmModal({
-              title: 'Keluar dari akun ini?',
-              children: (
-                <Text size="sm">Kamu akan keluar dari akun ini. Sesi aktif akan dihapus.</Text>
-              ),
-              labels: { confirm: 'Keluar', cancel: 'Batal' },
+              title: SIGN_OUT_COPY.title,
+              children: <Text size="sm">{SIGN_OUT_COPY.body}</Text>,
+              labels: { confirm: SIGN_OUT_COPY.confirm, cancel: 'Batal' },
               confirmProps: { color: 'red' },
               onConfirm: async () => {
                 await signOut();

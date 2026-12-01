@@ -109,7 +109,7 @@ export function PengumumanPanel() {
       title: 'Hapus pengumuman?',
       children: (
         <Text size="sm">
-          Banner akan hilang untuk semua orang di semua area. Isinya tidak disimpan — kamu perlu
+          Banner akan hilang untuk semua orang di semua area. Isinya tidak disimpan — Anda perlu
           menulis ulang bila ingin menayangkannya lagi.
         </Text>
       ),

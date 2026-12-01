@@ -28,7 +28,8 @@ export const DENY_UI: Record<DenyCode, DenyUi> = {
   NOT_MEMBER: {
     http: 403,
     ui: 'hide',
-    message: 'Kamu belum menjadi anggota proyek ini. Minta pengelola proyek untuk menambahkanmu.',
+    message:
+      'Anda belum menjadi anggota proyek ini. Minta pengelola proyek untuk menambahkan Anda.',
   },
   NOT_OWNER: {
     http: 403,
@@ -39,33 +40,33 @@ export const DENY_UI: Record<DenyCode, DenyUi> = {
   NOT_ADMIN: {
     http: 403,
     ui: 'hide',
-    message: 'Hanya Admin yang bisa mengelola akun pengguna. Hubungi Admin tim kamu.',
+    message: 'Hanya Admin yang bisa mengelola akun pengguna. Hubungi Admin tim Anda.',
   },
   NOT_APP_ROLE: {
     http: 403,
     ui: 'hide',
-    message: 'Peran akunmu belum cukup untuk ini. Hubungi Admin bila kamu perlu aksesnya.',
+    message: 'Peran akun Anda belum cukup untuk ini. Hubungi Admin bila Anda perlu aksesnya.',
   },
   SELF_REVIEW: {
     http: 403,
     ui: 'disable',
-    message: 'Kamu tidak bisa memeriksa pekerjaanmu sendiri. Minta pengelola lain memeriksanya.',
+    message: 'Anda tidak bisa memeriksa pekerjaan Anda sendiri. Minta pengelola lain memeriksanya.',
   },
   SELF_TARGET: {
     http: 403,
     ui: 'disable',
-    message: 'Kamu tidak bisa mengubah akunmu sendiri. Minta Admin lain untuk melakukannya.',
+    message: 'Anda tidak bisa mengubah akun Anda sendiri. Minta Admin lain untuk melakukannya.',
   },
   TARGET_PROTECTED: {
     http: 403,
     ui: 'disable',
-    message: 'Akun atau peran ini dilindungi dan tidak bisa diubah dengan akses kamu saat ini.',
+    message: 'Akun atau peran ini dilindungi dan tidak bisa diubah dengan akses Anda saat ini.',
   },
   IMPERSONATING: {
     http: 403,
     ui: 'disable',
     message:
-      'Aksi ini dinonaktifkan selama kamu menyamar sebagai pengguna lain. Akhiri penyamaran dulu.',
+      'Aksi ini dinonaktifkan selama Anda menyamar sebagai pengguna lain. Akhiri penyamaran dulu.',
   },
   WRONG_STATE: {
     http: 409,

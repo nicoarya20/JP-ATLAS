@@ -26,7 +26,7 @@ describe('initialMode', () => {
 describe('modeCopy', () => {
   test('signin copy points to signup', () => {
     const c = modeCopy('signin', 'Acme');
-    expect(c.title).toBe('Masuk ke akunmu');
+    expect(c.title).toBe('Masuk ke akun Anda');
     expect(c.submit).toBe('Masuk');
     expect(c.switchPrompt).toBe('Belum punya akun?');
     expect(c.switchAction).toBe('Daftar');
@@ -84,7 +84,7 @@ describe('loginAuthMode', () => {
 describe('modeCopy googleOnly', () => {
   test('keeps the title but points the subtitle at the Google button', () => {
     const c = modeCopy('signin', 'Acme', true);
-    expect(c.title).toBe('Masuk ke akunmu');
+    expect(c.title).toBe('Masuk ke akun Anda');
     expect(c.subtitle).toBe('Masuk dengan akun Google Anda untuk memakai Acme.');
   });
 

@@ -186,7 +186,7 @@ describe('userAccess (what the buttons offer)', () => {
     const self = userAccess(user({ id: 'u-admin' }), admin);
     expect(self.isSelf).toBe(true);
     expect(hasAnyAction(self)).toBe(false);
-    expect(self.blockedReason).toContain('akunmu sendiri');
+    expect(self.blockedReason).toContain('akun Anda sendiri');
   });
 
   it('blocks every account action while impersonating', () => {

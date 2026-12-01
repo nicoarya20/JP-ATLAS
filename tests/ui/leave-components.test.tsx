@@ -32,7 +32,7 @@ describe('LeaveCard is read-only', () => {
     for (const until of [null, '2026-10-16']) {
       const html = await card(until);
       expect(html).toContain(
-        'Pengajuan cuti diurus lewat HRD atau atasanmu, bukan di aplikasi ini.',
+        'Pengajuan cuti diurus lewat HRD atau atasan Anda, bukan di aplikasi ini.',
       );
     }
   });

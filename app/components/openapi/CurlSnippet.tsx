@@ -44,7 +44,7 @@ export function CurlSnippet({ command }: { command: string }) {
         {command}
       </Code>
       <Text size="xs" c="dimmed">
-        Isi <Code>{KEY_PLACEHOLDER}</Code> di shell kamu — perintah ini sengaja tidak memuat kunci
+        Isi <Code>{KEY_PLACEHOLDER}</Code> di shell Anda — perintah ini sengaja tidak memuat kunci
         aslinya.
       </Text>
     </Stack>

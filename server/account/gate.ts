@@ -5,11 +5,11 @@ export type AccountGateBody = { error: string; code: 'ACCOUNT_PENDING' | 'ACCOUN
 
 const GATE_BODIES: Partial<Record<HeldKind, AccountGateBody>> = {
   pending: {
-    error: 'Akun kamu menunggu persetujuan Admin. Coba lagi setelah disetujui.',
+    error: 'Akun Anda menunggu persetujuan Admin. Coba lagi setelah disetujui.',
     code: 'ACCOUNT_PENDING',
   },
   rejected: {
-    error: 'Pendaftaran akun kamu ditolak. Hubungi Admin untuk informasi lebih lanjut.',
+    error: 'Pendaftaran akun Anda ditolak. Hubungi Admin untuk informasi lebih lanjut.',
     code: 'ACCOUNT_REJECTED',
   },
 };

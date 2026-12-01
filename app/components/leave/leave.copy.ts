@@ -10,6 +10,6 @@ export const LEAVE_COPY = {
    * P14 §8 R4: the Ajukan cuti button is gone, and a part that simply disappears reads as a broken
    * app. This sentence says where leave is handled instead, so nobody looks for the missing button.
    */
-  whereToApply: 'Pengajuan cuti diurus lewat HRD atau atasanmu, bukan di aplikasi ini.',
+  whereToApply: 'Pengajuan cuti diurus lewat HRD atau atasan Anda, bukan di aplikasi ini.',
   seenByTeam: 'Rekan satu tim melihat status ini di menu Tim.',
 } as const;

@@ -120,7 +120,7 @@ describe('composeDrafts', () => {
       ctx([dodi], 'someone-else'),
     );
     expect(outsider.drafts[0]?.assigneeId).toBeNull();
-    expect(outsider.drafts[0]?.assigneeNote).toBe('Kamu bukan Pengelola atau Anggota proyek ini.');
+    expect(outsider.drafts[0]?.assigneeNote).toBe('Anda bukan Pengelola atau Anggota proyek ini.');
   });
 
   it('a kind outside the project and a date out of range become null', () => {

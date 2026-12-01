@@ -10,7 +10,7 @@ export const RECORDING_COPY = {
   tooLarge: (mb: string) =>
     `Rekaman ${mb} MB melebihi batas 25 MB. Potong rekamannya atau kecilkan kualitasnya, lalu pilih lagi.`,
   uploading: (pct: number) => `Mengunggah… ${pct}%`,
-  processing: 'Sedang mengubah rekaman jadi teks… Kamu boleh meninggalkan halaman ini.',
+  processing: 'Sedang mengubah rekaman jadi teks… Anda boleh meninggalkan halaman ini.',
   close: 'Tutup',
   inserted: 'Rekaman sudah jadi teks. Periksa lalu simpan.',
   tooLongTitle: 'Teks rekaman tidak muat di notulensi',

@@ -72,7 +72,7 @@ export const TEAM_SETTINGS_COPY = {
 
 export const SIGN_OUT_COPY = {
   title: 'Keluar dari akun ini?',
-  body: 'Kamu akan keluar dari akun ini. Kamu bisa masuk lagi kapan saja.',
+  body: 'Anda akan keluar dari akun ini. Anda bisa masuk lagi kapan saja.',
   button: 'Keluar',
   confirm: 'Keluar',
   failed: 'Gagal keluar',

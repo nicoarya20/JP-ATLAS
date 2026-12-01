@@ -26,10 +26,10 @@ export const NOTES_COPY = {
   saveFailed: 'Gagal menyimpan notulensi',
   conflictTitle: 'Notulensi diubah orang lain',
   conflictBody:
-    'Ada versi yang lebih baru. Tulisanmu masih ada di kotak di bawah: muat versi terbaru, atau pertahankan tulisanmu lalu simpan lagi.',
-  conflictGone: 'Notulensi yang kamu buka sudah dihapus orang lain.',
+    'Ada versi yang lebih baru. Tulisan Anda masih ada di kotak di bawah: muat versi terbaru, atau pertahankan tulisan Anda lalu simpan lagi.',
+  conflictGone: 'Notulensi yang Anda buka sudah dihapus orang lain.',
   conflictFinal:
-    'Notulensi ini sudah ditandai final oleh orang lain. Salin tulisanmu bila masih diperlukan, lalu muat versi final.',
+    'Notulensi ini sudah ditandai final oleh orang lain. Salin tulisan Anda bila masih diperlukan, lalu muat versi final.',
   latestLabel: 'Versi terbaru',
   takeLatest: 'Muat versi terbaru',
   takeFinal: 'Muat versi final',

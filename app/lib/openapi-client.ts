@@ -46,7 +46,7 @@ function messageFor(status: number, code: string | undefined): [string, string] 
     ];
   if (status === 403)
     return [
-      'API key ini tidak diizinkan membaca spec. Pastikan kuncinya masih aktif dan IP kamu ada di allow-list-nya.',
+      'API key ini tidak diizinkan membaca spec. Pastikan kuncinya masih aktif dan IP Anda ada di allow-list-nya.',
       code ?? 'FORBIDDEN',
     ];
   if (status === 429)

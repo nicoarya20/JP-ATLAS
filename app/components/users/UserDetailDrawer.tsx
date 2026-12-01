@@ -100,7 +100,7 @@ export function UserDetailDrawer({ user, onClose, perms, actions }: Props) {
               icon={<FiClock size={16} />}
               title="Menunggu persetujuan"
             >
-              Orang ini belum bisa memakai aplikasi sampai kamu menyetujuinya.
+              Orang ini belum bisa memakai aplikasi sampai Anda menyetujuinya.
             </Alert>
           )}
           {user.approvalStatus === 'rejected' && (

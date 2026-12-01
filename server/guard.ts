@@ -39,7 +39,7 @@ export async function requireAnyRole(request: Request, allowed: readonly Role[])
 
 const API_PATH = /^\/api(\/|$)/;
 /** Shown to a signed-in caller whose role may not use the endpoint. */
-export const FORBIDDEN_MESSAGE = 'Kamu tidak punya akses ke fitur ini.';
+export const FORBIDDEN_MESSAGE = 'Anda tidak punya akses ke fitur ini.';
 
 /** An API call (answered with JSON), as opposed to a page or `.data` loader request (redirected). */
 export function isApiRequest(request: Request): boolean {

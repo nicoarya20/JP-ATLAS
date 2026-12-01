@@ -79,20 +79,21 @@ export const PM_ERRORS: Record<PmCode, PmErrorEntry> = {
     http: 422,
     message: 'Isian belum sesuai. Periksa kolom yang ditandai, lalu coba lagi.',
   },
-  NOT_FOUND: { http: 404, message: 'Data tidak ditemukan atau kamu tidak punya akses.' },
+  NOT_FOUND: { http: 404, message: 'Data tidak ditemukan atau Anda tidak punya akses.' },
   STATE_CONFLICT: {
     http: 409,
     message: 'Tugas ini sudah diubah orang lain. Muat ulang halaman, lalu coba lagi.',
   },
   STALE_VERSION: {
     http: 409,
-    message: 'Catatan ini diubah orang lain. Salin tulisanmu, muat ulang, lalu gabungkan.',
+    message: 'Catatan ini diubah orang lain. Salin tulisan Anda, muat ulang, lalu gabungkan.',
   },
   // Its own code, not STALE_VERSION: the minutes answer carries the newer text, so the UI can offer
   // "Muat versi terbaru" instead of asking the writer to reload the page (P6 §4).
   NOTE_CONFLICT: {
     http: 409,
-    message: 'Notulensi ini baru diubah orang lain. Muat versi terbaru, lalu gabungkan tulisanmu.',
+    message:
+      'Notulensi ini baru diubah orang lain. Muat versi terbaru, lalu gabungkan tulisan Anda.',
   },
   EVENT_CANCELED: {
     http: 409,
@@ -120,22 +121,22 @@ export const PM_ERRORS: Record<PmCode, PmErrorEntry> = {
     message: 'Terlalu banyak perubahan dalam waktu singkat. Tunggu sebentar, lalu coba lagi.',
   },
   STORAGE_DISABLED: { http: 503, message: 'Penyimpanan file belum aktif. Hubungi admin.' },
-  ACCOUNT_PENDING: { http: 403, message: 'Akunmu belum disetujui admin.' },
+  ACCOUNT_PENDING: { http: 403, message: 'Akun Anda belum disetujui admin.' },
   ACCOUNT_REJECTED: {
     http: 403,
-    message: 'Pendaftaran akunmu tidak disetujui. Hubungi admin bila ini keliru.',
+    message: 'Pendaftaran akun Anda tidak disetujui. Hubungi admin bila ini keliru.',
   },
   NOT_MANAGER: { http: 403, message: 'Hanya pengelola proyek ini yang boleh melakukan ini.' },
-  NOT_MEMBER: { http: 403, message: 'Kamu belum menjadi anggota proyek ini.' },
+  NOT_MEMBER: { http: 403, message: 'Anda belum menjadi anggota proyek ini.' },
   NOT_OWNER: {
     http: 403,
     message: 'Hanya pembuat atau penanggung jawabnya yang boleh melakukan ini.',
   },
   NOT_ADMIN: { http: 403, message: 'Hanya admin yang boleh melakukan ini.' },
-  NOT_APP_ROLE: { http: 403, message: 'Peran akunmu belum cukup untuk melakukan ini.' },
-  SELF_REVIEW: { http: 403, message: 'Kamu tidak bisa memeriksa pekerjaanmu sendiri.' },
-  SELF_TARGET: { http: 403, message: 'Aksi ini tidak bisa dilakukan pada akunmu sendiri.' },
-  TARGET_PROTECTED: { http: 403, message: 'Akun ini dilindungi dan tidak bisa diubah olehmu.' },
+  NOT_APP_ROLE: { http: 403, message: 'Peran akun Anda belum cukup untuk melakukan ini.' },
+  SELF_REVIEW: { http: 403, message: 'Anda tidak bisa memeriksa pekerjaan Anda sendiri.' },
+  SELF_TARGET: { http: 403, message: 'Aksi ini tidak bisa dilakukan pada akun Anda sendiri.' },
+  TARGET_PROTECTED: { http: 403, message: 'Akun ini dilindungi dan tidak bisa diubah oleh Anda.' },
   IMPERSONATING: {
     http: 403,
     message: 'Saat menyamar sebagai pengguna lain, aksi ini dinonaktifkan. Akhiri penyamaran dulu.',

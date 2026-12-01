@@ -44,7 +44,7 @@ export function useInvitationActions() {
       children: (
         <Text size="sm">
           Undangan untuk <strong>{inv.email}</strong> tidak akan berlaku lagi. Kalau orangnya
-          mendaftar sesudah ini, akunnya akan menunggu persetujuan seperti biasa. Kamu bisa membuat
+          mendaftar sesudah ini, akunnya akan menunggu persetujuan seperti biasa. Anda bisa membuat
           undangan baru kapan saja.
         </Text>
       ),

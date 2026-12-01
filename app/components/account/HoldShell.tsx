@@ -6,6 +6,7 @@ import { FiLogOut } from 'react-icons/fi';
 import { useNavigate } from 'react-router';
 import { WRAP_ANYWHERE } from '~/components/pm/text-wrap';
 import { signOut } from '~/lib/auth-client';
+import { SIGN_OUT_COPY } from './account.copy';
 
 type HoldShellProps = {
   icon: ReactNode;
@@ -68,11 +69,9 @@ export function HoldLeaveButton({ label = 'Keluar dari akun ini' }: { label?: st
   };
   const confirm = () =>
     modals.openConfirmModal({
-      title: 'Keluar dari akun ini?',
-      children: (
-        <Text size="sm">Anda akan keluar dari akun ini. Anda bisa masuk lagi kapan saja.</Text>
-      ),
-      labels: { confirm: 'Keluar', cancel: 'Batal' },
+      title: SIGN_OUT_COPY.title,
+      children: <Text size="sm">{SIGN_OUT_COPY.body}</Text>,
+      labels: { confirm: SIGN_OUT_COPY.confirm, cancel: 'Batal' },
       confirmProps: { color: 'red' },
       onConfirm: leave,
     });

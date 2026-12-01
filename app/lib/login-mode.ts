@@ -40,7 +40,7 @@ function modeCopyFor(mode: LoginMode, appName: string) {
         switchAction: 'Masuk',
       }
     : {
-        title: 'Masuk ke akunmu',
+        title: 'Masuk ke akun Anda',
         subtitle: `Selamat datang kembali di ${appName}.`,
         submit: 'Masuk',
         switchPrompt: 'Belum punya akun?',

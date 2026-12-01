@@ -44,7 +44,7 @@ export function SpecSummary({
           </Text>
         )}
         <Text size="sm" c="dimmed">
-          Ini bukan seluruh permukaan API — hanya endpoint yang boleh dipanggil kunci yang kamu
+          Ini bukan seluruh permukaan API — hanya endpoint yang boleh dipanggil kunci yang Anda
           muat. Kunci dengan scope lain akan melihat daftar yang berbeda.
         </Text>
         {scopes.length > 0 && (

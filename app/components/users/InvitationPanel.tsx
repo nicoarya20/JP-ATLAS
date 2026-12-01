@@ -198,7 +198,7 @@ export function InvitationPanel({ initial, loadedAt, perms }: Props) {
     <Stack gap="md">
       <Paper withBorder p="md">
         <Text size="sm" c="dimmed" mb="sm">
-          Undang orang yang sudah kamu kenal. Begitu mereka masuk dengan Google memakai email ini,
+          Undang orang yang sudah Anda kenal. Begitu mereka masuk dengan Google memakai email ini,
           akunnya langsung disetujui tanpa antre.
         </Text>
         <InviteForm perms={perms} loading={actions.creating} onSubmit={actions.create} />

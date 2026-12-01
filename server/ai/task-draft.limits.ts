@@ -46,7 +46,7 @@ export const TASK_DRAFT_MESSAGES = {
   notWorker: (name: string) => `"${name}" bukan Pengelola atau Anggota proyek ini.`,
   ambiguousName: (name: string) => `Ada lebih dari satu anggota yang cocok dengan "${name}".`,
   whichOne: (name: string) => `${name} yang mana?`,
-  selfNotWorker: 'Kamu bukan Pengelola atau Anggota proyek ini.',
+  selfNotWorker: 'Anda bukan Pengelola atau Anggota proyek ini.',
   rateLimited: (seconds: number) =>
     `Terlalu sering memakai Tulis saja. Coba lagi dalam ${seconds} detik, atau isi form saja.`,
 } as const;

@@ -34,7 +34,7 @@ export function RejectReasonForm({ user, handle }: Props) {
     <Stack gap="sm">
       <Text size="sm">
         Pendaftaran <strong>{user.name}</strong> ({user.email}) akan ditolak dan orangnya tidak bisa
-        memakai aplikasi. Kamu bisa menyetujuinya lagi nanti.
+        memakai aplikasi. Anda bisa menyetujuinya lagi nanti.
       </Text>
       <Textarea
         label="Alasan penolakan"

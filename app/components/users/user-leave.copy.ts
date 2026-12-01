@@ -25,7 +25,7 @@ export const USER_LEAVE_COPY = {
   recordedByUnknown: 'Pencatatnya sudah tidak ada',
   historyTitle: 'Riwayat cuti',
   historyEmpty: 'Belum ada catatan cuti',
-  historyEmptyHint: 'Periode cuti yang kamu catat akan muncul di sini, termasuk yang sudah lewat.',
+  historyEmptyHint: 'Periode cuti yang Anda catat akan muncul di sini, termasuk yang sudah lewat.',
   historyFailed: 'Gagal memuat riwayat cuti',
   retry: 'Coba lagi',
   colPeriod: 'Periode',
@@ -33,7 +33,7 @@ export const USER_LEAVE_COPY = {
   colNote: 'Catatan',
   colRecordedBy: 'Dicatat oleh',
   /** Shown instead of the panel while a super-admin is acting as somebody else. */
-  impersonating: 'Tidak tersedia saat kamu sedang menyamar sebagai pengguna lain.',
+  impersonating: 'Tidak tersedia saat Anda sedang menyamar sebagai pengguna lain.',
 } as const;
 
 export const SET_LEAVE_COPY = {
