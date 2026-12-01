@@ -1,7 +1,7 @@
 /** The upload dialog of "Unggah rekaman ✦": consent tick, file picker, size pre-check, progress bar. */
 import { Alert, Button, Checkbox, FileButton, Modal, Progress, Stack, Text } from '@mantine/core';
 import { useMediaQuery } from '@mantine/hooks';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { FiAlertTriangle, FiUpload } from 'react-icons/fi';
 import { RECORDING_ACCEPT } from '~/lib/events-recordings-api';
 import { RECORDING_COPY as C } from './event-recordings.copy';
@@ -21,6 +21,13 @@ export function RecordingUploadModal({ opened, onClose, job, onFile }: Props) {
   // Same breakpoint the AppShell collapses at, so a phone gets the full-screen dialog.
   const mobile = useMediaQuery('(max-width: 48em)');
   const uploading = job.kind === 'uploading';
+
+  // The parent outlives the dialog: every opening (and closing) starts without a tick.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `opened` is the trigger, not a value read inside.
+  useEffect(() => {
+    setConsent(false);
+    setSizeError(null);
+  }, [opened]);
 
   const pick = async (file: File | null) => {
     if (!file) return;
