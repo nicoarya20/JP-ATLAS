@@ -5,6 +5,7 @@
  */
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, spyOn } from 'bun:test';
 import { eq } from 'drizzle-orm';
+import { AiQuotaError } from '../../server/ai/ai.quota';
 import { MEETING_AI_RATE_MAX } from '../../server/ai/meeting.limits';
 import type { ExtractResult } from '../../server/ai/meeting-outcomes.service';
 import * as outcomesAi from '../../server/ai/meeting-outcomes.service';
@@ -175,6 +176,17 @@ describe('GET /:id/outcomes', () => {
 });
 
 describe('POST /:id/outcomes/extract', () => {
+  it('answers 403 AI_QUOTA_EXCEEDED with resetAt when the daily AI limit is reached', async () => {
+    const e = await newEvent();
+    const before = await noteOf(e.id);
+    const reset = new Date('2026-12-02T00:00:00.000Z');
+    ai.mockRejectedValueOnce(new AiQuotaError(reset));
+    auth.as(host);
+    const r = await send('POST', `/${e.id}/outcomes/extract`, { baseUpdatedAt: before.updatedAt });
+    expectApiError(r, 403, 'AI_QUOTA_EXCEEDED');
+    expect(r.body.resetAt).toBe(reset.toISOString());
+  });
+
   it('replaces open drafts, keeps confirmed rows and moves the minutes to waiting_confirm', async () => {
     const e = await newEvent();
     await db.insert(eventOutcome).values([

@@ -1,6 +1,7 @@
 /** POST /app/tasks/draft (A1): sign-in, input checks, permission like task creation, provider fallbacks. */
-import { describe, expect, it } from 'bun:test';
+import { describe, expect, it, spyOn } from 'bun:test';
 import { eq } from 'drizzle-orm';
+import * as quotaMod from '../../server/ai/ai.quota';
 import { db } from '../../server/db';
 import { project } from '../../server/db/schema';
 import { call, expectApiError } from '../support/api';
@@ -156,5 +157,22 @@ describe('provider fallbacks', () => {
     auth.as(w.rina);
     provider.on(() => new Response('<html>bad gateway</html>', { status: 200 }));
     expectApiError(await draft(w.proj.id), 502, 'AI_UNAVAILABLE');
+  });
+});
+
+describe('daily AI quota', () => {
+  it('answers 403 AI_QUOTA_EXCEEDED with resetAt and never calls the provider', async () => {
+    const w = await world();
+    auth.as(w.rina);
+    const reset = new Date('2026-12-02T00:00:00.000Z');
+    const admit = spyOn(quotaMod, 'admitCall').mockRejectedValue(new quotaMod.AiQuotaError(reset));
+    try {
+      const res = await draft(w.proj.id);
+      expectApiError(res, 403, 'AI_QUOTA_EXCEEDED');
+      expect(res.body.resetAt).toBe(reset.toISOString());
+      expect(provider.calls).toHaveLength(0);
+    } finally {
+      admit.mockRestore();
+    }
   });
 });
