@@ -365,3 +365,20 @@ describe('OpenAPI for keys', () => {
     ]);
   });
 });
+
+describe('assistant routes (D2)', () => {
+  test.each([
+    ['GET', '/api/app/assistant/status'],
+    ['GET', '/api/app/assistant/conversations'],
+    ['GET', '/api/app/assistant/conversations/c1/messages'],
+    ['DELETE', '/api/app/assistant/conversations/c1'],
+    ['POST', '/api/app/assistant/messages'],
+  ])('%s %s is denied to every API key', (m, p) => {
+    expect(isPmKeyDenied(m, p)).toBe(true);
+    expect(requiredScope(m, p)).toBeNull();
+  });
+
+  test('the deny pattern is owned by the assistant plugin', () => {
+    expect(PM_DENY_OWNER['* assistant*']).toBe('app-assistant.ts');
+  });
+});

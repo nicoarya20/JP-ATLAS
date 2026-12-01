@@ -31,6 +31,7 @@ export const AI_TEST_FAILURE_TEXT: Record<AiFailure, string> = {
   http_server: 'Provider sedang bermasalah',
   bad_response: 'Jawaban provider tidak bisa dipahami',
   truncated: 'Jawaban provider terpotong sebelum selesai',
+  breaker_open: 'Semua penyedia AI sedang dijeda sementara, coba lagi sebentar lagi.',
 };
 
 export type ProviderTestResult = {

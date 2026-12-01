@@ -64,7 +64,12 @@ export async function quotaDayWindow(
   return dayWindowIn(currentTeamTimeZone(), now);
 }
 
-/** Resolves when the call fits the daily limits; throws `AiQuotaError` otherwise. */
+/**
+ * Resolves when the call fits the daily limits; throws `AiQuotaError` otherwise.
+ * Feature quotas are a soft limit: ledger rows are written fire-and-forget, so concurrent calls can
+ * slip past by a few. The assistant limit is exact: it is enforced by `ai_turn` admission under an
+ * advisory lock (`server/assistant/assistant.turn.ts`).
+ */
 export async function admitCall(ctx: AiCallCtx): Promise<void> {
   const policy = await getAiPolicy();
   const featureLimit = policy.featureDailyCalls[ctx.feature] ?? null;

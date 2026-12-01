@@ -4,7 +4,7 @@
  * failure kinds as the non-stream adapter; a body is never echoed.
  */
 import { chatUrl } from '../ai.endpoint';
-import type { StreamEvent, ChatRequest } from '../ai.stream.types';
+import type { ChatRequest, StreamEvent } from '../ai.stream.types';
 import { AiUnavailableError, type AiUsage, type CallConfig, type CallOptions } from '../ai.types';
 import { HTTP_OK_MAX, limitsOf, throwIfNotOk } from './http';
 import { sseData } from './sse';

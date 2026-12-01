@@ -29,8 +29,7 @@ export const taskDraftApi = new Elysia().use(appContext).post(
     } catch (e) {
       if (!(e instanceof AiQuotaError)) throw e;
       const q = aiQuotaResponse(e);
-      // Untyped on purpose: a typed 403 here would leak into the Eden response type of the client.
-      return (status as (http: number, body: unknown) => unknown)(q.http, q.body);
+      return status(q.http, q.body);
     }
     if (r.ok) return r.body;
     switch (r.code) {

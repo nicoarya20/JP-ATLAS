@@ -78,7 +78,7 @@ export const AI_QUOTA_CODE = 'AI_QUOTA_EXCEEDED';
 
 /** The 403 answer when a call is over a daily AI limit; `resetAt` is the next local midnight (ISO). */
 export function aiQuotaResponse(err: AiQuotaError): {
-  http: number;
+  http: typeof HTTP_FORBIDDEN;
   body: { error: string; code: typeof AI_QUOTA_CODE; resetAt: string };
 } {
   return {

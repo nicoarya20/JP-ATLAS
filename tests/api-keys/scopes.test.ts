@@ -315,3 +315,20 @@ describe('PM routes denied to API keys (D10)', () => {
     expect(requiredScope('POST', '/api/app/events/e1/outcomes/extract')).toBe('app:write');
   });
 });
+
+describe('assistant routes are session only (D2)', () => {
+  it.each([
+    ['GET', '/api/app/assistant/status'],
+    ['GET', '/api/app/assistant/conversations'],
+    ['GET', '/api/app/assistant/conversations/c1/messages'],
+    ['DELETE', '/api/app/assistant/conversations/c1'],
+    ['POST', '/api/app/assistant/messages'],
+    ['post', '/api/app/assistant/messages'],
+  ])('%s %s needs no scope a key could hold', (m, p) => {
+    expect(requiredScope(m, p)).toBeNull();
+  });
+
+  it('does not swallow a neighbouring path that merely starts with the word', () => {
+    expect(requiredScope('GET', '/api/app/assistantship')).toBe('app:read');
+  });
+});

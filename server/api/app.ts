@@ -4,6 +4,7 @@
  * the handler. Mount-only (L-C shared file): feature routes live in `app-<module>.ts`.
  */
 import { Elysia, t } from 'elysia';
+import { assistantApi } from './app-assistant';
 import { removeAvatar, uploadAvatar } from './app-avatar';
 import { appContext } from './app-context';
 import { eventsApi } from './app-events';
@@ -46,6 +47,7 @@ export const appApi = new Elysia({ prefix: '/app' })
   .use(tasksApi)
   .use(taskWorkflowApi)
   .use(taskDetailApi)
+  .use(assistantApi)
   /** Upload/replace the caller's profile photo (multipart field `file`, PNG/JPEG/WEBP/GIF ≤ 2 MB). */
   .post(
     '/avatar',

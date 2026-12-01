@@ -75,6 +75,13 @@ describe('usageReport', () => {
     expect(today.calls).toBeGreaterThanOrEqual(2);
     expect(after.byFeature.find((f) => f.feature === 'task_draft')?.calls).toBeGreaterThanOrEqual(2);
   });
+  test('aborted attempts are not errors but keep their tokens', async () => {
+    const before = await usageReport(14);
+    await db.insert(aiUsageEvent).values(row({ status: 'aborted', inputTokens: 4, outputTokens: 2 }));
+    const after = await usageReport(14);
+    expect(after.today.errors - before.today.errors).toBe(0);
+    expect(after.today.inputTokens - before.today.inputTokens).toBe(4);
+  });
 });
 
 describe('usageErrors', () => {

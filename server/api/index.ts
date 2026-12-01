@@ -2,6 +2,7 @@ import { Elysia } from 'elysia';
 import { apiErrorPlugin } from '../api-error';
 import { apiKeyPlugin } from '../api-keys/plugin';
 import { startUsageRollupScheduler } from '../api-keys/rollup';
+import { startAssistantRetentionScheduler } from '../assistant/assistant.retention.scheduler';
 import { auth } from '../auth';
 import { schedulePurgeLegacyDemoUsers } from '../demo/cleanup';
 import { startEventReminderScheduler } from '../event/events.reminders';
@@ -61,6 +62,7 @@ if (process.env.NODE_ENV !== 'test') {
   startNoteSourceSweeper();
   startTrashPurgeScheduler();
   startOverdueCardScheduler();
+  startAssistantRetentionScheduler();
 }
 
 /**

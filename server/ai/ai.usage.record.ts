@@ -20,7 +20,7 @@ export type UsageEventInput = {
   userId: string | null;
   turnId: string | null;
   attempt: number;
-  status: 'ok' | 'error';
+  status: 'ok' | 'error' | 'aborted';
   failureKind: AiFailure | null;
   httpStatus: number | null;
   latencyMs: number;
