@@ -1,5 +1,7 @@
-// STUB(F0): implemented by C1 in Wave 1 — docs/plans/ai-phase-bcd.md
 /** Failover policy and the failover event record. */
+import { db } from '../db';
+import { aiFailoverEvent } from '../db/schema';
+import { logger } from '../logger';
 import type { ResolvableFeature } from './ai.features';
 import type { AiFailure } from './ai.types';
 
@@ -14,10 +16,28 @@ export type FailoverEventInput = {
   outcome: 'recovered' | 'exhausted';
 };
 
+/** Failures that may move on to the next candidate; the rest are the owner's configuration to fix. */
+const FAILOVER_KINDS: ReadonlySet<AiFailure> = new Set([
+  'network',
+  'timeout',
+  'rate_limited',
+  'http_server',
+]);
+
 /** Whether a failure of this kind may move on to the next candidate. */
-export function failoverAllowed(_kind: AiFailure): boolean {
-  return false;
+export function failoverAllowed(kind: AiFailure): boolean {
+  return FAILOVER_KINDS.has(kind);
 }
 
 /** Writes one failover event, fire-and-forget. */
-export function recordFailover(_e: FailoverEventInput): void {}
+export function recordFailover(e: FailoverEventInput): void {
+  void db
+    .insert(aiFailoverEvent)
+    .values({ ...e })
+    .catch((err: unknown) => {
+      logger.warn(
+        { err: err instanceof Error ? err.message : String(err), feature: e.feature, kind: e.failureKind },
+        'ai failover event could not be recorded',
+      );
+    });
+}

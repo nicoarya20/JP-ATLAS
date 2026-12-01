@@ -5,6 +5,8 @@ import { ResponsiveTable } from '~/components/ui/ResponsiveTable';
 import type { AiProvidersOverview, ProviderRow } from '~/lib/ai-providers-api';
 import { ADAPTER_LABEL } from '~/lib/ai-providers-presets';
 import { useTimeFormat } from '~/lib/time-format';
+import { AiBreakerBadge } from './AiBreakerBadge';
+import type { FailoverRow } from './ai-slot.api';
 import { AiSourceBadge } from './AiSourceBadge';
 
 type Props = {
@@ -111,6 +113,12 @@ export function AiProviderTable({ data, ...actions }: Props) {
           ),
         },
         { key: 'source', header: 'Sumber aktif', cell: (r) => <AiSourceBadge row={r} /> },
+        {
+          key: 'breaker',
+          header: 'Status slot utama',
+          hideBelow: 'md',
+          cell: (r) => <AiBreakerBadge view={(r as FailoverRow).breaker?.primary} />,
+        },
         {
           key: 'adapter',
           header: 'Adapter',

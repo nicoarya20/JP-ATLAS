@@ -13,18 +13,17 @@ import {
   MAX_AI_TIMEOUT_MS,
 } from './ai.config';
 import { decryptKey, masterKeyReady } from './ai.crypto';
-import { AI_FEATURES, type AiFeature } from './ai.features';
+import { AI_FEATURES, type AiFeature, type ResolvableFeature } from './ai.features';
 import { authHeaderFor, isKeylessAllowed } from './ai.key-policy';
 import { listSlots } from './ai.slots.repo';
 import type { ResolvedAi } from './ai.types';
 
 export type ActiveSource = 'db' | 'default' | 'env' | 'none';
 type SlotProblem = 'decrypt_failed' | 'disabled' | 'no_key';
-type ResolvableFeature = Exclude<AiFeature, 'default'>;
 
 type SlotRow = Awaited<ReturnType<typeof listSlots>>[number];
 type Loaded = { row: SlotRow; apiKey: string | null; decryptFailed: boolean };
-type Cache = { at: number; slots: Map<AiFeature, Loaded> };
+type Cache = { at: number; slots: Map<AiFeature, Loaded>; backups: Map<AiFeature, Loaded> };
 
 const CACHE_TTL_MS = 60_000;
 const CACHE_KEY = '__simplePmAiSlots';
@@ -35,19 +34,21 @@ export function invalidateAiSlots(): void {
   g[CACHE_KEY] = null;
 }
 
-/** Primary slots with their keys decrypted, or null when the database cannot be read. */
-async function loadSlots(): Promise<Map<AiFeature, Loaded> | null> {
+/** Primary and backup slots with their keys decrypted, or null when the database cannot be read. */
+async function loadSlots(): Promise<Cache | null> {
   const hit = g[CACHE_KEY];
-  if (hit && Date.now() - hit.at < CACHE_TTL_MS) return hit.slots;
+  if (hit && Date.now() - hit.at < CACHE_TTL_MS) return hit;
   try {
     const slots = new Map<AiFeature, Loaded>();
+    const backups = new Map<AiFeature, Loaded>();
     for (const row of await listSlots()) {
-      if (row.role !== 'primary') continue;
       const apiKey = await decryptKey(row);
-      slots.set(row.feature, { row, apiKey, decryptFailed: Boolean(row.keyCiphertext) && !apiKey });
+      const loaded = { row, apiKey, decryptFailed: Boolean(row.keyCiphertext) && !apiKey };
+      (row.role === 'primary' ? slots : backups).set(row.feature, loaded);
     }
-    g[CACHE_KEY] = { at: Date.now(), slots };
-    return slots;
+    const cache = { at: Date.now(), slots, backups };
+    g[CACHE_KEY] = cache;
+    return cache;
   } catch (err) {
     logger.warn(
       { err: err instanceof Error ? err.message : String(err) },
@@ -83,8 +84,37 @@ function toResolved(l: Loaded, source: 'db' | 'default'): ResolvedAi {
 
 /** The usable slots by feature, empty when the master key is not ready or the database is down. */
 async function usableSlots(): Promise<Map<AiFeature, Loaded>> {
-  if (!masterKeyReady()) return new Map();
-  return (await loadSlots()) ?? new Map();
+  return (await usableCache()).slots;
+}
+
+async function usableCache(): Promise<Cache> {
+  const empty = { at: 0, slots: new Map(), backups: new Map() };
+  if (!masterKeyReady()) return empty;
+  return (await loadSlots()) ?? empty;
+}
+
+/** Usable settings for `feature` in failover order, each tagged with where it came from. */
+export async function resolveCandidates(
+  feature: ResolvableFeature,
+): Promise<Array<{ cfg: ResolvedAi; slotRole: 'primary' | 'backup' | 'env' }>> {
+  const { slots, backups } = await usableCache();
+  const out: Array<{ cfg: ResolvedAi; slotRole: 'primary' | 'backup' | 'env' }> = [];
+  const seen = new Set<string>();
+  const add = (l: Loaded | undefined, source: 'db' | 'default', slotRole: 'primary' | 'backup') => {
+    if (!l || problemOf(l) || seen.has(l.row.id)) return;
+    seen.add(l.row.id);
+    out.push({ cfg: toResolved(l, source), slotRole });
+  };
+  add(slots.get(feature), 'db', 'primary');
+  const dflt = slots.get('default');
+  if (dflt && !problemOf(dflt)) add(dflt, 'default', 'primary');
+  else {
+    const env = envAiConfig();
+    if (env) out.push({ cfg: env, slotRole: 'env' });
+  }
+  add(backups.get(feature), 'db', 'backup');
+  add(backups.get('default'), 'default', 'backup');
+  return out;
 }
 
 /** The settings `feature` runs with, or null when nothing is configured. */
