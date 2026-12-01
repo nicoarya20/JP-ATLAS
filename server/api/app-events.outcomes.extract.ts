@@ -4,7 +4,8 @@
  * AI unavailable 502, AI off 503, too many calls 429 with `Retry-After`, empty minutes 400.
  */
 import { Elysia } from 'elysia';
-import { aiFailureResponse, aiRateLimitedResponse } from '../ai/ai.respond';
+import { AiQuotaError } from '../ai/ai.quota';
+import { aiFailureResponse, aiQuotaResponse, aiRateLimitedResponse } from '../ai/ai.respond';
 import { requestEventClock } from '../event/events.clock';
 import { extractEventOutcomes } from '../event/outcomes.extract.service';
 import { fail } from '../pm/respond';
@@ -24,11 +25,18 @@ export const eventOutcomesExtractApi = new Elysia()
   .post(
     '/:id/outcomes/extract',
     async ({ actor, body, params, set, status }) => {
-      const r = await extractEventOutcomes(
-        toPrincipal(actor),
-        { eventId: params.id, baseUpdatedAt: body.baseUpdatedAt },
-        requestEventClock(),
-      );
+      let r: Awaited<ReturnType<typeof extractEventOutcomes>>;
+      try {
+        r = await extractEventOutcomes(
+          toPrincipal(actor),
+          { eventId: params.id, baseUpdatedAt: body.baseUpdatedAt },
+          requestEventClock(),
+        );
+      } catch (e) {
+        if (!(e instanceof AiQuotaError)) throw e;
+        const q = aiQuotaResponse(e);
+        return (status as StatusFn)(q.http, q.body);
+      }
       if (r.ok) return r.value;
       if (r.kind === 'refused') return fail(status, r.code, r.error ? { error: r.error } : {});
       const res =

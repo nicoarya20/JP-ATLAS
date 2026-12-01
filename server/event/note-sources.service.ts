@@ -7,8 +7,9 @@
 import { eq } from 'drizzle-orm';
 import { canManageEvent, canViewEvent, canWriteNote } from '../access/event.policy';
 import type { Principal } from '../access/types';
+import { AiQuotaError } from '../ai/ai.quota';
 import { aiAvailable } from '../ai/ai.resolve';
-import { aiFailureResponse, aiRateLimitedResponse } from '../ai/ai.respond';
+import { aiFailureResponse, aiQuotaResponse, aiRateLimitedResponse } from '../ai/ai.respond';
 import { checkMeetingAiRate, transcribePhoto } from '../ai/meeting-photo.service';
 import { db } from '../db';
 import { eventNote } from '../db/schema';
@@ -147,6 +148,15 @@ async function transcribeStored(
     );
   } catch (err) {
     await repo.setResult(sourceId, 'failed');
+    if (err instanceof AiQuotaError) {
+      const q = aiQuotaResponse(err);
+      const row = await repo.getSource(eventId, sourceId);
+      return {
+        ok: false,
+        http: q.http,
+        body: { ...q.body, ...(row ? { source: toView(row, eventId) } : {}) },
+      };
+    }
     throw new Error(`Failed to read meeting photo ${sourceId}: ${(err as Error).message}`);
   }
   const current = async () => {
