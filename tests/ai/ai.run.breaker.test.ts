@@ -9,7 +9,7 @@ import {
 } from '../../server/ai/ai.breaker';
 import * as chainMod from '../../server/ai/ai.chain';
 import * as clientMod from '../../server/ai/ai.client';
-import { AiNotConfiguredError, runStream, runTool } from '../../server/ai/ai.run';
+import { runStream, runTool } from '../../server/ai/ai.run';
 import * as streamMod from '../../server/ai/ai.stream';
 import { AiUnavailableError, type ResolvedAi } from '../../server/ai/ai.types';
 import * as recordMod from '../../server/ai/ai.usage.record';
@@ -100,6 +100,7 @@ describe('breaker half-open probe release', () => {
     reachHalfOpen();
     spies.push(
       spyOn(streamMod, 'streamChat').mockImplementation(async function* () {
+        yield* [];
         throw new TypeError('boom');
       }),
     );
