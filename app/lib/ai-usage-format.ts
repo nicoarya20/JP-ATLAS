@@ -15,6 +15,14 @@ export function formatTokens(n: number): string {
   return n.toLocaleString('id-ID');
 }
 
+/** Audio seconds as minutes, one decimal, id-ID ("1,5"). */
+export function formatAudioMinutes(seconds: number): string {
+  return (seconds / 60).toLocaleString('id-ID', {
+    minimumFractionDigits: 1,
+    maximumFractionDigits: 1,
+  });
+}
+
 /** USD amount with `$`; null means no price is known and renders an em dash. */
 export function formatUsd(n: number | null): string {
   if (n === null) return '—';

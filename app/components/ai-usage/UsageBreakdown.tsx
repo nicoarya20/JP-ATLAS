@@ -5,10 +5,11 @@ import { EmptyState } from '~/components/ui/EmptyState';
 import { ResponsiveTable } from '~/components/ui/ResponsiveTable';
 import { SectionCard } from '~/components/ui/SectionCard';
 import type { FeatureUsage, ModelUsage } from '~/lib/ai-usage-api';
-import { formatTokens, formatUsd } from '~/lib/ai-usage-format';
+import { formatAudioMinutes, formatTokens, formatUsd } from '~/lib/ai-usage-format';
 
 const NO_PRICE = 'tarif belum diisi';
 const n = (v: number) => v.toLocaleString('id-ID');
+const minutes = (seconds: number) => (seconds > 0 ? formatAudioMinutes(seconds) : '—');
 
 function Cost({ value }: { value: number | null }) {
   if (value !== null) return <>{formatUsd(value)}</>;
@@ -30,7 +31,7 @@ const featureEmpty = (
 /** Per-feature usage: table from `sm` up, cards on mobile. */
 export function FeatureTable({ rows }: { rows: FeatureUsage[] }) {
   return (
-    <SectionCard title="Per fitur" subtitle="Panggilan, token, dan biaya bulan ini">
+    <SectionCard title="Per fitur" subtitle="Panggilan, token, menit audio, dan biaya bulan ini">
       <ResponsiveTable
         label="Pemakaian AI per fitur"
         rows={rows}
@@ -46,6 +47,13 @@ export function FeatureTable({ rows }: { rows: FeatureUsage[] }) {
             hideBelow: 'md',
             cell: (r) => formatTokens(r.tokens),
           },
+          {
+            key: 'audio',
+            header: 'Menit audio',
+            align: 'right',
+            hideBelow: 'md',
+            cell: (r) => minutes(r.audioSeconds),
+          },
           { key: 'cost', header: 'Biaya', align: 'right', cell: (r) => <Cost value={r.costUsd} /> },
           { key: 'errors', header: 'Galat', align: 'right', cell: (r) => n(r.errors) },
         ]}
@@ -55,6 +63,7 @@ export function FeatureTable({ rows }: { rows: FeatureUsage[] }) {
               <TruncatedText fw={600}>{r.feature}</TruncatedText>
               <Text size="xs" c="dimmed">
                 {n(r.calls)} panggilan · {formatTokens(r.tokens)} token
+                {r.audioSeconds > 0 && ` · ${formatAudioMinutes(r.audioSeconds)} menit audio`}
               </Text>
               <Text size="xs">
                 Biaya: <Cost value={r.costUsd} />
@@ -95,6 +104,13 @@ export function ModelTable({ rows }: { rows: ModelUsage[] }) {
             hideBelow: 'md',
             cell: (r) => formatTokens(r.outputTokens),
           },
+          {
+            key: 'audio',
+            header: 'Menit audio',
+            align: 'right',
+            hideBelow: 'md',
+            cell: (r) => minutes(r.audioSeconds),
+          },
           { key: 'cost', header: 'Biaya', align: 'right', cell: (r) => <Cost value={r.costUsd} /> },
         ]}
         renderCard={(r) => (
@@ -111,6 +127,11 @@ export function ModelTable({ rows }: { rows: ModelUsage[] }) {
             <Text size="xs" c="dimmed">
               {formatTokens(r.inputTokens)} masuk · {formatTokens(r.outputTokens)} keluar
             </Text>
+            {r.audioSeconds > 0 && (
+              <Text size="xs" c="dimmed">
+                {formatAudioMinutes(r.audioSeconds)} menit audio
+              </Text>
+            )}
             <Text size="xs">
               Biaya: <Cost value={r.costUsd} />
             </Text>

@@ -1,12 +1,23 @@
 import { Alert, Group, SimpleGrid, Stack, Text } from '@mantine/core';
-import { FiAlertCircle, FiAlertTriangle, FiCpu, FiDollarSign, FiZap } from 'react-icons/fi';
+import { FiAlertCircle, FiAlertTriangle, FiCpu, FiDollarSign, FiMic, FiZap } from 'react-icons/fi';
 import { StatTile } from '~/components/logs/StatTile';
 import type { Totals, UsageReport } from '~/lib/ai-usage-api';
-import { formatTokens, formatUsd } from '~/lib/ai-usage-format';
+import { formatAudioMinutes, formatTokens, formatUsd } from '~/lib/ai-usage-format';
 
 const UNPRICED_HINT = 'tarif belum diisi';
 
 function tiles(period: string, t: Totals, unpriced: boolean) {
+  const audio =
+    t.audioSeconds > 0
+      ? [
+          {
+            label: `Menit audio ${period}`,
+            value: formatAudioMinutes(t.audioSeconds),
+            hint: 'suara rapat ke teks',
+            icon: FiMic,
+          },
+        ]
+      : [];
   return [
     { label: `Panggilan ${period}`, value: t.calls.toLocaleString('id-ID'), icon: FiZap },
     {
@@ -28,6 +39,7 @@ function tiles(period: string, t: Totals, unpriced: boolean) {
       icon: FiDollarSign,
       color: unpriced ? 'warn' : 'blue',
     },
+    ...audio,
   ];
 }
 

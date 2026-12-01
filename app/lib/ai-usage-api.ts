@@ -20,6 +20,7 @@ export type Totals = {
   errors: number;
   inputTokens: number;
   outputTokens: number;
+  audioSeconds: number;
   costUsd: number;
 };
 /** One day of the zero-filled series, oldest first. */
@@ -27,6 +28,7 @@ export type DailyPoint = {
   date: string;
   calls: number;
   tokens: number;
+  audioSeconds: number;
   costUsd: number;
   errors: number;
 };
@@ -35,6 +37,7 @@ export type FeatureUsage = {
   feature: string;
   calls: number;
   tokens: number;
+  audioSeconds: number;
   costUsd: number | null;
   errors: number;
 };
@@ -45,6 +48,7 @@ export type ModelUsage = {
   calls: number;
   inputTokens: number;
   outputTokens: number;
+  audioSeconds: number;
   costUsd: number | null;
   priced: boolean;
 };
@@ -80,10 +84,14 @@ export type ModelPrice = {
   model: string;
   inputUsdPerMtok: number;
   outputUsdPerMtok: number;
+  /** Speech-to-text models only; null for token-priced ones. */
+  usdPerAudioMinute: number | null;
   updatedAt: string;
 };
 /** Body of a price create/update. */
-export type PriceInput = Pick<ModelPrice, 'model' | 'inputUsdPerMtok' | 'outputUsdPerMtok'>;
+export type PriceInput = Pick<ModelPrice, 'model' | 'inputUsdPerMtok' | 'outputUsdPerMtok'> & {
+  usdPerAudioMinute?: number | null;
+};
 /** The limits policy; null / absent means "no limit". */
 export type AiPolicyView = {
   featureDailyCalls: Record<string, number | null>;
