@@ -19,14 +19,12 @@ afterEach(async () => {
 });
 
 const price = (perMinute: string | null, input = '0', output = '0') =>
-  db
-    .insert(aiModelPrice)
-    .values({
-      model,
-      inputUsdPerMtok: input,
-      outputUsdPerMtok: output,
-      usdPerAudioMinute: perMinute,
-    });
+  db.insert(aiModelPrice).values({
+    model,
+    inputUsdPerMtok: input,
+    outputUsdPerMtok: output,
+    usdPerAudioMinute: perMinute,
+  });
 
 const event = (audioSeconds: number | null) => ({
   feature: 'meeting_audio' as const,

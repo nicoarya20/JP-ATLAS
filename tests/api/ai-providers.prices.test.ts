@@ -45,15 +45,18 @@ afterAll(async () => {
   await db.delete(user).where(eq(user.id, root.id as string));
 });
 
+type Row = { id: string; model: string; [k: string]: unknown };
+type Json = { item: Row & Record<string, number | null>; items: Row[]; code?: string };
+
 describe('prices API', () => {
   test('stores a per-minute audio price and rejects a negative one', async () => {
     const saved = (await (
       await call('', 'PUT', price({ usdPerAudioMinute: 0.0045 }))
-    ).json()) as any;
+    ).json()) as Json;
     expect(saved.item.usdPerAudioMinute).toBe(0.0045);
     const cleared = (await (
       await call('', 'PUT', price({ usdPerAudioMinute: null }))
-    ).json()) as any;
+    ).json()) as Json;
     expect(cleared.item.usdPerAudioMinute).toBeNull();
     const bad = await call('', 'PUT', price({ usdPerAudioMinute: -1 }));
     expect(bad.status).toBe(400);
@@ -71,13 +74,13 @@ describe('prices API', () => {
   test('super-admin lists, upserts and rejects invalid prices', async () => {
     const created = await call('', 'PUT', price());
     expect(created.status).toBe(200);
-    const { item } = (await created.json()) as any;
+    const { item } = (await created.json()) as Json;
     expect(invalidate).toHaveBeenCalledTimes(1);
-    const again = (await (await call('', 'PUT', price({ inputUsdPerMtok: 5 }))).json()) as any;
+    const again = (await (await call('', 'PUT', price({ inputUsdPerMtok: 5 }))).json()) as Json;
     expect(again.item.id).toBe(item.id);
     expect(again.item.inputUsdPerMtok).toBe(5);
-    const list = (await (await call('')).json()) as any;
-    expect(list.items.some((i: any) => i.model === MODEL)).toBe(true);
+    const list = (await (await call('')).json()) as Json;
+    expect(list.items.some((i: Row) => i.model === MODEL)).toBe(true);
     invalidate.mockClear();
     for (const bad of [
       price({ inputUsdPerMtok: -1 }),
@@ -86,18 +89,18 @@ describe('prices API', () => {
     ]) {
       const res = await call('', 'PUT', bad);
       expect(res.status).toBe(400);
-      expect(((await res.json()) as any).code).toBe('INVALID_PRICE');
+      expect(((await res.json()) as Json).code).toBe('INVALID_PRICE');
     }
     expect(invalidate).not.toHaveBeenCalled();
   });
 
   test('PUT /:id updates or 404s; DELETE removes then 404s; audit rows written', async () => {
-    const { item } = (await (await call('', 'PUT', price())).json()) as any;
+    const { item } = (await (await call('', 'PUT', price())).json()) as Json;
     const upd = await call(`/${item.id}`, 'PUT', price({ outputUsdPerMtok: 9 }));
-    expect(((await upd.json()) as any).item.outputUsdPerMtok).toBe(9);
+    expect(((await upd.json()) as Json).item.outputUsdPerMtok).toBe(9);
     const missing = await call('/nope', 'PUT', price());
     expect(missing.status).toBe(404);
-    expect(((await missing.json()) as any).code).toBe('PRICE_NOT_FOUND');
+    expect(((await missing.json()) as Json).code).toBe('PRICE_NOT_FOUND');
     invalidate.mockClear();
     const del = await call(`/${item.id}`, 'DELETE');
     expect(del.status).toBe(200);
@@ -105,7 +108,7 @@ describe('prices API', () => {
     expect(invalidate).toHaveBeenCalledTimes(1);
     const gone = await call(`/${item.id}`, 'DELETE');
     expect(gone.status).toBe(404);
-    expect(((await gone.json()) as any).code).toBe('PRICE_NOT_FOUND');
+    expect(((await gone.json()) as Json).code).toBe('PRICE_NOT_FOUND');
     await Bun.sleep(80);
     const rows = await db
       .select()

@@ -11,9 +11,9 @@ import { logProviderFailure } from './ai.failure-log';
 import { resolveAi } from './ai.resolve';
 import { AiNotConfiguredError, runTool } from './ai.run';
 import {
-  MEETING_OUTCOMES_TIMEOUT_MS,
   MEETING_NOTE_TEXT_MAX,
   MEETING_OUTCOMES_MAX_TOKENS,
+  MEETING_OUTCOMES_TIMEOUT_MS,
   MEETING_PEOPLE_MAX,
 } from './meeting.limits';
 import { buildOutcomesPrompt, OUTCOMES_TOOL } from './meeting-outcomes.prompt';
