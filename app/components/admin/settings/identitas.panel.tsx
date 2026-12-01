@@ -31,7 +31,7 @@ export function IdentitasPanel() {
   if (!branding)
     return (
       <Alert color="red" icon={<FiAlertCircle size="1.25em" />} title="Identitas belum bisa dimuat">
-        Setelan identitas tidak terbaca dari halaman ini. Muat ulang halaman Pengaturan.
+        Pengaturan identitas tidak terbaca dari halaman ini. Muat ulang halaman Pengaturan.
       </Alert>
     );
 

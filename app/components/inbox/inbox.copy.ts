@@ -1,13 +1,13 @@
 /** Indonesian copy of the Inbox page and the bell. Card sentences and button labels come from the server catalog. */
 
 export const INBOX_COPY = {
-  title: 'Inbox',
+  title: 'Kotak masuk',
   description: 'Semua kabar dan permintaan untuk Anda',
-  tabsLabel: 'Isi Inbox',
+  tabsLabel: 'Isi Kotak masuk',
   tabAction: (count: number) => `Perlu Anda tanggapi (${count})`,
   tabInfo: 'Kabar terbaru',
-  loading: 'Memuat Inbox',
-  loadFailed: 'Inbox belum bisa dimuat',
+  loading: 'Memuat Kotak masuk',
+  loadFailed: 'Kotak masuk belum bisa dimuat',
   retry: 'Muat ulang',
   loadMore: 'Muat lebih banyak',
   unread: 'Belum dibaca',
@@ -41,7 +41,7 @@ export const BELL_COPY = {
       n > 0 ? `${n} hal perlu Anda tanggapi` : null,
       info > 0 ? `${info} kabar belum dibaca` : null,
     ].filter((part): part is string => part !== null);
-    return parts.length > 0 ? `Inbox, ${parts.join(' dan ')}` : 'Inbox';
+    return parts.length > 0 ? `Kotak masuk, ${parts.join(' dan ')}` : 'Kotak masuk';
   },
   badgeTooltip: (n: number) => `${n} hal perlu Anda tanggapi.`,
   infoBadgeTooltip: (info: number) => `${info} kabar belum dibaca.`,

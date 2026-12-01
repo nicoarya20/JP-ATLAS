@@ -20,7 +20,7 @@ describe('profile-api helpers', () => {
     expect(isCurrentSession({ token: 'a' }, null)).toBe(false);
     expect(hasPasswordAccount([{ id: '1', providerId: 'credential' }])).toBe(true);
     expect(hasPasswordAccount([{ id: '1', providerId: 'google' }])).toBe(false);
-    expect(providerLabel('credential')).toBe('Email & password');
+    expect(providerLabel('credential')).toBe('Email & kata sandi');
     expect(providerLabel('google')).toBe('Google');
   });
 });

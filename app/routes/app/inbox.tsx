@@ -9,7 +9,7 @@ import { toJson } from '~/lib/loader-json';
 import type { Route } from './+types/inbox';
 
 export function meta() {
-  return [{ title: 'Inbox — Simple PM' }];
+  return [{ title: 'Kotak masuk — Simple PM' }];
 }
 
 export async function loader({ request }: Route.LoaderArgs) {

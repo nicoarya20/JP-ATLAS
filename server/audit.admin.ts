@@ -50,7 +50,7 @@ export const ADMIN_ACTIVITY_CATEGORIES = [
   },
   {
     id: 'setelan',
-    label: 'Setelan aplikasi',
+    label: 'Pengaturan aplikasi',
     // Only the settings an Admin may actually change: identity, sign-in, features (P11 AD-03),
     // the announcement and access policy (AD-05/06), the team time zone (QC-09) and the team's
     // notification defaults (M09). Rate limit, retensi, maintenance and demo stay super-admin,

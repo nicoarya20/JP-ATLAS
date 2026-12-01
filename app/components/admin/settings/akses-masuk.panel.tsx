@@ -104,7 +104,7 @@ export function AksesMasukPanel() {
       <EmptyState
         icon={FiRefreshCw}
         title="Gagal memuat kebijakan masuk"
-        description="Setelan tidak bisa dibaca dari server. Coba lagi."
+        description="Pengaturan tidak bisa dibaca dari server. Coba lagi."
         action={{ label: 'Coba lagi', onClick: () => void q.refetch() }}
       />
     );
@@ -125,7 +125,7 @@ export function AksesMasukPanel() {
         <Stack gap="md" maw={480}>
           <Select
             label={label('Wajib disetujui Admin?', stored.requiresApproval !== null)}
-            description="Nyala = pendaftar menunggu di halaman tunggu dan muncul di menu Pengguna. Mati = akun langsung aktif."
+            description="Aktif = pendaftar menunggu di halaman tunggu dan muncul di menu Pengguna. Nonaktif = akun langsung aktif."
             data={[
               { value: 'true', label: 'Ya — tunggu persetujuan' },
               { value: 'false', label: 'Tidak — langsung aktif' },

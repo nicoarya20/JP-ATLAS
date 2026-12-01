@@ -84,7 +84,7 @@ export function PengumumanPanel() {
         color: 'teal',
         message: form.active
           ? 'Pengumuman disimpan dan tayang untuk semua orang.'
-          : 'Pengumuman disimpan. Nyalakan "Tayangkan" saat siap menampilkannya.',
+          : 'Pengumuman disimpan. Aktifkan "Tayangkan" saat siap menampilkannya.',
       });
     },
     onError: (e: Error) =>
@@ -133,7 +133,7 @@ export function PengumumanPanel() {
       <EmptyState
         icon={FiRefreshCw}
         title="Gagal memuat pengumuman"
-        description="Setelan pengumuman tidak bisa dibaca dari server. Coba lagi."
+        description="Pengaturan pengumuman tidak bisa dibaca dari server. Coba lagi."
         action={{ label: 'Coba lagi', onClick: () => void q.refetch() }}
       />
     );
@@ -149,7 +149,7 @@ export function PengumumanPanel() {
       <Stack gap="md">
         <SettingRow
           label="Tayangkan pengumuman"
-          description="Mati = banner hilang untuk semua orang, isinya tetap tersimpan."
+          description="Nonaktif = banner hilang untuk semua orang, isinya tetap tersimpan."
           control={
             <Switch
               checked={form.active}

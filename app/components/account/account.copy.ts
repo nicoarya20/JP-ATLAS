@@ -8,7 +8,7 @@ export const ACCOUNT_COPY = {
   section: 'Akun saya',
   edit: 'Ubah profil',
   noJobTitle: 'Jabatan dan divisi belum diisi',
-  phoneLabel: 'HP',
+  phoneLabel: 'Ponsel',
 } as const;
 
 export const PROFILE_FORM_COPY = {
@@ -21,7 +21,7 @@ export const PROFILE_FORM_COPY = {
   nicknameHint: 'Dipakai di sapaan Beranda, mis. "Selamat pagi, Nico".',
   jobTitle: 'Jabatan',
   department: 'Divisi',
-  phone: 'Nomor HP (tidak wajib)',
+  phone: 'Nomor ponsel (tidak wajib)',
   phoneHint: 'Hanya Anda dan Admin yang bisa melihat nomor ini.',
   email: 'Email',
   emailHint: 'Email adalah identitas akun Anda dan tidak bisa diubah di sini.',
@@ -51,12 +51,12 @@ export const TEXT_SIZE_LABELS: Record<TextSize, string> = {
 
 export const NOTIFICATIONS_COPY = {
   title: 'Pemberitahuan',
-  description: 'Pilih kabar yang muncul di Inbox. Perubahan tersimpan langsung.',
-  on: 'Hidup',
-  off: 'Mati',
+  description: 'Pilih kabar yang muncul di Kotak masuk. Perubahan tersimpan langsung.',
+  on: 'Aktif',
+  off: 'Nonaktif',
   eventReminder: 'Ingatkan saya sebelum acara',
   eventReminderHint: 'Kartu pengingat satu hari dan setengah jam sebelum acara dimulai.',
-  inboxNews: 'Tampilkan kabar terbaru di Inbox',
+  inboxNews: 'Tampilkan kabar terbaru di Kotak masuk',
   inboxNewsHint: 'Perubahan tugas, komentar, dan acara di proyek Anda.',
   always: 'Tugas yang perlu Anda tanggapi selalu tampil dan tidak bisa dimatikan.',
   saved: 'Pemberitahuan diperbarui.',
@@ -92,9 +92,9 @@ export const DELETE_ACCOUNT_COPY = {
   checkFailed: 'Gagal memeriksa akun',
   modalTitle: 'Hapus akun permanen?',
   impact:
-    'Anda tidak bisa masuk lagi. Tugas yang Anda kerjakan menjadi tanpa penanggung jawab, keanggotaan Anda di proyek dan acara dicabut, dan kartu Inbox Anda dihapus. Komentar dan riwayat yang pernah Anda tulis tetap ada.',
+    'Anda tidak bisa masuk lagi. Tugas yang Anda kerjakan menjadi tanpa penanggung jawab, keanggotaan Anda di proyek dan acara dicabut, dan kartu kotak masuk Anda dihapus. Komentar dan riwayat yang pernah Anda tulis tetap ada.',
   typeEmail: 'Ketik email Anda untuk memastikan:',
-  password: 'Password',
+  password: 'Kata sandi',
   cancel: 'Batal',
   confirm: 'Hapus akun saya',
   failed: 'Gagal menghapus akun',

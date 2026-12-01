@@ -27,7 +27,7 @@ export type SettingsTab = {
 
 export const SETTINGS_PAGE_COPY = {
   title: 'Pengaturan',
-  description: 'Setelan organisasi: identitas aplikasi, pengumuman, akses masuk, dan fitur.',
+  description: 'Pengaturan organisasi: identitas aplikasi, pengumuman, akses masuk, dan fitur.',
   tabsLabel: 'Kelompok pengaturan',
 } as const;
 

@@ -116,7 +116,7 @@ export async function runTrashPurge(now: Date = new Date()): Promise<TrashPurgeR
         actor: null,
         action: AUDIT_ACTIONS.TRASH_RETENTION,
         targetType: 'trash',
-        summary: `Pembersihan otomatis menghapus permanen ${result.projects} proyek, ${result.tasks} tugas dan ${result.events} event dari Sampah`,
+        summary: `Pembersihan otomatis menghapus permanen ${result.projects} proyek, ${result.tasks} tugas dan ${result.events} acara dari Sampah`,
         meta: result,
       });
     }

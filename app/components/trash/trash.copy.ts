@@ -20,7 +20,7 @@ export const TRASH_PAGE_COPY = {
 export const TRASH_EMPTY_COPY: Record<TrashTab, { title: string; description: string }> = {
   all: {
     title: 'Sampah kosong',
-    description: `Proyek, tugas, dan event yang dihapus muncul di sini dan masih bisa dipulihkan selama ${DAYS} hari.`,
+    description: `Proyek, tugas, dan acara yang dihapus muncul di sini dan masih bisa dipulihkan selama ${DAYS} hari.`,
   },
   project: {
     title: 'Tidak ada proyek di Sampah',
@@ -31,8 +31,8 @@ export const TRASH_EMPTY_COPY: Record<TrashTab, { title: string; description: st
     description: 'Tugas yang dihapus muncul di sini dan masih bisa dipulihkan.',
   },
   event: {
-    title: 'Tidak ada event di Sampah',
-    description: 'Event yang dihapus muncul di sini dan masih bisa dipulihkan.',
+    title: 'Tidak ada acara di Sampah',
+    description: 'Acara yang dihapus muncul di sini dan masih bisa dipulihkan.',
   },
 };
 
@@ -51,8 +51,8 @@ export const TRASH_ROW_COPY = {
 export const TRASH_ACTION_COPY = {
   restored: (name: string, tasks: number) => `Proyek "${name}" dipulihkan bersama ${tasks} tugas.`,
   restoreFailed: 'Gagal memulihkan proyek',
-  eventRestored: (title: string) => `Event "${title}" dipulihkan.`,
-  eventRestoreFailed: 'Gagal memulihkan event',
+  eventRestored: (title: string) => `Acara "${title}" dipulihkan.`,
+  eventRestoreFailed: 'Gagal memulihkan acara',
   trashed: (name: string) => `Proyek "${name}" dipindah ke Sampah.`,
   trashFailed: 'Gagal menghapus proyek',
 } as const;
@@ -74,9 +74,9 @@ export const TRASH_PURGE_COPY = {
   button: 'Hapus permanen',
   title: (kind: string, name: string) => `Hapus permanen ${kind} "${name}"?`,
   impactProject: (tasks: number, events: number) =>
-    `Proyek ini akan dihapus permanen beserta ${tasks} tugas dan ${events} event di dalamnya.`,
+    `Proyek ini akan dihapus permanen beserta ${tasks} tugas dan ${events} acara di dalamnya.`,
   impactTask: 'Tugas ini beserta komentar, checklist, dan riwayatnya akan dihapus permanen.',
-  impactEvent: 'Event ini beserta peserta dan catatannya akan dihapus permanen.',
+  impactEvent: 'Acara ini beserta peserta dan catatannya akan dihapus permanen.',
   irreversible: 'Tindakan ini tidak bisa dibatalkan dan datanya tidak bisa dipulihkan lagi.',
   typeName: 'Ketik namanya persis untuk memastikan:',
   inputLabel: 'Nama item',

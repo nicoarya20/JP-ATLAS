@@ -18,7 +18,7 @@ import type { Route } from './+types/events';
 const PROJECT_OPTION_LIMIT = 100;
 
 export function meta() {
-  return [{ title: 'Events — Simple PM' }];
+  return [{ title: 'Acara — Simple PM' }];
 }
 
 /**

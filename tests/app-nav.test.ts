@@ -30,10 +30,10 @@ describe('/app NAV', () => {
   it('has exactly eight items in the agreed order', () => {
     expect(NAV.map((n) => [n.label, n.to])).toEqual([
       ['Beranda', '/app'],
-      ['Inbox', '/app/inbox'],
+      ['Kotak masuk', '/app/inbox'],
       ['Proyek', '/app/projects'],
       ['Tugas', '/app/tasks'],
-      ['Events', '/app/events'],
+      ['Acara', '/app/events'],
       ['Tim', '/app/team'],
       ['Sampah', '/app/trash'],
       ['Pengaturan', '/app/settings'],
@@ -55,7 +55,7 @@ describe('/app NAV', () => {
   });
 });
 
-describe('Inbox badge', () => {
+describe('Kotak masuk badge', () => {
   const badgeOf = (groups: typeof NAV_GROUPS) =>
     groups.flatMap((g) => g.items).find((n) => n.to === '/app/inbox')?.badge;
 

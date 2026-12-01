@@ -45,7 +45,7 @@ describe('AccountSummaryCard', () => {
     const html = await render(PROFILE);
     expect(html).toContain('Nico Bip');
     expect(html).toContain('Manajer Proyek · Produk');
-    expect(html).toContain('HP 0812-3456-7890 · nico@example.test');
+    expect(html).toContain('Ponsel 0812-3456-7890 · nico@example.test');
     expect(html).toContain('href="/app/settings/profile"');
     expect(html).toContain(ACCOUNT_COPY.edit);
   });
@@ -60,6 +60,6 @@ describe('AccountSummaryCard', () => {
     });
     expect(html).toContain('Nico Pratama');
     expect(html).toContain(ACCOUNT_COPY.noJobTitle);
-    expect(html).not.toContain('HP ');
+    expect(html).not.toContain('Ponsel ');
   });
 });

@@ -84,19 +84,19 @@ describe('SessionsCard', () => {
 });
 
 describe('PasswordCard', () => {
-  it('does not claim the account has no password while linked accounts are loading', async () => {
+  it('does not claim the account has no kata sandi while linked accounts are loading', async () => {
     const html = await render(<PasswordCard hasPassword={false} loading onChanged={noop} />);
     expect(html).toContain('Memuat…');
-    expect(html).not.toContain('belum punya password');
+    expect(html).not.toContain('belum punya kata sandi');
   });
 
-  it('explains the missing password once it is known, and shows the form for password accounts', async () => {
+  it('explains the missing kata sandi once it is known, and shows the form for kata sandi accounts', async () => {
     expect(await render(<PasswordCard hasPassword={false} onChanged={noop} />)).toContain(
-      'belum punya password',
+      'belum punya kata sandi',
     );
     const form = await render(<PasswordCard hasPassword onChanged={noop} />);
-    expect(form).toContain('Password saat ini');
-    expect(form).toContain('Ganti password');
+    expect(form).toContain('Kata sandi saat ini');
+    expect(form).toContain('Ubah kata sandi');
   });
 });
 

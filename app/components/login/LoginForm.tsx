@@ -182,7 +182,7 @@ export function LoginForm({
 
       {!googleEnabled && !emailAuthEnabled && (
         <Text c="dimmed" size="sm" ta="center">
-          Login tidak tersedia. Hubungi administrator.
+          Masuk tidak tersedia. Hubungi administrator.
         </Text>
       )}
 

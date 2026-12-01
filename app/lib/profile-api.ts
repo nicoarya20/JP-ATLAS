@@ -134,6 +134,6 @@ export function hasPasswordAccount(accounts: LinkedAccount[]): boolean {
 
 /** Provider display name. */
 export function providerLabel(id: string): string {
-  if (id === 'credential') return 'Email & password';
+  if (id === 'credential') return 'Email & kata sandi';
   return id.charAt(0).toUpperCase() + id.slice(1);
 }

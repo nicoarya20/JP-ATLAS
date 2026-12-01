@@ -49,7 +49,7 @@ export const FEATURE_CATALOG: readonly FeatureCatalogEntry[] = [
     key: 'events',
     label: 'Kalender acara',
     description: 'Rapat dan tenggat sebagai acara tim, lengkap dengan peserta dan pengingat.',
-    whenOff: 'Menu Events hilang dari /app; acara yang sudah tersimpan tidak dihapus.',
+    whenOff: 'Menu Acara hilang dari /app; acara yang sudah tersimpan tidak dihapus.',
     defaultEnabled: true,
   },
   {

@@ -27,7 +27,7 @@ export function PasswordCard({
     next && next.length < MIN_LEN
       ? `Minimal ${MIN_LEN} karakter`
       : next && next === current
-        ? 'Harus berbeda dari password saat ini'
+        ? 'Harus berbeda dari kata sandi saat ini'
         : null;
   const confirmError = confirm && confirm !== next ? 'Konfirmasi tidak sama' : null;
   const ready = current && next && confirm && !nextError && !confirmError;
@@ -39,7 +39,7 @@ export function PasswordCard({
         newPassword: next,
         revokeOtherSessions: revokeOthers,
       });
-      if (error) throw new Error(error.message ?? 'Password saat ini salah');
+      if (error) throw new Error(error.message ?? 'Kata sandi saat ini salah');
     },
     onSuccess: () => {
       setCurrent('');
@@ -48,18 +48,18 @@ export function PasswordCard({
       notifications.show({
         color: 'teal',
         message: revokeOthers
-          ? 'Password diganti. Perangkat lain telah dikeluarkan.'
-          : 'Password diganti.',
+          ? 'Kata sandi diubah. Perangkat lain telah dikeluarkan.'
+          : 'Kata sandi diubah.',
       });
       onChanged();
     },
     onError: (e: Error) =>
-      notifications.show({ color: 'red', title: 'Gagal mengganti password', message: e.message }),
+      notifications.show({ color: 'red', title: 'Gagal mengubah kata sandi', message: e.message }),
   });
 
   if (loading) {
     return (
-      <SettingsCard title="Password" description="Keamanan masuk dengan email dan password.">
+      <SettingsCard title="Kata sandi" description="Keamanan masuk dengan email dan kata sandi.">
         <Text size="sm" c="dimmed">
           Memuat…
         </Text>
@@ -69,9 +69,9 @@ export function PasswordCard({
 
   if (!hasPassword) {
     return (
-      <SettingsCard title="Password" description="Keamanan masuk dengan email dan password.">
+      <SettingsCard title="Kata sandi" description="Keamanan masuk dengan email dan kata sandi.">
         <Alert color="blue" variant="light" icon={<FiInfo size="1.25em" />}>
-          Akun ini masuk lewat provider eksternal dan belum punya password. Untuk menambahkan
+          Akun ini masuk lewat provider eksternal dan belum punya kata sandi. Untuk menambahkan
           password, hubungi admin.
         </Alert>
       </SettingsCard>
@@ -79,17 +79,20 @@ export function PasswordCard({
   }
 
   return (
-    <SettingsCard title="Password" description="Ganti password secara berkala. Minimal 8 karakter.">
+    <SettingsCard
+      title="Kata sandi"
+      description="Ubah kata sandi secara berkala. Minimal 8 karakter."
+    >
       <Stack gap="sm" maw={420}>
         <PasswordInput
-          label="Password saat ini"
+          label="Kata sandi saat ini"
           value={current}
           onChange={(e) => setCurrent(e.currentTarget.value)}
           autoComplete="current-password"
           required
         />
         <PasswordInput
-          label="Password baru"
+          label="Kata sandi baru"
           value={next}
           onChange={(e) => setNext(e.currentTarget.value)}
           autoComplete="new-password"
@@ -97,7 +100,7 @@ export function PasswordCard({
           required
         />
         <PasswordInput
-          label="Ulangi password baru"
+          label="Ulangi kata sandi baru"
           value={confirm}
           onChange={(e) => setConfirm(e.currentTarget.value)}
           autoComplete="new-password"
@@ -115,7 +118,7 @@ export function PasswordCard({
           Sesi di perangkat ini tetap masuk.
         </Text>
         <Button onClick={() => change.mutate()} loading={change.isPending} disabled={!ready}>
-          Ganti password
+          Ubah kata sandi
         </Button>
       </Group>
     </SettingsCard>

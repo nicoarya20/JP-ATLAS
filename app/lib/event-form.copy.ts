@@ -1,15 +1,15 @@
 /** Indonesian copy of the two-stage event form (S7 E-10) in both modes: event baru and ubah acara. */
 export const EVENT_FORM_COPY = {
-  pageTitle: 'Event baru',
+  pageTitle: 'Acara baru',
   pageDescription: 'Isi judul, waktu, lokasi, dan peserta. Rincian lain boleh menyusul.',
-  back: 'Kembali ke Events',
-  title: 'Judul event',
+  back: 'Kembali ke Acara',
+  title: 'Judul acara',
   titlePlaceholder: 'Contoh: Rapat mingguan tim',
-  titleRequired: 'Isi judul event.',
+  titleRequired: 'Isi judul acara.',
   titleTooLong: (max: number) => `Judul terlalu panjang. Maksimal ${max} karakter.`,
   date: 'Tanggal',
   datePlaceholder: 'Pilih tanggal',
-  dateRequired: 'Pilih tanggal event.',
+  dateRequired: 'Pilih tanggal acara.',
   startTime: 'Jam mulai',
   endTime: 'Jam selesai',
   startRequired: 'Isi jam mulai.',
@@ -33,12 +33,12 @@ export const EVENT_FORM_COPY = {
   autoDefaults: 'Sudah diatur otomatis: jenis Rapat dan pengingat 1 hari serta 30 menit sebelum.',
   showMore: 'Tambahkan rincian',
   hideMore: 'Sembunyikan rincian',
-  kind: 'Jenis event',
+  kind: 'Jenis acara',
   project: 'Proyek',
   projectPlaceholder: 'Tanpa proyek',
   projectHint: 'Hanya proyek tempat Anda menjadi pengelola atau anggota.',
   projectNone:
-    'Anda belum menjadi pengelola atau anggota proyek mana pun, jadi event ini tanpa proyek.',
+    'Anda belum menjadi pengelola atau anggota proyek mana pun, jadi acara ini tanpa proyek.',
   agenda: 'Agenda',
   agendaPlaceholder: 'Hal yang akan dibahas',
   agendaTooLong: (max: number) => `Agenda terlalu panjang. Maksimal ${max} karakter.`,
@@ -55,9 +55,9 @@ export const EVENT_FORM_COPY = {
       : minutes % 60 === 0
         ? `${minutes / 60} jam sebelum`
         : `${minutes} menit sebelum`,
-  save: 'Simpan event',
+  save: 'Simpan acara',
   cancel: 'Batal',
-  saved: (title: string) => `Event "${title}" tersimpan.`,
+  saved: (title: string) => `Acara "${title}" tersimpan.`,
   // Mode ubah: proyek dan daftar peserta dikunci karena rutenya menolak kedua kolom itu.
   editTitle: 'Ubah acara',
   editDescription: 'Ubah judul, waktu, lokasi, dan rincian acara ini.',
@@ -68,9 +68,9 @@ export const EVENT_FORM_COPY = {
   projectLocked: 'Acara tidak bisa dipindah ke proyek lain.',
   participantsLocked: 'Atur daftar peserta dari halaman detail acara.',
   participantsEmpty: 'Belum ada peserta.',
-  saveFailed: 'Event belum tersimpan.',
+  saveFailed: 'Acara belum tersimpan.',
   notMember:
-    'Anda belum menjadi anggota proyek ini, jadi belum bisa membuat event di sana. Pilih proyek lain atau kosongkan pilihan proyek.',
+    'Anda belum menjadi anggota proyek ini, jadi belum bisa membuat acara di sana. Pilih proyek lain atau kosongkan pilihan proyek.',
   projectInTrash: 'Proyek ini ada di Sampah. Pulihkan proyeknya dulu, atau pilih proyek lain.',
   projectMissing:
     'Proyek tidak ditemukan atau Anda tidak punya akses. Pilih proyek lain atau kosongkan pilihan proyek.',

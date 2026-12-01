@@ -61,7 +61,7 @@ export function FeatureFlagsCard({ flags }: { flags: FeatureFlag[] }) {
   return (
     <SettingsCard
       title="Feature flags"
-      description="Hidupkan atau matikan fitur tanpa deploy. Server: isFeatureEnabled(key). Client: GET /api/settings → features."
+      description="Aktifkan atau nonaktifkan fitur tanpa deploy. Server: isFeatureEnabled(key). Client: GET /api/settings → features."
       aside={
         <Badge variant="light">
           {list.filter((f) => f.enabled).length} aktif dari {list.length}

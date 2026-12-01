@@ -199,23 +199,23 @@ describe('InboxTabs, MarkAllReadButton, InboxEmpty, InboxLoadError', () => {
     const html = await render(
       <InboxLoadError message="Tidak bisa terhubung ke server." retrying={false} onRetry={noop} />,
     );
-    expect(html).toContain('Inbox belum bisa dimuat');
+    expect(html).toContain('Kotak masuk belum bisa dimuat');
     expect(html).toContain('Tidak bisa terhubung ke server.');
     expect(buttons(html)).toEqual(['Muat ulang']);
   });
 });
 
 describe('NotificationBell', () => {
-  it('links to the Inbox with the number in its accessible name', async () => {
+  it('links to the Kotak masuk with the number in its accessible name', async () => {
     const html = await render(<NotificationBell count={4} />);
     expect(anchors(html)[0]?.href).toBe('/app/inbox');
-    expect(html).toContain('aria-label="Inbox, 4 hal perlu Anda tanggapi"');
+    expect(html).toContain('aria-label="Kotak masuk, 4 hal perlu Anda tanggapi"');
     expect(html).toContain('>4<');
   });
 
   it('shows no number at zero and caps a long queue at 99+', async () => {
     const none = await render(<NotificationBell count={0} />);
-    expect(none).toContain('aria-label="Inbox"');
+    expect(none).toContain('aria-label="Kotak masuk"');
     expect(none).not.toContain('mantine-Indicator-indicator');
     expect(bellLabel(0)).toBeNull();
     expect(bellLabel(99)).toBe('99');
@@ -224,7 +224,7 @@ describe('NotificationBell', () => {
 
   it('lights a dot, not a number, when only unread news waits, and says so (QC-08)', async () => {
     const html = await render(<NotificationBell count={0} infoUnread={2} />);
-    expect(html).toContain('aria-label="Inbox, 2 kabar belum dibaca"');
+    expect(html).toContain('aria-label="Kotak masuk, 2 kabar belum dibaca"');
     expect(html).toContain('mantine-Indicator-indicator');
     expect(html).not.toMatch(/mantine-Indicator-indicator[^>]*>\d/);
   });
@@ -232,7 +232,7 @@ describe('NotificationBell', () => {
   it('keeps the number for action cards and names both kinds', async () => {
     const html = await render(<NotificationBell count={3} infoUnread={2} />);
     expect(html).toContain(
-      'aria-label="Inbox, 3 hal perlu Anda tanggapi dan 2 kabar belum dibaca"',
+      'aria-label="Kotak masuk, 3 hal perlu Anda tanggapi dan 2 kabar belum dibaca"',
     );
     expect(html).toContain('>3<');
   });
@@ -302,7 +302,7 @@ describe('InboxList (seeded by the loader)', () => {
 
   it('shows a loading placeholder, not a blank, when the loader could not read the lane', async () => {
     const html = await list('action', seedOf(null, null));
-    expect(html).toContain('aria-label="Memuat Inbox"');
+    expect(html).toContain('aria-label="Memuat Kotak masuk"');
   });
 });
 
@@ -319,7 +319,7 @@ describe('InboxView (the page body)', () => {
 
   it('opens on "Perlu Anda tanggapi" with the bell count in the tab and no "Tandai semua dibaca"', async () => {
     const html = await view('/app/inbox');
-    expect(html).toContain('Inbox');
+    expect(html).toContain('Kotak masuk');
     expect(html).toContain('Semua kabar dan permintaan untuk Anda');
     expect(html).toContain('Perlu Anda tanggapi (4)');
     expect(html).toContain('Nico menunjuk Anda mengerjakan #14');

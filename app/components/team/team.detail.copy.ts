@@ -19,7 +19,7 @@ export const PROFILE_COPY = {
   jobTitle: 'Jabatan',
   department: 'Divisi',
   email: 'Email',
-  phone: 'Nomor HP',
+  phone: 'Nomor ponsel',
   accountRole: 'Peran akun',
   empty: 'Belum diisi',
 } as const;

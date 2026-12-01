@@ -24,20 +24,20 @@ import { fetchPublicSettings } from '~/lib/settings-api';
 const COPY = {
   title: 'Fitur yang dinyalakan',
   description:
-    'Daftar baca-saja. Menyalakan atau mematikan fitur dilakukan Super-admin di /dev › Pengaturan › Feature flags, karena mematikan fitur bisa menghilangkan jaring pengaman dan akibatnya hanya terbaca dari log server.',
+    'Daftar baca-saja. Mengaktifkan atau menonaktifkan fitur dilakukan Super-admin di /dev › Pengaturan › Feature flags, karena menonaktifkan fitur bisa menghilangkan jaring pengaman dan akibatnya hanya terbaca dari log server.',
   honesty:
-    'Yang ditampilkan di sini adalah status flag di basis data, bukan janji perilaku: belum ada fitur yang membaca flag-nya, jadi fitur yang flag-nya Mati pun masih berjalan seperti biasa. Kalimat "Bila dimatikan" menjelaskan apa yang akan hilang setelah penyaringan fitur dibangun.',
+    'Yang ditampilkan di sini adalah status flag di basis data, bukan janji perilaku: belum ada fitur yang membaca flag-nya, jadi fitur yang flag-nya Nonaktif pun masih berjalan seperti biasa. Kalimat "Bila dimatikan" menjelaskan apa yang akan hilang setelah penyaringan fitur dibangun.',
   honestyTitle: 'Status flag, bukan tombol mati-hidup',
   loading: 'Memuat status fitur…',
   errorTitle: 'Gagal memuat status fitur',
   errorHint: 'Status flag tidak bisa dibaca dari server. Coba lagi.',
   retry: 'Coba lagi',
-  on: 'Nyala',
-  off: 'Mati',
-  whenOff: 'Bila dimatikan:',
+  on: 'Aktif',
+  off: 'Nonaktif',
+  whenOff: 'Bila dinonaktifkan:',
   /** A key nobody has saved in /dev yet: `isFeatureEnabled()` answers off for it. */
   unsetHint: (defaultEnabled: boolean) =>
-    `Belum pernah disetel di /dev — bawaan katalog: ${defaultEnabled ? 'Nyala' : 'Mati'}.`,
+    `Belum pernah disetel di /dev — bawaan katalog: ${defaultEnabled ? 'Aktif' : 'Nonaktif'}.`,
   aside: (on: number, total: number) => `${on} dari ${total} flag nyala`,
 } as const;
 

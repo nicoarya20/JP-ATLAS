@@ -95,9 +95,9 @@ describe('person detail: profile', () => {
   });
 
   it('shows the phone only when it came with the profile', async () => {
-    expect(await view(detail())).not.toContain('Nomor HP');
+    expect(await view(detail())).not.toContain('Nomor ponsel');
     const html = await view(detail({ person: { ...detail().person, phone: '0812-0000' } }));
-    expect(html).toContain('Nomor HP');
+    expect(html).toContain('Nomor ponsel');
     expect(html).toContain('href="tel:0812-0000"');
   });
 

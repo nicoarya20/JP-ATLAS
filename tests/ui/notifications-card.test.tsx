@@ -46,9 +46,9 @@ describe('NotificationsCard', () => {
     );
   });
 
-  it('calls the Inbox by the name the menu uses, never "Kotak masuk" (QC-08)', () => {
+  it('calls the inbox by the name the menu uses, "Kotak masuk" (never the English "Inbox")', () => {
     const html = render({ eventReminder: true, inboxNews: true });
-    expect(html).toContain('di Inbox');
-    expect(html).not.toContain('Kotak masuk');
+    expect(html).toContain('Kotak masuk');
+    expect(html).not.toContain('Inbox');
   });
 });

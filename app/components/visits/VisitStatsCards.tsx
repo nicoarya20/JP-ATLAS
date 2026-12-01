@@ -43,7 +43,7 @@ export function VisitStatsCards({ stats }: { stats: VisitStats | undefined }) {
       color: 'red',
     },
     {
-      label: 'Login',
+      label: 'Masuk',
       value: nf.format(stats.loggedIn),
       hint: 'kunjungan user terautentikasi',
       icon: FiUser,

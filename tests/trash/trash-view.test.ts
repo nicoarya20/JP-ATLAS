@@ -36,7 +36,7 @@ describe('tabOptions', () => {
       { value: 'all', label: 'Semua (5)' },
       { value: 'project', label: 'Proyek (1)' },
       { value: 'task', label: 'Tugas (3)' },
-      { value: 'event', label: 'Event (1)' },
+      { value: 'event', label: 'Acara (1)' },
     ]);
     expect(tabCount(counts, 'all')).toBe(5);
     expect(tabCount(counts, 'task')).toBe(3);
@@ -47,7 +47,7 @@ describe('tabOptions', () => {
       'Semua (0)',
       'Proyek (0)',
       'Tugas (0)',
-      'Event (0)',
+      'Acara (0)',
     ]);
   });
 });

@@ -7,7 +7,7 @@ import { Link } from 'react-router';
 export const QUICK_CREATE_COPY = {
   button: 'Tambah',
   task: 'Tugas baru',
-  event: 'Event baru',
+  event: 'Acara baru',
   project: 'Proyek baru',
 } as const;
 

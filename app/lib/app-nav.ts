@@ -30,10 +30,10 @@ export const NAV_GROUPS: NavGroup[] = [
       },
       {
         to: '/app/inbox',
-        label: 'Inbox',
+        label: 'Kotak masuk',
         icon: FiBell,
         matchPrefix: true,
-        description: 'Notifikasi dan permintaan untuk Anda.',
+        description: 'Pemberitahuan dan permintaan untuk Anda.',
       },
       {
         to: '/app/projects',
@@ -51,7 +51,7 @@ export const NAV_GROUPS: NavGroup[] = [
       },
       {
         to: '/app/events',
-        label: 'Events',
+        label: 'Acara',
         icon: FiCalendar,
         matchPrefix: true,
         description: 'Jadwal rapat dan acara tim.',

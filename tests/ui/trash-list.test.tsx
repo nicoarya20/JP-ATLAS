@@ -95,9 +95,9 @@ const list = (items: TrashItem[], over: Partial<Parameters<typeof TrashList>[0]>
   );
 
 describe('TrashItemCard', () => {
-  it('draws an event: chip, title, "Tanpa proyek" and the info line', async () => {
+  it('draws an acara: chip, title, "Tanpa proyek" and the info line', async () => {
     const out = await card(event());
-    expect(out).toContain('Event');
+    expect(out).toContain('Acara');
     expect(out).toContain('Rapat coba-coba');
     expect(out).toContain('Tanpa proyek · Dihapus oleh Nico · 6 Okt · Sisa 29 hari');
     expect(out).toContain('Pulihkan');
@@ -113,7 +113,7 @@ describe('TrashItemCard', () => {
     const out = await card(project());
     expect(out).toContain('Uji coba aplikasi lansia');
     expect(out).toContain(
-      'Dihapus oleh Nico · 6 Okt · Sisa 29 hari · Termasuk 8 tugas dan 2 event',
+      'Dihapus oleh Nico · 6 Okt · Sisa 29 hari · Termasuk 8 tugas dan 2 acara',
     );
   });
 

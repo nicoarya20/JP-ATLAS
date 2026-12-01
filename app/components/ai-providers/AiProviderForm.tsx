@@ -258,7 +258,7 @@ function FormBody({ row, data, actions, onClose }: Omit<Props, 'row'> & { row: P
       </Group>
       <Switch
         label="Slot aktif"
-        description="Bila dimatikan, fitur ini memakai Default atau env."
+        description="Bila dinonaktifkan, fitur ini memakai Default atau env."
         checked={form.enabled}
         onChange={(e) => patch({ enabled: e.currentTarget.checked })}
         disabled={locked}

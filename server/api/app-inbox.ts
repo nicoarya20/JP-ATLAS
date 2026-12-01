@@ -20,7 +20,7 @@ const ListQuery = t.Object({
 
 /** Same wording as the task list: the client's answer is to reload the list, not to retry. */
 const BAD_CURSOR = {
-  error: 'Halaman Inbox tidak dikenali. Muat ulang Inbox dari awal.',
+  error: 'Halaman Kotak masuk tidak dikenali. Muat ulang Kotak masuk dari awal.',
   code: 'BAD_CURSOR',
 } as const;
 

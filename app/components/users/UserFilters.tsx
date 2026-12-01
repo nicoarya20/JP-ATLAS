@@ -38,7 +38,7 @@ const PERIODS = [
 const SORTS: Array<{ value: UserSort; label: string }> = [
   { value: 'newest', label: 'Terbaru bergabung' },
   { value: 'oldest', label: 'Terlama bergabung' },
-  { value: 'lastLogin', label: 'Login terakhir' },
+  { value: 'lastLogin', label: 'Masuk terakhir' },
   { value: 'name', label: 'Nama A–Z' },
 ];
 

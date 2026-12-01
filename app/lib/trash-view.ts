@@ -13,14 +13,14 @@ const TAB_NAME: Record<TrashTab, string> = {
   all: 'Semua',
   project: 'Proyek',
   task: 'Tugas',
-  event: 'Event',
+  event: 'Acara',
 };
 
 /** The chip on a card, by kind. */
 export const KIND_CHIP: Record<TrashItem['kind'], string> = {
   project: 'Proyek',
   task: 'Tugas',
-  event: 'Event',
+  event: 'Acara',
 };
 
 /** How many items one tab holds: the sum of the kinds for `all`. */
@@ -92,7 +92,7 @@ const TEXT = {
   deletedBy: (name: string) => `Dihapus oleh ${name}`,
   deleterGone: 'Dihapus oleh akun yang sudah tidak ada',
   daysLeft: (n: number) => `Sisa ${n} hari`,
-  cascade: (tasks: number, events: number) => `Termasuk ${tasks} tugas dan ${events} event`,
+  cascade: (tasks: number, events: number) => `Termasuk ${tasks} tugas dan ${events} acara`,
   project: (name: string) => `Proyek ${name}`,
   restore: (what: string) => `Pulihkan ${what}`,
   purge: (what: string) => `Hapus permanen ${what}`,

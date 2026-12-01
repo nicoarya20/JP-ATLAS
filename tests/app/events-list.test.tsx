@@ -80,7 +80,7 @@ function render(opts: Opts = {}, prepare?: (qc: QueryClient, seed: EventsSeed) =
   );
 }
 
-describe('Events list — tabs and grouping', () => {
+describe('Acara list — tabs and grouping', () => {
   it('shows both tabs, the list and one heading per team-zone day', () => {
     const html = render();
     expect(html).toContain('Akan datang');
@@ -102,7 +102,7 @@ describe('Events list — tabs and grouping', () => {
     expect(html).toContain('3 peserta');
   });
 
-  it('shows Dibatalkan, Berlangsung and Selesai from the data, and nothing for a future event', () => {
+  it('shows Dibatalkan, Berlangsung and Selesai from the data, and nothing for a future acara', () => {
     const canceled = item('batal', '2026-10-21T02:00:00.000Z', '2026-10-21T03:00:00.000Z', {
       canceledAt: '2026-10-19T00:00:00.000Z',
     });
@@ -122,35 +122,35 @@ describe('Events list — tabs and grouping', () => {
   });
 });
 
-describe('Events list — empty states', () => {
+describe('Acara list — empty states', () => {
   it('explains an empty Akan datang and an empty Sudah lewat differently', () => {
     const upcoming = render({ items: [] });
-    expect(upcoming).toContain('Belum ada event mendatang');
-    expect(upcoming).not.toContain('Belum ada event yang lewat');
+    expect(upcoming).toContain('Belum ada acara mendatang');
+    expect(upcoming).not.toContain('Belum ada acara yang lewat');
     const past = render({ search: '?waktu=lewat', items: [] });
-    expect(past).toContain('Belum ada event yang lewat');
-    expect(past).not.toContain('Belum ada event mendatang');
+    expect(past).toContain('Belum ada acara yang lewat');
+    expect(past).not.toContain('Belum ada acara mendatang');
   });
 
   it('offers to create from an empty Akan datang only with the right to create', () => {
     const allowed = render({ items: [], canCreate: true });
-    expect(allowed).toMatch(/href="\/app\/events\/new"[\s\S]*?Event baru[\s\S]*?Event baru/);
-    expect(render({ items: [], canCreate: false })).not.toContain('Event baru');
+    expect(allowed).toMatch(/href="\/app\/events\/new"[\s\S]*?Acara baru[\s\S]*?Acara baru/);
+    expect(render({ items: [], canCreate: false })).not.toContain('Acara baru');
   });
 
   it('says nothing matches, and offers to clear, when a search hides everything', () => {
     const html = render({ search: '?q=zzz', items: [] });
     expect(html).toContain('Tidak ada hasil yang cocok');
-    expect(html).not.toContain('Belum ada event mendatang');
+    expect(html).not.toContain('Belum ada acara mendatang');
   });
 });
 
-describe('Events list — create button and views', () => {
-  it('links "Event baru" to the form only when the server allows creating', () => {
+describe('Acara list — create button and views', () => {
+  it('links "Acara baru" to the form only when the server allows creating', () => {
     expect(render({ canCreate: true })).toMatch(
-      /href="\/app\/events\/new"[^>]*>[\s\S]*?Event baru/,
+      /href="\/app\/events\/new"[^>]*>[\s\S]*?Acara baru/,
     );
-    expect(render({ canCreate: false })).not.toContain('Event baru');
+    expect(render({ canCreate: false })).not.toContain('Acara baru');
     expect(render({ canCreate: false })).not.toContain('/app/events/new');
   });
 
@@ -164,12 +164,12 @@ describe('Events list — create button and views', () => {
   });
 });
 
-describe('Events list — loading and failure', () => {
+describe('Acara list — loading and failure', () => {
   it('shows a loading placeholder when the loader could not seed this query', () => {
     const html = render({ search: '?waktu=lewat' }, (_qc, seed) => {
       seed.query = { tab: 'upcoming', limit: 30 };
     });
-    expect(html).toContain('Memuat daftar event');
+    expect(html).toContain('Memuat daftar acara');
   });
 
   it('shows a clear message and a retry button when the fetch failed', () => {
@@ -182,14 +182,14 @@ describe('Events list — loading and failure', () => {
         />
       </MantineProvider>,
     );
-    expect(html).toContain('Gagal memuat daftar event');
+    expect(html).toContain('Gagal memuat daftar acara');
     expect(html).toContain('Halaman daftar tidak dikenali.');
     expect(html).toMatch(/<button[\s\S]*?Coba lagi/);
   });
 });
 
-describe('own events (QC-14a)', () => {
-  it('says "Anda pembuat" on an event the viewer made, and "Anda diundang" only for a guest', () => {
+describe('own acara (QC-14a)', () => {
+  it('says "Anda pembuat" on an acara the viewer made, and "Anda diundang" only for a guest', () => {
     const mine = item('milik', '2026-10-20T04:00:00.000Z', '2026-10-20T05:00:00.000Z', {
       participants: { total: 2, isParticipant: true },
       createdByMe: true,
@@ -217,7 +217,7 @@ describe('minutes mark (H-I8)', () => {
     expect(done).toContain('Notulensi · Dikonfirmasi');
   });
 
-  it('shows nothing for an event without minutes or with a cleared draft', () => {
+  it('shows nothing for an acara without minutes or with a cleared draft', () => {
     const none = render({ items: [at('kosong', {})] });
     expect(none).not.toContain('Notulensi');
     const cleared = render({ items: [at('hapus', { hasNote: false, noteStatus: 'draft' })] });

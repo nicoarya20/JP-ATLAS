@@ -43,10 +43,11 @@ async function frame(withBell: boolean, collapsed = false) {
   );
 }
 
-const bells = (html: string) => html.match(/aria-label="Inbox, 4 hal perlu Anda tanggapi"/g) ?? [];
+const bells = (html: string) =>
+  html.match(/aria-label="Kotak masuk, 4 hal perlu Anda tanggapi"/g) ?? [];
 
 describe('AppFrame bell', () => {
-  it('renders the bell in the mobile header, the drawer and the desktop top bar, all linking to the Inbox', async () => {
+  it('renders the bell in the mobile header, the drawer and the desktop top bar, all linking to the Kotak masuk', async () => {
     // Each copy is hidden outside its breakpoint (hiddenFrom/visibleFrom), so a screen shows one or two.
     const html = await frame(true);
     expect(bells(html)).toHaveLength(3);
@@ -59,8 +60,8 @@ describe('AppFrame bell', () => {
 
   it('shows the same number on the menu badge, so bell and badge agree', async () => {
     const html = await frame(true);
-    expect(html).toContain('aria-label="Inbox, 4 hal perlu Anda tanggapi"');
-    expect(html).toMatch(/NavLink-label">Inbox<[\s\S]{0,900}Badge-label">4</);
+    expect(html).toContain('aria-label="Kotak masuk, 4 hal perlu Anda tanggapi"');
+    expect(html).toMatch(/NavLink-label">Kotak masuk<[\s\S]{0,900}Badge-label">4</);
   });
 
   it('draws no bell for an area that passes none (Dev, Dashboard)', async () => {

@@ -74,7 +74,7 @@ describe('purge dialog text', () => {
     const text = purgeDialogText(project());
     expect(text.title).toBe('Hapus permanen proyek "Uji coba aplikasi lansia"?');
     expect(text.impact).toBe(TRASH_PURGE_COPY.impactProject(8, 2));
-    expect(text.impact).toContain('beserta 8 tugas dan 2 event');
+    expect(text.impact).toContain('beserta 8 tugas dan 2 acara');
   });
 
   it('asks for the task title without its number', () => {
@@ -117,7 +117,7 @@ describe('TrashItemCard purge button', () => {
 describe('PurgeForm', () => {
   it('states the impact, the name to type and keeps the red button off until it matches', async () => {
     const html = await renderUi(<PurgeForm item={project()} onClose={() => {}} />);
-    expect(html).toContain('beserta 8 tugas dan 2 event');
+    expect(html).toContain('beserta 8 tugas dan 2 acara');
     expect(html).toContain(TRASH_PURGE_COPY.irreversible);
     expect(html).toContain('<strong>Uji coba aplikasi lansia</strong>');
     expect(html).toMatch(/<button[^>]*disabled[^>]*>[\s\S]*?Hapus permanen/);

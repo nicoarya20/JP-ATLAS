@@ -80,7 +80,7 @@ export function ZonaWaktuCard() {
       <EmptyState
         icon={FiRefreshCw}
         title="Gagal memuat zona waktu tim"
-        description="Setelan tidak bisa dibaca dari server. Coba lagi."
+        description="Pengaturan tidak bisa dibaca dari server. Coba lagi."
         action={{ label: 'Coba lagi', onClick: () => void q.refetch() }}
       />
     );

@@ -16,7 +16,7 @@ const EVENTS_PATH = '/app/events';
 const PROJECT_OPTION_LIMIT = 100;
 
 export function meta() {
-  return [{ title: 'Event baru — Simple PM' }];
+  return [{ title: 'Acara baru — Simple PM' }];
 }
 
 export async function loader({ request }: Route.LoaderArgs) {
