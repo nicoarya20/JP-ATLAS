@@ -69,6 +69,9 @@ export const AUDIT_ACTIONS = {
   AI_PROVIDER_UPDATE: 'ai_provider.update',
   AI_PROVIDER_DELETE: 'ai_provider.delete',
   AI_PROVIDER_TEST: 'ai_provider.test',
+  // AI model prices and the AI policy row of /dev/ai-usage (Phase B).
+  AI_PRICE_UPDATE: 'ai_price.update',
+  AI_POLICY_UPDATE: 'ai_policy.update',
 } as const;
 
 export type AuditAction = (typeof AUDIT_ACTIONS)[keyof typeof AUDIT_ACTIONS];

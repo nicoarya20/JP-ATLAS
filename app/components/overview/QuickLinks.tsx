@@ -1,6 +1,7 @@
 import { Box, Group, Paper, SimpleGrid, Text, ThemeIcon, UnstyledButton } from '@mantine/core';
 import type { IconType } from 'react-icons';
 import {
+  FiBarChart2,
   FiBookOpen,
   FiCpu,
   FiDatabase,
@@ -90,6 +91,13 @@ const LINKS: Array<{
     label: 'AI Providers',
     description: 'Penyedia, model, dan key AI',
     icon: FiCpu,
+    color: 'grape',
+  },
+  {
+    to: '/dev/ai-usage',
+    label: 'Pemakaian AI',
+    description: 'Token, biaya, dan batas AI',
+    icon: FiBarChart2,
     color: 'grape',
   },
   {
