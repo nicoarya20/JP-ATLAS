@@ -137,6 +137,8 @@ const ACTION_META: Record<string, { label: string; color: string }> = {
   'ai_provider.update': { label: 'Ubah penyedia AI', color: 'indigo' },
   'ai_provider.delete': { label: 'Hapus penyedia AI', color: 'red' },
   'ai_provider.test': { label: 'Uji penyedia AI', color: 'gray' },
+  'ai_price.update': { label: 'Ubah tarif model AI', color: 'indigo' },
+  'ai_policy.update': { label: 'Ubah batas pemakaian AI', color: 'indigo' },
 };
 
 export function actionMeta(action: string): { label: string; color: string } {
@@ -155,4 +157,6 @@ export const TARGET_LABELS: Record<string, string> = {
   leave: 'Cuti',
   trash: 'Sampah',
   ai_provider: 'Penyedia AI',
+  ai_price: 'Tarif model AI',
+  ai_policy: 'Kebijakan AI',
 };

@@ -1,6 +1,7 @@
 /** POST /api/ai-providers/:feature/test: a live ping of the saved or the unsaved provider settings. */
 import { Elysia, status } from 'elysia';
 import { allowPrivateUrls, checkBaseUrl } from '../ai/ai.base-url';
+import { clearBreaker } from '../ai/ai.breaker';
 import { DEFAULT_AI_MAX_TOKENS, DEFAULT_AI_TIMEOUT_MS } from '../ai/ai.config';
 import { decryptKey } from '../ai/ai.crypto';
 import { AI_FEATURE_LABEL, type AiFeature } from '../ai/ai.features';
@@ -16,11 +17,11 @@ import { AUDIT_ACTIONS, audit } from '../audit';
 import { requireRole } from '../guard';
 import { ROLES } from '../permissions';
 import { hostOf } from './ai-providers';
-import { FeatureParams, TestBody } from './ai-providers.schema';
+import { FeatureParams, RoleQuery, TestBody } from './ai-providers.schema';
 
 export const aiProvidersTestApi = new Elysia({ prefix: '/ai-providers' }).post(
   '/:feature/test',
-  async ({ request, params, body }) => {
+  async ({ request, params, query, body }) => {
     const { user } = await requireRole(request, ROLES.SUPER_ADMIN);
     const feature: AiFeature = params.feature;
     const rate = checkTestRate(user.id);
@@ -30,7 +31,8 @@ export const aiProvidersTestApi = new Elysia({ prefix: '/ai-providers' }).post(
         code: 'AI_TEST_RATE_LIMITED',
       });
     }
-    const saved = await getSlot(feature);
+    const role = query.role ?? 'primary';
+    const saved = await getSlot(feature, role);
     const form = body ?? {};
     const baseUrl = (form.baseUrl ?? saved?.baseUrl ?? '').trim();
     const model = (form.model ?? saved?.model ?? '').trim();
@@ -71,6 +73,7 @@ export const aiProvidersTestApi = new Elysia({ prefix: '/ai-providers' }).post(
               maxTokens: form.maxTokens ?? saved?.maxTokens ?? DEFAULT_AI_MAX_TOKENS,
             },
             feature,
+            user.id,
           )
         : { ok: false, latencyMs: 0, reason: 'Key belum diisi atau tidak bisa dibuka' };
 
@@ -83,6 +86,7 @@ export const aiProvidersTestApi = new Elysia({ prefix: '/ai-providers' }).post(
       adapter === saved.adapter;
     if (saved && sameAsSaved) {
       await recordTest(saved.id, { ok: result.ok, reason: result.reason ?? null });
+      if (result.ok) clearBreaker(saved.id);
     }
     void audit({
       actor: user,
@@ -91,9 +95,17 @@ export const aiProvidersTestApi = new Elysia({ prefix: '/ai-providers' }).post(
       targetType: 'ai_provider',
       targetId: feature,
       summary: `Uji koneksi "${AI_FEATURE_LABEL[feature]}": ${result.ok ? 'berhasil' : 'gagal'}`,
-      meta: { feature, adapter, host: hostOf(baseUrl), model, keyChanged: false, ok: result.ok },
+      meta: {
+        feature,
+        role,
+        adapter,
+        host: hostOf(baseUrl),
+        model,
+        keyChanged: false,
+        ok: result.ok,
+      },
     });
     return result;
   },
-  { params: FeatureParams, body: TestBody },
+  { params: FeatureParams, query: RoleQuery, body: TestBody },
 );

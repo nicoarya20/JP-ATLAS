@@ -19,6 +19,7 @@ import { db } from '../../server/db';
 import { aiProviderSlot, auditLog, user } from '../../server/db/schema';
 import * as rolesMod from '../../server/roles';
 import { testUser } from '../support/accounts';
+import { purgeLedgerForFeatureSlots, purgeUsageForUser } from '../support/ai.ledger-cleanup';
 
 const actorId = `aipt-${crypto.randomUUID().slice(0, 8)}`;
 const spies = [
@@ -84,6 +85,7 @@ beforeEach(async () => {
   process.env.SIMPLE_PM_AI_MASTER_KEY = Buffer.from(
     crypto.getRandomValues(new Uint8Array(32)),
   ).toString('base64');
+  await purgeLedgerForFeatureSlots(AI_FEATURES);
   await db.delete(aiProviderSlot).where(inArray(aiProviderSlot.feature, [...AI_FEATURES]));
   resetTestRate();
   fetchStatus = 200;
@@ -106,6 +108,8 @@ afterEach(() => {
 });
 
 afterAll(async () => {
+  await purgeUsageForUser(actorId);
+  await purgeLedgerForFeatureSlots(AI_FEATURES);
   await db.delete(aiProviderSlot).where(inArray(aiProviderSlot.feature, [...AI_FEATURES]));
   await db.delete(auditLog).where(eq(auditLog.actorId, actorId));
   await db.delete(user).where(eq(user.id, actorId));

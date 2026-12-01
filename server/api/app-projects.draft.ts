@@ -7,6 +7,8 @@
  * and the form keeps working.
  */
 import { Elysia, t } from 'elysia';
+import { AiQuotaError } from '../ai/ai.quota';
+import { aiQuotaResponse } from '../ai/ai.respond';
 import { PROJECT_DRAFT_CODES, PROJECT_DRAFT_MESSAGES } from '../ai/project-draft.limits';
 import { draftProject } from '../ai/project-draft.service';
 import { fail } from '../pm/respond';
@@ -22,7 +24,14 @@ const HTTP_UNAVAILABLE = 503;
 export const projectDraftApi = new Elysia({ prefix: '/projects' }).use(appContext).post(
   '/draft',
   async ({ actor, body, set, status }) => {
-    const r = await draftProject(toPrincipal(actor), body, requestClock());
+    let r: Awaited<ReturnType<typeof draftProject>>;
+    try {
+      r = await draftProject(toPrincipal(actor), body, requestClock());
+    } catch (e) {
+      if (!(e instanceof AiQuotaError)) throw e;
+      const q = aiQuotaResponse(e);
+      return status(q.http, q.body);
+    }
     if (r.ok) return r.body;
     switch (r.code) {
       case PROJECT_DRAFT_CODES.textEmpty:

@@ -5,6 +5,7 @@ import { ROLES } from '@server/permissions';
 import { getSidebarCollapsed } from '@server/sidebar';
 import { devSidebarBadges } from '@server/sidebar-badges';
 import {
+  FiBarChart2,
   FiBookOpen,
   FiClipboard,
   FiCpu,
@@ -138,6 +139,12 @@ export const NAV: NavGroup[] = [
         label: 'AI Providers',
         icon: FiCpu,
         description: 'Penyedia, model, dan key AI per fitur',
+      },
+      {
+        to: '/dev/ai-usage',
+        label: 'Pemakaian AI',
+        icon: FiBarChart2,
+        description: 'Token, biaya, dan batas pemakaian AI',
       },
       {
         to: '/dev/changelog',

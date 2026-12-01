@@ -6,9 +6,10 @@
  */
 import { logger } from '../logger';
 import { RateLimiter } from '../rate-limit';
-import { AiUnavailableError, type AiUsage, callTool, type ImageMediaType } from './ai.client';
+import { AiUnavailableError, type AiUsage, type ImageMediaType } from './ai.client';
 import { logProviderFailure } from './ai.failure-log';
 import { resolveAi } from './ai.resolve';
+import { AiNotConfiguredError, runTool } from './ai.run';
 import {
   MEETING_AI_RATE_MAX,
   MEETING_AI_RATE_WINDOW_MS,
@@ -99,14 +100,13 @@ export async function transcribePhoto(
   const latency = () => Math.round(performance.now() - started);
   const spent: { usage?: AiUsage } = {};
   try {
-    const answer = await callTool(
-      cfg,
+    const run = await runTool(
+      { feature: 'meeting_photo', userId: ctx.userId ?? null, source: 'feature' },
       { ...prompt, tool: PHOTO_TOOL },
-      (u) => {
-        spent.usage = u;
-      },
       { timeoutMs: MEETING_AI_TIMEOUT_MS, maxTokens: MEETING_PHOTO_MAX_TOKENS },
     );
+    const answer = run.value;
+    spent.usage = run.usage ?? undefined;
     const parsed = parsePhotoOutput(answer);
     const meta = { ...log, latencyMs: latency(), provider: cfg.provider, model: cfg.model };
     if (parsed === null) {
@@ -129,6 +129,8 @@ export async function transcribePhoto(
     );
     return { ok: true, ...parsed };
   } catch (e) {
+    // The provider was removed between the availability check and the call.
+    if (e instanceof AiNotConfiguredError) return { ok: false, reason: 'disabled' };
     if (!(e instanceof AiUnavailableError)) throw e;
     logProviderFailure(
       { ...log, latencyMs: latency(), ...spent.usage },

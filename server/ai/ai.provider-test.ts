@@ -5,8 +5,9 @@
 import { RateLimiter } from '../rate-limit';
 import { callTool } from './ai.client';
 import type { AiFeature } from './ai.features';
-import type { AiFailure, CallConfig, ToolCall } from './ai.types';
+import type { AiFailure, AiUsage, CallConfig, ToolCall } from './ai.types';
 import { AiUnavailableError } from './ai.types';
+import { recordUsage } from './ai.usage.record';
 
 const TEST_TIMEOUT_MS = 20_000;
 const TEST_MAX_TOKENS = 64;
@@ -30,6 +31,7 @@ export const AI_TEST_FAILURE_TEXT: Record<AiFailure, string> = {
   http_server: 'Provider sedang bermasalah',
   bad_response: 'Jawaban provider tidak bisa dipahami',
   truncated: 'Jawaban provider terpotong sebelum selesai',
+  breaker_open: 'Semua penyedia AI sedang dijeda sementara, coba lagi sebentar lagi.',
 };
 
 export type ProviderTestResult = {
@@ -78,21 +80,59 @@ function pingCall(feature: AiFeature): ToolCall {
   };
 }
 
-/** Runs the ping against `cfg`; always resolves, failures become `ok: false` with a reason. */
+/** Writes the ledger row of one test ping (source 'test'; attempt 1, no failover). */
+function recordPing(
+  cfg: CallConfig,
+  feature: AiFeature,
+  userId: string | null,
+  startedAt: number,
+  usage: AiUsage | null,
+  failure: AiUnavailableError | null,
+): void {
+  recordUsage({
+    feature,
+    slotId: cfg.slotId ?? null,
+    slotRole: cfg.source === 'env' ? 'env' : 'primary',
+    adapter: cfg.adapter ?? 'anthropic_messages',
+    model: cfg.model,
+    source: 'test',
+    userId,
+    turnId: null,
+    attempt: 1,
+    status: failure ? 'error' : 'ok',
+    failureKind: failure?.reason ?? null,
+    httpStatus: failure?.httpStatus ?? null,
+    latencyMs: Date.now() - startedAt,
+    usage,
+  });
+}
+
+/**
+ * Runs the ping against `cfg`; always resolves, failures become `ok: false` with a reason.
+ * Calls the adapter directly (no quota, no failover) and records a `source: 'test'` ledger row.
+ */
 export async function runProviderTest(
   cfg: CallConfig,
   feature: AiFeature,
+  userId: string | null = null,
 ): Promise<ProviderTestResult> {
   const started = Date.now();
+  let usage: AiUsage | null = null;
   try {
-    await callTool(cfg, pingCall(feature), undefined, {
-      timeoutMs: Math.min(cfg.timeoutMs, TEST_TIMEOUT_MS),
-      maxTokens: TEST_MAX_TOKENS,
-    });
+    await callTool(
+      cfg,
+      pingCall(feature),
+      (u) => {
+        usage = u;
+      },
+      { timeoutMs: Math.min(cfg.timeoutMs, TEST_TIMEOUT_MS), maxTokens: TEST_MAX_TOKENS },
+    );
+    recordPing(cfg, feature, userId, started, usage, null);
     return { ok: true, latencyMs: Date.now() - started };
   } catch (err) {
     const latencyMs = Date.now() - started;
     if (err instanceof AiUnavailableError) {
+      recordPing(cfg, feature, userId, started, usage, err);
       return {
         ok: false,
         latencyMs,

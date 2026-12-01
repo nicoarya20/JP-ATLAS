@@ -14,9 +14,10 @@ import type { Principal } from '../access/types';
 import { logger } from '../logger';
 import type { PmCode } from '../pm/errors';
 import type { TaskClock } from '../task/task.dto';
-import { AiUnavailableError, type AiUsage, callTool } from './ai.client';
+import { AiUnavailableError, type AiUsage } from './ai.client';
 import { logProviderFailure } from './ai.failure-log';
 import { resolveAi } from './ai.resolve';
+import { AiNotConfiguredError, runTool } from './ai.run';
 import { composeProjectDraft } from './project-draft.compose';
 import { PROJECT_DRAFT_CODES, PROJECT_DRAFT_TEXT_MAX } from './project-draft.limits';
 import { matchDraftPeople } from './project-draft.people';
@@ -67,12 +68,15 @@ export async function draftProject(
   const started = performance.now();
   const log = { userId: principal.id };
   const latency = () => Math.round(performance.now() - started);
-  // Billed tokens of this call, logged with the outcome so the cost per draft can be read from the logs (H-C14).
   const spent: { usage?: AiUsage } = {};
   try {
-    const answer = await callTool(cfg, { ...prompt, tool: DRAFT_TOOL }, (u) => {
-      spent.usage = u;
-    });
+    // Billed tokens are logged with the outcome so the cost per draft can be read from the logs (H-C14).
+    const run = await runTool(
+      { feature: 'project_draft', userId: principal.id, source: 'feature' },
+      { ...prompt, tool: DRAFT_TOOL },
+    );
+    const answer = run.value;
+    spent.usage = run.usage ?? undefined;
     const parsed = parseModelOutput(answer);
     if (!parsed) {
       logger.warn(
@@ -104,6 +108,8 @@ export async function draftProject(
     );
     return { ok: true, body };
   } catch (e) {
+    // The provider was removed between the availability check and the call.
+    if (e instanceof AiNotConfiguredError) return refused(PROJECT_DRAFT_CODES.disabled);
     if (!(e instanceof AiUnavailableError)) throw e;
     logProviderFailure(
       { ...log, latencyMs: latency() },

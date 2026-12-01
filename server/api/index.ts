@@ -2,6 +2,7 @@ import { Elysia } from 'elysia';
 import { apiErrorPlugin } from '../api-error';
 import { apiKeyPlugin } from '../api-keys/plugin';
 import { startUsageRollupScheduler } from '../api-keys/rollup';
+import { startAssistantRetentionScheduler } from '../assistant/assistant.retention.scheduler';
 import { auth } from '../auth';
 import { schedulePurgeLegacyDemoUsers } from '../demo/cleanup';
 import { startEventReminderScheduler } from '../event/events.reminders';
@@ -16,6 +17,7 @@ import { primeTeamTimeZone } from '../settings-team-zone';
 import { startOverdueCardScheduler } from '../task/task-overdue.scheduler';
 import { startTrashPurgeScheduler } from '../trash/trash.scheduler';
 import { adminApi } from './admin';
+import { aiOpsApi } from './ai-ops';
 import { aiProvidersApi } from './ai-providers';
 import { aiProvidersTestApi } from './ai-providers.test-call';
 import { analyticsApi } from './analytics';
@@ -60,6 +62,7 @@ if (process.env.NODE_ENV !== 'test') {
   startNoteSourceSweeper();
   startTrashPurgeScheduler();
   startOverdueCardScheduler();
+  startAssistantRetentionScheduler();
 }
 
 /**
@@ -104,6 +107,8 @@ export const api = new Elysia({ prefix: '/api' })
   .use(settingsOpsApi)
   // Operational tools (status, MCP catalog, cache resets) — super-admin only.
   .use(opsApi)
+  // AI usage, prices, policy and failovers: before aiProvidersApi so `/:feature` cannot shadow them.
+  .use(aiOpsApi)
   // AI provider slots: provider, model and encrypted key per feature (super-admin only).
   .use(aiProvidersApi)
   .use(aiProvidersTestApi)

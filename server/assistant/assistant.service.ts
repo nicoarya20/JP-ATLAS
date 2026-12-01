@@ -1,0 +1,217 @@
+/** Runs one admitted assistant turn: plan, read tools, streamed answer, links and persistence. */
+import type { Principal } from '../access/types';
+import { getAiPolicy } from '../ai/ai.policy.repo';
+import { AiQuotaError } from '../ai/ai.quota';
+import { AI_QUOTA_CODE } from '../ai/ai.respond';
+import { type AiCallCtx, AiNotConfiguredError, runStream, runTool } from '../ai/ai.run';
+import { AiUnavailableError } from '../ai/ai.types';
+import { logger } from '../logger';
+import {
+  createConversation,
+  getOwnConversation,
+  insertMessage,
+  recentHistory,
+  touchConversation,
+} from './assistant.conversations.repo';
+import { type AssistantLink, type AssistantSseEvent, formatSse } from './assistant.dto';
+import { type AssistantFact, resolveLinks } from './assistant.links';
+import { buildPlanCall, parsePlan } from './assistant.plan';
+import { buildAnswerRequest, HISTORY_MAX_MESSAGES } from './assistant.prompt';
+import { runAssistantTools } from './assistant.tools';
+import { attachTurnConversation, finishTurn, type TurnOutcome } from './assistant.turn';
+
+/** Shown when the model produced no text at all (e.g. a reasoning model that spent its whole budget). */
+export const EMPTY_ANSWER_MESSAGE =
+  'Asisten tidak menghasilkan jawaban. Coba lagi atau hubungi admin untuk memeriksa model AI.';
+
+const MESSAGES = {
+  unavailable: 'Asisten sedang tidak bisa dihubungi. Coba lagi sebentar lagi.',
+  quota: 'Kuota AI hari ini habis, coba lagi besok',
+  notFound: 'Percakapan tidak ditemukan.',
+  internal: 'Asisten gagal menjawab. Coba lagi.',
+} as const;
+
+/** Everything a turn needs; the caller already admitted the turn and checked conversation ownership. */
+export type ReplyArgs = {
+  principal: Principal;
+  userId: string;
+  turnId: string;
+  conversationId: string | null;
+  text: string;
+  /** Aborts when the HTTP client goes away. */
+  signal: AbortSignal;
+};
+
+const MARKER_OPEN = '[[';
+
+/** Splits text into a part safe to send and a tail that may be the start of an unfinished `[[marker]]`. */
+function splitPending(buf: string): [string, string] {
+  const open = buf.lastIndexOf(MARKER_OPEN);
+  if (open >= 0 && !buf.includes(']]', open)) return [buf.slice(0, open), buf.slice(open)];
+  return buf.endsWith('[') ? [buf.slice(0, -1), '['] : [buf, ''];
+}
+
+/** Turns failures into the SSE error shown to the user (Indonesian, actionable, no internals). */
+function errorEvent(err: unknown): AssistantSseEvent {
+  if (err instanceof AiQuotaError) {
+    return { event: 'error', data: { code: AI_QUOTA_CODE, error: MESSAGES.quota } };
+  }
+  if (err instanceof AiNotConfiguredError || err instanceof AiUnavailableError) {
+    return { event: 'error', data: { code: 'AI_UNAVAILABLE', error: MESSAGES.unavailable } };
+  }
+  logger.error({ err }, 'assistant turn failed');
+  return { event: 'error', data: { code: 'ASSISTANT_FAILED', error: MESSAGES.internal } };
+}
+
+type TurnState = {
+  conversationId: string | null;
+  text: string;
+  tools: string[];
+  status: 'ok' | 'error' | 'aborted';
+  terminal: AssistantSseEvent | null;
+};
+
+/** Plans, runs tools and streams the answer, pushing events through `send`; mutates `state`. */
+async function answer(
+  a: ReplyArgs,
+  state: TurnState,
+  send: (e: AssistantSseEvent) => void,
+): Promise<void> {
+  const ctx: AiCallCtx = {
+    feature: 'assistant',
+    userId: a.userId,
+    source: 'assistant',
+    turnId: a.turnId,
+  };
+  const existing = a.conversationId ? await getOwnConversation(a.userId, a.conversationId) : null;
+  if (a.conversationId && !existing) {
+    state.status = 'error';
+    state.terminal = { event: 'error', data: { code: 'NOT_FOUND', error: MESSAGES.notFound } };
+    return;
+  }
+  const history = existing ? await recentHistory(existing.id, HISTORY_MAX_MESSAGES) : [];
+  const conv = existing ?? (await createConversation(a.userId, a.text));
+  state.conversationId = conv.id;
+  await insertMessage({ conversationId: conv.id, role: 'user', text: a.text });
+  await attachTurnConversation(a.turnId, conv.id);
+  send({ event: 'meta', data: { conversationId: conv.id, turnId: a.turnId } });
+
+  const plan = await runTool(ctx, buildPlanCall(a.text));
+  const calls = parsePlan(plan.value);
+  const run = await runAssistantTools(a.principal, calls);
+  state.tools = calls.map((c) => c.name);
+  const policy = await getAiPolicy();
+  const req = buildAnswerRequest({
+    tone: policy.assistantTone,
+    facts: run.sets,
+    history: history.map((m) => ({ role: m.role, content: m.content })),
+    question: a.text,
+  });
+
+  const links = new Map<string, AssistantLink>();
+  let deltas = 0;
+  let pending = '';
+  const emit = (raw: string, facts: AssistantFact[]) => {
+    if (!raw) return;
+    const r = resolveLinks(raw, facts);
+    for (const l of r.links) links.set(`${l.kind}:${l.id}`, l);
+    if (!r.text) return;
+    state.text += r.text;
+    send({ event: 'delta', data: { text: r.text } });
+  };
+  for await (const ev of runStream(ctx, req, { signal: a.signal })) {
+    if (ev.type !== 'delta' || !ev.text) continue;
+    deltas += 1;
+    const [ready, rest] = splitPending(pending + ev.text);
+    pending = rest;
+    emit(ready, run.facts);
+  }
+  if (a.signal.aborted) {
+    state.status = 'aborted';
+    return;
+  }
+  emit(pending, run.facts);
+  if (deltas === 0 || !state.text.trim()) {
+    state.status = 'error';
+    state.terminal = {
+      event: 'error',
+      data: { code: 'AI_EMPTY_ANSWER', error: EMPTY_ANSWER_MESSAGE },
+    };
+    return;
+  }
+  if (links.size > 0) send({ event: 'links', data: [...links.values()] });
+  state.terminal = { event: 'done', data: {} };
+}
+
+/** Stores the assistant message and closes the turn; failures are logged, never thrown. */
+async function persist(a: ReplyArgs, s: TurnState): Promise<void> {
+  const outcome: TurnOutcome = s.status === 'ok' ? 'ok' : s.status;
+  try {
+    if (s.conversationId) {
+      await insertMessage({
+        conversationId: s.conversationId,
+        role: 'assistant',
+        text: s.text,
+        status: s.status,
+        tools: s.tools,
+      });
+      await touchConversation(s.conversationId);
+    }
+  } catch (err) {
+    logger.error({ err, turnId: a.turnId }, 'assistant message could not be stored');
+  }
+  try {
+    await finishTurn(a.turnId, outcome);
+  } catch (err) {
+    logger.error({ err, turnId: a.turnId }, 'assistant turn could not be closed');
+  }
+}
+
+/**
+ * Streams the SSE events of one admitted turn as bytes. The assistant message is stored (and the
+ * turn closed) before the terminal `done`/`error` event, so a client that saw it can reload the
+ * conversation. A client abort stores the partial text as 'aborted' and closes quietly.
+ */
+export function streamAssistantReply(a: ReplyArgs): ReadableStream<Uint8Array> {
+  const abort = new AbortController();
+  const onAbort = () => abort.abort();
+  if (a.signal.aborted) abort.abort();
+  else a.signal.addEventListener('abort', onAbort, { once: true });
+  const enc = new TextEncoder();
+  let open = true;
+  return new ReadableStream<Uint8Array>({
+    start(controller) {
+      const send = (e: AssistantSseEvent) => {
+        if (open) controller.enqueue(enc.encode(formatSse(e)));
+      };
+      const run = async () => {
+        const state: TurnState = {
+          conversationId: null,
+          text: '',
+          tools: [],
+          status: 'ok',
+          terminal: null,
+        };
+        try {
+          await answer({ ...a, signal: abort.signal }, state, send);
+        } catch (err) {
+          if (abort.signal.aborted) state.status = 'aborted';
+          else {
+            state.status = 'error';
+            state.terminal = errorEvent(err);
+          }
+        }
+        await persist(a, state);
+        a.signal.removeEventListener('abort', onAbort);
+        if (state.terminal) send(state.terminal);
+        if (open) controller.close();
+        open = false;
+      };
+      void run().catch((err) => logger.error({ err, turnId: a.turnId }, 'assistant stream failed'));
+    },
+    cancel() {
+      open = false;
+      abort.abort();
+    },
+  });
+}

@@ -109,7 +109,7 @@ describe('/api/ai-providers access', () => {
 });
 
 describe('/api/ai-providers settings', () => {
-  test('GET lists the five features without any key material', async () => {
+  test('GET lists the six features without any key material', async () => {
     const res = await req('GET', '/');
     expect(res.status).toBe(200);
     expect(res.body.features.map((f) => f.feature)).toEqual([
@@ -118,6 +118,7 @@ describe('/api/ai-providers settings', () => {
       'project_draft',
       'meeting_photo',
       'meeting_outcomes',
+      'assistant',
     ]);
     expect(res.body.masterKeyReady).toBe(true);
     expect(res.body.allowPrivateUrls).toBe(false);
@@ -217,6 +218,8 @@ describe('/api/ai-providers settings', () => {
   });
 
   test('audit rows carry feature, host and model but never the key', async () => {
+    // Earlier tests in this file write ai_provider.update rows for the same actor and model.
+    await db.delete(auditLog).where(eq(auditLog.actorId, actorId));
     await req('PUT', '/task_draft', { ...form, apiKey: PLAIN_KEY });
     await req('DELETE', '/task_draft');
     await Bun.sleep(50);
@@ -227,6 +230,7 @@ describe('/api/ai-providers settings', () => {
     const update = rows.find(
       (r) =>
         r.action === 'ai_provider.update' &&
+        (r.meta as { model?: string; feature?: string } | null)?.feature === 'task_draft' &&
         (r.meta as { model?: string } | null)?.model === 'gpt-test',
     );
     expect(update?.meta).toMatchObject({

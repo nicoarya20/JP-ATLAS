@@ -224,6 +224,23 @@ Dicatat dari laporan worker S1-S8 (`run_83e17ba6070f`). Semua cabang sudah di-me
 
 ---
 
+## H-J. Sisa AI Fase B, C, D (1 Des 2026)
+
+Dicatat dari run `run_515e4a543da2` (cabang induk `feature/ai-phase-bcd`, belum di-push). Rencana: `docs/plans/ai-phase-bcd.md`; keputusan: `docs/decisions/0007-ai-ledger-failover.md`.
+
+| ID | Sisa | Sumber |
+|---|---|---|
+| H-J1 | Baris tes bocor di DB tes: X1 menambah pembersihan terarah di 5 berkas tes AI, tetapi baris lama di `simple_pm_test` belum dibersihkan dan sisa `tests/` belum diperiksa untuk kebocoran `ai_usage_event` / `ai_failover_event` | X1 |
+| H-J2 | Setelan retensi ledger: `ai_usage_event` dan `ai_failover_event` tumbuh tanpa batas; perlu setelan hari simpan (mis. di `ai_policy`) + penjadwal hapus, seperti retensi percakapan Asisten | rencana §7, X1 |
+| H-J3 | Suara/menit rapat lewat Asisten butuh STT di gateway; sengaja di luar lingkup Fase D | keputusan pemilik |
+| H-J4 | `app/components/ai-providers/AiProviderForm.tsx` 281 baris, dekat batas berkas komponen; pecah sebelum menambah field | C1 |
+| H-J5 | Belum dicek di browser: `/dev/ai` (slot Cadangan, badge jeda, panel pengalihan), `/dev/ai-usage`, panel Asisten (desktop dan 375 px) | koordinator |
+| H-J6 | Circuit breaker per proses (globalThis); bila app jalan lebih dari satu instance, status jeda tidak dibagi | X1 |
+| H-J7 | `ai_turn` tidak punya status `aborted`: jawaban yang dihentikan tersimpan `aborted` di `ai_message` dan ledger, tetapi `error` di `ai_turn` | D2 |
+| H-J8 | Alasan `breaker_open` baru punya teks Indonesia di uji koneksi; rute fitur (draf, rapat) masih menampilkan pesan "AI tidak tersedia" umum | koordinator |
+
+---
+
 ## Urutan yang disarankan
 
 *Ditulis ulang 28 Nov 2026 setelah gelombang CEPAT dan SEDANG.*

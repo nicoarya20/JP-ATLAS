@@ -6,9 +6,10 @@
  * outcomes or a provider message.
  */
 import { logger } from '../logger';
-import { AiUnavailableError, type AiUsage, callTool } from './ai.client';
+import { AiUnavailableError, type AiUsage } from './ai.client';
 import { logProviderFailure } from './ai.failure-log';
 import { resolveAi } from './ai.resolve';
+import { AiNotConfiguredError, runTool } from './ai.run';
 import {
   MEETING_AI_TIMEOUT_MS,
   MEETING_NOTE_TEXT_MAX,
@@ -58,14 +59,13 @@ export async function extractOutcomes(
   const latency = () => Math.round(performance.now() - started);
   const spent: { usage?: AiUsage } = {};
   try {
-    const answer = await callTool(
-      cfg,
+    const run = await runTool(
+      { feature: 'meeting_outcomes', userId: ctx.userId ?? null, source: 'feature' },
       { ...prompt, tool: OUTCOMES_TOOL },
-      (u) => {
-        spent.usage = u;
-      },
       { timeoutMs: MEETING_AI_TIMEOUT_MS, maxTokens: MEETING_OUTCOMES_MAX_TOKENS },
     );
+    const answer = run.value;
+    spent.usage = run.usage ?? undefined;
     const items = parseOutcomesOutput(answer, {
       noteText,
       meetingDate: input.meetingDate,
@@ -91,6 +91,8 @@ export async function extractOutcomes(
     );
     return { ok: true, items };
   } catch (e) {
+    // The provider was removed between the availability check and the call.
+    if (e instanceof AiNotConfiguredError) return { ok: false, reason: 'disabled' };
     if (!(e instanceof AiUnavailableError)) throw e;
     logProviderFailure(
       { ...log, latencyMs: latency(), ...spent.usage },

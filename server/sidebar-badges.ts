@@ -6,6 +6,7 @@
  */
 import { sql } from 'drizzle-orm';
 import { aiBadgeAlert, aiBadgeState } from './ai/ai.badge';
+import { aiUsageBadge } from './ai/ai.usage.badge';
 import { realUser } from './api/admin-users.query';
 import { countRateLimitLastHour } from './api/analytics-ratelimits.stats.query';
 import { errorsLastHour, warningsLastHour } from './api/logs';
@@ -90,6 +91,7 @@ async function collect(): Promise<SidebarBadges> {
     settings,
     changelog,
     aiState,
+    aiUsage,
   ] = await Promise.all([
     safe(NO_USERS, async () => {
       const [r] = await db
@@ -130,6 +132,7 @@ async function collect(): Promise<SidebarBadges> {
     safe(null, () => settingsOverview()),
     safe(null, () => changelogOverview()),
     safe(null, () => aiBadgeState()),
+    safe(null, () => aiUsageBadge()),
   ]);
   const errors = errorsLastHour();
   const warnings = warningsLastHour();
@@ -193,6 +196,7 @@ async function collect(): Promise<SidebarBadges> {
   };
   const aiAlert = aiState ? aiBadgeAlert(aiState) : null;
   if (aiAlert) badges['/dev/ai'] = alert(aiAlert.value, 'red', aiAlert.tooltip);
+  if (aiUsage) badges['/dev/ai-usage'] = aiUsage;
   // Same count feeds the "Antrean persetujuan" link in the /dev "Area lain" menu; no extra query.
   if (users.pending > 0) badges[APPROVAL_QUEUE_ROUTE] = pendingBadge(users.pending);
   if (keys)
