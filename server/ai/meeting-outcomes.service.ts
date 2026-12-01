@@ -11,7 +11,7 @@ import { logProviderFailure } from './ai.failure-log';
 import { resolveAi } from './ai.resolve';
 import { AiNotConfiguredError, runTool } from './ai.run';
 import {
-  MEETING_AI_TIMEOUT_MS,
+  MEETING_OUTCOMES_TIMEOUT_MS,
   MEETING_NOTE_TEXT_MAX,
   MEETING_OUTCOMES_MAX_TOKENS,
   MEETING_PEOPLE_MAX,
@@ -62,7 +62,7 @@ export async function extractOutcomes(
     const run = await runTool(
       { feature: 'meeting_outcomes', userId: ctx.userId ?? null, source: 'feature' },
       { ...prompt, tool: OUTCOMES_TOOL },
-      { timeoutMs: MEETING_AI_TIMEOUT_MS, maxTokens: MEETING_OUTCOMES_MAX_TOKENS },
+      { timeoutMs: MEETING_OUTCOMES_TIMEOUT_MS, maxTokens: MEETING_OUTCOMES_MAX_TOKENS },
     );
     const answer = run.value;
     spent.usage = run.usage ?? undefined;

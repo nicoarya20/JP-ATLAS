@@ -7,6 +7,8 @@ import { EVENT_NOTE_BODY_MAX } from '../event/events.dto';
 
 /** A photo and a full set of minutes take longer than a short story; still under the 60 s ceiling. */
 export const MEETING_AI_TIMEOUT_MS = 45_000;
+/** Sorting out ~100.000 characters of minutes (~30k input tokens) needs the full 60 s chat ceiling (`MAX_AI_TIMEOUT_MS`). */
+export const MEETING_OUTCOMES_TIMEOUT_MS = 60_000;
 export const MEETING_PHOTO_MAX_TOKENS = 3000;
 export const MEETING_OUTCOMES_MAX_TOKENS = 4000;
 

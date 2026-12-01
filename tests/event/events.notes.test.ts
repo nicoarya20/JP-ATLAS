@@ -1,6 +1,6 @@
 /**
  * Meeting minutes (S7 E-05): the first save, the optimistic lock two writers race on, who may
- * write at all, the 20.000-character limit, the frozen states (cancelled, trashed, already final),
+ * write at all, the 100.000-character limit, the frozen states (cancelled, trashed, already final),
  * and the promise that the body never reaches a log line.
  */
 import { afterAll, afterEach, beforeAll, describe, expect, it, spyOn } from 'bun:test';

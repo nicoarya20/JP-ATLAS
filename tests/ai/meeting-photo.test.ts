@@ -4,6 +4,7 @@ import { aiFailureResponse, aiRateLimitedResponse } from '../../server/ai/ai.res
 import {
   MEETING_AI_RATE_MAX,
   MEETING_AI_TIMEOUT_MS,
+  MEETING_OUTCOMES_TIMEOUT_MS,
   MEETING_PHOTO_MAX_TOKENS,
 } from '../../server/ai/meeting.limits';
 import { PHOTO_TOOL_NAME } from '../../server/ai/meeting-photo.prompt';
@@ -70,6 +71,7 @@ describe('transcribePhoto', () => {
     expect(body.tool_choice).toEqual({ type: 'tool', name: PHOTO_TOOL_NAME });
     expect(body.system).toContain('[tidak terbaca]');
     expect(MEETING_AI_TIMEOUT_MS).toBe(45_000);
+    expect(MEETING_OUTCOMES_TIMEOUT_MS).toBe(60_000); // 100k-char minutes: the full chat ceiling
   });
 
   it('returns a fully legible text, trimmed and with blank-line runs collapsed', async () => {

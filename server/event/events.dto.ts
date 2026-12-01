@@ -50,8 +50,11 @@ export const EVENT_MEETING_URL_MAX = 500;
 export const EVENT_AGENDA_MAX = 5_000;
 /** Longest cancellation reason; the guests read it on the detail banner. */
 export const EVENT_CANCEL_REASON_MAX = 500;
-/** Longest minutes one meeting may hold (P6 §6 E-05); beyond this the save is refused, never cut. */
-export const EVENT_NOTE_BODY_MAX = 20_000;
+/**
+ * Longest minutes one meeting may hold (P6 §6 E-05); beyond this the save is refused, never cut.
+ * 100.000 because the transcript of a ~2 hour meeting is that long (owner decision, 1 Dec 2026).
+ */
+export const EVENT_NOTE_BODY_MAX = 100_000;
 
 // Array bounds of the write bodies. Named, not inline: an unbounded array is both a perf risk
 // (R13) and a way to make one request write thousands of rows.
