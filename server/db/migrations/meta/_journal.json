@@ -246,6 +246,27 @@
       "when": 1796089426251,
       "tag": "0034_ai_provider_slot_auth_header",
       "breakpoints": true
+    },
+    {
+      "idx": 35,
+      "version": "7",
+      "when": 1796096239484,
+      "tag": "0035_ai_usage_ledger",
+      "breakpoints": true
+    },
+    {
+      "idx": 36,
+      "version": "7",
+      "when": 1796096261887,
+      "tag": "0036_ai_failover_event",
+      "breakpoints": true
+    },
+    {
+      "idx": 37,
+      "version": "7",
+      "when": 1796096287978,
+      "tag": "0037_ai_assistant",
+      "breakpoints": true
     }
   ]
 }

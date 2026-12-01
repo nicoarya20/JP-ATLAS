@@ -21,9 +21,10 @@ export const CONSOLE_PAGES = [
   'File Health',
   'Tools & MCP',
   'AI Providers',
+  'Pemakaian AI',
   'Changelog',
   'Settings',
 ] as const;
 
 /** Routes under /dev that render a page (keep in sync with app/routes.ts; tested). */
-export const CONSOLE_PAGE_COUNT = 17;
+export const CONSOLE_PAGE_COUNT = 18;

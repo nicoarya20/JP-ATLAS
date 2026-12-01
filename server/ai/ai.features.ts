@@ -7,6 +7,7 @@ export const AI_FEATURES = [
   'project_draft',
   'meeting_photo',
   'meeting_outcomes',
+  'assistant',
 ] as const;
 export type AiFeature = (typeof AI_FEATURES)[number];
 
@@ -17,7 +18,11 @@ export const AI_FEATURE_LABEL: Record<AiFeature, string> = {
   project_draft: 'Draf proyek',
   meeting_photo: 'Foto rapat',
   meeting_outcomes: 'Hasil rapat',
+  assistant: 'Asisten',
 };
+
+/** Features a call can resolve settings for; `default` is only a fallback slot, never a caller. */
+export type ResolvableFeature = Exclude<AiFeature, 'default'>;
 
 /** Wire protocols a slot can speak. */
 export const AI_ADAPTERS = ['anthropic_messages', 'openai_chat'] as const;
