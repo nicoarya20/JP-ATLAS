@@ -242,7 +242,7 @@ describe('runStream', () => {
     ]);
   });
 
-  it('writes an error/network row when the caller aborts and skips the breaker', async () => {
+  it('writes an aborted row when the caller aborts and skips the breaker', async () => {
     useChain(cand('a'));
     const report = spyOn(breakerMod, 'breakerReport');
     spies.push(
@@ -258,8 +258,55 @@ describe('runStream', () => {
     ac.abort();
     await g.return(undefined);
     const [row] = await rows();
-    expect(row).toMatchObject({ status: 'error', failureKind: 'network', attempt: 1 });
+    expect(row).toMatchObject({ status: 'aborted', failureKind: null, attempt: 1 });
     expect(report).not.toHaveBeenCalled();
+  });
+});
+
+describe('runStream abort errors', () => {
+  const req = { system: 'x', messages: [{ role: 'user' as const, content: 'x' }] };
+
+  it('records aborted without breaker report or failover when the stream throws after abort', async () => {
+    useChain(cand('a'), cand('b', 'backup'));
+    const report = spyOn(breakerMod, 'breakerReport');
+    const recordHop = spyOn(failoverMod, 'recordFailover');
+    const ac = new AbortController();
+    let n = 0;
+    spies.push(
+      report,
+      recordHop,
+      spyOn(failoverMod, 'failoverAllowed').mockReturnValue(true),
+      spyOn(streamMod, 'streamChat').mockImplementation(async function* () {
+        n += 1;
+        ac.abort();
+        throw new AiUnavailableError('network');
+      }),
+    );
+    const g = runStream(ctx, req, { signal: ac.signal });
+    await expect(g.next()).rejects.toBeInstanceOf(AiUnavailableError);
+    expect(n).toBe(1);
+    const found = await rows();
+    expect(found).toHaveLength(1);
+    expect(found[0]).toMatchObject({ status: 'aborted', failureKind: null, httpStatus: null });
+    expect(report).not.toHaveBeenCalled();
+    expect(recordHop).not.toHaveBeenCalled();
+  });
+
+  it('keeps tokens of an aborted stream', async () => {
+    useChain(cand('a'));
+    const ac = new AbortController();
+    spies.push(
+      spyOn(streamMod, 'streamChat').mockImplementation(async function* () {
+        yield { type: 'usage', usage: { inputTokens: 5, outputTokens: 2 } } as const;
+        ac.abort();
+        yield { type: 'done', finish: 'stop' } as const;
+      }),
+    );
+    for await (const _ of runStream(ctx, req, { signal: ac.signal })) {
+      // drain
+    }
+    const [row] = await rows();
+    expect(row).toMatchObject({ status: 'aborted', inputTokens: 5, outputTokens: 2 });
   });
 });
 

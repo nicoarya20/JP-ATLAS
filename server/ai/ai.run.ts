@@ -67,8 +67,9 @@ function ledger(
   attempt: number,
   startedAt: number,
   usage: AiUsage | null,
-  failure: { kind: AiFailure; httpStatus: number | null } | null,
+  failure: { kind: AiFailure; httpStatus: number | null } | 'aborted' | null,
 ): void {
+  const failed = failure !== null && failure !== 'aborted';
   recordUsage({
     feature: ctx.feature,
     slotId: cand.cfg.slotId,
@@ -79,9 +80,9 @@ function ledger(
     userId: ctx.userId,
     turnId: ctx.turnId ?? null,
     attempt,
-    status: failure ? 'error' : 'ok',
-    failureKind: failure?.kind ?? null,
-    httpStatus: failure?.httpStatus ?? null,
+    status: failure === 'aborted' ? 'aborted' : failed ? 'error' : 'ok',
+    failureKind: failed ? failure.kind : null,
+    httpStatus: failed ? failure.httpStatus : null,
     latencyMs: Math.round(performance.now() - startedAt),
     usage,
   });
@@ -141,7 +142,7 @@ export async function runTool(
 /**
  * Streams one chat answer for `ctx.feature`; throws like `runTool`. Failover only happens before
  * the first delta. A stream the caller aborts (or stops reading) writes a ledger row with status
- * 'error' and failureKind 'network', and is not reported to the breaker.
+ * 'aborted' and no failureKind; it is not reported to the breaker and never fails over.
  */
 export async function* runStream(
   ctx: AiCallCtx,
@@ -168,7 +169,7 @@ export async function* runStream(
       }
       finished = true;
       if (opts.signal.aborted) {
-        ledger(ctx, cand, attempt, startedAt, usage, { kind: 'network', httpStatus: null });
+        ledger(ctx, cand, attempt, startedAt, usage, 'aborted');
       } else {
         ledger(ctx, cand, attempt, startedAt, usage, null);
         breakerReport(cand.cfg.slotId, { ok: true });
@@ -179,7 +180,7 @@ export async function* runStream(
       finished = true;
       const e = failureOf(err);
       if (opts.signal.aborted) {
-        ledger(ctx, cand, attempt, startedAt, usage, { kind: 'network', httpStatus: null });
+        ledger(ctx, cand, attempt, startedAt, usage, 'aborted');
         throw e;
       }
       last = e;
@@ -193,7 +194,7 @@ export async function* runStream(
     } finally {
       // The consumer stopped reading (generator closed early): still write the attempt.
       if (!finished) {
-        ledger(ctx, cand, attempt, startedAt, usage, { kind: 'network', httpStatus: null });
+        ledger(ctx, cand, attempt, startedAt, usage, 'aborted');
       }
     }
   }
