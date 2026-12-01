@@ -44,7 +44,7 @@ describe('streamOpenAiChat', () => {
       { type: 'usage', usage: { inputTokens: 3, outputTokens: 2 } },
       { type: 'done', finish: 'stop' },
     ]);
-    const body = JSON.parse((spy.mock.calls[0]?.[1] as RequestInit).body as string);
+    const body = JSON.parse((spy.mock.calls[0][1] as RequestInit).body as string);
     expect(body.stream).toBe(true);
     expect(body.stream_options).toEqual({ include_usage: true });
   });
@@ -88,7 +88,7 @@ describe('streamOpenAiChat', () => {
       .mockResolvedValueOnce(sse([delta('ok', 'stop'), '[DONE]']));
     const events = await run();
     expect(spy.mock.calls.length).toBe(2);
-    const retry = JSON.parse((spy.mock.calls[1]?.[1] as RequestInit).body as string);
+    const retry = JSON.parse((spy.mock.calls[1][1] as RequestInit).body as string);
     expect('stream_options' in retry).toBe(false);
     expect(events).toEqual([
       { type: 'delta', text: 'ok' },
