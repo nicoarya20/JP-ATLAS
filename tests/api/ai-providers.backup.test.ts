@@ -22,6 +22,7 @@ import { db } from '../../server/db';
 import { aiFailoverEvent, aiProviderSlot, auditLog, user } from '../../server/db/schema';
 import * as rolesMod from '../../server/roles';
 import { testUser } from '../support/accounts';
+import { purgeLedgerForFeatureSlots, purgeUsageForUser } from '../support/ai.ledger-cleanup';
 
 const actorId = `aipb-${crypto.randomUUID().slice(0, 8)}`;
 const ctx = { role: 'super-admin' };
@@ -93,6 +94,7 @@ beforeEach(async () => {
     crypto.getRandomValues(new Uint8Array(32)),
   ).toString('base64');
   ctx.role = 'super-admin';
+  await purgeLedgerForFeatureSlots(AI_FEATURES);
   await db.delete(aiProviderSlot).where(inArray(aiProviderSlot.feature, [...AI_FEATURES]));
   await db.delete(aiFailoverEvent).where(eq(aiFailoverEvent.turnId, TURN));
   resetBreakers();
@@ -110,6 +112,8 @@ afterEach(() => {
 });
 
 afterAll(async () => {
+  await purgeUsageForUser(actorId);
+  await purgeLedgerForFeatureSlots(AI_FEATURES);
   await db.delete(aiProviderSlot).where(inArray(aiProviderSlot.feature, [...AI_FEATURES]));
   await db.delete(aiFailoverEvent).where(eq(aiFailoverEvent.turnId, TURN));
   await db.delete(auditLog).where(eq(auditLog.actorId, actorId));

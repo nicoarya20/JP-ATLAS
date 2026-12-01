@@ -5,6 +5,7 @@ import { OUTCOMES_TOOL_NAME } from '../../server/ai/meeting-outcomes.prompt';
 import { extractOutcomes } from '../../server/ai/meeting-outcomes.service';
 import { logger } from '../../server/logger';
 import { installProviderStub, jsonResponse } from '../support/ai';
+import { purgeEnvLedgerSince } from '../support/ai.ledger-cleanup';
 
 const NOTE = 'Rina menyiapkan anggaran rahasia besok.'; // test-only: must never reach a log
 const INPUT = {
@@ -33,10 +34,12 @@ const saved = process.env.SIMPLE_PM_AI;
 const spies = (['info', 'warn', 'error'] as const).map((level) =>
   spyOn(logger, level).mockImplementation(() => undefined),
 );
+const fileStart = new Date();
 beforeAll(() => {
   process.env.SIMPLE_PM_AI = 'test-key-not-real'; // test-only
 });
-afterAll(() => {
+afterAll(async () => {
+  await purgeEnvLedgerSince(fileStart, ['meeting_outcomes']);
   if (saved === undefined) delete process.env.SIMPLE_PM_AI;
   else process.env.SIMPLE_PM_AI = saved;
   for (const s of spies) s.mockRestore();
