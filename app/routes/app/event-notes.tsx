@@ -2,6 +2,7 @@ import { aiAvailable, isMeetingAudioAvailable } from '@server/ai/ai.resolve';
 import { MEETING_AI_MESSAGES } from '@server/ai/meeting.limits';
 import { requestEventClock } from '@server/event/events.clock';
 import { getEvent } from '@server/event/events.query';
+import { listRecordings } from '@server/event/note-recordings.service';
 import { listPhotos } from '@server/event/note-sources.service';
 import { getOutcomes } from '@server/event/outcomes.read';
 import { requireUser } from '@server/guard';
@@ -20,6 +21,7 @@ import {
   outcomeKeys,
 } from '~/lib/events-outcomes-api';
 import type { NoteSourceView } from '~/lib/events-photos-api';
+import type { RecordingView } from '~/lib/events-recordings-api';
 import { toJson } from '~/lib/loader-json';
 import type { Route } from './+types/event-notes';
 
@@ -47,9 +49,10 @@ export async function loader({ request, params }: Route.LoaderArgs) {
   const res = await getEvent(principal, params.id);
   // Missing, in the Trash and hidden from this viewer all answer the same friendly 404 as the detail.
   if (!res.ok) throw data(DETAIL_COPY.notFound, { status: 404 });
-  const [outcomes, photos, aiOn, photoOn, audioOn] = await Promise.all([
+  const [outcomes, photos, recordings, aiOn, photoOn, audioOn] = await Promise.all([
     getOutcomes(principal, params.id, clock.today),
     listPhotos(principal, params.id),
+    listRecordings(principal, params.id),
     aiAvailable('meeting_outcomes'),
     aiAvailable('meeting_photo'),
     isMeetingAudioAvailable(),
@@ -58,6 +61,7 @@ export async function loader({ request, params }: Route.LoaderArgs) {
     event: toJson<EventDetail>(res.event),
     outcomes: outcomes.ok ? toJson<OutcomesView>(outcomes.view) : null,
     photos: photos.ok ? toJson<NoteSourceView[]>(photos.value.items) : [],
+    recordings: recordings.ok ? toJson<RecordingView[]>(recordings.value.items) : [],
     aiEnabled: aiOn,
     photoReason: photoReason(photoOn),
     recordingAvailable: recordingReason(audioOn) === null,
@@ -91,6 +95,8 @@ export default function EventNotesRoute({ loaderData, params }: Route.ComponentP
       photos={loaderData.photos}
       aiEnabled={loaderData.aiEnabled}
       photoReason={loaderData.photoReason}
+      recordings={loaderData.recordings}
+      recordingReason={loaderData.recordingReason}
       viewerId={loaderData.viewerId}
       timeZone={loaderData.timeZone}
       loadedAt={loaderData.loadedAt}

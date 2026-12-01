@@ -6,18 +6,25 @@
  */
 import { Alert, Button, Divider, Group, Stack, Text, Title } from '@mantine/core';
 import { MEETING_AI_MESSAGES } from '@server/ai/meeting.limits';
+import { EVENT_NOTE_BODY_MAX } from '@server/event/events.dto';
 import { FiAlertTriangle, FiLink, FiSave } from 'react-icons/fi';
 import { Link } from 'react-router';
 import { WRAP_PRE_ANYWHERE } from '~/components/pm/text-wrap';
+import { notify } from '~/components/ui/notify';
 import { FROM_EVENT_NOTES } from '~/lib/event-return';
 import { type EventDetail, eventEditHref } from '~/lib/events-api';
 import type { OutcomesView } from '~/lib/events-outcomes-api';
 import type { NoteSourceView } from '~/lib/events-photos-api';
+import type { RecordingView } from '~/lib/events-recordings-api';
 import { EventNoteEditor } from './EventNoteEditor';
 import { NOTES_COPY } from './event-notes.copy';
 import { OUTCOMES_COPY as C } from './event-outcomes.copy';
+import { RECORDING_COPY as R } from './event-recordings.copy';
+import { blockFits } from './event-recordings.logic';
 import { NotePhotoList } from './NotePhotoList';
+import { NoteRecordingList } from './NoteRecordingList';
 import { PhotoToTextButton } from './PhotoToTextButton';
+import { RecordingToTextButton } from './RecordingToTextButton';
 import { useNoteTextStep } from './useNoteTextStep';
 
 type Props = {
@@ -27,6 +34,9 @@ type Props = {
   /** Why photos cannot be read here (AI or storage off), or null when they can. */
   photoReason: string | null;
   photos: NoteSourceView[];
+  recordings: RecordingView[];
+  /** Why recordings cannot be transcribed here, or null when they can. */
+  recordingReason: string | null;
   loadedAt: number;
   viewerId: string;
   timeZone: string;
@@ -61,6 +71,15 @@ export function NoteTextStep(props: Props) {
   const blocked = next.kind === 'blocked' ? next : null;
   const conflictOrBusy = state.conflict !== null || busy !== null;
   const insert = (text: string) => dispatch({ type: 'append', text });
+  /** A transcript can be as long as the whole limit: refuse it with a reason instead of a broken save. */
+  const insertRecording = (block: string): boolean => {
+    if (!blockFits(state.text, block)) {
+      notify.error(R.tooLongTitle, R.tooLong(EVENT_NOTE_BODY_MAX.toLocaleString('id-ID')));
+      return false;
+    }
+    insert(block);
+    return true;
+  };
   return (
     <Stack gap="md">
       <Stack gap={4}>
@@ -98,12 +117,20 @@ export function NoteTextStep(props: Props) {
       {editable && (
         <Stack gap="xs">
           <Divider label={C.otherWays} labelPosition="left" />
-          <PhotoToTextButton
-            eventId={event.id}
-            timeZone={timeZone}
-            disabledReason={aiOn ? photoReason : MEETING_AI_MESSAGES.disabled}
-            onText={insert}
-          />
+          <Group gap="md" wrap="wrap" align="flex-start">
+            <PhotoToTextButton
+              eventId={event.id}
+              timeZone={timeZone}
+              disabledReason={aiOn ? photoReason : MEETING_AI_MESSAGES.disabled}
+              onText={insert}
+            />
+            <RecordingToTextButton
+              eventId={event.id}
+              timeZone={timeZone}
+              disabledReason={props.recordingReason}
+              onText={insertRecording}
+            />
+          </Group>
         </Stack>
       )}
       <NotePhotoList
@@ -115,6 +142,16 @@ export function NoteTextStep(props: Props) {
         viewerId={props.viewerId}
         canManage={event.can.update === true}
         onInsert={insert}
+      />
+      <NoteRecordingList
+        eventId={event.id}
+        timeZone={timeZone}
+        initial={props.recordings}
+        loadedAt={props.loadedAt}
+        canWrite={editable}
+        viewerId={props.viewerId}
+        canManage={event.can.update === true}
+        onInsert={insertRecording}
       />
       <Divider />
       <Stack gap="xs" align="flex-end">

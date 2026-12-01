@@ -15,6 +15,7 @@ import {
   groupOutcomes,
   nextStep,
 } from '../../app/components/events/event-outcomes.view';
+import { RECORDING_COPY as R } from '../../app/components/events/event-recordings.copy';
 import { NoteTextStep } from '../../app/components/events/NoteTextStep';
 import { OutcomesStep, waitingText } from '../../app/components/events/OutcomesStep';
 import type { EventDetail } from '../../app/lib/events-api';
@@ -24,7 +25,12 @@ import { NICO, outcome, outcomesView, readerView } from './event-outcomes.fixtur
 
 const NOTE = { body: 'Dodi siapkan materi demo.', status: 'draft' as const, updatedAt: 'v1' };
 
-const textStep = (event: EventDetail, outcomes: OutcomesView | null, aiEnabled = true) =>
+const textStep = (
+  event: EventDetail,
+  outcomes: OutcomesView | null,
+  aiEnabled = true,
+  recordingReason: string | null = null,
+) =>
   render(
     <NoteTextStep
       event={event}
@@ -32,6 +38,8 @@ const textStep = (event: EventDetail, outcomes: OutcomesView | null, aiEnabled =
       aiEnabled={aiEnabled}
       photoReason={null}
       photos={[]}
+      recordings={[]}
+      recordingReason={recordingReason}
       loadedAt={0}
       viewerId="u-ana"
       timeZone={CLOCK.timeZone}
@@ -110,6 +118,8 @@ describe('step ⑤b: Periksa teksnya', () => {
     expect(html).toContain(C.photoButton);
     expect(html).toContain(C.photoNote);
     expect(html).toContain(C.photosEmpty);
+    expect(buttonTag(html, R.button)).not.toContain('disabled');
+    expect(html).not.toContain(R.title); // no recordings: the buttons are the empty state
     expect(buttonTag(html, C.next)).not.toContain('disabled');
   });
 
@@ -141,6 +151,18 @@ describe('step ⑤b: Periksa teksnya', () => {
     );
     expect(html).toContain(C.aiOff);
     expect(buttonTag(html, C.photoButton)).toContain('disabled');
+  });
+
+  it('greys out Unggah rekaman with the reason written out when speech-to-text is off', async () => {
+    const reason = 'Suara rapat belum diatur.';
+    const html = await textStep(
+      detail({ note: NOTE, can: { writeNote: true } }),
+      outcomesView(),
+      true,
+      reason,
+    );
+    expect(buttonTag(html, R.button)).toContain('disabled');
+    expect(html).toContain(reason);
   });
 
   it('greys out Lanjut with the reason written out when the box is empty', async () => {

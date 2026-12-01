@@ -7,6 +7,7 @@ Semua perubahan penting di project ini dicatat di sini. Format mengikuti
 ## [Unreleased]
 
 ### Added
+- **Unggah rekaman di notulensi.** Tombol **Unggah rekaman ✦** di langkah "Periksa teksnya": centang bahwa peserta sudah diberi tahu rapat direkam, pilih berkas (mp3, m4a, wav, webm, ogg, flac; maksimal 25 MB), lalu teksnya muncul di editor setelah selesai diubah, tanpa disimpan otomatis. Boleh meninggalkan halaman selagi diproses; daftar rekaman menampilkan status, durasi, "Sisipkan", "Coba lagi", dan "Hapus".
 - **Asisten di area aplikasi.** Tombol **Asisten** di header (desktop dan ponsel) membuka panel percakapan: tanyakan tugas Anda, cari tugas, ringkasan proyek, acara pekan ini, atau jumlah item Inbox. Jawaban muncul bertahap selama ditulis, dengan tautan ke tugas dan proyek yang disebut. Asisten hanya membaca data yang memang boleh Anda lihat, tidak mengubah apa pun, dan menjawab "tidak tahu" bila datanya tidak ada. Jawaban bisa dihentikan di tengah jalan, dan percakapan bisa dihapus (dengan konfirmasi). Butuh slot AI baru **Asisten** di `/dev/ai` (atau Default/env).
 - **Batas pesan Asisten per hari** menurut peran: Member 30, Project Manager 60, Admin 100, Super-admin 100. Saat habis, panel menyebut kapan batas direset (tengah malam zona waktu tim). Percakapan dihapus otomatis setelah 30 hari tanpa aktivitas. Lewat API (sesi saja, tidak untuk kunci API): `GET /api/app/assistant/status`, `GET /api/app/assistant/conversations`, `GET …/conversations/:id/messages`, `DELETE …/conversations/:id`, dan `POST /api/app/assistant/messages` (jawaban berupa aliran SSE).
 - **Halaman Pemakaian AI di `/dev/ai-usage` (khusus Super-admin).** Jumlah panggilan, token, dan perkiraan biaya hari ini dan bulan ini, grafik 14 hari, rincian per fitur dan per model, serta daftar galat terbaru. Isi prompt dan jawaban tidak pernah dicatat, hanya angka dan waktu.
@@ -221,6 +222,7 @@ Semua perubahan penting di project ini dicatat di sini. Format mengikuti
 
 ### Changed
 - **Fitur AI yang ada (draf tugas, draf proyek, foto rapat, hasil rapat) kini tercatat di Pemakaian AI** dan ikut batas harian serta slot cadangan. Bila batas tercapai, API menjawab `403` dengan kode `AI_QUOTA_EXCEEDED` dan `resetAt` (migrasi `0035`–`0038`).
+- **Batas notulensi naik jadi 100.000 karakter** (sebelumnya 20.000) agar transkrip rapat ±2 jam muat. Pemilahan tugas dari notulensi sepanjang itu diberi waktu sampai 60 detik.
 - **`SIMPLE_PM_AI` kini menjadi cadangan.** Env ini dipakai bila tidak ada slot di database atau `SIMPLE_PM_AI_MASTER_KEY` belum diisi. Instalasi lama tetap berjalan tanpa perubahan.
 - **Acara yang punya proyek** memakai alur hasil rapat (tinjau, lalu buat tugas) sebagai pengganti tombol "Tandai final". Acara tanpa proyek tetap memakai "Tandai final".
 - **Semua pengguna bisa menghapus akunnya sendiri** dari Pengaturan › Keamanan dan perangkat, kecuali saat impersonasi, untuk akun yang belum disetujui/ditolak/diblokir, dan selama masih Pengelola tunggal proyek aktif.

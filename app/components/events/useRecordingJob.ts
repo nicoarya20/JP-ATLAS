@@ -1,0 +1,110 @@
+/**
+ * The one recording being turned into text on this page: upload (with progress), then a poll of
+ * the recording every 3 s until it is done, failed or stalled. The poll stops on unmount; the
+ * server keeps working, so a reader who left finds the recording in the list later.
+ */
+import { useQueryClient } from '@tanstack/react-query';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import {
+  fetchNoteRecording,
+  type RecordingView,
+  recordingKeys,
+  retryNoteRecording,
+  uploadNoteRecording,
+} from '~/lib/events-recordings-api';
+import { ApiError, describeApiError } from '~/lib/http';
+import { RECORDING_COPY as C } from './event-recordings.copy';
+import { POLL_INTERVAL_MS, pollDecision, recordingErrorMessage } from './event-recordings.logic';
+
+export type RecordingJob =
+  | { kind: 'idle' }
+  | { kind: 'uploading'; percent: number }
+  | { kind: 'processing'; id: string }
+  | { kind: 'failed'; message: string; retryId: string | null };
+
+const IDLE: RecordingJob = { kind: 'idle' };
+
+/** Message and retry target for a failed or stalled recording. */
+function failureOf(source: RecordingView, stalled: boolean): RecordingJob {
+  return {
+    kind: 'failed',
+    message: stalled ? C.stale : recordingErrorMessage(source.errorCode),
+    retryId: source.rawAvailable ? source.id : null,
+  };
+}
+
+export function useRecordingJob(eventId: string, onDone: (source: RecordingView) => void) {
+  const queryClient = useQueryClient();
+  const [job, setJob] = useState<RecordingJob>(IDLE);
+  const doneRef = useRef(onDone);
+  doneRef.current = onDone;
+
+  const refreshList = useCallback(
+    () => queryClient.invalidateQueries({ queryKey: recordingKeys.list(eventId) }),
+    [queryClient, eventId],
+  );
+
+  const processingId = job.kind === 'processing' ? job.id : null;
+  useEffect(() => {
+    if (!processingId) return;
+    let stopped = false;
+    const tick = async () => {
+      try {
+        const source = await fetchNoteRecording(eventId, processingId);
+        if (stopped) return;
+        const decision = pollDecision(source);
+        if (decision === 'wait') return;
+        stopped = true;
+        clearInterval(timer);
+        void refreshList();
+        if (decision === 'done') {
+          setJob(IDLE);
+          doneRef.current(source);
+        } else {
+          setJob(failureOf(source, decision === 'stale'));
+        }
+      } catch {
+        // A dropped connection or a slow answer: the next tick tries again; the server keeps working.
+      }
+    };
+    const timer = setInterval(() => void tick(), POLL_INTERVAL_MS);
+    return () => {
+      stopped = true;
+      clearInterval(timer);
+    };
+  }, [processingId, eventId, refreshList]);
+
+  const fail = (err: unknown) => {
+    const rawGone = err instanceof ApiError && err.code === 'RAW_DELETED';
+    setJob({
+      kind: 'failed',
+      message: rawGone ? recordingErrorMessage('RAW_DELETED') : describeApiError(err),
+      retryId: null,
+    });
+  };
+
+  const upload = async (file: File) => {
+    setJob({ kind: 'uploading', percent: 0 });
+    try {
+      const source = await uploadNoteRecording(eventId, file, (percent) =>
+        setJob({ kind: 'uploading', percent }),
+      );
+      void refreshList();
+      setJob({ kind: 'processing', id: source.id });
+    } catch (err) {
+      fail(err);
+    }
+  };
+
+  const retry = async (sourceId: string) => {
+    try {
+      const source = await retryNoteRecording(eventId, sourceId);
+      void refreshList();
+      setJob({ kind: 'processing', id: source.id });
+    } catch (err) {
+      fail(err);
+    }
+  };
+
+  return { job, upload, retry, dismiss: () => setJob(IDLE) };
+}

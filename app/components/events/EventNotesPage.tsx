@@ -11,6 +11,7 @@ import { PageContainer } from '~/components/ui/PageContainer';
 import { type EventDetail, eventHref } from '~/lib/events-api';
 import type { NoteStep, OutcomesView } from '~/lib/events-outcomes-api';
 import type { NoteSourceView } from '~/lib/events-photos-api';
+import type { RecordingView } from '~/lib/events-recordings-api';
 import { OUTCOMES_COPY as C } from './event-outcomes.copy';
 import { NoteTextStep } from './NoteTextStep';
 import { OutcomesStep } from './OutcomesStep';
@@ -25,6 +26,9 @@ type Props = {
   aiEnabled: boolean;
   /** Why photos cannot be read here (AI or storage off), or null. */
   photoReason: string | null;
+  recordings: RecordingView[];
+  /** Why a recording cannot be transcribed here (speech-to-text or storage off), or null. */
+  recordingReason: string | null;
   viewerId: string;
   timeZone: string;
   loadedAt: number;
