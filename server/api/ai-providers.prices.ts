@@ -95,6 +95,11 @@ export const aiPricesApi = new Elysia({ prefix: '/ai-providers/prices' })
       const problem = invalid(b);
       if (problem) return bad(problem);
       const model = b.model.trim();
+      const [exists] = await db
+        .select({ id: aiModelPrice.id })
+        .from(aiModelPrice)
+        .where(eq(aiModelPrice.id, params.id));
+      if (!exists) return status(404, NOT_FOUND);
       const [clash] = await db
         .select({ id: aiModelPrice.id })
         .from(aiModelPrice)

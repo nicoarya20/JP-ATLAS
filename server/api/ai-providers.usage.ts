@@ -1,6 +1,6 @@
 /**
- * AI usage report: totals, daily series, by feature and model, recent errors (super-admin only). Same guard pattern as `./ai-providers`: every handler starts with
- * `await requireRole(request, ROLES.SUPER_ADMIN)` from `../guard`.
+ * AI usage report: totals, daily series, by feature and model, recent errors (super-admin only).
+ * Every handler starts with `requireRole(request, ROLES.SUPER_ADMIN)`, as in `./ai-providers`.
  */
 import { Elysia, t } from 'elysia';
 import { ERRORS_PAGE_DEFAULT, parseRange, usageErrors, usageReport } from '../ai/ai.usage.report';

@@ -37,7 +37,9 @@ afterEach(async () => {
   setTeamTimeZone(null);
   await db.delete(aiUsageEvent).where(eq(aiUsageEvent.userId, u1.id as string));
   await db.delete(aiUsageEvent).where(eq(aiUsageEvent.userId, u2.id as string));
-  await updateAiPolicy({ featureDailyCalls: {}, globalDailyTokenCap: null }, u1.id as string);
+  await updateAiPolicy({ featureDailyCalls: {}, globalDailyTokenCap: null }, u1.id as string, {
+    replace: true,
+  });
 });
 afterAll(async () => {
   await db.delete(user).where(eq(user.id, u1.id as string));

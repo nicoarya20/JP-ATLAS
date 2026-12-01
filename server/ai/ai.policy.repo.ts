@@ -39,30 +39,48 @@ export function invalidateAiPolicy(): void {
   (globalThis as Holder)[SLOT] = undefined;
 }
 
+async function readPolicy(): Promise<AiPolicy> {
+  const [row] = await db.select().from(aiPolicy).where(eq(aiPolicy.id, SINGLETON_ID)).limit(1);
+  const base = defaults();
+  if (!row) return base;
+  return {
+    featureDailyCalls: { ...(row.featureDailyCalls ?? {}) } as Record<string, number | null>,
+    globalDailyTokenCap: row.globalDailyTokenCap,
+    assistantDailyMessages: { ...base.assistantDailyMessages, ...row.assistantDailyMessages },
+    assistantRetentionDays: row.assistantRetentionDays,
+    assistantTone: row.assistantTone,
+    updatedAt: row.updatedAt,
+  };
+}
+
 /** Reads the policy (cached a few seconds); a missing row yields the defaults. */
 export async function getAiPolicy(): Promise<AiPolicy> {
   const hit = (globalThis as Holder)[SLOT];
   if (hit && Date.now() - hit.at < CACHE_TTL_MS) return hit.value;
-  const [row] = await db.select().from(aiPolicy).where(eq(aiPolicy.id, SINGLETON_ID)).limit(1);
-  const base = defaults();
-  const value: AiPolicy = row
-    ? {
-        featureDailyCalls: { ...(row.featureDailyCalls ?? {}) } as Record<string, number | null>,
-        globalDailyTokenCap: row.globalDailyTokenCap,
-        assistantDailyMessages: { ...base.assistantDailyMessages, ...row.assistantDailyMessages },
-        assistantRetentionDays: row.assistantRetentionDays,
-        assistantTone: row.assistantTone,
-        updatedAt: row.updatedAt,
-      }
-    : base;
+  const value = await readPolicy();
   (globalThis as Holder)[SLOT] = { at: Date.now(), value };
   return value;
 }
 
-/** Saves a partial policy (upsert of the singleton) and returns the fresh result. */
-export async function updateAiPolicy(patch: AiPolicyPatch, actorId: string): Promise<AiPolicy> {
-  const current = await getAiPolicy();
+/**
+ * Saves a partial policy (upsert of the singleton) and returns the fresh result. The two per-key
+ * maps merge into a fresh database read, not the cache, so concurrent edits keep each other's keys;
+ * `replace: true` overwrites them instead.
+ */
+export async function updateAiPolicy(
+  patch: AiPolicyPatch,
+  actorId: string,
+  opts: { replace?: boolean } = {},
+): Promise<AiPolicy> {
+  const current = await readPolicy();
   const next = { ...current, ...patch };
+  if (!opts.replace) {
+    next.featureDailyCalls = { ...current.featureDailyCalls, ...patch.featureDailyCalls };
+    next.assistantDailyMessages = {
+      ...current.assistantDailyMessages,
+      ...patch.assistantDailyMessages,
+    };
+  }
   const values = {
     id: SINGLETON_ID,
     featureDailyCalls: next.featureDailyCalls,

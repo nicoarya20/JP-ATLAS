@@ -35,7 +35,7 @@ beforeAll(async () => {
 afterAll(async () => {
   for (const s of spies) s.mockRestore();
   const { updatedAt: _u, ...rest } = saved;
-  await updateAiPolicy(rest, root.id as string);
+  await updateAiPolicy(rest, root.id as string, { replace: true });
   await db.delete(auditLog).where(eq(auditLog.actorId, root.id as string));
   await db.delete(user).where(eq(user.id, root.id as string));
   invalidateAiPolicy();

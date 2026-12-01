@@ -1,6 +1,6 @@
 /**
- * AI policy: daily limits, token cap, assistant limits, retention and tone (super-admin only). Same guard pattern as `./ai-providers`: every handler starts with
- * `await requireRole(request, ROLES.SUPER_ADMIN)` from `../guard`.
+ * AI policy: daily limits, token cap, assistant limits, retention, tone (super-admin only).
+ * Every handler starts with `requireRole(request, ROLES.SUPER_ADMIN)`, as in `./ai-providers`.
  */
 import { Elysia, status, t } from 'elysia';
 import { type AiPolicy, getAiPolicy, updateAiPolicy } from '../ai/ai.policy.repo';
@@ -36,23 +36,8 @@ export const aiPolicyApi = new Elysia({ prefix: '/ai-providers/policy' })
       const { user } = await requireRole(request, ROLES.SUPER_ADMIN);
       const parsed = parsePolicyBody(body);
       if (!parsed.ok) return status(400, { error: parsed.error, code: 'INVALID_POLICY' });
-      const current = await getAiPolicy();
       const patch = parsed.patch;
-      const saved = await updateAiPolicy(
-        {
-          ...patch,
-          ...(patch.featureDailyCalls && {
-            featureDailyCalls: { ...current.featureDailyCalls, ...patch.featureDailyCalls },
-          }),
-          ...(patch.assistantDailyMessages && {
-            assistantDailyMessages: {
-              ...current.assistantDailyMessages,
-              ...patch.assistantDailyMessages,
-            },
-          }),
-        },
-        user.id,
-      );
+      const saved = await updateAiPolicy(patch, user.id);
       void audit({
         actor: user,
         headers: request.headers,
