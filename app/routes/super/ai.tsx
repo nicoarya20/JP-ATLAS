@@ -5,8 +5,11 @@ import { ROLES } from '@server/permissions';
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { FiAlertCircle, FiRefreshCw } from 'react-icons/fi';
+import { AiBackupTable } from '~/components/ai-providers/AiBackupTable';
+import { AiFailoverPanel } from '~/components/ai-providers/AiFailoverPanel';
 import { AiProviderForm } from '~/components/ai-providers/AiProviderForm';
 import { AiProviderTable, EnvProviderCard } from '~/components/ai-providers/AiProviderTable';
+import { backupAsRow, useBackupActions } from '~/components/ai-providers/ai-slot.api';
 import { PageHeader } from '~/components/ui/PageHeader';
 import {
   AI_PROVIDERS_KEY,
@@ -32,7 +35,9 @@ export async function loader({ request }: Route.LoaderArgs) {
 
 export default function AiProvidersPage({ loaderData }: Route.ComponentProps) {
   const [editing, setEditing] = useState<ProviderRow | null>(null);
+  const [editingBackup, setEditingBackup] = useState<string | null>(null);
   const actions = useAiProviderActions();
+  const backupActions = useBackupActions();
   const query = useQuery({
     queryKey: AI_PROVIDERS_KEY,
     queryFn: fetchAiProviders,
@@ -40,6 +45,7 @@ export default function AiProvidersPage({ loaderData }: Route.ComponentProps) {
     initialDataUpdatedAt: loaderData.loadedAt,
   });
   const data = query.data;
+  const backupRow = data.features.find((f) => f.feature === editingBackup);
   // Keep the open drawer pointing at the freshest row after a save or test refreshes the list.
   const openRow = editing
     ? (data.features.find((f) => f.feature === editing.feature) ?? null)
@@ -93,12 +99,27 @@ export default function AiProvidersPage({ loaderData }: Route.ComponentProps) {
         onTest={(row) => void actions.runTest(row.feature)}
         onDelete={actions.confirmRemove}
       />
+      <AiBackupTable
+        rows={data.features}
+        testing={backupActions.testingFeature}
+        onEdit={(r) => setEditingBackup(r.feature)}
+        onTest={(r) => void backupActions.runTest(r.feature)}
+        onDelete={(r) => backupActions.confirmRemove(r)}
+      />
+      <AiFailoverPanel />
       <EnvProviderCard env={data.env} />
       <AiProviderForm
         row={openRow}
         data={data}
         actions={actions}
         onClose={() => setEditing(null)}
+      />
+      <AiProviderForm
+        row={backupRow ? backupAsRow(backupRow) : null}
+        data={data}
+        actions={backupActions}
+        titlePrefix="Cadangan AI"
+        onClose={() => setEditingBackup(null)}
       />
     </Stack>
   );

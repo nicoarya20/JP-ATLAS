@@ -34,6 +34,8 @@ type Props = {
   row: ProviderRow | null;
   data: AiProvidersOverview;
   actions: Actions;
+  /** Drawer title prefix; the backup slot passes "Cadangan AI". */
+  titlePrefix?: string;
   onClose: () => void;
 };
 
@@ -263,14 +265,14 @@ function FormBody({ row, data, actions, onClose }: Omit<Props, 'row'> & { row: P
 
 /** Drawer with the provider settings of one feature; remounts per feature so the form starts fresh. */
 export function AiProviderForm(props: Props) {
-  const { row, onClose } = props;
+  const { row, onClose, titlePrefix = 'Atur AI' } = props;
   return (
     <Drawer
       opened={row !== null}
       onClose={onClose}
       position="right"
       size="md"
-      title={row ? `Atur AI — ${row.label}` : ''}
+      title={row ? `${titlePrefix} — ${row.label}` : ''}
       padding="md"
     >
       {row && <FormBody key={row.feature} {...props} row={row} />}

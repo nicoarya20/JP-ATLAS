@@ -228,6 +228,7 @@ describe('/api/ai-providers settings', () => {
     const update = rows.find(
       (r) =>
         r.action === 'ai_provider.update' &&
+        (r.meta as { model?: string; feature?: string } | null)?.feature === 'task_draft' &&
         (r.meta as { model?: string } | null)?.model === 'gpt-test',
     );
     expect(update?.meta).toMatchObject({

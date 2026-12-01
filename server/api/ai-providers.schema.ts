@@ -1,7 +1,7 @@
 /** Request bodies and param validation of the AI provider settings API. */
 import { type TSchema, t } from 'elysia';
 import { MAX_AI_MAX_TOKENS, MAX_AI_TIMEOUT_MS } from '../ai/ai.config';
-import { AI_ADAPTERS, AI_FEATURES, AI_PRESETS } from '../ai/ai.features';
+import { AI_ADAPTERS, AI_FEATURES, AI_PRESETS, AI_SLOT_ROLES } from '../ai/ai.features';
 import { AI_AUTH_HEADERS } from '../ai/ai.key-policy';
 
 // Same literal-union helper as app-tasks.schema.ts (cast keeps the literal type a mapped `t.Union` loses).
@@ -40,3 +40,12 @@ export const TestBody = t.Optional(
     maxTokens: BASE_FIELDS.maxTokens,
   }),
 );
+
+/** `?role=primary|backup`; omitted means the primary slot. */
+export const RoleQuery = t.Object({ role: t.Optional(literals(AI_SLOT_ROLES)) });
+
+/** Keyset pagination of the failover list: opaque cursor and a page size (default 20, max 100). */
+export const FailoverQuery = t.Object({
+  cursor: t.Optional(t.String({ maxLength: 200 })),
+  limit: t.Optional(t.Numeric({ minimum: 1, maximum: 100 })),
+});
