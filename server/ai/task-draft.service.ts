@@ -9,9 +9,9 @@ import { logger } from '../logger';
 import type { PmCode } from '../pm/errors';
 import { RateLimiter } from '../rate-limit';
 import type { TaskClock } from '../task/task.dto';
-import { aiConfig } from './ai.config';
+import { AiUnavailableError, type AiUsage, callTool } from './ai.client';
 import { logProviderFailure } from './ai.failure-log';
-import { AiUnavailableError, type AiUsage, callTool } from './anthropic.client';
+import { resolveAi } from './ai.resolve';
 import { composeDrafts } from './task-draft.compose';
 import {
   TASK_DRAFT_CODES,
@@ -53,7 +53,7 @@ export async function draftTasks(
 
   const ctx = await loadDraftContext(principal, input.projectId);
   if (!ctx.ok) return refused(ctx.code);
-  const cfg = aiConfig();
+  const cfg = await resolveAi('task_draft');
   if (!cfg) return refused(TASK_DRAFT_CODES.disabled);
 
   const limit = draftLimiter.check(`u:${principal.id}`);

@@ -5,6 +5,7 @@
  * console navigation, and every source degrades to "no badge" on failure.
  */
 import { sql } from 'drizzle-orm';
+import { aiBadgeAlert, aiBadgeState } from './ai/ai.badge';
 import { realUser } from './api/admin-users.query';
 import { countRateLimitLastHour } from './api/analytics-ratelimits.stats.query';
 import { errorsLastHour, warningsLastHour } from './api/logs';
@@ -88,6 +89,7 @@ async function collect(): Promise<SidebarBadges> {
     files,
     settings,
     changelog,
+    aiState,
   ] = await Promise.all([
     safe(NO_USERS, async () => {
       const [r] = await db
@@ -127,6 +129,7 @@ async function collect(): Promise<SidebarBadges> {
     safe(null, () => scanFileHealth().then((r) => (r.available ? r.summary : null))),
     safe(null, () => settingsOverview()),
     safe(null, () => changelogOverview()),
+    safe(null, () => aiBadgeState()),
   ]);
   const errors = errorsLastHour();
   const warnings = warningsLastHour();
@@ -188,6 +191,8 @@ async function collect(): Promise<SidebarBadges> {
       'Token MCP bersama (MCP_ADMIN_TOKEN) masih aktif — pindah ke API key ber-scope mcp lalu hapus env-nya',
     ),
   };
+  const aiAlert = aiState ? aiBadgeAlert(aiState) : null;
+  if (aiAlert) badges['/dev/ai'] = alert(aiAlert.value, 'red', aiAlert.tooltip);
   // Same count feeds the "Antrean persetujuan" link in the /dev "Area lain" menu; no extra query.
   if (users.pending > 0) badges[APPROVAL_QUEUE_ROUTE] = pendingBadge(users.pending);
   if (keys)

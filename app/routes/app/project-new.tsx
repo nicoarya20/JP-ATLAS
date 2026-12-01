@@ -1,6 +1,6 @@
 import { Alert } from '@mantine/core';
 import { canCreateProject } from '@server/access/project.policy';
-import { aiEnabled } from '@server/ai/ai.config';
+import { aiAvailable } from '@server/ai/ai.resolve';
 import { requireUser } from '@server/guard';
 import { METRICS } from '@server/metrics/config';
 import { isoDateIn } from '@server/metrics/dates';
@@ -35,7 +35,7 @@ export async function loader({ request }: Route.LoaderArgs) {
   return {
     allowed: true as const,
     // "Ceritakan proyeknya" needs a provider key; without one the chooser turns it off (QC-05).
-    aiEnabled: aiEnabled(),
+    aiEnabled: await aiAvailable('project_draft'),
     creator: { id: actor.user.id, name: actor.user.name },
     today: isoDateIn(new Date(), METRICS.TIME_ZONE),
   };

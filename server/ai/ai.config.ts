@@ -7,10 +7,12 @@
  * the default model and the auth header differ.
  */
 
-const DEFAULT_TIMEOUT_MS = 15_000;
-const DEFAULT_MAX_TOKENS = 4_000; // room for a full project draft (6 phases, 20 tasks); a ceiling, not a spend
-const MAX_TIMEOUT_MS = 60_000;
-const MAX_MAX_TOKENS = 8_000;
+import type { ResolvedAi } from './ai.types';
+
+export const DEFAULT_AI_TIMEOUT_MS = 15_000;
+export const DEFAULT_AI_MAX_TOKENS = 4_000; // room for a full project draft (6 phases, 20 tasks); a ceiling, not a spend
+export const MAX_AI_TIMEOUT_MS = 60_000;
+export const MAX_AI_MAX_TOKENS = 8_000;
 
 export type AiProvider = 'anthropic' | 'openrouter';
 /** `x-api-key` is Anthropic's header; OpenRouter's Messages endpoint wants `Authorization: Bearer`. */
@@ -63,25 +65,23 @@ export function providerOfKey(apiKey: string): AiProvider {
   return apiKey.startsWith(OPENROUTER_KEY_PREFIX) ? 'openrouter' : 'anthropic';
 }
 
-/** True when a provider key is set; an empty value counts as unset, like `server/env.ts`. */
-export function aiEnabled(env: Env = process.env): boolean {
-  return Boolean(env.SIMPLE_PM_AI?.trim());
-}
-
-/** The provider settings, or null when no key is configured. */
-export function aiConfig(env: Env = process.env): AiConfig | null {
+/** The env-based provider settings (`SIMPLE_PM_AI*`), or null when no key is configured. */
+export function envAiConfig(env: Env = process.env): ResolvedAi | null {
   const apiKey = env.SIMPLE_PM_AI?.trim();
   if (!apiKey) return null;
   const provider = providerOfKey(apiKey);
   const preset = AI_PROVIDERS[provider];
   return {
+    adapter: 'anthropic_messages',
+    source: 'env',
+    slotId: null,
     provider,
     keyRecognized: apiKey.startsWith(preset.keyPrefix),
     auth: preset.auth,
     apiKey,
     baseUrl: (env.SIMPLE_PM_AI_BASE_URL?.trim() || preset.baseUrl).replace(/\/+$/, ''),
     model: env.SIMPLE_PM_AI_MODEL?.trim() || preset.model,
-    timeoutMs: intFrom(env.SIMPLE_PM_AI_TIMEOUT_MS, DEFAULT_TIMEOUT_MS, MAX_TIMEOUT_MS),
-    maxTokens: intFrom(env.SIMPLE_PM_AI_MAX_TOKENS, DEFAULT_MAX_TOKENS, MAX_MAX_TOKENS),
+    timeoutMs: intFrom(env.SIMPLE_PM_AI_TIMEOUT_MS, DEFAULT_AI_TIMEOUT_MS, MAX_AI_TIMEOUT_MS),
+    maxTokens: intFrom(env.SIMPLE_PM_AI_MAX_TOKENS, DEFAULT_AI_MAX_TOKENS, MAX_AI_MAX_TOKENS),
   };
 }

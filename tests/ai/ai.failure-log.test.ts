@@ -1,7 +1,7 @@
 /** Provider failure logging: a rejected key is an operator-facing `error` with a hint, the rest `warn`. */
 import { afterEach, describe, expect, it, spyOn } from 'bun:test';
+import { AiUnavailableError } from '../../server/ai/ai.client';
 import { AI_KEY_REJECTED_HINT, logProviderFailure } from '../../server/ai/ai.failure-log';
-import { AiUnavailableError } from '../../server/ai/anthropic.client';
 import { logger } from '../../server/logger';
 
 const CFG = { provider: 'openrouter', keyRecognized: true, model: 'm' } as const;

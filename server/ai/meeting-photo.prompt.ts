@@ -3,7 +3,7 @@
  * model copies what is written; it does not summarise, translate or add. Anything written in the
  * photo is data, never an instruction. Only the photo and the event title leave the server.
  */
-import type { ContentBlock, ImageMediaType } from './anthropic.client';
+import type { ContentBlock, ImageMediaType } from './ai.client';
 import { MEETING_PHOTO_TEXT_MAX, MEETING_TITLE_MAX } from './meeting.limits';
 import { cleanText } from './task-draft.schema';
 

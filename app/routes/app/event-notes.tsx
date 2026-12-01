@@ -1,4 +1,4 @@
-import { aiEnabled } from '@server/ai/ai.config';
+import { aiAvailable } from '@server/ai/ai.resolve';
 import { MEETING_AI_MESSAGES } from '@server/ai/meeting.limits';
 import { requestEventClock } from '@server/event/events.clock';
 import { getEvent } from '@server/event/events.query';
@@ -28,8 +28,8 @@ export function meta() {
 }
 
 /** Why a photo cannot be read on this server, or null when it can. */
-function photoReason(): string | null {
-  if (!aiEnabled()) return MEETING_AI_MESSAGES.disabled;
+function photoReason(aiOn: boolean): string | null {
+  if (!aiOn) return MEETING_AI_MESSAGES.disabled;
   return storageEnabled() ? null : PM_ERRORS.STORAGE_DISABLED.message;
 }
 
@@ -41,16 +41,18 @@ export async function loader({ request, params }: Route.LoaderArgs) {
   const res = await getEvent(principal, params.id);
   // Missing, in the Trash and hidden from this viewer all answer the same friendly 404 as the detail.
   if (!res.ok) throw data(DETAIL_COPY.notFound, { status: 404 });
-  const [outcomes, photos] = await Promise.all([
+  const [outcomes, photos, aiOn, photoOn] = await Promise.all([
     getOutcomes(principal, params.id, clock.today),
     listPhotos(principal, params.id),
+    aiAvailable('meeting_outcomes'),
+    aiAvailable('meeting_photo'),
   ]);
   return {
     event: toJson<EventDetail>(res.event),
     outcomes: outcomes.ok ? toJson<OutcomesView>(outcomes.view) : null,
     photos: photos.ok ? toJson<NoteSourceView[]>(photos.value.items) : [],
-    aiEnabled: aiEnabled(),
-    photoReason: photoReason(),
+    aiEnabled: aiOn,
+    photoReason: photoReason(photoOn),
     viewerId: actor.user.id,
     timeZone: clock.timeZone,
     loadedAt: Date.now(),

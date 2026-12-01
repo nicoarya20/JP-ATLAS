@@ -1,0 +1,40 @@
+/** The AI features that can have their own provider slot, plus the adapters and presets a slot may use. */
+
+/** Features with a provider slot; `default` is the fallback every other feature uses when it has none. */
+export const AI_FEATURES = [
+  'default',
+  'task_draft',
+  'project_draft',
+  'meeting_photo',
+  'meeting_outcomes',
+] as const;
+export type AiFeature = (typeof AI_FEATURES)[number];
+
+/** Indonesian display name of each feature. */
+export const AI_FEATURE_LABEL: Record<AiFeature, string> = {
+  default: 'Default',
+  task_draft: 'Draf tugas',
+  project_draft: 'Draf proyek',
+  meeting_photo: 'Foto rapat',
+  meeting_outcomes: 'Hasil rapat',
+};
+
+/** Wire protocols a slot can speak. */
+export const AI_ADAPTERS = ['anthropic_messages', 'openai_chat'] as const;
+export type AiAdapter = (typeof AI_ADAPTERS)[number];
+
+/** Provider presets offered in the settings form; `custom` is a free base URL. */
+export const AI_PRESETS = [
+  'anthropic',
+  'openrouter',
+  'openai',
+  'gemini',
+  'deepseek',
+  'ollama',
+  'custom',
+] as const;
+export type AiPreset = (typeof AI_PRESETS)[number];
+
+/** Slot roles; phase A writes only `primary`, `backup` is reserved for failover. */
+export const AI_SLOT_ROLES = ['primary', 'backup'] as const;
+export type AiSlotRole = (typeof AI_SLOT_ROLES)[number];

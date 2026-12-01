@@ -6,9 +6,9 @@
  * outcomes or a provider message.
  */
 import { logger } from '../logger';
-import { aiConfig } from './ai.config';
+import { AiUnavailableError, type AiUsage, callTool } from './ai.client';
 import { logProviderFailure } from './ai.failure-log';
-import { AiUnavailableError, type AiUsage, callTool } from './anthropic.client';
+import { resolveAi } from './ai.resolve';
 import {
   MEETING_AI_TIMEOUT_MS,
   MEETING_NOTE_TEXT_MAX,
@@ -43,7 +43,7 @@ export async function extractOutcomes(
   const noteText = input.noteText.trim();
   if (!noteText) return { ok: false, reason: 'empty' };
   if (noteText.length > MEETING_NOTE_TEXT_MAX) return { ok: false, reason: 'too_long' };
-  const cfg = aiConfig();
+  const cfg = await resolveAi('meeting_outcomes');
   if (!cfg) return { ok: false, reason: 'disabled' };
 
   const people = input.people.slice(0, MEETING_PEOPLE_MAX);

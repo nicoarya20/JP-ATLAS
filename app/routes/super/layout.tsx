@@ -7,6 +7,7 @@ import { devSidebarBadges } from '@server/sidebar-badges';
 import {
   FiBookOpen,
   FiClipboard,
+  FiCpu,
   FiDatabase,
   FiEdit3,
   FiFileText,
@@ -131,6 +132,12 @@ export const NAV: NavGroup[] = [
         label: 'Tools & MCP',
         icon: FiTool,
         description: 'Akses agent, status proses, reset cache',
+      },
+      {
+        to: '/dev/ai',
+        label: 'AI Providers',
+        icon: FiCpu,
+        description: 'Penyedia, model, dan key AI per fitur',
       },
       {
         to: '/dev/changelog',
