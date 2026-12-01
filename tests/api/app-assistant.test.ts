@@ -131,7 +131,9 @@ describe("another user's conversation", () => {
     ctx.actor = B;
     const list = await call('GET', '/conversations');
     expect(list.status).toBe(200);
-    expect((list.json?.items as { id: string }[]).map((c) => c.id)).toContain(bConversation);
+    expect(((list.json?.items ?? []) as { id: string }[]).map((c) => c.id)).toContain(
+      bConversation,
+    );
     const msgs = await call('GET', `/conversations/${bConversation}/messages`);
     expect(msgs.status).toBe(200);
     expect(msgs.json?.items).toEqual([]);
