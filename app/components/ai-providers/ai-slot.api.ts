@@ -11,7 +11,6 @@ import { confirmAction } from '~/components/ui/confirmAction';
 import { notify } from '~/components/ui/notify';
 import {
   AI_PROVIDERS_KEY,
-  type AiProvidersOverview,
   type ProviderRow,
   type SlotForm,
   type SlotView,
