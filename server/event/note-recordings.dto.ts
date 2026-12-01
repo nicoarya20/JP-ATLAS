@@ -23,20 +23,8 @@ export type RecordingView = {
   uploadedBy: { id: string; name: string } | null;
 };
 
-/** Generic reason when the real one is unknown (a restart forgot it). */
+/** Generic reason for a failed row stored before the reason was kept. */
 export const FALLBACK_ERROR_CODE = 'TRANSCRIBE_FAILED';
-
-const g = globalThis as typeof globalThis & { __simplePmRecordingErrors?: Map<string, string> };
-// The reason of a failure is kept in memory only (no column for it); the SSR bundle is a second copy of this module.
-g.__simplePmRecordingErrors ??= new Map();
-const reasons = g.__simplePmRecordingErrors;
-const REASONS_MAX = 500;
-
-export function rememberError(id: string, code: string): void {
-  if (reasons.size >= REASONS_MAX) reasons.delete(reasons.keys().next().value as string);
-  reasons.set(id, code);
-}
-export const forgetError = (id: string) => reasons.delete(id);
 
 export function toRecordingView(row: NoteSourceRow, now = Date.now()): RecordingView {
   return {
@@ -48,7 +36,7 @@ export function toRecordingView(row: NoteSourceRow, now = Date.now()): Recording
     byteSize: row.byteSize,
     durationSeconds: row.durationSeconds,
     transcript: row.status === 'done' ? row.transcript : null,
-    errorCode: row.status === 'failed' ? (reasons.get(row.id) ?? FALLBACK_ERROR_CODE) : null,
+    errorCode: row.status === 'failed' ? (row.errorCode ?? FALLBACK_ERROR_CODE) : null,
     rawAvailable: row.storageKey !== null,
     createdAt: row.createdAt.toISOString(),
     deleteRawAfter: row.deleteRawAfter.toISOString(),

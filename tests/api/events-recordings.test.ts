@@ -246,10 +246,24 @@ describe('upload and transcription', () => {
     expect(failed.status).toBe('failed');
     expect(failed.errorCode).toBe('AI_UNAVAILABLE');
     expect(failed.transcript).toBeNull();
+    // The reason lives in the row, not in memory: a fresh read from the DB shows it.
+    const [stored] = await db
+      .select()
+      .from(eventNoteSource)
+      .where(eq(eventNoteSource.id, src(r).id as string));
+    expect(stored?.errorCode).toBe('AI_UNAVAILABLE');
+    expect((await repo.getSource(e.id, src(r).id as string, 'audio'))?.errorCode).toBe(
+      'AI_UNAVAILABLE',
+    );
     const retry = await send('POST', `/${e.id}/note/recordings/${src(r).id}/transcribe`);
     expect(retry.status).toBe(202);
     await settleRecordings();
     expect((await one(e.id, src(r).id as string)).status).toBe('done');
+    const [after] = await db
+      .select()
+      .from(eventNoteSource)
+      .where(eq(eventNoteSource.id, src(r).id as string));
+    expect(after?.errorCode).toBeNull();
     expect(run).toHaveBeenCalledTimes(2);
   });
 

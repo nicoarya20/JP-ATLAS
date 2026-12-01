@@ -281,6 +281,13 @@
       "when": 1796114392762,
       "tag": "0039_audio_note_source",
       "breakpoints": true
+    },
+    {
+      "idx": 40,
+      "version": "7",
+      "when": 1796115374212,
+      "tag": "0040_event_note_source_error_code",
+      "breakpoints": true
     }
   ]
 }

@@ -16,6 +16,7 @@ const columns = {
   byteSize: eventNoteSource.byteSize,
   durationSeconds: eventNoteSource.durationSeconds,
   language: eventNoteSource.language,
+  errorCode: eventNoteSource.errorCode,
   transcript: eventNoteSource.transcript,
   uploadedBy: eventNoteSource.uploadedBy,
   uploaderName: displayNameSql,
@@ -108,7 +109,7 @@ export const listSources = (
 export async function claimForRead(eventId: string, id: string, stuckMs: number): Promise<boolean> {
   const rows = await db
     .update(eventNoteSource)
-    .set({ status: 'pending', updatedAt: sql`now()` })
+    .set({ status: 'pending', errorCode: null, updatedAt: sql`now()` })
     .where(
       and(
         eq(eventNoteSource.id, id),
@@ -134,6 +135,14 @@ export async function setResult(
     .where(eq(eventNoteSource.id, id));
 }
 
+/** Marks a recording `failed` and stores why, so the reason survives a restart. */
+export async function setAudioFailed(id: string, errorCode: string): Promise<void> {
+  await db
+    .update(eventNoteSource)
+    .set({ status: 'failed', errorCode })
+    .where(eq(eventNoteSource.id, id));
+}
+
 /** Records a finished transcription: text, billed length and language. */
 export async function setAudioDone(
   id: string,
@@ -141,7 +150,7 @@ export async function setAudioDone(
 ): Promise<void> {
   await db
     .update(eventNoteSource)
-    .set({ status: 'done', ...v })
+    .set({ status: 'done', errorCode: null, ...v })
     .where(eq(eventNoteSource.id, id));
 }
 

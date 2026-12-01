@@ -17,12 +17,7 @@ import { logger } from '../logger';
 import { storageEnabled } from '../storage';
 import { loadParticipants } from './events.participants';
 import { refuse } from './events.validate';
-import {
-  forgetError,
-  type RecordingView,
-  rememberError,
-  toRecordingView,
-} from './note-recordings.dto';
+import { type RecordingView, toRecordingView } from './note-recordings.dto';
 import {
   audioKey,
   NOTE_AUDIO_MAX_BYTES,
@@ -125,14 +120,13 @@ async function runTranscription(a: Access, sourceId: string, bytes: Uint8Array, 
     );
   } catch (err) {
     const code = codeOf(err);
-    rememberError(sourceId, code);
     if (code === RECORDING_ERRORS.failed) {
       logger.error({ err, eventId, sourceId, code }, 'meeting recording transcription failed');
     } else {
       logger.warn({ eventId, sourceId, code }, 'meeting recording transcription failed');
     }
     try {
-      await repo.setResult(sourceId, 'failed');
+      await repo.setAudioFailed(sourceId, code);
     } catch (dbErr) {
       logger.error({ err: dbErr, eventId, sourceId }, 'failed to mark meeting recording as failed');
     }
@@ -141,7 +135,6 @@ async function runTranscription(a: Access, sourceId: string, bytes: Uint8Array, 
 
 /** Starts the transcription in the background and tracks it. */
 function startInBackground(a: Access, sourceId: string, bytes: Uint8Array, mime: string): void {
-  forgetError(sourceId);
   const job = runTranscription(a, sourceId, bytes, mime).finally(() => inFlight.delete(job));
   inFlight.add(job);
 }
@@ -230,7 +223,7 @@ export async function retryRecording(
   }
   const bytes = await readRaw(src.storageKey);
   if (!bytes) {
-    await repo.setResult(sourceId, 'failed');
+    await repo.setAudioFailed(sourceId, RECORDING_ERRORS.failed);
     return pmFail('RAW_DELETED');
   }
   startInBackground(access.value, sourceId, bytes, src.mime);
@@ -276,7 +269,6 @@ export async function removeRecording(
   }
   if (src.storageKey && storageEnabled()) await dropRaw(src.storageKey, sourceId);
   await repo.deleteSource(sourceId);
-  forgetError(sourceId);
   logger.info({ eventId, sourceId, actorId: p.id }, 'meeting recording deleted');
   return ok(null);
 }

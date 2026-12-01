@@ -97,6 +97,8 @@ export const eventNoteSource = pgTable(
     // that everyone in the meeting agreed to be recorded.
     durationSeconds: integer('duration_seconds'),
     language: text('language'),
+    // Why the last transcription failed (migration 0040); null unless `status` is `failed`.
+    errorCode: text('error_code'),
     consentConfirmedBy: text('consent_confirmed_by').references(() => user.id, {
       onDelete: 'set null',
     }),

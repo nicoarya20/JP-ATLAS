@@ -23,6 +23,8 @@ export type NoteSourceRow = {
   /** Audio only: length and spoken language of the recording. */
   durationSeconds: number | null;
   language: string | null;
+  /** Audio only: reason of the last failed attempt. */
+  errorCode: string | null;
   transcript: string | null;
   uploadedBy: string | null;
   uploaderName: string | null;
