@@ -15,7 +15,7 @@ export const AI_USAGE_SLOT_ROLES = ['primary', 'backup', 'env'] as const;
 /** What issued the call: a product feature, a provider test, or the assistant. */
 export const AI_USAGE_SOURCES = ['feature', 'test', 'assistant'] as const;
 /** Outcome of one attempt. */
-export const AI_USAGE_STATUSES = ['ok', 'error'] as const;
+export const AI_USAGE_STATUSES = ['ok', 'error', 'aborted'] as const;
 /** Lifecycle of one admitted assistant turn. */
 export const AI_TURN_STATUSES = ['admitted', 'ok', 'error'] as const;
 
