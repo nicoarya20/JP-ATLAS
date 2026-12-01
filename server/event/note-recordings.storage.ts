@@ -19,11 +19,23 @@ export type NoteAudioExt = keyof typeof NOTE_AUDIO_TYPES;
 const ascii = (b: Uint8Array, at: number, s: string) =>
   b.length >= at + s.length && [...s].every((c, i) => b[at + i] === c.charCodeAt(0));
 
+/** An MPEG audio frame header without ID3: sync bits set, no reserved version/layer/bitrate/rate. */
+function isMp3Frame(b: Uint8Array): boolean {
+  const [b0, b1, b2] = [b[0] ?? 0, b[1] ?? 0, b[2] ?? 0];
+  return (
+    b.length >= 3 &&
+    b0 === 0xff &&
+    (b1 & 0xe0) === 0xe0 &&
+    ((b1 >> 3) & 3) !== 1 &&
+    ((b1 >> 1) & 3) !== 0 &&
+    ((b2 >> 4) & 0xf) !== 0xf &&
+    ((b2 >> 2) & 3) !== 3
+  );
+}
+
 /** Audio type from the first bytes (the client's content-type and file name are not trusted), or null. */
 export function sniffAudio(b: Uint8Array): NoteAudioExt | null {
-  if (ascii(b, 0, 'ID3') || (b.length > 1 && b[0] === 0xff && ((b[1] ?? 0) & 0xe0) === 0xe0)) {
-    return 'mp3';
-  }
+  if (ascii(b, 0, 'ID3') || isMp3Frame(b)) return 'mp3';
   if (ascii(b, 4, 'ftyp')) return 'm4a';
   if (ascii(b, 0, 'RIFF') && ascii(b, 8, 'WAVE')) return 'wav';
   if (b[0] === 0x1a && b[1] === 0x45 && b[2] === 0xdf && b[3] === 0xa3) return 'webm';
