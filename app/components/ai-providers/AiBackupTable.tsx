@@ -2,19 +2,19 @@ import { ActionIcon, Button, Group, Stack, Text, Tooltip } from '@mantine/core';
 import { FiCpu, FiPlay, FiSettings, FiTrash2 } from 'react-icons/fi';
 import { EmptyState } from '~/components/ui/EmptyState';
 import { ResponsiveTable } from '~/components/ui/ResponsiveTable';
+import type { ProviderRow } from '~/lib/ai-providers-api';
 import { ADAPTER_LABEL } from '~/lib/ai-providers-presets';
 import { AiBreakerBadge } from './AiBreakerBadge';
-import type { FailoverRow } from './ai-slot.api';
 
 type Props = {
-  rows: FailoverRow[];
+  rows: ProviderRow[];
   testing: string | null;
-  onEdit: (row: FailoverRow) => void;
-  onTest: (row: FailoverRow) => void;
-  onDelete: (row: FailoverRow) => void;
+  onEdit: (row: ProviderRow) => void;
+  onTest: (row: ProviderRow) => void;
+  onDelete: (row: ProviderRow) => void;
 };
 
-const detail = (r: FailoverRow) =>
+const detail = (r: ProviderRow) =>
   r.backup ? `${ADAPTER_LABEL[r.backup.adapter]} · ${r.backup.model}` : 'Belum ada cadangan';
 
 function Actions({
@@ -23,7 +23,7 @@ function Actions({
   onEdit,
   onTest,
   onDelete,
-}: Omit<Props, 'rows'> & { row: FailoverRow }) {
+}: Omit<Props, 'rows'> & { row: ProviderRow }) {
   const has = Boolean(row.backup);
   return (
     <Group gap="xs" wrap="wrap" justify="flex-end">
@@ -95,12 +95,12 @@ export function AiBackupTable({ rows, ...actions }: Props) {
             key: 'p',
             header: 'Status utama',
             hideBelow: 'md',
-            cell: (r) => <AiBreakerBadge view={r.breaker?.primary} />,
+            cell: (r) => <AiBreakerBadge view={r.breaker.primary} />,
           },
           {
             key: 'b',
             header: 'Status cadangan',
-            cell: (r) => <AiBreakerBadge view={r.breaker?.backup} />,
+            cell: (r) => <AiBreakerBadge view={r.breaker.backup} />,
           },
           {
             key: 'a',
@@ -117,9 +117,9 @@ export function AiBackupTable({ rows, ...actions }: Props) {
             </Text>
             <Group gap="xs" wrap="wrap">
               <Text size="xs">Utama:</Text>
-              <AiBreakerBadge view={r.breaker?.primary} />
+              <AiBreakerBadge view={r.breaker.primary} />
               <Text size="xs">Cadangan:</Text>
-              <AiBreakerBadge view={r.breaker?.backup} />
+              <AiBreakerBadge view={r.breaker.backup} />
             </Group>
             <Actions row={r} {...actions} />
           </Stack>

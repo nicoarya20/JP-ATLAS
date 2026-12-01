@@ -24,10 +24,6 @@ const BASE = '/api/ai-providers';
 const ROLE = '?role=backup';
 
 export type { BreakerView };
-export type BreakerPair = { primary: BreakerView | null; backup: BreakerView | null };
-/** A feature row as the server sends it once C1 lands; `backup`/`breaker` are tolerated as missing. */
-export type FailoverRow = ProviderRow & { backup?: SlotView | null; breaker?: BreakerPair };
-export type FailoverOverview = Omit<AiProvidersOverview, 'features'> & { features: FailoverRow[] };
 
 export type FailoverEvent = {
   id: string;
@@ -53,9 +49,9 @@ export const fetchFailovers = (cursor?: string | null) => {
 };
 
 /** The backup slot of a feature shaped as a primary row, so the shared slot form can edit it. */
-export const backupAsRow = (row: FailoverRow): ProviderRow => ({
+export const backupAsRow = (row: ProviderRow): ProviderRow => ({
   ...row,
-  slot: row.backup ?? null,
+  slot: row.backup,
 });
 
 /** Save, test and delete of the backup slot with loading flags, toasts and the T2 delete confirmation. */

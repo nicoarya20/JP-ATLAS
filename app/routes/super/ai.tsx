@@ -9,11 +9,7 @@ import { AiBackupTable } from '~/components/ai-providers/AiBackupTable';
 import { AiFailoverPanel } from '~/components/ai-providers/AiFailoverPanel';
 import { AiProviderForm } from '~/components/ai-providers/AiProviderForm';
 import { AiProviderTable, EnvProviderCard } from '~/components/ai-providers/AiProviderTable';
-import {
-  backupAsRow,
-  type FailoverOverview,
-  useBackupActions,
-} from '~/components/ai-providers/ai-slot.api';
+import { backupAsRow, useBackupActions } from '~/components/ai-providers/ai-slot.api';
 import { PageHeader } from '~/components/ui/PageHeader';
 import {
   AI_PROVIDERS_KEY,
@@ -48,7 +44,7 @@ export default function AiProvidersPage({ loaderData }: Route.ComponentProps) {
     initialData: loaderData.overview,
     initialDataUpdatedAt: loaderData.loadedAt,
   });
-  const data = query.data as FailoverOverview;
+  const data = query.data;
   const backupRow = data.features.find((f) => f.feature === editingBackup);
   // Keep the open drawer pointing at the freshest row after a save or test refreshes the list.
   const openRow = editing

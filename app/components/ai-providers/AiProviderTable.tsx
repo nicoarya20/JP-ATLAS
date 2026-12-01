@@ -7,7 +7,6 @@ import { ADAPTER_LABEL } from '~/lib/ai-providers-presets';
 import { useTimeFormat } from '~/lib/time-format';
 import { AiBreakerBadge } from './AiBreakerBadge';
 import { AiSourceBadge } from './AiSourceBadge';
-import type { FailoverRow } from './ai-slot.api';
 
 type Props = {
   data: AiProvidersOverview;
@@ -117,7 +116,7 @@ export function AiProviderTable({ data, ...actions }: Props) {
           key: 'breaker',
           header: 'Status slot utama',
           hideBelow: 'md',
-          cell: (r) => <AiBreakerBadge view={(r as FailoverRow).breaker?.primary} />,
+          cell: (r) => <AiBreakerBadge view={r.breaker.primary} />,
         },
         {
           key: 'adapter',
