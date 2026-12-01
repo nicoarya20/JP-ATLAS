@@ -6,8 +6,8 @@ import type { AiProvidersOverview, ProviderRow } from '~/lib/ai-providers-api';
 import { ADAPTER_LABEL } from '~/lib/ai-providers-presets';
 import { useTimeFormat } from '~/lib/time-format';
 import { AiBreakerBadge } from './AiBreakerBadge';
-import type { FailoverRow } from './ai-slot.api';
 import { AiSourceBadge } from './AiSourceBadge';
+import type { FailoverRow } from './ai-slot.api';
 
 type Props = {
   data: AiProvidersOverview;

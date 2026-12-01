@@ -2,8 +2,9 @@
  * Role-aware client for the backup ("Cadangan") slot of /dev/ai and the failover event feed.
  * Mirrors `useAiProviderActions` (primary) but sends `?role=backup`.
  */
-import type { AiFeature } from '@server/ai/ai.features';
+
 import type { BreakerView } from '@server/ai/ai.breaker';
+import type { AiFeature } from '@server/ai/ai.features';
 import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { confirmAction } from '~/components/ui/confirmAction';
