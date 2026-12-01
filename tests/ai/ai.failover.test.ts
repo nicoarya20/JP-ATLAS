@@ -6,6 +6,18 @@ import { db } from '../../server/db';
 import { aiFailoverEvent } from '../../server/db/schema';
 
 const TURN = `fo-test-${crypto.randomUUID().slice(0, 8)}`;
+const POLL_MS = 25;
+const POLL_TRIES = 40;
+
+/** Polls the fire-and-forget insert instead of a long fixed sleep (test-hygiene rule). */
+async function eventsFor(turnId: string, min: number) {
+  let rows = await db.select().from(aiFailoverEvent).where(eq(aiFailoverEvent.turnId, turnId));
+  for (let i = 0; i < POLL_TRIES && rows.length < min; i++) {
+    await Bun.sleep(POLL_MS);
+    rows = await db.select().from(aiFailoverEvent).where(eq(aiFailoverEvent.turnId, turnId));
+  }
+  return rows;
+}
 
 afterAll(async () => {
   await db.delete(aiFailoverEvent).where(eq(aiFailoverEvent.turnId, TURN));
@@ -32,8 +44,7 @@ describe('recordFailover', () => {
       outcome: 'exhausted',
     });
     expect(r).toBeUndefined();
-    await Bun.sleep(150);
-    const rows = await db.select().from(aiFailoverEvent).where(eq(aiFailoverEvent.turnId, TURN));
+    const rows = await eventsFor(TURN, 1);
     expect(rows).toHaveLength(1);
     expect(rows[0]).toMatchObject({
       feature: 'task_draft',
@@ -53,7 +64,7 @@ describe('recordFailover', () => {
       httpStatus: null,
       outcome: 'recovered',
     });
-    await Bun.sleep(150);
+    await Bun.sleep(POLL_MS * 4);
     const rows = await db.select().from(aiFailoverEvent).where(eq(aiFailoverEvent.turnId, TURN));
     expect(rows.every((r) => r.fromSlotId !== 'no-such-slot')).toBe(true);
   });

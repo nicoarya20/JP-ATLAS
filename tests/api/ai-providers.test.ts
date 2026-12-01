@@ -218,6 +218,8 @@ describe('/api/ai-providers settings', () => {
   });
 
   test('audit rows carry feature, host and model but never the key', async () => {
+    // Earlier tests in this file write ai_provider.update rows for the same actor and model.
+    await db.delete(auditLog).where(eq(auditLog.actorId, actorId));
     await req('PUT', '/task_draft', { ...form, apiKey: PLAIN_KEY });
     await req('DELETE', '/task_draft');
     await Bun.sleep(50);
