@@ -1,5 +1,5 @@
 /** The single entry point for AI calls: quota, failover chain, breaker, adapter and ledger. */
-import { breakerAllow, breakerReport } from './ai.breaker';
+import { breakerAllow, breakerRelease, breakerReport } from './ai.breaker';
 import { type ChainCandidate, resolveChain } from './ai.chain';
 import { callTool } from './ai.client';
 import { type FailoverEventInput, failoverAllowed, recordFailover } from './ai.failover';
@@ -99,8 +99,10 @@ function allBrokenError(): AiUnavailableError {
   return new AiUnavailableError('network');
 }
 
-function failureOf(err: unknown): AiUnavailableError {
+/** The provider failure in `err`; anything else is rethrown after freeing the slot's probe. */
+function failureOf(err: unknown, slotId: string | null): AiUnavailableError {
   if (err instanceof AiUnavailableError) return err;
+  breakerRelease(slotId);
   throw err;
 }
 
@@ -127,7 +129,7 @@ export async function runTool(
       flushHops(ctx, hops, 'recovered');
       return { value, cfg: cand.cfg, usage };
     } catch (err) {
-      const e = failureOf(err);
+      const e = failureOf(err, cand.cfg.slotId);
       last = e;
       ledger(ctx, cand, attempt, startedAt, usage, { kind: e.reason, httpStatus: e.httpStatus });
       breakerReport(cand.cfg.slotId, { ok: false, kind: e.reason });
@@ -170,6 +172,7 @@ export async function* runStream(
       finished = true;
       if (opts.signal.aborted) {
         ledger(ctx, cand, attempt, startedAt, usage, 'aborted');
+        breakerRelease(cand.cfg.slotId);
       } else {
         ledger(ctx, cand, attempt, startedAt, usage, null);
         breakerReport(cand.cfg.slotId, { ok: true });
@@ -178,9 +181,10 @@ export async function* runStream(
       return;
     } catch (err) {
       finished = true;
-      const e = failureOf(err);
+      const e = failureOf(err, cand.cfg.slotId);
       if (opts.signal.aborted) {
         ledger(ctx, cand, attempt, startedAt, usage, 'aborted');
+        breakerRelease(cand.cfg.slotId);
         throw e;
       }
       last = e;
@@ -195,6 +199,7 @@ export async function* runStream(
       // The consumer stopped reading (generator closed early): still write the attempt.
       if (!finished) {
         ledger(ctx, cand, attempt, startedAt, usage, 'aborted');
+        breakerRelease(cand.cfg.slotId);
       }
     }
   }

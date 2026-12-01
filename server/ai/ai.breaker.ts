@@ -100,6 +100,13 @@ export function breakerReport(slotId: string | null, outcome: BreakerOutcome): v
   }
 }
 
+/** Frees a half-open probe that ended without an outcome (abort, early close, non-AI error). */
+export function breakerRelease(slotId: string | null): void {
+  if (slotId === null) return;
+  const e = store().get(slotId);
+  if (e) e.probing = false;
+}
+
 /** Current breaker state of one slot. */
 export function breakerView(slotId: string): BreakerView {
   const e = store().get(slotId);
