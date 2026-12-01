@@ -211,6 +211,9 @@ export function requiredScope(method: string, pathname: string): Scope | null {
   if (p.startsWith('/api/ops/reset')) return null;
   if (p.startsWith('/api/ops')) return read ? 'ops:read' : null;
   if (p.startsWith('/api/me')) return read ? 'me:read' : null;
+  // The assistant (D2) streams answers over a session and reads the caller's own data: no scope
+  // may reach it, whatever the method. Must stay before the generic `/api/app/` rule below.
+  if (p === '/api/app/assistant' || p.startsWith('/api/app/assistant/')) return null;
   // POST /api/app/tasks/draft (AI draft, A1) lands here on purpose: it saves nothing but spends the
   // provider quota, so a read-only key must not reach it. Its per-user rate limit applies to keys too.
   if (p.startsWith('/api/app/') || p === '/api/app') return read ? 'app:read' : 'app:write';
