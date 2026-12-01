@@ -1,4 +1,7 @@
 import { Alert, Button, Skeleton, Stack, Text } from '@mantine/core';
+import { getAiPolicy } from '@server/ai/ai.policy.repo';
+import { LIMITABLE_FEATURES, POLICY_ROLES } from '@server/ai/ai.policy.validate';
+import { DEFAULT_RANGE_DAYS, usageReport } from '@server/ai/ai.usage.report';
 import { requireRole } from '@server/guard';
 import { ROLES } from '@server/permissions';
 import { useQuery } from '@tanstack/react-query';
@@ -10,23 +13,37 @@ import { UsageChart } from '~/components/ai-usage/UsageChart';
 import { UsageErrors } from '~/components/ai-usage/UsageErrors';
 import { UsageStats } from '~/components/ai-usage/UsageStats';
 import { PageHeader } from '~/components/ui/PageHeader';
-import { AI_USAGE_KEY, fetchUsage } from '~/lib/ai-usage-api';
+import {
+  AI_USAGE_KEY,
+  fetchUsage,
+  type PolicyResponse,
+  type UsageReport,
+} from '~/lib/ai-usage-api';
 import { describeApiError } from '~/lib/http';
+import { toJson } from '~/lib/loader-json';
 import type { Route } from './+types/ai-usage';
 
 export function meta() {
   return [{ title: 'Pemakaian AI — Simple PM' }];
 }
 
-// The report API is the only source (the aggregates live behind /api/ai-providers/usage), so the
-// loader only guards and the page fetches on the client with skeletons.
 export async function loader({ request }: Route.LoaderArgs) {
   await requireRole(request, ROLES.SUPER_ADMIN);
-  return null;
+  const [report, policy] = await Promise.all([usageReport(DEFAULT_RANGE_DAYS), getAiPolicy()]);
+  return {
+    report: toJson<UsageReport>(report),
+    policy: toJson<PolicyResponse>({ policy, features: LIMITABLE_FEATURES, roles: POLICY_ROLES }),
+    loadedAt: Date.now(),
+  };
 }
 
-export default function AiUsagePage() {
-  const q = useQuery({ queryKey: AI_USAGE_KEY, queryFn: fetchUsage });
+export default function AiUsagePage({ loaderData }: Route.ComponentProps) {
+  const q = useQuery({
+    queryKey: AI_USAGE_KEY,
+    queryFn: fetchUsage,
+    initialData: loaderData.report,
+    initialDataUpdatedAt: loaderData.loadedAt,
+  });
   return (
     <Stack gap="md" p={{ base: 'sm', md: 'md' }} maw={1100}>
       <PageHeader
@@ -63,7 +80,7 @@ export default function AiUsagePage() {
       )}
       <UsageErrors />
       <PriceSection />
-      <PolicySection />
+      <PolicySection initial={loaderData.policy} loadedAt={loaderData.loadedAt} />
     </Stack>
   );
 }

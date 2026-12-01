@@ -34,8 +34,19 @@ import { describeApiError } from '~/lib/http';
 type Dict = 'featureDailyCalls' | 'assistantDailyMessages';
 
 /** "Batas" card: per-feature daily calls, global token cap, assistant limits, retention and tone. */
-export function PolicySection() {
-  const q = useQuery({ queryKey: AI_POLICY_KEY, queryFn: fetchPolicy });
+export function PolicySection({
+  initial,
+  loadedAt,
+}: {
+  initial: PolicyResponse;
+  loadedAt: number;
+}) {
+  const q = useQuery({
+    queryKey: AI_POLICY_KEY,
+    queryFn: fetchPolicy,
+    initialData: initial,
+    initialDataUpdatedAt: loadedAt,
+  });
   const save = usePolicyActions();
   const [form, setForm] = useState<PolicyFormState | null>(null);
   const data: PolicyResponse | undefined = q.data;
