@@ -57,7 +57,7 @@ export async function loader({ request }: Route.LoaderArgs) {
   return { ...auth, collapsed: getSidebarCollapsed(request), navBadges, ...(await frameInfo()) };
 }
 
-// Pinned to Indonesian: this area's pages are not translated yet (/dev stays Indonesian by owner decision), and a half-English shell would mix languages.
+// TODO(i18n): pinned to Indonesian because this area is not translated yet; a half-English shell would mix languages. Remove this wrapper when /dashboard is translated (HUTANG.md H-K1).
 function Frame({
   data,
   children,

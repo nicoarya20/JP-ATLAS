@@ -247,6 +247,17 @@ Dicatat dari run `run_515e4a543da2` (cabang induk `feature/ai-phase-bcd`, belum 
 | H-J7 | `ai_turn` tidak punya status `aborted`: jawaban yang dihentikan tersimpan `aborted` di `ai_message` dan ledger, tetapi `error` di `ai_turn` | D2 |
 | H-J8 | Alasan `breaker_open` baru punya teks Indonesia di uji koneksi; rute fitur (draf, rapat) masih menampilkan pesan "AI tidak tersedia" umum | koordinator |
 
+## H-K. Pilihan bahasa Indonesia/English (2 Des 2026)
+
+Dicatat dari cabang `feature/i18n-language` (Fase 1 langkah 1: infrastruktur, cangkang aplikasi, halaman Pengaturan).
+
+| ID | Sisa | Sumber |
+|---|---|---|
+| H-K1 | i18n: `/dashboard` belum diterjemahkan; `/dev` tetap berbahasa Indonesia atas keputusan pemilik. Layout `admin` dan `super` membungkus `AppFrame` dengan `LocaleProvider locale="id"` agar cangkangnya tidak setengah Inggris; wrapper `/dashboard` dilepas saat areanya diterjemahkan, wrapper `/dev` dipertahankan | keputusan pemilik |
+| H-K2 | Halaman `/app` selain Pengaturan (Beranda, Kotak masuk, Proyek, Tugas, Acara, Tim, Sampah, Asisten) masih Indonesia saja | rencana bertahap |
+| H-K3 | Kartu keamanan di dalam "Keamanan dan perangkat" (`app/components/profile/*`: kata sandi, sesi, riwayat masuk, akun tertaut, kunci API) dan pesan galat `profile-api.ts` belum diterjemahkan | langkah 1 |
+| H-K4 | `longDate(iso, locale)` dan `parseDateInput(text, locale)` sudah mengenal English, tetapi pemanggil `longDate` (TaskDraftCard, OutcomeCard, NotePhotoList) belum meneruskan bahasa karena layarnya belum diterjemahkan; `DateText`, `ChangelogTimeline`, dan jam relatif masih `id-ID` | langkah 1 |
+
 ---
 
 ## Urutan yang disarankan

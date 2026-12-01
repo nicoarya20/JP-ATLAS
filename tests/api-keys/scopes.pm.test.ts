@@ -282,6 +282,14 @@ describe('Trash delete routes (S6, P8 Q2)', () => {
   });
 });
 
+describe('own profile writes (language and text size)', () => {
+  test('PATCH /api/app/profile, which now carries locale, is denied to every API key', () => {
+    expect(isPmKeyDenied('PATCH', '/api/app/profile')).toBe(true);
+    expect(isPmKeyDenied('patch', '/api/app/profile/')).toBe(true);
+    expect(requiredScope('PATCH', '/api/app/profile')).toBeNull();
+  });
+});
+
 describe('notification switches (SET)', () => {
   test('a key may read its owner switches but never flip them', () => {
     expect(requiredScope('GET', '/api/app/profile/notifications')).toBe('app:read');
