@@ -184,9 +184,12 @@ describe('backup slot role', () => {
   });
 });
 
+const MAX_PAGES = 10_000;
+
 describe('GET /api/ai-providers/failovers', () => {
   const insert = async (n: number) => {
-    const base = Date.now() - 100_000;
+    // In the future so these rows are the newest even when other suites left events behind.
+    const base = Date.now() + 86_400_000;
     // Equal timestamps for the first two rows exercise the id tiebreak of the keyset.
     await db.insert(aiFailoverEvent).values(
       Array.from({ length: n }, (_, i) => ({
@@ -205,7 +208,8 @@ describe('GET /api/ai-providers/failovers', () => {
     await insert(5);
     const seen: string[] = [];
     let cursor: string | null = null;
-    for (let guard = 0; guard < 20; guard++) {
+    // The table is shared with other suites, so walk until the end instead of a fixed page count.
+    for (let guard = 0; guard < MAX_PAGES; guard++) {
       const q: string = `?limit=2${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ''}`;
       const res = await call('GET', `/failovers${q}`);
       expect(res.status).toBe(200);
