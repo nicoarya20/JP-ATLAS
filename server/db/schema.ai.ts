@@ -1,5 +1,5 @@
 /**
- * AI provider slots (ai_provider_slot), migration 0033. Provider, model and key live in the DB so a
+ * AI provider slots (ai_provider_slot), migration 0033; 0037 widens the feature CHECK with `assistant`. Provider, model and key live in the DB so a
  * super-admin can change them without a restart; the `SIMPLE_PM_AI*` env vars stay as the fallback.
  * The key is stored AES-GCM encrypted (see `server/ai/ai.crypto.ts`); this table never holds plaintext.
  */

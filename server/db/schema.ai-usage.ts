@@ -1,7 +1,7 @@
 /**
- * AI usage ledger, prices, policy and turns (migration 0035) plus failover events (0036). One `ai_usage_event` row per provider
- * attempt, written fire-and-forget after the call; it holds counts and timings only, never the prompt
- * or the answer. Daily quotas count these rows (and `ai_turn` for the assistant) in the team time zone.
+ * AI usage ledger, prices, policy and turns (migration 0035) plus failover events (0036). One
+ * `ai_usage_event` row per provider attempt, written fire-and-forget after the call; it holds counts
+ * and timings only, never the prompt or the answer. Daily quotas count these rows (and `ai_turn` for the assistant) in the team time zone.
  */
 import { sql } from 'drizzle-orm';
 import { bigint, check, index, integer, jsonb, numeric, pgTable, text } from 'drizzle-orm/pg-core';

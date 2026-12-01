@@ -109,7 +109,7 @@ describe('/api/ai-providers access', () => {
 });
 
 describe('/api/ai-providers settings', () => {
-  test('GET lists the five features without any key material', async () => {
+  test('GET lists the six features without any key material', async () => {
     const res = await req('GET', '/');
     expect(res.status).toBe(200);
     expect(res.body.features.map((f) => f.feature)).toEqual([
@@ -118,6 +118,7 @@ describe('/api/ai-providers settings', () => {
       'project_draft',
       'meeting_photo',
       'meeting_outcomes',
+      'assistant',
     ]);
     expect(res.body.masterKeyReady).toBe(true);
     expect(res.body.allowPrivateUrls).toBe(false);

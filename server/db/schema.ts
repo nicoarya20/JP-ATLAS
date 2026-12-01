@@ -4,6 +4,7 @@
  * working for the Better Auth adapter, introspection and every query module.
  */
 export * from './schema.ai';
+export * from './schema.ai-assistant';
 export * from './schema.ai-usage';
 export * from './schema.app';
 export * from './schema.auth';
