@@ -11,6 +11,7 @@ import * as streamMod from '../../server/ai/ai.stream';
 import { AiUnavailableError, type ResolvedAi } from '../../server/ai/ai.types';
 import { db } from '../../server/db';
 import { aiUsageEvent } from '../../server/db/schema.ai-usage';
+import { purgeOrphanFailoverSince } from '../support/ai.ledger-cleanup';
 
 const SECRET_PROMPT = 'RAHASIA-PROMPT-b1';
 const SECRET_ANSWER = 'RAHASIA-JAWABAN-b1';
@@ -20,6 +21,7 @@ const call = {
   tool: { name: 't', description: 'd', input_schema: { type: 'object' } },
 };
 let model: string;
+let startedAt: Date;
 const models: string[] = [];
 
 const cfgOf = (suffix: string): ResolvedAi => ({
@@ -56,12 +58,14 @@ const useChain = (...c: ReturnType<typeof cand>[]) =>
   spies.push(spyOn(chainMod, 'resolveChain').mockResolvedValue(c));
 
 beforeEach(() => {
+  startedAt = new Date();
   model = `b1-model-${crypto.randomUUID().slice(0, 8)}`;
   models.push(model);
 });
 afterEach(async () => {
   for (const s of spies) s.mockRestore();
   spies = [];
+  await purgeOrphanFailoverSince(startedAt);
   for (const m of models.splice(0)) {
     const all = await db.select().from(aiUsageEvent);
     for (const r of all.filter((x) => x.model.startsWith(m))) {
@@ -276,6 +280,7 @@ describe('runStream abort errors', () => {
       report,
       recordHop,
       spyOn(failoverMod, 'failoverAllowed').mockReturnValue(true),
+      // biome-ignore lint/correctness/useYield: stream mock must fail before yielding any chunk
       spyOn(streamMod, 'streamChat').mockImplementation(async function* () {
         n += 1;
         ac.abort();

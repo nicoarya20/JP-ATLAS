@@ -1,7 +1,12 @@
 import type { AssistantLink } from './assistant.dto';
 
 /** An item present in the facts handed to the model; `number` is the task's per-org number used by its route. */
-export type AssistantFact = { kind: 'task' | 'project'; id: string; label: string; number?: number };
+export type AssistantFact = {
+  kind: 'task' | 'project';
+  id: string;
+  label: string;
+  number?: number;
+};
 
 /** Answer text cleaned of markers plus the links to the items it really mentions. */
 export type LinkedAnswer = { text: string; links: AssistantLink[] };

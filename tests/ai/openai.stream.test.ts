@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, spyOn } from 'bun:test';
 import { streamOpenAiChat } from '../../server/ai/adapters/openai.stream';
-import { AiUnavailableError } from '../../server/ai/ai.types';
 import type { StreamEvent } from '../../server/ai/ai.stream.types';
+import { AiUnavailableError } from '../../server/ai/ai.types';
 
 const CFG = {
   apiKey: 'test-only-key', // test-only

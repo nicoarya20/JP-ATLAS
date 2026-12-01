@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'bun:test';
-import { buildRules, CORE_RULES, sanitizeTone, TONE_MAX_CHARS } from '../../server/assistant/assistant.rules';
+import {
+  buildRules,
+  CORE_RULES,
+  sanitizeTone,
+  TONE_MAX_CHARS,
+} from '../../server/assistant/assistant.rules';
 
 describe('buildRules', () => {
   it('keeps every core rule when the tone tries to override them', () => {

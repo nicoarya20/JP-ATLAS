@@ -14,6 +14,7 @@ import {
 } from '../../server/ai/meeting-photo.service';
 import { logger } from '../../server/logger';
 import { installProviderStub, jsonResponse } from '../support/ai';
+import { purgeEnvLedgerSince } from '../support/ai.ledger-cleanup';
 
 const BYTES = new TextEncoder().encode('fake-png-bytes'); // test-only
 const INPUT = { bytes: BYTES, mime: 'image/png' as const, eventTitle: 'Rapat mingguan' };
@@ -32,10 +33,12 @@ const answer = (input: unknown, extra: Record<string, unknown> = {}) =>
 const saved = process.env.SIMPLE_PM_AI;
 const infoSpy = spyOn(logger, 'info').mockImplementation(() => undefined);
 const warnSpy = spyOn(logger, 'warn').mockImplementation(() => undefined);
+const fileStart = new Date();
 beforeAll(() => {
   process.env.SIMPLE_PM_AI = 'test-key-not-real'; // test-only
 });
-afterAll(() => {
+afterAll(async () => {
+  await purgeEnvLedgerSince(fileStart, ['meeting_photo']);
   if (saved === undefined) delete process.env.SIMPLE_PM_AI;
   else process.env.SIMPLE_PM_AI = saved;
   infoSpy.mockRestore();

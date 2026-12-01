@@ -14,7 +14,10 @@ export type AssistantFactSet = { tool: string; rows: Record<string, unknown>[] }
 export function serializeFacts(sets: AssistantFactSet[]): string {
   if (sets.length === 0) return '(tidak ada data)';
   const text = sets
-    .map((s) => `# ${s.tool}\n${s.rows.length ? s.rows.map((r) => JSON.stringify(r)).join('\n') : '(kosong)'}`)
+    .map(
+      (s) =>
+        `# ${s.tool}\n${s.rows.length ? s.rows.map((r) => JSON.stringify(r)).join('\n') : '(kosong)'}`,
+    )
     .join('\n');
   return text.length > FACTS_MAX_CHARS ? `${text.slice(0, FACTS_MAX_CHARS)}\n(dipotong)` : text;
 }

@@ -36,10 +36,16 @@ describe('assistant-api', () => {
 
   test('listConversations maps items and passes the cursor', async () => {
     const calls = mockFetch(() =>
-      Response.json({ items: [{ id: 'c1', title: 'Tugas', lastMessageAt: 'x', extra: 1 }], nextCursor: 'n2' }),
+      Response.json({
+        items: [{ id: 'c1', title: 'Tugas', lastMessageAt: 'x', extra: 1 }],
+        nextCursor: 'n2',
+      }),
     );
     const page = await listConversations('a b');
-    expect(page).toEqual({ items: [{ id: 'c1', title: 'Tugas', lastMessageAt: 'x' }], nextCursor: 'n2' });
+    expect(page).toEqual({
+      items: [{ id: 'c1', title: 'Tugas', lastMessageAt: 'x' }],
+      nextCursor: 'n2',
+    });
     expect(calls[0].url).toBe('/api/app/assistant/conversations?cursor=a%20b');
   });
 
@@ -57,7 +63,13 @@ describe('assistant-api', () => {
       }),
     );
     const page = await listMessages('c1', 'k');
-    expect(page.items[0]).toEqual({ id: 'm1', role: 'user', content: 'hai', status: 'done', createdAt: 't' });
+    expect(page.items[0]).toEqual({
+      id: 'm1',
+      role: 'user',
+      content: 'hai',
+      status: 'done',
+      createdAt: 't',
+    });
     expect(calls[0].url).toBe('/api/app/assistant/conversations/c1/messages?cursor=k');
   });
 
@@ -69,7 +81,9 @@ describe('assistant-api', () => {
   });
 
   test('throws AssistantRequestError with the server message on non-ok', async () => {
-    mockFetch(() => Response.json({ error: 'Asisten nonaktif.', code: 'AI_DISABLED' }, { status: 403 }));
+    mockFetch(() =>
+      Response.json({ error: 'Asisten nonaktif.', code: 'AI_DISABLED' }, { status: 403 }),
+    );
     const err = await getAssistantStatus().catch((e) => e);
     expect(err).toBeInstanceOf(AssistantRequestError);
     expect(err).toMatchObject({ status: 403, code: 'AI_DISABLED', message: 'Asisten nonaktif.' });

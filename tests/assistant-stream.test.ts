@@ -1,10 +1,10 @@
 import { describe, expect, test } from 'bun:test';
-import type { AssistantSseEvent } from '../server/assistant/assistant.dto';
 import {
   AssistantRequestError,
   parseSseStream,
   streamAssistantMessage,
 } from '../app/lib/assistant-stream';
+import type { AssistantSseEvent } from '../server/assistant/assistant.dto';
 
 const enc = new TextEncoder();
 
@@ -34,14 +34,18 @@ describe('parseSseStream', () => {
     const full = sse('delta', { text: 'halo dunia' });
     const cut = full.indexOf('dunia') + 2;
     const body = streamOf([enc.encode(full.slice(0, cut)), enc.encode(full.slice(cut))]);
-    expect(await collect(parseSseStream(body))).toEqual([{ event: 'delta', data: { text: 'halo dunia' } }]);
+    expect(await collect(parseSseStream(body))).toEqual([
+      { event: 'delta', data: { text: 'halo dunia' } },
+    ]);
   });
 
   test('handles a multibyte character split between chunks', async () => {
     const bytes = enc.encode(sse('delta', { text: 'sudah €5' }));
     const euro = bytes.indexOf(0xe2);
     const body = streamOf([bytes.slice(0, euro + 1), bytes.slice(euro + 1)]);
-    expect(await collect(parseSseStream(body))).toEqual([{ event: 'delta', data: { text: 'sudah €5' } }]);
+    expect(await collect(parseSseStream(body))).toEqual([
+      { event: 'delta', data: { text: 'sudah €5' } },
+    ]);
   });
 
   test('yields several events from one chunk, in order', async () => {
@@ -64,7 +68,9 @@ describe('parseSseStream', () => {
   });
 
   test('passes an error event through', async () => {
-    const body = streamOf([enc.encode(sse('error', { code: 'AI_EMPTY_ANSWER', error: 'Kosong.' }))]);
+    const body = streamOf([
+      enc.encode(sse('error', { code: 'AI_EMPTY_ANSWER', error: 'Kosong.' })),
+    ]);
     expect(await collect(parseSseStream(body))).toEqual([
       { event: 'error', data: { code: 'AI_EMPTY_ANSWER', error: 'Kosong.' } },
     ]);
@@ -94,7 +100,9 @@ describe('parseSseStream', () => {
 
 describe('streamAssistantMessage', () => {
   const sseResponse = (text: string) =>
-    new Response(streamOf([enc.encode(text)]), { headers: { 'content-type': 'text/event-stream' } });
+    new Response(streamOf([enc.encode(text)]), {
+      headers: { 'content-type': 'text/event-stream' },
+    });
 
   test('POSTs JSON to the messages endpoint and yields events', async () => {
     let seen: { url: string; init: RequestInit } | undefined;
@@ -102,7 +110,9 @@ describe('streamAssistantMessage', () => {
       seen = { url, init };
       return sseResponse(sse('done', {}));
     }) as unknown as typeof fetch;
-    const events = await collect(streamAssistantMessage({ conversationId: 'c1', text: 'hai' }, undefined, fetchImpl));
+    const events = await collect(
+      streamAssistantMessage({ conversationId: 'c1', text: 'hai' }, undefined, fetchImpl),
+    );
     expect(events).toEqual([{ event: 'done', data: {} }]);
     expect(seen?.url).toBe('/api/app/assistant/messages');
     expect(seen?.init.method).toBe('POST');
@@ -112,8 +122,13 @@ describe('streamAssistantMessage', () => {
 
   test('throws a typed error for a JSON 400', async () => {
     const fetchImpl = (async () =>
-      Response.json({ error: 'Pesan kosong.', code: 'BAD_REQUEST' }, { status: 400 })) as unknown as typeof fetch;
-    const err = await collect(streamAssistantMessage({ text: '' }, undefined, fetchImpl)).catch((e) => e);
+      Response.json(
+        { error: 'Pesan kosong.', code: 'BAD_REQUEST' },
+        { status: 400 },
+      )) as unknown as typeof fetch;
+    const err = await collect(streamAssistantMessage({ text: '' }, undefined, fetchImpl)).catch(
+      (e) => e,
+    );
     expect(err).toBeInstanceOf(AssistantRequestError);
     expect(err).toMatchObject({ status: 400, code: 'BAD_REQUEST', message: 'Pesan kosong.' });
   });
@@ -121,14 +136,22 @@ describe('streamAssistantMessage', () => {
   test('keeps resetAt from a 403 AI_QUOTA_EXCEEDED', async () => {
     const resetAt = '2026-12-02T00:00:00.000Z';
     const fetchImpl = (async () =>
-      Response.json({ error: 'Batas harian habis.', code: 'AI_QUOTA_EXCEEDED', resetAt }, { status: 403 })) as unknown as typeof fetch;
-    const err = await collect(streamAssistantMessage({ text: 'x' }, undefined, fetchImpl)).catch((e) => e);
+      Response.json(
+        { error: 'Batas harian habis.', code: 'AI_QUOTA_EXCEEDED', resetAt },
+        { status: 403 },
+      )) as unknown as typeof fetch;
+    const err = await collect(streamAssistantMessage({ text: 'x' }, undefined, fetchImpl)).catch(
+      (e) => e,
+    );
     expect(err).toMatchObject({ status: 403, code: 'AI_QUOTA_EXCEEDED', resetAt });
   });
 
   test('throws when an ok response is not an event stream', async () => {
-    const fetchImpl = (async () => Response.json({ error: 'Salah.', code: 'WRONG' })) as unknown as typeof fetch;
-    const err = await collect(streamAssistantMessage({ text: 'x' }, undefined, fetchImpl)).catch((e) => e);
+    const fetchImpl = (async () =>
+      Response.json({ error: 'Salah.', code: 'WRONG' })) as unknown as typeof fetch;
+    const err = await collect(streamAssistantMessage({ text: 'x' }, undefined, fetchImpl)).catch(
+      (e) => e,
+    );
     expect(err).toMatchObject({ code: 'WRONG', message: 'Salah.' });
   });
 });
