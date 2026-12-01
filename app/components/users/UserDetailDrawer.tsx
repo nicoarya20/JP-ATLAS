@@ -164,7 +164,7 @@ export function UserDetailDrawer({ user, onClose, perms, actions }: Props) {
                       variant="light"
                       color={p === 'credential' ? 'gray' : 'indigo'}
                     >
-                      {p === 'credential' ? 'email & password' : p}
+                      {p === 'credential' ? 'email & kata sandi' : p}
                     </Badge>
                   ))
                 )}
