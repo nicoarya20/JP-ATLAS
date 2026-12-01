@@ -33,7 +33,7 @@ afterEach(async () => {
 });
 afterAll(async () => {
   fake.server.stop(true);
-  await db.delete(aiPolicy);
+  await db.delete(aiPolicy).where(eq(aiPolicy.id, 'singleton'));
   if (savedPolicy.length > 0) await db.insert(aiPolicy).values(savedPolicy);
   await teardownWorld(w);
   restoreEnv();

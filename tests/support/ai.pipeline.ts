@@ -8,7 +8,7 @@ import { db } from '../../server/db';
 import { aiProviderSlot, user } from '../../server/db/schema';
 import { aiFailoverEvent, aiUsageEvent } from '../../server/db/schema.ai-usage';
 
-export type Mode = 'ok' | '500' | '401' | 'slow';
+export type Mode = 'ok' | '500' | '401';
 const MASTER = 'SIMPLE_PM_AI_MASTER_KEY';
 const ENVKEY = 'SIMPLE_PM_AI';
 const saved = { master: process.env[MASTER], env: process.env[ENVKEY] };
@@ -28,7 +28,6 @@ export function startFakeProvider() {
       const mode = modes[seg] ?? '500';
       if (mode === '500') return new Response('{"error":"boom"}', { status: 500 });
       if (mode === '401') return new Response('{"error":"no"}', { status: 401 });
-      if (mode === 'slow') await Bun.sleep(5000);
       return Response.json({
         choices: [
           {

@@ -16,7 +16,7 @@ type Props = {
 export function MessageBubble({ author, text, links = [], stopped, onNavigate }: Props) {
   const mine = author === 'user';
   return (
-    <Group justify={mine ? 'flex-end' : 'flex-start'} wrap="nowrap">
+    <Group justify={mine ? 'flex-end' : 'flex-start'} wrap="nowrap" miw={0}>
       <Paper
         withBorder={!mine}
         p="sm"

@@ -41,7 +41,7 @@ export async function purgeUsageForUser(userId: string) {
 
 /** Deletes env-key (slot-less, user-less) ledger rows of `features` written since `since`; waits for fire-and-forget writes. */
 export async function purgeEnvLedgerSince(since: Date, features: readonly string[]) {
-  await Bun.sleep(150);
+  await Bun.sleep(100);
   const f = features as never[];
   await db
     .delete(aiUsageEvent)

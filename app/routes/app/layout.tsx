@@ -70,7 +70,7 @@ function Frame({
       bell={<NotificationBell count={counts.action} infoUnread={counts.infoUnread} />}
       search={<GlobalSearch nav={NAV_GROUPS} scopes={SEARCH_SCOPES} />}
       actions={
-        <Group gap="xs" wrap="nowrap">
+        <Group gap="xs" wrap="nowrap" miw={0}>
           <AssistantButton />
           <QuickCreateMenu canCreateProject={data.canCreateProject} />
         </Group>

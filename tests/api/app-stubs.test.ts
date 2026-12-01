@@ -36,6 +36,8 @@ const FILLED = [
   'taskDetailApi',
   'eventsApi',
   'eventTrashApi',
+  // Phase D: the /app assistant (status, conversations, streamed messages).
+  'assistantApi',
 ];
 
 /** Modules that already predate the no-Drizzle rule; new ones must not join this list. */
@@ -126,7 +128,7 @@ describe('module hygiene', () => {
   });
 
   test.each([
-    ['app.ts', 62], // 60 until the Beranda added an import and a mount; the leave assembler left in P14 CU-02
+    ['app.ts', 64], // 60 until the Beranda added an import and a mount; the leave assembler left in P14 CU-02; +2 for the Phase D assistant mount
     ['app-context.ts', 90],
     ['app-common.ts', 80],
     ['app-projects.ts', 150],

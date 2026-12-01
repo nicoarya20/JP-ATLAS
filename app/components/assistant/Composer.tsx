@@ -56,7 +56,7 @@ export function Composer({ streaming, blockedReason, error, onSend, onStop, onRe
           }
         }}
       />
-      <Group justify="space-between" wrap="nowrap">
+      <Group justify="space-between" wrap="nowrap" miw={0}>
         <Text size="xs" c="dimmed">
           {text.length}/{ASSISTANT_MAX_TEXT}
         </Text>
