@@ -181,12 +181,13 @@ export async function* runStream(
       return;
     } catch (err) {
       finished = true;
-      const e = failureOf(err, cand.cfg.slotId);
       if (opts.signal.aborted) {
+        // Any error after an abort (a raw AbortError included) still owes its ledger row.
         ledger(ctx, cand, attempt, startedAt, usage, 'aborted');
         breakerRelease(cand.cfg.slotId);
-        throw e;
+        throw err;
       }
+      const e = failureOf(err, cand.cfg.slotId);
       last = e;
       ledger(ctx, cand, attempt, startedAt, usage, { kind: e.reason, httpStatus: e.httpStatus });
       breakerReport(cand.cfg.slotId, { ok: false, kind: e.reason });
