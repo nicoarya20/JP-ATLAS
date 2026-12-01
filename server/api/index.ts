@@ -16,6 +16,7 @@ import { primeTeamTimeZone } from '../settings-team-zone';
 import { startOverdueCardScheduler } from '../task/task-overdue.scheduler';
 import { startTrashPurgeScheduler } from '../trash/trash.scheduler';
 import { adminApi } from './admin';
+import { aiOpsApi } from './ai-ops';
 import { aiProvidersApi } from './ai-providers';
 import { aiProvidersTestApi } from './ai-providers.test-call';
 import { analyticsApi } from './analytics';
@@ -104,6 +105,8 @@ export const api = new Elysia({ prefix: '/api' })
   .use(settingsOpsApi)
   // Operational tools (status, MCP catalog, cache resets) — super-admin only.
   .use(opsApi)
+  // AI usage, prices, policy and failovers: before aiProvidersApi so `/:feature` cannot shadow them.
+  .use(aiOpsApi)
   // AI provider slots: provider, model and encrypted key per feature (super-admin only).
   .use(aiProvidersApi)
   .use(aiProvidersTestApi)
