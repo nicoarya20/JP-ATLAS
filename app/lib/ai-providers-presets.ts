@@ -1,5 +1,5 @@
 /** Provider presets of the AI settings form: what each one prefills (the owner can still edit every field). */
-import type { AiAdapter, AiFeature, AiPreset } from '@server/ai/ai.features';
+import { AI_PRESETS, type AiAdapter, type AiFeature, type AiPreset } from '@server/ai/ai.features';
 
 export type PresetDefaults = {
   label: string;
@@ -76,6 +76,29 @@ export function presetDefaultsFor(preset: AiPreset, feature: AiFeature): PresetD
     (feature === 'meeting_audio' ? AUDIO_PRESET_DEFAULTS[preset] : undefined) ??
     PRESET_DEFAULTS[preset]
   );
+}
+
+/** Provider choices of a speech-to-text slot, Groq first (the default). */
+export const AUDIO_PRESETS: AiPreset[] = ['groq', 'openai', 'custom'];
+
+/** Longest timeout (ms) a speech-to-text slot accepts; other slots stop at 60 s. */
+export const AUDIO_TIMEOUT_MAX_MS = 300_000;
+export const CHAT_TIMEOUT_MAX_MS = 60_000;
+
+/** Hint under the provider picker of a speech-to-text slot. */
+export const AUDIO_PRESET_HINT: Partial<Record<AiPreset, string>> = {
+  custom:
+    'Server whisper lokal, key opsional. Contoh: http://localhost:8080/v1 untuk whisper-server --inference-path /v1/audio/transcriptions',
+};
+
+/** Presets the picker offers for `feature`. */
+export function presetsFor(feature: AiFeature): AiPreset[] {
+  return feature === 'meeting_audio' ? AUDIO_PRESETS : [...AI_PRESETS];
+}
+
+/** First preset a new slot of `feature` starts with. */
+export function defaultPresetFor(feature: AiFeature): AiPreset {
+  return feature === 'meeting_audio' ? 'groq' : 'anthropic';
 }
 
 /** Extra line under the preset picker; only the custom (gateway/proxy) preset has one. */

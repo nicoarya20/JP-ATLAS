@@ -13,7 +13,7 @@ import {
   TextInput,
 } from '@mantine/core';
 import { endpointUrl } from '@server/ai/ai.endpoint';
-import { AI_ADAPTERS, AI_PRESETS, type AiAdapter, type AiPreset } from '@server/ai/ai.features';
+import { AI_ADAPTERS, type AiAdapter, type AiFeature, type AiPreset } from '@server/ai/ai.features';
 import { useState } from 'react';
 import { FiAlertTriangle, FiInfo } from 'react-icons/fi';
 import type {
@@ -24,9 +24,15 @@ import type {
 } from '~/lib/ai-providers-api';
 import {
   ADAPTER_LABEL,
+  AUDIO_PRESET_HINT,
+  AUDIO_TIMEOUT_MAX_MS,
   AUTH_HEADER_OPTIONS,
+  CHAT_TIMEOUT_MAX_MS,
+  defaultPresetFor,
   PRESET_DEFAULTS,
   PRESET_HINT,
+  presetDefaultsFor,
+  presetsFor,
 } from '~/lib/ai-providers-presets';
 
 type Actions = ReturnType<typeof useAiProviderActions>;
@@ -49,7 +55,8 @@ function sameOrigin(a: string, b: string): boolean {
 }
 
 const MASTER_KEY_HELP = 'openssl rand -base64 32';
-const presetOptions = AI_PRESETS.map((p) => ({ value: p, label: PRESET_DEFAULTS[p].label }));
+const presetOptionsFor = (feature: AiFeature) =>
+  presetsFor(feature).map((p) => ({ value: p, label: PRESET_DEFAULTS[p].label }));
 const adapterOptions = AI_ADAPTERS.map((a) => ({ value: a, label: ADAPTER_LABEL[a] }));
 
 function initialForm(row: ProviderRow): SlotForm {
@@ -66,19 +73,21 @@ function initialForm(row: ProviderRow): SlotForm {
       enabled: slot.enabled,
     };
   }
-  const { adapter, baseUrl, model } = PRESET_DEFAULTS.anthropic;
-  return { preset: 'anthropic', adapter, baseUrl, model, enabled: true };
+  const preset = defaultPresetFor(row.feature);
+  const { adapter, baseUrl, model } = presetDefaultsFor(preset, row.feature);
+  return { preset, adapter, baseUrl, model, enabled: true };
 }
 
 function FormBody({ row, data, actions, onClose }: Omit<Props, 'row'> & { row: ProviderRow }) {
   const [form, setForm] = useState<SlotForm>(() => initialForm(row));
   const patch = (p: Partial<SlotForm>) => setForm((f) => ({ ...f, ...p }));
   const slot = row.slot;
+  const audio = row.feature === 'meeting_audio';
   const locked = !data.masterKeyReady;
   const incomplete = !form.baseUrl.trim() || !form.model.trim();
   const pickPreset = (value: string | null) => {
     if (!value) return;
-    const d = PRESET_DEFAULTS[value as AiPreset];
+    const d = presetDefaultsFor(value as AiPreset, row.feature);
     patch({ preset: value as AiPreset, adapter: d.adapter, baseUrl: d.baseUrl, model: d.model });
   };
   const payload = (): SlotForm => ({
@@ -97,7 +106,7 @@ function FormBody({ row, data, actions, onClose }: Omit<Props, 'row'> & { row: P
       ? 'Base URL berubah — masukkan key baru untuk alamat ini'
       : slot?.hasKey
         ? `Tersimpan (••••${slot.keyLast4}) — kosongkan untuk mempertahankan`
-        : PRESET_DEFAULTS[form.preset].keyOptional
+        : presetDefaultsFor(form.preset, row.feature).keyOptional
           ? 'Opsional untuk model lokal'
           : 'Tempel key dari penyedia';
 
@@ -133,10 +142,20 @@ function FormBody({ row, data, actions, onClose }: Omit<Props, 'row'> & { row: P
           </Text>
         </Alert>
       )}
+      {audio && (
+        <Alert color="atlas" variant="light" icon={<FiInfo size="1.25em" aria-hidden />}>
+          <Text size="sm">
+            Suara rapat mengubah rekaman rapat jadi teks. Model chat tidak bisa dipakai di sini.
+            {row.active === 'env'
+              ? ' Slot ini kosong, jadi Groq dari GROQ_API_KEY di .env sedang dipakai.'
+              : ' Bila slot kosong dan GROQ_API_KEY ada di .env, Groq dipakai.'}
+          </Text>
+        </Alert>
+      )}
       <Select
         label="Penyedia"
-        description={PRESET_HINT[form.preset]}
-        data={presetOptions}
+        description={audio ? AUDIO_PRESET_HINT[form.preset] : PRESET_HINT[form.preset]}
+        data={presetOptionsFor(row.feature)}
         value={form.preset}
         onChange={pickPreset}
         allowDeselect={false}
@@ -144,12 +163,16 @@ function FormBody({ row, data, actions, onClose }: Omit<Props, 'row'> & { row: P
       />
       <Select
         label="Adapter"
-        description="Protokol yang dipakai penyedia ini."
+        description={
+          audio
+            ? 'Tetap OpenAI Transcriptions untuk Suara rapat.'
+            : 'Protokol yang dipakai penyedia ini.'
+        }
         data={adapterOptions}
         value={form.adapter}
         onChange={(v) => v && patch({ adapter: v as AiAdapter })}
         allowDeselect={false}
-        disabled={locked}
+        disabled={locked || audio}
       />
       <Select
         label="Header otentikasi"
@@ -209,26 +232,29 @@ function FormBody({ row, data, actions, onClose }: Omit<Props, 'row'> & { row: P
       <Group grow align="flex-start">
         <NumberInput
           label="Timeout (ms)"
+          description={audio ? 'Rekaman panjang butuh waktu; maksimal 300 detik.' : undefined}
           placeholder="Bawaan"
           min={1000}
-          max={60000}
+          max={audio ? AUDIO_TIMEOUT_MAX_MS : CHAT_TIMEOUT_MAX_MS}
           step={1000}
           allowDecimal={false}
           value={form.timeoutMs ?? ''}
           onChange={(v) => patch({ timeoutMs: v === '' ? null : Number(v) })}
           disabled={locked}
         />
-        <NumberInput
-          label="Maks token"
-          placeholder="Bawaan"
-          min={1}
-          max={8000}
-          step={500}
-          allowDecimal={false}
-          value={form.maxTokens ?? ''}
-          onChange={(v) => patch({ maxTokens: v === '' ? null : Number(v) })}
-          disabled={locked}
-        />
+        {!audio && (
+          <NumberInput
+            label="Maks token"
+            placeholder="Bawaan"
+            min={1}
+            max={8000}
+            step={500}
+            allowDecimal={false}
+            value={form.maxTokens ?? ''}
+            onChange={(v) => patch({ maxTokens: v === '' ? null : Number(v) })}
+            disabled={locked}
+          />
+        )}
       </Group>
       <Switch
         label="Slot aktif"
