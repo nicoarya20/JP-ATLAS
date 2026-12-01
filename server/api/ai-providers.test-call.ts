@@ -71,6 +71,7 @@ export const aiProvidersTestApi = new Elysia({ prefix: '/ai-providers' }).post(
               maxTokens: form.maxTokens ?? saved?.maxTokens ?? DEFAULT_AI_MAX_TOKENS,
             },
             feature,
+            user.id,
           )
         : { ok: false, latencyMs: 0, reason: 'Key belum diisi atau tidak bisa dibuka' };
 
