@@ -33,7 +33,7 @@ const EXPECTED: Record<string, readonly (string | number)[]> = {
   EVENT_NOTE_WRITABLE_STATUSES: ['draft', 'confirmed'],
   EVENT_OUTCOME_KINDS: ['task', 'decision', 'info', 'question'],
   EVENT_OUTCOME_STATUSES: ['draft', 'confirmed', 'discarded'],
-  EVENT_NOTE_SOURCE_KINDS: ['photo'],
+  EVENT_NOTE_SOURCE_KINDS: ['photo', 'audio'],
   EVENT_NOTE_SOURCE_STATUSES: ['pending', 'done', 'failed'],
   EVENT_REMINDER_OFFSETS_MIN: [1440, 30],
   // S5a-01 (P10 L5-01): enums of the project plan tables, see migration 0019.
