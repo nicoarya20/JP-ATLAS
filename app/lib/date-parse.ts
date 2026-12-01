@@ -1,9 +1,11 @@
 import type { DateStringValue } from '@mantine/dates';
 import dayjs from 'dayjs';
-// The locale file must stay in sync with DATES_LOCALE; a static path is the only way to load it.
+// The locale files must stay in sync with dayjsLocale(); a static path is the only way to load them.
+import 'dayjs/locale/en-gb';
 import 'dayjs/locale/id';
 import customParseFormat from 'dayjs/plugin/customParseFormat';
-import { DATES_LOCALE } from './date-config';
+import { dayjsLocale } from '~/i18n/format';
+import type { Locale } from '~/i18n/types';
 
 dayjs.extend(customParseFormat);
 
@@ -34,18 +36,18 @@ const normalize = (value: string) =>
     .replace(/[a-z]+/gi, (word) => word[0].toUpperCase() + word.slice(1).toLowerCase());
 
 /**
- * Parses a date typed into a DateInput, returning `YYYY-MM-DD` or `null` for anything unparseable.
+ * Parses a date typed into a DateInput (month names in the active language: "2 Desember 2026" or "2 December 2026"), returning `YYYY-MM-DD` or `null` for anything unparseable.
  *
  * Strict by design: a half-typed value (`2`, `25 Okt`) and a date that does not exist
  * (`31 Februari 2026`) both yield `null`, which makes the input keep the user's text instead of
  * locking in a wrong date. There is deliberately no `new Date(value)` fallback — `new Date('2')`
  * is 1 February 2001 in V8, which is how a keystroke used to become a silently saved wrong date.
  */
-export function parseDateInput(value: string): DateStringValue | null {
+export function parseDateInput(value: string, locale: Locale = 'id'): DateStringValue | null {
   const text = normalize(value);
   if (!text) return null;
   for (const format of ACCEPTED_FORMATS) {
-    const parsed = dayjs(text, format, DATES_LOCALE, true);
+    const parsed = dayjs(text, format, dayjsLocale(locale), true);
     if (parsed.isValid()) return parsed.format('YYYY-MM-DD');
   }
   return null;

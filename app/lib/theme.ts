@@ -1,5 +1,7 @@
 import { createTheme, DEFAULT_THEME, type MantineBreakpointsValues, rem } from '@mantine/core';
+import type { Locale } from '~/i18n/types';
 import { themeComponents } from './theme-components';
+import { dateInputDefaultsFor } from './theme-date-input';
 import { STATUS_COLORS } from './theme-palette';
 import { FONT_FAMILY, RADIUS, SPACING, TYPE } from './theme-tokens';
 
@@ -18,7 +20,7 @@ export function scaleBreakpoints(scale: number): MantineBreakpointsValues {
  * Builds the accessible Mantine theme for one text scale (1 = Normal). `theme.scale` is the only
  * scaling mechanism: no manual `--mantine-scale`, no `html{font-size}`, no CSS `zoom` (X1 D2).
  */
-export function buildTheme(scale: number) {
+export function buildTheme(scale: number, locale: Locale = 'id') {
   if (!Number.isFinite(scale) || scale <= 0) {
     throw new RangeError(`Text scale must be a positive finite number, received ${scale}`);
   }
@@ -63,6 +65,7 @@ export function buildTheme(scale: number) {
       },
     },
     respectReducedMotion: true,
-    components: themeComponents,
+    // Date inputs parse typed month names in the active language.
+    components: { ...themeComponents, DateInput: dateInputDefaultsFor(locale) },
   });
 }

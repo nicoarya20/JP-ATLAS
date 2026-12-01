@@ -82,3 +82,23 @@ describe('theme default', () => {
     expect(defaults?.dateParser?.('2')).toBeNull();
   });
 });
+
+describe('parseDateInput — active language', () => {
+  test('reads English month names with the English locale', () => {
+    expect(parseDateInput('2 December 2026', 'en')).toBe('2026-12-02');
+    expect(parseDateInput('2 dec 2026', 'en')).toBe('2026-12-02');
+    expect(parseDateInput('25 October 2026', 'en')).toBe('2026-10-25');
+  });
+
+  test('reads Indonesian month names with the Indonesian locale (the default)', () => {
+    expect(parseDateInput('2 Desember 2026', 'id')).toBe('2026-12-02');
+    expect(parseDateInput('2 Desember 2026')).toBe('2026-12-02');
+  });
+
+  test('does not accept the other language and keeps numeric formats in both', () => {
+    expect(parseDateInput('2 December 2026', 'id')).toBeNull();
+    expect(parseDateInput('2 Desember 2026', 'en')).toBeNull();
+    expect(parseDateInput('02/12/2026', 'en')).toBe('2026-12-02');
+    expect(parseDateInput('2026-12-02', 'en')).toBe('2026-12-02');
+  });
+});

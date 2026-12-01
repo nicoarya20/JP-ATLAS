@@ -100,6 +100,13 @@ describe('storyToValues (AI unavailable)', () => {
   });
 });
 
+describe('longDate in English', () => {
+  it('writes "9 October 2026" (en-GB) when asked for English', () => {
+    expect(longDate('2026-10-09', 'en')).toBe('9 October 2026');
+    expect(longDate('2026-12-02', 'id')).toBe('2 Desember 2026');
+  });
+});
+
 describe('longDate', () => {
   it('writes D MMMM YYYY in Indonesian', () => {
     expect(longDate('2026-10-08')).toBe('8 Oktober 2026');

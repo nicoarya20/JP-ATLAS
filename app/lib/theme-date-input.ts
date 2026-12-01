@@ -1,5 +1,6 @@
 import type { MantineThemeComponents } from '@mantine/core';
 import { CALENDAR_DATE_MAX, CALENDAR_DATE_MIN } from '@server/metrics/dates';
+import type { Locale } from '~/i18n/types';
 import { parseDateInput } from './date-parse';
 
 /**
@@ -12,11 +13,16 @@ import { parseDateInput } from './date-parse';
  *   "25 Oktober 2026" is already a valid date (1 February 2001) and gets locked in on blur. The
  *   strict parser returns `null` for partial input, so the typed text survives until it is real.
  */
-export const dateInputDefaults: MantineThemeComponents[string] = {
-  defaultProps: {
-    size: 'sm',
-    minDate: CALENDAR_DATE_MIN,
-    maxDate: CALENDAR_DATE_MAX,
-    dateParser: parseDateInput,
-  },
-};
+export function dateInputDefaultsFor(locale: Locale): MantineThemeComponents[string] {
+  return {
+    defaultProps: {
+      size: 'sm',
+      minDate: CALENDAR_DATE_MIN,
+      maxDate: CALENDAR_DATE_MAX,
+      dateParser: (value: string) => parseDateInput(value, locale),
+    },
+  };
+}
+
+/** Indonesian defaults, the static theme's value. */
+export const dateInputDefaults = dateInputDefaultsFor('id');

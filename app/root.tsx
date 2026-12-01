@@ -131,7 +131,10 @@ export default function App({ loaderData }: Route.ComponentProps) {
   if (typeof window !== 'undefined') setTeamTimeZone(loaderData.teamTimeZone);
   useEffect(rememberTimeZone, []);
   // Memoised: a new theme object per render would re-resolve every CSS variable.
-  const theme = useMemo(() => buildTheme(TEXT_SCALE[loaderData.textSize]), [loaderData.textSize]);
+  const theme = useMemo(
+    () => buildTheme(TEXT_SCALE[loaderData.textSize], loaderData.locale),
+    [loaderData.textSize, loaderData.locale],
+  );
   return (
     <LocaleProvider locale={loaderData.locale}>
       <QueryProvider>

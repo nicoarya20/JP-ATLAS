@@ -5,7 +5,8 @@
 import { TASK_DRAFT_TEXT_MAX } from '@server/ai/task-draft.limits';
 import type { TaskDraft } from '@server/ai/task-draft.types';
 import { TASK_DESCRIPTION_MAX, TASK_TITLE_MAX } from '@server/task/task.limits';
-import { DATES_LOCALE } from '~/lib/date-config';
+import { localeTag } from '~/i18n/format';
+import type { Locale } from '~/i18n/types';
 import { WRITE_COPY as COPY } from './task-draft.copy';
 import { newTaskValues, type TaskFormValues } from './task-form';
 
@@ -58,14 +59,23 @@ export function storyToValues(
   };
 }
 
-const dateFmt = new Intl.DateTimeFormat(DATES_LOCALE, {
-  day: 'numeric',
-  month: 'long',
-  year: 'numeric',
-  timeZone: 'UTC', // the calendar date is already decided; a zone would move the day
-});
+const dateFormats = new Map<Locale, Intl.DateTimeFormat>();
 
-/** "9 Oktober 2026" (`D MMMM YYYY`, as the form's date input) for a `YYYY-MM-DD` date. */
-export function longDate(iso: string): string {
-  return dateFmt.format(new Date(`${iso}T00:00:00Z`));
+function dateFmt(locale: Locale): Intl.DateTimeFormat {
+  let fmt = dateFormats.get(locale);
+  if (!fmt) {
+    fmt = new Intl.DateTimeFormat(localeTag(locale), {
+      day: 'numeric',
+      month: 'long',
+      year: 'numeric',
+      timeZone: 'UTC', // the calendar date is already decided; a zone would move the day
+    });
+    dateFormats.set(locale, fmt);
+  }
+  return fmt;
+}
+
+/** "9 Oktober 2026" (English: "9 October 2026"; `D MMMM YYYY`, as the form's date input) for a `YYYY-MM-DD` date. */
+export function longDate(iso: string, locale: Locale = 'id'): string {
+  return dateFmt(locale).format(new Date(`${iso}T00:00:00Z`));
 }
