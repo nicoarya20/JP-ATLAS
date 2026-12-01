@@ -4,6 +4,8 @@
  * equivalent); this adapter appends only `/chat/completions`. Prompt builders keep the
  * Anthropic-style `ToolCall`; it is translated here. Failures never carry content or provider bodies.
  */
+
+import { chatUrl } from '../ai.endpoint';
 import type {
   AiAdapter,
   AiUsage,
@@ -15,7 +17,6 @@ import type {
 import { AiUnavailableError } from '../ai.types';
 import { limitsOf, postJson, readJson, throwIfNotOk } from './http';
 
-const CHAT_PATH = '/chat/completions';
 const OPENAI_HOST = 'api.openai.com';
 
 type ChatResponse = {
@@ -53,6 +54,14 @@ function tokenField(baseUrl: string): 'max_completion_tokens' | 'max_tokens' {
   }
 }
 
+/** The key in the header the slot chose (bearer unless `x-api-key`); no header when keyless. */
+function keyHeader(cfg: CallConfig): Record<string, string> {
+  if (!cfg.apiKey) return {};
+  return cfg.auth === 'x-api-key'
+    ? { 'x-api-key': cfg.apiKey }
+    : { authorization: `Bearer ${cfg.apiKey}` };
+}
+
 /** Sends one request and returns the parsed arguments of the forced function call. */
 export async function callOpenAiTool(
   cfg: CallConfig,
@@ -63,8 +72,8 @@ export async function callOpenAiTool(
   const { timeoutMs, maxTokens } = limitsOf(cfg, opts);
   const { name, description, input_schema } = call.tool;
   const res = await postJson(
-    `${cfg.baseUrl}${CHAT_PATH}`,
-    cfg.apiKey ? { authorization: `Bearer ${cfg.apiKey}` } : {},
+    chatUrl(cfg.baseUrl),
+    keyHeader(cfg),
     {
       model: cfg.model,
       [tokenField(cfg.baseUrl)]: maxTokens,

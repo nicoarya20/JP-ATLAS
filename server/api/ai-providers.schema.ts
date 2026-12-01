@@ -2,6 +2,7 @@
 import { type TSchema, t } from 'elysia';
 import { MAX_AI_MAX_TOKENS, MAX_AI_TIMEOUT_MS } from '../ai/ai.config';
 import { AI_ADAPTERS, AI_FEATURES, AI_PRESETS } from '../ai/ai.features';
+import { AI_AUTH_HEADERS } from '../ai/ai.key-policy';
 
 // Same literal-union helper as app-tasks.schema.ts (cast keeps the literal type a mapped `t.Union` loses).
 const literals = <const T extends string>(values: readonly T[]) =>
@@ -14,6 +15,7 @@ const BASE_FIELDS = {
   adapter: literals(AI_ADAPTERS),
   baseUrl: t.String({ minLength: 1, maxLength: 500 }),
   model: t.String({ minLength: 1, maxLength: 200 }),
+  authHeader: t.Optional(t.Nullable(literals(AI_AUTH_HEADERS))),
   apiKey: t.Optional(t.String({ maxLength: 500 })),
   timeoutMs: t.Optional(t.Nullable(t.Integer({ minimum: 1000, maximum: MAX_AI_TIMEOUT_MS }))),
   maxTokens: t.Optional(t.Nullable(t.Integer({ minimum: 1, maximum: MAX_AI_MAX_TOKENS }))),
@@ -32,6 +34,7 @@ export const TestBody = t.Optional(
     adapter: t.Optional(BASE_FIELDS.adapter),
     baseUrl: t.Optional(BASE_FIELDS.baseUrl),
     model: t.Optional(BASE_FIELDS.model),
+    authHeader: BASE_FIELDS.authHeader,
     apiKey: BASE_FIELDS.apiKey,
     timeoutMs: BASE_FIELDS.timeoutMs,
     maxTokens: BASE_FIELDS.maxTokens,

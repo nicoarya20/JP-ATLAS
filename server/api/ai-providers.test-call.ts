@@ -4,7 +4,12 @@ import { allowPrivateUrls, checkBaseUrl } from '../ai/ai.base-url';
 import { DEFAULT_AI_MAX_TOKENS, DEFAULT_AI_TIMEOUT_MS } from '../ai/ai.config';
 import { decryptKey } from '../ai/ai.crypto';
 import { AI_FEATURE_LABEL, type AiFeature } from '../ai/ai.features';
-import { isKeylessAllowed, KEY_REQUIRED_MESSAGE, sameOrigin } from '../ai/ai.key-policy';
+import {
+  authHeaderFor,
+  isKeylessAllowed,
+  KEY_REQUIRED_MESSAGE,
+  sameOrigin,
+} from '../ai/ai.key-policy';
 import { checkTestRate, runProviderTest } from '../ai/ai.provider-test';
 import { getSlot, recordTest } from '../ai/ai.slots.repo';
 import { AUDIT_ACTIONS, audit } from '../audit';
@@ -54,7 +59,11 @@ export const aiProvidersTestApi = new Elysia({ prefix: '/ai-providers' }).post(
               adapter,
               provider: preset === 'openrouter' ? 'openrouter' : 'anthropic',
               keyRecognized: true,
-              auth: preset === 'anthropic' ? 'x-api-key' : 'bearer',
+              auth: authHeaderFor({
+                adapter,
+                preset,
+                authHeader: form.authHeader === undefined ? saved?.authHeader : form.authHeader,
+              }),
               apiKey: credential,
               baseUrl: baseUrl.replace(/\/+$/, ''),
               model,

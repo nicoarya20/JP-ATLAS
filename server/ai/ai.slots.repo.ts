@@ -19,6 +19,8 @@ export type SlotInput = {
   apiKey?: string;
   /** Remove the stored key (ignored when `apiKey` is given). */
   clearKey?: boolean;
+  /** Header the key is sent in; null/omitted = automatic. */
+  authHeader?: 'x-api-key' | 'bearer' | null;
   timeoutMs?: number | null;
   maxTokens?: number | null;
   enabled?: boolean;
@@ -69,6 +71,7 @@ export async function upsertSlot(input: SlotInput, actorId: string): Promise<AiP
     preset: input.preset,
     baseUrl: input.baseUrl,
     model: input.model,
+    authHeader: input.authHeader ?? null,
     timeoutMs: input.timeoutMs ?? null,
     maxTokens: input.maxTokens ?? null,
     enabled: input.enabled ?? true,

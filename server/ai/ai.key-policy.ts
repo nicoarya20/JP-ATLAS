@@ -7,6 +7,26 @@ export function isKeylessAllowed(preset: string, adapter: string): boolean {
   return preset === 'ollama' || (adapter === 'openai_chat' && preset === 'custom');
 }
 
+/** The header choices a slot may store; null in the DB means automatic. */
+export const AI_AUTH_HEADERS = ['x-api-key', 'bearer'] as const;
+export type AiAuthChoice = (typeof AI_AUTH_HEADERS)[number];
+
+/**
+ * The header the key goes in: the slot's own choice, else automatic. Automatic keeps the
+ * pre-0034 behaviour: Anthropic Messages -> x-api-key (OpenRouter excepted: it wants bearer),
+ * OpenAI Chat -> bearer. Company gateways differ, hence the explicit choice.
+ */
+export function authHeaderFor(slot: {
+  adapter: string;
+  preset: string;
+  authHeader?: string | null;
+}): AiAuthChoice {
+  if (slot.authHeader === 'x-api-key' || slot.authHeader === 'bearer') return slot.authHeader;
+  return slot.adapter === 'anthropic_messages' && slot.preset !== 'openrouter'
+    ? 'x-api-key'
+    : 'bearer';
+}
+
 function originOf(url: string): string | null {
   try {
     return new URL(url.trim()).origin;

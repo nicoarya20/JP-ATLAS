@@ -12,6 +12,7 @@ import {
   Text,
   TextInput,
 } from '@mantine/core';
+import { endpointUrl } from '@server/ai/ai.endpoint';
 import { AI_ADAPTERS, AI_PRESETS, type AiAdapter, type AiPreset } from '@server/ai/ai.features';
 import { useState } from 'react';
 import { FiAlertTriangle, FiInfo } from 'react-icons/fi';
@@ -21,7 +22,12 @@ import type {
   SlotForm,
   useAiProviderActions,
 } from '~/lib/ai-providers-api';
-import { ADAPTER_LABEL, PRESET_DEFAULTS } from '~/lib/ai-providers-presets';
+import {
+  ADAPTER_LABEL,
+  AUTH_HEADER_OPTIONS,
+  PRESET_DEFAULTS,
+  PRESET_HINT,
+} from '~/lib/ai-providers-presets';
 
 type Actions = ReturnType<typeof useAiProviderActions>;
 type Props = {
@@ -52,6 +58,7 @@ function initialForm(row: ProviderRow): SlotForm {
       adapter: slot.adapter,
       baseUrl: slot.baseUrl,
       model: slot.model,
+      authHeader: slot.authHeader,
       timeoutMs: slot.timeoutMs,
       maxTokens: slot.maxTokens,
       enabled: slot.enabled,
@@ -126,6 +133,7 @@ function FormBody({ row, data, actions, onClose }: Omit<Props, 'row'> & { row: P
       )}
       <Select
         label="Penyedia"
+        description={PRESET_HINT[form.preset]}
         data={presetOptions}
         value={form.preset}
         onChange={pickPreset}
@@ -141,14 +149,32 @@ function FormBody({ row, data, actions, onClose }: Omit<Props, 'row'> & { row: P
         allowDeselect={false}
         disabled={locked}
       />
-      <TextInput
-        label="Alamat dasar (Base URL)"
-        inputMode="url"
-        value={form.baseUrl}
-        onChange={(e) => patch({ baseUrl: e.currentTarget.value })}
+      <Select
+        label="Header otentikasi"
+        description="Tempat key dikirim. Otomatis cocok untuk penyedia resmi; gateway kantor kadang beda."
+        data={AUTH_HEADER_OPTIONS.map((o) => ({ ...o }))}
+        value={form.authHeader ?? 'auto'}
+        onChange={(v) =>
+          patch({ authHeader: !v || v === 'auto' ? null : (v as 'x-api-key' | 'bearer') })
+        }
+        allowDeselect={false}
         disabled={locked}
-        required
       />
+      <Stack gap={4}>
+        <TextInput
+          label="Alamat dasar (Base URL)"
+          inputMode="url"
+          value={form.baseUrl}
+          onChange={(e) => patch({ baseUrl: e.currentTarget.value })}
+          disabled={locked}
+          required
+        />
+        {form.baseUrl.trim() && (
+          <Text size="xs" c="dimmed" style={{ overflowWrap: 'anywhere' }}>
+            Alamat yang dipanggil: {endpointUrl(form.adapter, form.baseUrl)}
+          </Text>
+        )}
+      </Stack>
       <TextInput
         label="Model"
         description="Isi bebas; preset hanya mengisi awal."

@@ -10,6 +10,7 @@ export type SlotView = {
   model: string;
   hasKey: boolean;
   keyLast4: string | null;
+  authHeader: AiProviderSlot['authHeader'];
   timeoutMs: number | null;
   maxTokens: number | null;
   enabled: boolean;
@@ -30,6 +31,7 @@ export function toSlotView(row: AiProviderSlot): SlotView {
     model: row.model,
     hasKey: Boolean(row.keyCiphertext),
     keyLast4: row.keyLast4,
+    authHeader: row.authHeader,
     timeoutMs: row.timeoutMs,
     maxTokens: row.maxTokens,
     enabled: row.enabled,

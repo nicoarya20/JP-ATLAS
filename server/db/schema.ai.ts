@@ -5,6 +5,7 @@
  */
 import { boolean, integer, pgTable, text, timestamp, unique } from 'drizzle-orm/pg-core';
 import { AI_ADAPTERS, AI_FEATURES, AI_PRESETS, AI_SLOT_ROLES } from '../ai/ai.features';
+import { AI_AUTH_HEADERS } from '../ai/ai.key-policy';
 import { user } from './schema.auth';
 import { createdAt, oneOf, updatedAt } from './schema.columns';
 
@@ -24,6 +25,8 @@ export const aiProviderSlot = pgTable(
     keyIv: text('key_iv'),
     keyVersion: integer('key_version').notNull().default(1),
     keyLast4: text('key_last4'),
+    // Null = automatic (see authHeaderFor); migration 0034.
+    authHeader: text('auth_header', { enum: AI_AUTH_HEADERS }),
     timeoutMs: integer('timeout_ms'),
     maxTokens: integer('max_tokens'),
     enabled: boolean('enabled').notNull().default(true),
@@ -40,6 +43,7 @@ export const aiProviderSlot = pgTable(
     oneOf(t.role, AI_SLOT_ROLES),
     oneOf(t.adapter, AI_ADAPTERS),
     oneOf(t.preset, AI_PRESETS),
+    oneOf(t.authHeader, AI_AUTH_HEADERS),
   ],
 );
 

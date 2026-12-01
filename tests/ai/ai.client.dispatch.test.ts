@@ -39,8 +39,8 @@ describe('callTool dispatch', () => {
     expect(await callTool({ ...base, adapter: 'anthropic_messages' }, CALL)).toEqual({ k: 2 });
     expect(await callTool(base, CALL)).toEqual({ k: 2 });
     expect(provider.calls.map((c) => c.url)).toEqual([
-      'https://host.example.test/v1/v1/messages',
-      'https://host.example.test/v1/v1/messages',
+      'https://host.example.test/v1/messages',
+      'https://host.example.test/v1/messages',
     ]);
   });
 });

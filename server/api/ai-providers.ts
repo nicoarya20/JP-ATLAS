@@ -66,6 +66,7 @@ export const aiProvidersApi = new Elysia({ prefix: '/ai-providers' })
           model: body.model.trim(),
           apiKey: newKey,
           clearKey,
+          authHeader: body.authHeader ?? null,
           timeoutMs: body.timeoutMs ?? null,
           maxTokens: body.maxTokens ?? null,
           enabled: body.enabled,

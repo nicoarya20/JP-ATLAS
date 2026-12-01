@@ -188,3 +188,43 @@ describe('POST /api/ai-providers/:feature/test', () => {
     expect(last.code).toBe('AI_TEST_RATE_LIMITED');
   });
 });
+
+describe('per-slot auth header', () => {
+  // A host the URL check can resolve (it does a DNS lookup); the preset is what makes it a gateway.
+  const gateway = { ...form, preset: 'custom' };
+
+  test('PUT persists authHeader and GET returns it; omitted means null', async () => {
+    const put = await post('/task_draft', {
+      ...gateway,
+      authHeader: 'x-api-key',
+      apiKey: PLAIN_KEY,
+    });
+    expect(put.status).toBe(200);
+    const list = await app.handle(new Request('http://localhost/api/ai-providers'));
+    const body = (await list.json()) as {
+      features: Array<{ feature: string; slot: { authHeader: unknown } | null }>;
+    };
+    expect(body.features.find((f) => f.feature === 'task_draft')?.slot?.authHeader).toBe(
+      'x-api-key',
+    );
+    await post('/task_draft', { ...gateway, apiKey: PLAIN_KEY });
+    const [row] = await db.select().from(aiProviderSlot);
+    expect(row?.authHeader).toBeNull();
+  });
+
+  test('an unknown authHeader is rejected', async () => {
+    const res = await post('/task_draft', { ...gateway, authHeader: 'basic' });
+    expect(res.status).toBe(422);
+  });
+
+  test('the test call sends the chosen header, and bearer by default for openai_chat', async () => {
+    await post('/task_draft/test', { ...gateway, authHeader: 'x-api-key', apiKey: PLAIN_KEY });
+    const chosen = JSON.parse(fetchedAuth[0] ?? '{}') as Record<string, string>;
+    expect(Object.keys(chosen)).toContain('x-api-key');
+    expect(Object.keys(chosen)).not.toContain('authorization');
+    await post('/task_draft/test', { ...gateway, apiKey: PLAIN_KEY });
+    const auto = JSON.parse(fetchedAuth[1] ?? '{}') as Record<string, string>;
+    expect(Object.keys(auto)).toContain('authorization');
+    expect(Object.keys(auto)).not.toContain('x-api-key');
+  });
+});

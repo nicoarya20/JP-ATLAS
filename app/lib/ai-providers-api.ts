@@ -26,6 +26,8 @@ export type SlotForm = {
   /** Empty keeps the stored key. */
   apiKey?: string;
   clearKey?: boolean;
+  /** Header the key is sent in; null = automatic. */
+  authHeader?: 'x-api-key' | 'bearer' | null;
   timeoutMs?: number | null;
   maxTokens?: number | null;
   enabled: boolean;
@@ -73,7 +75,13 @@ export function useAiProviderActions() {
     setTestingFeature(null);
     if (!res.ok) return;
     if (res.data.ok) notify.success(`Koneksi berhasil (${res.data.latencyMs} ms).`);
-    else notify.error('Koneksi gagal', res.data.reason ?? 'Penyedia tidak menjawab dengan benar.');
+    else {
+      const reason = res.data.reason ?? 'Penyedia tidak menjawab dengan benar.';
+      notify.error(
+        'Koneksi gagal',
+        res.data.httpStatus ? `${reason} (HTTP ${res.data.httpStatus})` : reason,
+      );
+    }
   }
 
   function confirmRemove(row: ProviderRow) {

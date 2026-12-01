@@ -1,15 +1,16 @@
 /**
  * Anthropic Messages adapter over `fetch` (no SDK); also serves OpenRouter, whose Messages endpoint
  * takes the same body with a bearer key. `baseUrl` stays the bare host (`https://api.anthropic.com`):
- * this adapter appends `/v1/messages`. Failures carry only a reason and a status number, never the
+ * this adapter appends `/v1/messages` (or `/messages` when the base already ends in `/v1`, see `ai.endpoint.ts`). Failures carry only a reason and a status number, never the
  * prompt, the answer or the provider's error body.
  */
+
+import { messagesUrl } from '../ai.endpoint';
 import type { AiAdapter, AiUsage, CallConfig, CallOptions, ToolCall } from '../ai.types';
 import { AiUnavailableError } from '../ai.types';
 import { limitsOf, postJson, readJson, throwIfNotOk } from './http';
 
 const API_VERSION = '2023-06-01';
-const MESSAGES_PATH = '/v1/messages';
 
 type MessagesResponse = {
   stop_reason?: unknown;
@@ -46,7 +47,7 @@ export async function callAnthropicTool(
 ): Promise<unknown> {
   const { timeoutMs, maxTokens } = limitsOf(cfg, opts);
   const res = await postJson(
-    `${cfg.baseUrl}${MESSAGES_PATH}`,
+    messagesUrl(cfg.baseUrl),
     { ...authHeader(cfg), 'anthropic-version': API_VERSION },
     {
       model: cfg.model,

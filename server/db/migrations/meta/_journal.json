@@ -239,6 +239,13 @@
       "when": 1796031047459,
       "tag": "0033_ai_provider_slot",
       "breakpoints": true
+    },
+    {
+      "idx": 34,
+      "version": "7",
+      "when": 1796089426251,
+      "tag": "0034_ai_provider_slot_auth_header",
+      "breakpoints": true
     }
   ]
 }

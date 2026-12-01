@@ -7,6 +7,7 @@ Semua perubahan penting di project ini dicatat di sini. Format mengikuti
 ## [Unreleased]
 
 ### Added
+- **Pilihan header otentikasi dan alamat yang dipanggil di form AI Providers**, untuk gateway/proxy kantor: pilih `x-api-key` atau `Authorization: Bearer` per slot (Otomatis tetap seperti sebelumnya), lihat alamat akhir yang dipanggil, dan base URL berakhiran `/v1` untuk adapter Anthropic tidak lagi menjadi `/v1/v1/messages`.
 - **Halaman AI Providers di `/dev/ai` (khusus Super-admin).** Atur penyedia AI per fitur (Default, Draf tugas, Draf proyek, Foto rapat, Hasil rapat) tanpa mengubah `.env` atau restart. Halaman ini menampilkan sumber yang sedang aktif, menguji koneksi (termasuk kemampuan membaca gambar untuk Foto rapat), dan menghapus slot untuk kembali ke Default/env.
 - **Penyedia berformat OpenAI** (OpenAI GPT, Gemini, DeepSeek, Ollama, atau endpoint kustom) kini didukung selain Anthropic dan OpenRouter.
 - **Key penyedia disimpan terenkripsi** (AES-256-GCM) dengan env baru `SIMPLE_PM_AI_MASTER_KEY` (buat dengan `openssl rand -base64 32`). Key tidak pernah ditampilkan lagi, hanya 4 karakter terakhir. Setiap perubahan tercatat di riwayat audit.

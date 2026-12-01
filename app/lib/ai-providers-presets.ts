@@ -52,6 +52,18 @@ export const PRESET_DEFAULTS: Record<AiPreset, PresetDefaults> = {
   custom: { label: 'Kustom', adapter: 'openai_chat', baseUrl: '', model: '', keyOptional: true },
 };
 
+/** Extra line under the preset picker; only the custom (gateway/proxy) preset has one. */
+export const PRESET_HINT: Partial<Record<AiPreset, string>> = {
+  custom: 'Untuk gateway/proxy kantor: isi base URL dan model dari pengelola gateway.',
+};
+
+/** Choices of the "Header otentikasi" select; `auto` stores null. */
+export const AUTH_HEADER_OPTIONS = [
+  { value: 'auto', label: 'Otomatis' },
+  { value: 'x-api-key', label: 'x-api-key' },
+  { value: 'bearer', label: 'Authorization: Bearer' },
+] as const;
+
 export const ADAPTER_LABEL: Record<AiAdapter, string> = {
   anthropic_messages: 'Anthropic Messages',
   openai_chat: 'OpenAI Chat Completions',

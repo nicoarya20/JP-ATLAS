@@ -14,7 +14,7 @@ import {
 } from './ai.config';
 import { decryptKey, masterKeyReady } from './ai.crypto';
 import { AI_FEATURES, type AiFeature } from './ai.features';
-import { isKeylessAllowed } from './ai.key-policy';
+import { authHeaderFor, isKeylessAllowed } from './ai.key-policy';
 import { listSlots } from './ai.slots.repo';
 import type { ResolvedAi } from './ai.types';
 
@@ -72,7 +72,7 @@ function toResolved(l: Loaded, source: 'db' | 'default'): ResolvedAi {
     slotId: row.id,
     provider: row.preset === 'openrouter' ? 'openrouter' : 'anthropic',
     keyRecognized: true,
-    auth: row.preset === 'anthropic' ? 'x-api-key' : 'bearer',
+    auth: authHeaderFor(row),
     apiKey: l.apiKey ?? '',
     baseUrl: row.baseUrl.replace(/\/+$/, ''),
     model: row.model,
