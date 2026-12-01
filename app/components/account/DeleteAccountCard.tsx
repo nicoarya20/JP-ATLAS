@@ -5,10 +5,10 @@ import { useState } from 'react';
 import { FiAlertTriangle } from 'react-icons/fi';
 import { Link } from 'react-router';
 import { notify } from '~/components/ui/notify';
+import { useT } from '~/i18n';
 import { authClient } from '~/lib/auth-client';
 import { canConfirmDelete, type DeleteCheck, fetchDeleteCheck } from '~/lib/profile-api';
 import { SettingsCard } from '../settings/SettingsParts';
-import { DELETE_ACCOUNT_COPY as COPY } from './account.copy';
 
 /** Delete form (T3): the impact in plain words, the email typed back, the password when the account has one. */
 export function DeleteForm({
@@ -20,6 +20,7 @@ export function DeleteForm({
   needsPassword: boolean;
   onClose: () => void;
 }) {
+  const COPY = useT('account').deleteAccount;
   const [typed, setTyped] = useState('');
   const [password, setPassword] = useState('');
   const remove = useMutation({
@@ -75,6 +76,7 @@ export function DeleteForm({
 
 /** What stops the deletion: the projects that would be left without a manager, each a link. */
 export function BlockedList({ check, onClose }: { check: DeleteCheck; onClose: () => void }) {
+  const COPY = useT('account').deleteAccount;
   const more = check.total - check.projects.length;
   return (
     <Stack gap="sm">
@@ -111,6 +113,7 @@ export function DeleteAccountCard({
   /** False while linked accounts load: until then we cannot tell whether a password is needed. */
   passwordKnown?: boolean;
 }) {
+  const COPY = useT('account').deleteAccount;
   const open = useMutation({
     mutationFn: fetchDeleteCheck,
     onSuccess: (check) => {

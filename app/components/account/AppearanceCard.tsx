@@ -5,8 +5,8 @@ import { textSizeCookie } from '@server/text-size';
 import { useMutation } from '@tanstack/react-query';
 import { useRevalidator } from 'react-router';
 import { notify } from '~/components/ui/notify';
+import { useT } from '~/i18n';
 import { patchMyProfile } from '~/lib/profile-api';
-import { APPEARANCE_COPY } from './account.copy';
 import { TextSizePicker } from './TextSizePicker';
 
 /** Writes the size cookie on this device; the root loader reads it on the next render. */
@@ -20,6 +20,7 @@ function writeSizeCookie(size: TextSize) {
  * scales the very next render, the profile keeps it for other devices, then the loaders re-run.
  */
 export function AppearanceCard({ textSize }: { textSize: TextSize }) {
+  const APPEARANCE_COPY = useT('account').appearance;
   const revalidator = useRevalidator();
   const save = useMutation({
     mutationFn: async (size: TextSize) => {

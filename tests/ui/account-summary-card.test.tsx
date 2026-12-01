@@ -17,6 +17,7 @@ const PROFILE: MyProfile = {
   jobTitle: 'Manajer Proyek',
   department: 'Produk',
   textSize: 'normal',
+  locale: 'id',
 };
 
 async function render(profile: MyProfile) {

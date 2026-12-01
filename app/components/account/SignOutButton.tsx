@@ -4,11 +4,12 @@ import { FiLogOut } from 'react-icons/fi';
 import { useNavigate } from 'react-router';
 import { confirmAction } from '~/components/ui/confirmAction';
 import { notify } from '~/components/ui/notify';
+import { useT } from '~/i18n';
 import { signOut } from '~/lib/auth-client';
-import { SIGN_OUT_COPY } from './account.copy';
 
 /** "Keluar dari akun" with the shared T2 confirm dialog; spins until the session is gone. */
 export function SignOutButton() {
+  const SIGN_OUT_COPY = useT('account').signOut;
   const navigate = useNavigate();
   const [leaving, setLeaving] = useState(false);
 

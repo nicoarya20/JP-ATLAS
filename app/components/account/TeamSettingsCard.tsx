@@ -6,12 +6,13 @@
 import { Button, Paper, Stack, Text } from '@mantine/core';
 import { FiArrowRight } from 'react-icons/fi';
 import { Link } from 'react-router';
-import { TEAM_SETTINGS_COPY as COPY } from './account.copy';
+import { useT } from '~/i18n';
 
 /** The Pemberitahuan tab of the Admin settings page, opened directly. */
 export const TEAM_SETTINGS_PATH = '/dashboard/settings?tab=pemberitahuan';
 
 export function TeamSettingsCard() {
+  const COPY = useT('account').teamSettings;
   return (
     <Paper withBorder p={{ base: 'md', md: 'lg' }}>
       <Stack gap="sm" align="flex-start">

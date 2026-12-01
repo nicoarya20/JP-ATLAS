@@ -2,6 +2,7 @@
 import { eq } from 'drizzle-orm';
 import { db } from '../db';
 import { profile, user } from '../db/schema';
+import { DEFAULT_LOCALE, isLocale, type Locale } from '../locale';
 import type { TextSize } from '../pm/enums';
 import { DEFAULT_TEXT_SIZE, isTextSize } from '../text-size';
 
@@ -23,6 +24,7 @@ export type ProfilePatch = {
   department?: string | null;
   note?: string | null;
   textSize?: TextSize;
+  locale?: Locale;
 };
 
 /**
@@ -40,6 +42,7 @@ export type ProfileView = {
   department: string | null;
   note: string | null;
   textSize: TextSize;
+  locale: Locale;
 };
 
 const TEXT_FIELDS = ['displayName', 'nickname', 'phone', 'jobTitle', 'department', 'note'] as const;
@@ -57,6 +60,7 @@ export function toColumns(patch: ProfilePatch): ProfilePatch {
     if (patch[key] !== undefined) out[key] = cleanText(patch[key]);
   }
   if (patch.textSize !== undefined && isTextSize(patch.textSize)) out.textSize = patch.textSize;
+  if (patch.locale !== undefined && isLocale(patch.locale)) out.locale = patch.locale;
   return out;
 }
 
@@ -74,6 +78,7 @@ function toView(account: { id: string; name: string; email: string }, row: Row):
     department: row?.department ?? null,
     note: row?.note ?? null,
     textSize: isTextSize(row?.textSize) ? row.textSize : DEFAULT_TEXT_SIZE,
+    locale: isLocale(row?.locale) ? row.locale : DEFAULT_LOCALE,
   };
 }
 

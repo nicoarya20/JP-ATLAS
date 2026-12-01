@@ -5,10 +5,10 @@ import { LinkedAccountsCard } from '~/components/profile/LinkedAccountsCard';
 import { LoginHistoryCard } from '~/components/profile/LoginHistoryCard';
 import { PasswordCard } from '~/components/profile/PasswordCard';
 import { SessionsCard } from '~/components/profile/SessionsCard';
+import { useT } from '~/i18n';
 import { authClient } from '~/lib/auth-client';
 import type { LoginRow } from '~/lib/login-logs-api';
 import { type DeviceSession, hasPasswordAccount, type LinkedAccount } from '~/lib/profile-api';
-import { ADVANCED_COPY } from './account.copy';
 import { DeleteAccountCard } from './DeleteAccountCard';
 
 export type AdvancedFlags = {
@@ -33,6 +33,7 @@ type AdvancedProps = {
  * nothing, so the cards and their queries only load once it is opened.
  */
 export function AdvancedSettings(props: AdvancedProps) {
+  const ADVANCED_COPY = useT('account').advanced;
   return (
     <Accordion variant="separated" radius="md">
       <Accordion.Item value="advanced">

@@ -19,6 +19,7 @@ const PROFILE: MyProfile = {
   jobTitle: 'Bendahara',
   department: 'Keuangan',
   textSize: 'normal',
+  locale: 'id',
 };
 
 /** The form uses router links and navigate, so it renders inside a static data router. */

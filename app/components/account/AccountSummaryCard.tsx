@@ -1,8 +1,8 @@
 import { Avatar, Button, Group, Paper, Stack, Text } from '@mantine/core';
 import { Link } from 'react-router';
 import { WRAP_ANYWHERE } from '~/components/pm/text-wrap';
+import { useT } from '~/i18n';
 import type { MyProfile } from '~/lib/profile-api';
-import { ACCOUNT_COPY } from './account.copy';
 
 /** "Akun saya": photo, name, job title · division, phone and email, with the way into "Ubah profil". */
 export function AccountSummaryCard({
@@ -12,6 +12,7 @@ export function AccountSummaryCard({
   profile: MyProfile;
   image: string | null;
 }) {
+  const ACCOUNT_COPY = useT('account').account;
   const name = profile.displayName?.trim() || profile.name;
   const role = [profile.jobTitle, profile.department].filter(Boolean).join(' · ');
   const contact = [

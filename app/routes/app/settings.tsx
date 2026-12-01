@@ -11,20 +11,14 @@ import { data } from 'react-router';
 import { AccountSummaryCard } from '~/components/account/AccountSummaryCard';
 import { AdvancedSettings } from '~/components/account/AdvancedSettings';
 import { AppearanceCard } from '~/components/account/AppearanceCard';
-import {
-  ACCOUNT_COPY,
-  APPEARANCE_COPY,
-  NOTIFICATIONS_COPY,
-  SETTINGS_INTRO,
-  SETTINGS_TITLE,
-  TEAM_SETTINGS_COPY,
-} from '~/components/account/account.copy';
+import { LanguageCard } from '~/components/account/LanguageCard';
 import { NotificationsCard } from '~/components/account/NotificationsCard';
 import { SettingsSection } from '~/components/account/SettingsSection';
 import { SignOutButton } from '~/components/account/SignOutButton';
 import { TeamSettingsCard } from '~/components/account/TeamSettingsCard';
 import { LeaveSections } from '~/components/leave/LeaveSections';
 import { PageHeader } from '~/components/ui/PageHeader';
+import { metaMessages, useT } from '~/i18n';
 import { useApp } from '~/lib/app-context';
 import { useSession } from '~/lib/auth-client';
 import { toJson } from '~/lib/loader-json';
@@ -34,8 +28,8 @@ import type { MyProfile, NotificationPrefs } from '~/lib/profile-api';
 import type { Route } from './+types/settings';
 import { loadLeavePage } from './settings.leave.server';
 
-export function meta() {
-  return [{ title: 'Pengaturan — Simple PM' }];
+export function meta({ matches }: Route.MetaArgs) {
+  return [{ title: `${metaMessages('account', matches).settingsTitle} — Simple PM` }];
 }
 
 const HISTORY = 8;
@@ -73,6 +67,7 @@ export async function loader({ request }: Route.LoaderArgs) {
 }
 
 export default function Settings({ loaderData }: Route.ComponentProps) {
+  const t = useT('account');
   const { user: ctxUser, role } = useApp();
   const { data: session } = useSession();
   const user = session?.user ?? ctxUser;
@@ -80,18 +75,21 @@ export default function Settings({ loaderData }: Route.ComponentProps) {
 
   return (
     <Stack gap="lg" p={{ base: 'sm', md: 'md' }} maw={880} w="100%">
-      <PageHeader title={SETTINGS_TITLE} description={SETTINGS_INTRO} />
-      <SettingsSection title={ACCOUNT_COPY.section}>
+      <PageHeader title={t.settingsTitle} description={t.settingsIntro} />
+      <SettingsSection title={t.account.section}>
         <AccountSummaryCard profile={loaderData.profile} image={user.image ?? null} />
       </SettingsSection>
-      <SettingsSection title={APPEARANCE_COPY.title}>
-        <AppearanceCard textSize={loaderData.textSize} />
+      <SettingsSection title={t.appearance.title}>
+        <Stack gap="md">
+          <AppearanceCard textSize={loaderData.textSize} />
+          <LanguageCard />
+        </Stack>
       </SettingsSection>
-      <SettingsSection title={NOTIFICATIONS_COPY.title}>
+      <SettingsSection title={t.notifications.title}>
         <NotificationsCard initial={loaderData.notificationPrefs} />
       </SettingsSection>
       {loaderData.flags.canManageTeam && (
-        <SettingsSection title={TEAM_SETTINGS_COPY.title}>
+        <SettingsSection title={t.teamSettings.title}>
           <TeamSettingsCard />
         </SettingsSection>
       )}

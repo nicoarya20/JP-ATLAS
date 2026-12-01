@@ -28,11 +28,14 @@ export const profile = pgTable(
     note: text('note'),
     // Accessibility: text scale chosen by the user (KEPUTUSAN Q13: new accounts start at 'normal').
     textSize: text('text_size').notNull().default('normal'),
+    // UI language: 'id' (default) or 'en'; the `mk-locale` cookie mirrors it per device.
+    locale: text('locale').notNull().default('id'),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [
     check('profile_text_size_check', sql`${t.textSize} IN ('normal','besar','sangat_besar')`),
+    check('profile_locale_check', sql`${t.locale} IN ('id','en')`),
   ],
 );
 

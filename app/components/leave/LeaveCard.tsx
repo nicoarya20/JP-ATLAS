@@ -4,10 +4,12 @@
  * and a part that vanishes without a word reads as a broken app (P14 §8 R4).
  */
 import { Badge, Group, Paper, Stack, Text } from '@mantine/core';
+import { useLocale, useT } from '~/i18n';
 import { formatLeaveDay } from '~/lib/leave-view';
-import { LEAVE_COPY } from './leave.copy';
 
 export function LeaveCard({ onLeaveUntil }: { onLeaveUntil: string | null }) {
+  const LEAVE_COPY = useT('leave');
+  const locale = useLocale();
   return (
     <Paper withBorder p={{ base: 'md', md: 'lg' }}>
       <Stack gap="xs">
@@ -20,7 +22,9 @@ export function LeaveCard({ onLeaveUntil }: { onLeaveUntil: string | null }) {
           )}
         </Group>
         <Text size="sm">
-          {onLeaveUntil ? LEAVE_COPY.onLeave(formatLeaveDay(onLeaveUntil)) : LEAVE_COPY.here}
+          {onLeaveUntil
+            ? LEAVE_COPY.onLeave(formatLeaveDay(onLeaveUntil, locale))
+            : LEAVE_COPY.here}
         </Text>
         <Text size="sm" c="dimmed">
           {LEAVE_COPY.whereToApply} {LEAVE_COPY.seenByTeam}

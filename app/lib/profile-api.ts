@@ -1,5 +1,6 @@
 /** Client helpers for the settings page (/app/settings): own login history + session/account display helpers. */
 
+import type { Locale } from '@server/locale';
 import { parseUserAgent } from '@server/middleware/visitor-ua';
 import type { TextSize } from '@server/pm/enums';
 import type { LoginRow } from './login-logs-api';
@@ -16,14 +17,18 @@ export type MyProfile = {
   jobTitle: string | null;
   department: string | null;
   textSize: TextSize;
+  locale: Locale;
 };
 export type MyProfilePatch = Partial<
-  Pick<MyProfile, 'displayName' | 'nickname' | 'phone' | 'jobTitle' | 'department' | 'textSize'>
+  Pick<
+    MyProfile,
+    'displayName' | 'nickname' | 'phone' | 'jobTitle' | 'department' | 'textSize' | 'locale'
+  >
 >;
 
 const PROFILE_URL = '/api/app/profile';
 
-/** Saves profile fields; the server also refreshes the `mk-text-size` cookie when `textSize` is sent. */
+/** Saves profile fields; the server also refreshes the `mk-text-size` / `mk-locale` cookie when `textSize` / `locale` is sent. */
 export async function patchMyProfile(patch: MyProfilePatch): Promise<MyProfile> {
   const res = await fetch(PROFILE_URL, {
     method: 'PATCH',

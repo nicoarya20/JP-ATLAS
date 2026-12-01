@@ -2,7 +2,7 @@ import { Button, SimpleGrid, Stack, Text } from '@mantine/core';
 import { TEXT_SIZES, type TextSize } from '@server/pm/enums';
 import { TEXT_SCALE } from '@server/text-size';
 import { FiCheckCircle } from 'react-icons/fi';
-import { APPEARANCE_COPY, TEXT_SIZE_LABELS } from './account.copy';
+import { useT } from '~/i18n';
 
 /**
  * Three large buttons, one per text size. The active one says so in words ("Dipakai sekarang"),
@@ -18,6 +18,7 @@ export function TextSizePicker({
   pending: TextSize | null;
   onPick: (size: TextSize) => void;
 }) {
+  const { appearance: APPEARANCE_COPY, textSizeLabels: TEXT_SIZE_LABELS } = useT('account');
   return (
     <SimpleGrid cols={{ base: 1, md: 3 }} spacing="sm">
       {TEXT_SIZES.map((size) => {

@@ -288,6 +288,13 @@
       "when": 1796115374212,
       "tag": "0040_event_note_source_error_code",
       "breakpoints": true
+    },
+    {
+      "idx": 41,
+      "version": "7",
+      "when": 1796115434212,
+      "tag": "0041_profile_locale",
+      "breakpoints": true
     }
   ]
 }

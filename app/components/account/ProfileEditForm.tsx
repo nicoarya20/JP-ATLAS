@@ -14,9 +14,9 @@ import { useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { notify } from '~/components/ui/notify';
 import { PageHeader } from '~/components/ui/PageHeader';
+import { useT } from '~/i18n';
 import { type MyProfile, patchMyProfile } from '~/lib/profile-api';
 import { AvatarField } from '../profile/AvatarField';
-import { PROFILE_FORM_COPY as COPY } from './account.copy';
 
 /** Where Batal, Simpan and the back link return to. */
 export const SETTINGS_PATH = '/app/settings';
@@ -51,6 +51,7 @@ export function ProfileEditForm({
   /** Refetch after a photo upload/removal; the text fields keep what was typed. */
   onPhotoChanged: () => void;
 }) {
+  const COPY = useT('account').profileForm;
   const navigate = useNavigate();
   const initial = toFields(profile);
   const [form, setForm] = useState<Fields>(initial);
