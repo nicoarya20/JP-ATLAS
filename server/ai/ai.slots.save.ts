@@ -1,0 +1,91 @@
+/** Saving and deleting one provider slot (primary or backup): validation, persistence, cache and breaker reset. */
+
+import type { AiProviderSlot } from '../db/schema';
+import { allowPrivateUrls, checkBaseUrl } from './ai.base-url';
+import { clearBreaker } from './ai.breaker';
+import { masterKeyReady } from './ai.crypto';
+import type { AiAdapter, AiFeature, AiPreset, AiSlotRole } from './ai.features';
+import { isKeylessAllowed, KEY_REQUIRED_MESSAGE, sameOrigin } from './ai.key-policy';
+import { invalidateAiSlots } from './ai.resolve';
+import { deleteSlot, getSlot, upsertSlot } from './ai.slots.repo';
+
+export type SaveSlotBody = {
+  preset: AiPreset;
+  adapter: AiAdapter;
+  baseUrl: string;
+  model: string;
+  authHeader?: 'x-api-key' | 'bearer' | null;
+  apiKey?: string;
+  clearKey?: boolean;
+  timeoutMs?: number | null;
+  maxTokens?: number | null;
+  enabled: boolean;
+};
+
+export type SaveSlotResult =
+  | { ok: true; row: AiProviderSlot; keyChanged: boolean; baseUrl: string }
+  | { ok: false; httpStatus: 422 | 503; error: string; code: string };
+
+/** Validates and stores the (feature, role) slot, then drops the slot cache and the breaker state. */
+export async function saveSlot(
+  feature: AiFeature,
+  role: AiSlotRole,
+  body: SaveSlotBody,
+  actorId: string,
+): Promise<SaveSlotResult> {
+  if (!masterKeyReady()) {
+    return {
+      ok: false,
+      httpStatus: 503,
+      error:
+        'Kunci utama enkripsi (SIMPLE_PM_AI_MASTER_KEY) belum diatur, jadi key belum bisa disimpan.',
+      code: 'AI_MASTER_KEY_MISSING',
+    };
+  }
+  const baseUrl = body.baseUrl.trim();
+  const check = await checkBaseUrl(baseUrl, { allowPrivate: allowPrivateUrls() });
+  if (!check.ok) return { ok: false, httpStatus: 422, error: check.reason, code: check.code };
+
+  const newKey = body.apiKey?.trim() || undefined;
+  // The stored key is kept only for the same origin; a new host needs a new key (or none, if keyless).
+  let clearKey = body.clearKey;
+  const saved = await getSlot(feature, role);
+  if (saved && !newKey && !sameOrigin(saved.baseUrl, baseUrl)) {
+    if (isKeylessAllowed(body.preset, body.adapter)) clearKey = true;
+    else if (!clearKey) {
+      return { ok: false, httpStatus: 422, error: KEY_REQUIRED_MESSAGE, code: 'AI_KEY_REQUIRED' };
+    }
+  }
+  const row = await upsertSlot(
+    {
+      feature,
+      role,
+      adapter: body.adapter,
+      preset: body.preset,
+      baseUrl,
+      model: body.model.trim(),
+      apiKey: newKey,
+      clearKey,
+      authHeader: body.authHeader ?? null,
+      timeoutMs: body.timeoutMs ?? null,
+      maxTokens: body.maxTokens ?? null,
+      enabled: body.enabled,
+    },
+    actorId,
+  );
+  invalidateAiSlots();
+  clearBreaker(row.id);
+  return { ok: true, row, keyChanged: Boolean(newKey) || Boolean(clearKey), baseUrl };
+}
+
+/** Deletes the (feature, role) slot; returns the removed row, or null when there was none. */
+export async function removeSlot(
+  feature: AiFeature,
+  role: AiSlotRole,
+): Promise<AiProviderSlot | null> {
+  const existing = await getSlot(feature, role);
+  if (!existing || !(await deleteSlot(feature, role))) return null;
+  invalidateAiSlots();
+  clearBreaker(existing.id);
+  return existing;
+}

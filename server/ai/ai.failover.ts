@@ -36,7 +36,11 @@ export function recordFailover(e: FailoverEventInput): void {
     .values({ ...e })
     .catch((err: unknown) => {
       logger.warn(
-        { err: err instanceof Error ? err.message : String(err), feature: e.feature, kind: e.failureKind },
+        {
+          err: err instanceof Error ? err.message : String(err),
+          feature: e.feature,
+          kind: e.failureKind,
+        },
         'ai failover event could not be recorded',
       );
     });

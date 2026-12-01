@@ -19,7 +19,12 @@ export const BREAKER_BASE_COOLDOWN_MS = 30_000;
 /** The cooldown doubles on every failed probe up to this cap. */
 export const BREAKER_MAX_COOLDOWN_MS = 300_000;
 /** Failure kinds that mark a slot red until it is saved or tested again. */
-const HARD_KINDS: ReadonlySet<AiFailure> = new Set(['auth', 'not_found', 'unsupported', 'http_client']);
+const HARD_KINDS: ReadonlySet<AiFailure> = new Set([
+  'auth',
+  'not_found',
+  'unsupported',
+  'http_client',
+]);
 
 type Entry = {
   failures: number;
@@ -48,7 +53,13 @@ function store(): Map<string, Entry> {
 }
 
 function fresh(): Entry {
-  return { failures: 0, cooldownMs: BREAKER_BASE_COOLDOWN_MS, openUntil: null, probing: false, hard: null };
+  return {
+    failures: 0,
+    cooldownMs: BREAKER_BASE_COOLDOWN_MS,
+    openUntil: null,
+    probing: false,
+    hard: null,
+  };
 }
 
 /** Whether a call may go to this slot now (null = env settings, never broken). */
