@@ -19,8 +19,9 @@ function writeLocaleCookie(locale: Locale) {
 }
 
 /**
- * Language preference ("Bahasa / Language"). Same order as the text size: cookie first so the next
- * render is already in the new language, the profile keeps it for other devices, then the loaders re-run.
+ * Language preference ("Bahasa / Language"). For a signed-in user the profile is the source of truth
+ * (it follows the account to every device); the cookie only serves logged-out visits. The cookie is
+ * still written first so a failed request can be rolled back, then the profile is saved and the loaders re-run.
  */
 export function LanguageCard() {
   const COPY = useT('account').language;
