@@ -1,5 +1,5 @@
 /**
- * Step ⑥ "Tugas dari rapat" (05-events #8 #18): the task cards with Ubah / Buang, the thrown-away
+ * Step ⑥ "Tugas dari rapat" (05-events #8 #18): the task cards with Ubah / Abaikan, the thrown-away
  * ones folded with "Kembalikan", "Ringkasan rapat ▾" read-only, a banner when the text changed since
  * it was sorted, and the big "Buat N tugas" (no task exists before it is pressed). Someone who may
  * not confirm reads the same cards without buttons and "Menunggu dikonfirmasi oleh …".

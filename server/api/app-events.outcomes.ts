@@ -26,7 +26,7 @@ export const eventOutcomesApi = new Elysia()
     },
     { params: IdParam },
   )
-  /** "Ubah" / "Buang" / "Kembalikan" on one outcome: `{ item, revision }`. */
+  /** "Ubah" / "Abaikan" / "Kembalikan" on one outcome: `{ item, revision }`. */
   .patch(
     '/:id/outcomes/:outcomeId',
     async ({ actor, body, params, status }) => {

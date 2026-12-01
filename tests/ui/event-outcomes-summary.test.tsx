@@ -14,7 +14,7 @@ const CONFIRMED = outcomesView({
     outcome({ id: 'o-2', kind: 'decision', text: 'Rilis hari Jumat', status: 'confirmed' }),
     outcome({ id: 'o-3', kind: 'info', text: 'Kantor libur Senin', status: 'confirmed' }),
     outcome({ id: 'o-4', kind: 'question', text: 'Siapa yang presentasi?', status: 'confirmed' }),
-    outcome({ id: 'o-5', kind: 'decision', text: 'Usulan yang dibuang', status: 'discarded' }),
+    outcome({ id: 'o-5', kind: 'decision', text: 'Usulan yang diabaikan', status: 'discarded' }),
   ],
   createdTasks: [
     { id: 't-1', number: 16, title: 'Siapkan materi demo', status: 'todo' },
@@ -42,7 +42,7 @@ describe('OutcomesSummary (⑦)', () => {
     ]) {
       expect(html).toContain(word);
     }
-    expect(html).not.toContain('Usulan yang dibuang');
+    expect(html).not.toContain('Usulan yang diabaikan');
   });
 
   it('says so when the meeting made no task', async () => {

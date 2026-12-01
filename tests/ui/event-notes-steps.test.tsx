@@ -208,7 +208,7 @@ describe('step ⑤b: Periksa teksnya', () => {
 });
 
 describe('step ⑥: Tugas dari rapat', () => {
-  it('shows step 2 of 2, the cards with Ubah and Buang, and "Buat N tugas"', async () => {
+  it('shows step 2 of 2, the cards with Ubah and Abaikan, and "Buat N tugas"', async () => {
     const two = outcomesView({
       items: [outcome(), outcome({ id: 'o-2', text: 'Kirim notulensi' })],
     });

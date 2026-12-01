@@ -1,5 +1,5 @@
 /**
- * "Ubah" and "Buang" / "Kembalikan" on one meeting outcome (05-events #8 #18, screen ⑥). Only who
+ * "Ubah" and "Abaikan" / "Kembalikan" on one meeting outcome (05-events #8 #18, screen ⑥). Only who
  * may confirm the outcomes may edit them (`canConfirmOutcomes`), and only while neither the item
  * nor the minutes are confirmed. Every edit bumps `event_note.outcomes_revision`, so a reviewer who
  * confirms from an older list is told the list changed (409 `OUTCOMES_CHANGED`); the minutes'

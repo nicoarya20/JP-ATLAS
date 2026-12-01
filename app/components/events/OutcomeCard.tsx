@@ -1,6 +1,6 @@
 /**
  * One task of "Tugas yang akan dibuat" (05-events ⑥ #9 #18): title, for whom (or "Belum ada
- * penerima"), due date (or "Isi dulu"), a warning when it is already past, and Ubah / Buang. An
+ * penerima"), due date (or "Isi dulu"), a warning when it is already past, and Ubah / Abaikan. An
  * empty assignee or due date does not block "Buat N tugas" (user decision); it is only marked.
  */
 import { Badge, Button, Group, Paper, Stack, Text } from '@mantine/core';
@@ -12,7 +12,7 @@ import { OUTCOMES_COPY as C } from './event-outcomes.copy';
 
 type Props = {
   item: OutcomeView;
-  /** The viewer may only read: no Ubah / Buang. */
+  /** The viewer may only read: no Ubah / Abaikan. */
   readOnly: boolean;
   /** This card's request is running. */
   busy: boolean;

@@ -59,7 +59,7 @@ export async function extractOutcomes(
   ) as ExtractOutcomesResponse;
 }
 
-/** "Ubah" / "Buang" / "Kembalikan" on one outcome. */
+/** "Ubah" / "Abaikan" / "Kembalikan" on one outcome. */
 export async function patchOutcome(
   eventId: string,
   outcomeId: string,

@@ -93,7 +93,7 @@ export type PatchOutcomeInput = {
   assigneeId?: string | null;
   dueDate?: string | null;
   kind?: EventOutcomeKind;
-  /** `discarded` = Buang, `draft` = Kembalikan. Confirming happens only through confirm. */
+  /** `discarded` = Abaikan, `draft` = Kembalikan. Confirming happens only through confirm. */
   status?: 'draft' | 'discarded';
 };
 

@@ -1,5 +1,5 @@
 /**
- * Requests of step ⑥ (05-events #8 #18): Ubah, Buang (no dialog: it only hides a suggestion, and
+ * Requests of step ⑥ (05-events #8 #18): Ubah, Abaikan (no dialog: it only hides a suggestion, and
  * the toast offers "Kembalikan"), Kembalikan, "Pilah ulang" when the text changed, and "Buat N
  * tugas". Each answer is written into the react-query cache so the cards redraw at once; a confirm
  * that lost the race (409) redraws from the fresh data it carries.
