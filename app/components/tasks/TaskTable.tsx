@@ -10,6 +10,8 @@ import type { ReactNode } from 'react';
 import { StatusBadge } from '~/components/pm/StatusBadge';
 import { DateText } from '~/components/ui/DateText';
 import { type ResponsiveColumn, ResponsiveTable } from '~/components/ui/ResponsiveTable';
+import { DEFAULT_LOCALE, type Locale, useLocale } from '~/i18n';
+import { kindDisplayName } from '~/lib/task-kind-label';
 import type { TaskListItem } from '~/lib/tasks-api';
 import { NextStepButton } from './NextStepButton';
 import { TaskCard } from './TaskCard';
@@ -80,6 +82,7 @@ function buildColumns(list: ListCopy): ResponsiveColumn<TaskListItem>[] {
 export function taskColumns(
   withKind: boolean,
   list: ListCopy = taskCopy('id').LIST_COPY,
+  locale: Locale = DEFAULT_LOCALE,
 ): ResponsiveColumn<TaskListItem>[] {
   const columns = buildColumns(list);
   if (!withKind) return columns;
@@ -88,7 +91,7 @@ export function taskColumns(
     key: 'kind',
     header: list.colKind,
     hideBelow: 'md',
-    cell: (t) => <Text size="sm">{t.kind.name}</Text>,
+    cell: (t) => <Text size="sm">{kindDisplayName(t.kind, locale)}</Text>,
   };
   const [first, ...rest] = columns;
   return first ? [first, kind, ...rest] : [kind];
@@ -104,10 +107,11 @@ type Props = {
 
 export function TaskTable({ rows, withKind = false, empty }: Props) {
   const { LIST_COPY } = useTaskCopy();
+  const locale = useLocale();
 
   return (
     <ResponsiveTable
-      columns={taskColumns(withKind, LIST_COPY)}
+      columns={taskColumns(withKind, LIST_COPY, locale)}
       rows={rows}
       getRowKey={(t) => t.id}
       renderCard={(t) => <TaskCard task={t} />}

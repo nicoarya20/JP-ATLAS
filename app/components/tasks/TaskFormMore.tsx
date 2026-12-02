@@ -23,6 +23,7 @@ import {
 import type { TaskFormKind, TaskFormPhase } from '@server/task/task-form.query';
 import type { KeyboardEvent } from 'react';
 import { FiPlus, FiX } from 'react-icons/fi';
+import { useKindName } from '~/lib/task-kind-label';
 import { useTaskCopy } from './task-copy';
 import type { TaskFormValues } from './task-form';
 
@@ -41,6 +42,7 @@ type Props = {
 
 export function TaskFormMore({ form, kinds, phases, hasProject, withSteps }: Props) {
   const { TASK_FORM_COPY: COPY } = useTaskCopy();
+  const kindName = useKindName();
 
   const phaseHint = !hasProject
     ? COPY.phaseNeedsProject
@@ -73,7 +75,7 @@ export function TaskFormMore({ form, kinds, phases, hasProject, withSteps }: Pro
       <SimpleGrid cols={{ base: 1, sm: 2 }}>
         <Select
           label={COPY.kind}
-          data={kinds.map((k) => ({ value: k.id, label: k.name }))}
+          data={kinds.map((k) => ({ value: k.id, label: kindName(k) }))}
           allowDeselect={false}
           disabled={kinds.length === 0}
           key={form.key('kindId')}

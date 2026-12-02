@@ -10,6 +10,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useCallback, useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { fetchProjectMembers, type ProjectMemberItem, projectKeys } from '~/lib/projects-api';
+import { useKindName } from '~/lib/task-kind-label';
 import { useLeaveForm } from '~/lib/tasks-return';
 import { openDiscardConfirm, useUnsavedGuard } from '~/lib/use-unsaved-guard';
 import { type SavedTask, TaskCreateForm } from './TaskCreateForm';
@@ -50,6 +51,7 @@ export function TaskCreateModes(props: TaskCreateModesProps) {
 
   const { projects, initialValues, viewer, today, cancelTo, aiEnabled } = props;
   const navigate = useNavigate();
+  const kindNameOf = useKindName();
   const leave = useLeaveForm();
   const [mode, setMode] = useState<Mode>(aiEnabled ? 'write' : 'form');
   const [projectId, setProjectId] = useState<string | null>(initialValues.projectId);
@@ -74,7 +76,10 @@ export function TaskCreateModes(props: TaskCreateModesProps) {
     if (!found) return null;
     return found.userId === viewer.id ? TASK_FORM_COPY.me(found.name) : found.name;
   };
-  const kindName = (id: string | null) => kindOf(projectId).find((k) => k.id === id)?.name ?? null;
+  const kindName = (id: string | null) => {
+    const found = kindOf(projectId).find((k) => k.id === id);
+    return found ? kindNameOf(found) : null;
+  };
 
   /** The form's starting values for a project: the loader's own when it is the same one. */
   const seedFor = useCallback(

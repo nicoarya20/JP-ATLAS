@@ -10,6 +10,7 @@ import type { ReactNode } from 'react';
 import { Link } from 'react-router';
 import { WRAP_ANYWHERE } from '~/components/pm/text-wrap';
 import { DateText } from '~/components/ui/DateText';
+import { useKindName } from '~/lib/task-kind-label';
 import { useTaskCopy } from './task-copy';
 
 export type TaskFactsData = Pick<
@@ -37,6 +38,7 @@ type Props = { task: TaskFactsData; today: IsoDate };
 
 export function TaskFactsPanel({ task, today }: Props) {
   const { DETAIL_COPY } = useTaskCopy();
+  const kindName = useKindName();
 
   const settled = task.status === 'done' || task.status === 'canceled';
   return (
@@ -77,7 +79,7 @@ export function TaskFactsPanel({ task, today }: Props) {
           )}
         </Fact>
         <Fact label={DETAIL_COPY.kind}>
-          <Text size="sm">{task.kind.name}</Text>
+          <Text size="sm">{kindName(task.kind)}</Text>
         </Fact>
         <Fact label={DETAIL_COPY.creator}>
           <Text size="sm" c={task.creator ? undefined : 'dimmed'}>

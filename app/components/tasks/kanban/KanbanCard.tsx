@@ -10,6 +10,7 @@ import { Link } from 'react-router';
 import { PriorityBadge } from '~/components/pm/PriorityBadge';
 import { DateText } from '~/components/ui/DateText';
 import { MemberAvatar } from '~/components/ui/MemberAvatar';
+import { useKindName } from '~/lib/task-kind-label';
 import { isNextStep, type TaskListItem } from '~/lib/tasks-api';
 import { NextStepButton } from '../NextStepButton';
 import { TaskRowLink, taskPath } from '../TaskRow';
@@ -72,6 +73,7 @@ type Props = {
 
 export function KanbanCard({ task, withProject }: Props) {
   const { KANBAN_COPY, LIST_COPY } = useTaskCopy();
+  const kindName = useKindName();
 
   return (
     <Paper withBorder p="sm" pos="relative" role="listitem" data-kanban-card>
@@ -83,9 +85,9 @@ export function KanbanCard({ task, withProject }: Props) {
               variant="light"
               color="gray"
               tt="none"
-              aria-label={KANBAN_COPY.kindLabel(task.kind.name)}
+              aria-label={KANBAN_COPY.kindLabel(kindName(task.kind))}
             >
-              {task.kind.name}
+              {kindName(task.kind)}
             </Badge>
             <PriorityBadge priority={task.priority} />
           </Group>
