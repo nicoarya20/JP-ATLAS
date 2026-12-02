@@ -1,6 +1,6 @@
 /**
- * The one recording being turned into text on this page: upload (with progress), then a poll of
- * the recording every 3 s until it is done, failed or stalled. The poll stops on unmount; the
+ * The one recording being turned into text on this page: upload (with progress) or a finished live
+ * session, then a poll of the recording every 3 s until it is done (speakers settled), failed or stalled. The poll stops on unmount; the
  * server keeps working, so a reader who left finds the recording in the list later.
  */
 import { useQueryClient } from '@tanstack/react-query';
@@ -14,12 +14,18 @@ import {
   uploadNoteRecording,
 } from '~/lib/events-recordings-api';
 import { ApiError, describeApiError } from '~/lib/http';
-import { POLL_INTERVAL_MS, pollDecision, recordingErrorMessage } from './event-recordings.logic';
+import {
+  isSeparating,
+  POLL_INTERVAL_MS,
+  pollDecision,
+  recordingErrorMessage,
+} from './event-recordings.logic';
 
 export type RecordingJob =
   | { kind: 'idle' }
   | { kind: 'uploading'; percent: number }
-  | { kind: 'processing'; id: string }
+  /** `separating`: the text is ready and the speakers are being told apart; still not inserted. */
+  | { kind: 'processing'; id: string; separating?: boolean }
   | { kind: 'failed'; message: string; retryId: string | null };
 
 const IDLE: RecordingJob = { kind: 'idle' };
@@ -55,7 +61,10 @@ export function useRecordingJob(eventId: string, onDone: (source: RecordingView)
         const source = await fetchNoteRecording(eventId, processingId);
         if (stopped) return;
         const decision = pollDecision(source);
-        if (decision === 'wait') return;
+        if (decision === 'wait') {
+          if (isSeparating(source)) setJob({ kind: 'processing', id: source.id, separating: true });
+          return;
+        }
         stopped = true;
         clearInterval(timer);
         void refreshList();
@@ -108,5 +117,10 @@ export function useRecordingJob(eventId: string, onDone: (source: RecordingView)
     }
   };
 
-  return { job, upload, retry, dismiss: () => setJob(IDLE) };
+  /** Follows a recording started elsewhere (a finished live session) until its text is ready. */
+  const track = useCallback((sourceId: string) => {
+    setJob({ kind: 'processing', id: sourceId });
+  }, []);
+
+  return { job, upload, retry, track, dismiss: () => setJob(IDLE) };
 }

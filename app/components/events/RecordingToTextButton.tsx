@@ -1,5 +1,5 @@
 /**
- * "Unggah rekaman ✦" (05-events #7b, "Cara lain" of ⑤b): after the consent tick, a recording is
+ * "Rekam rapat" (live recording, `LiveRecordingModal`) and "Unggah rekaman ✦" (05-events #7b, "Cara lain" of ⑤b): after the consent tick, a recording is
  * uploaded and turned into text in the background. The text is inserted into the editor unsaved
  * (the server never saves it). The reader may close the dialog or leave; a failure keeps the file
  * on the server, so "Coba lagi" re-reads that same recording.
@@ -7,11 +7,12 @@
 import { Alert, Button, Group, Loader, Stack, Text, Tooltip } from '@mantine/core';
 import { useDisclosure } from '@mantine/hooks';
 import { useState } from 'react';
-import { FiAlertTriangle, FiMic, FiRefreshCw } from 'react-icons/fi';
+import { FiAlertTriangle, FiMic, FiRadio, FiRefreshCw } from 'react-icons/fi';
 import { notify } from '~/components/ui/notify';
 import { useLocale, useT } from '~/i18n';
 import type { RecordingView } from '~/lib/events-recordings-api';
-import { recordingBlock } from './event-recordings.logic';
+import { recordingBlock, recordingText } from './event-recordings.logic';
+import { LiveRecordingModal } from './LiveRecordingModal';
 import { RecordingUploadModal } from './RecordingUploadModal';
 import { useRecordingJob } from './useRecordingJob';
 
@@ -26,16 +27,19 @@ type Props = {
 
 export function RecordingToTextButton(props: Props) {
   const C = useT('eventOutcomes').recordings;
+  const L = useT('eventRecordingLive');
   const locale = useLocale();
   const { eventId, timeZone, disabledReason, onText } = props;
   const [opened, { open, close }] = useDisclosure(false);
+  const [liveOpened, liveModal] = useDisclosure(false);
   const [retrying, setRetrying] = useState(false);
 
   const onDone = (source: RecordingView) => {
-    const block = recordingBlock(source.createdAt, timeZone, source.transcript ?? '', locale);
+    const text = recordingText(source, L.speakerDefault);
+    const block = recordingBlock(source.createdAt, timeZone, text, locale);
     if (onText(block)) notify.success(C.inserted);
   };
-  const { job, upload, retry, dismiss } = useRecordingJob(eventId, onDone);
+  const { job, upload, retry, track, dismiss } = useRecordingJob(eventId, onDone);
   const busy = job.kind === 'uploading' || job.kind === 'processing';
 
   const onRetry = async (id: string) => {
@@ -46,16 +50,27 @@ export function RecordingToTextButton(props: Props) {
 
   return (
     <Stack gap="xs">
-      <Tooltip label={disabledReason} disabled={disabledReason === null} multiline maw={280}>
-        <Button
-          variant="default"
-          leftSection={<FiMic size="1.25em" aria-hidden />}
-          disabled={disabledReason !== null || busy}
-          onClick={open}
-        >
-          {C.button}
-        </Button>
-      </Tooltip>
+      <Group gap="xs" wrap="wrap">
+        <Tooltip label={disabledReason} disabled={disabledReason === null} multiline maw={280}>
+          <Button
+            leftSection={<FiRadio size="1.25em" aria-hidden />}
+            disabled={disabledReason !== null || busy}
+            onClick={liveModal.open}
+          >
+            {L.button}
+          </Button>
+        </Tooltip>
+        <Tooltip label={disabledReason} disabled={disabledReason === null} multiline maw={280}>
+          <Button
+            variant="default"
+            leftSection={<FiMic size="1.25em" aria-hidden />}
+            disabled={disabledReason !== null || busy}
+            onClick={open}
+          >
+            {C.button}
+          </Button>
+        </Tooltip>
+      </Group>
       {disabledReason && (
         <Text size="xs" c="dimmed">
           {disabledReason}
@@ -65,7 +80,7 @@ export function RecordingToTextButton(props: Props) {
         <Group gap="xs" wrap="nowrap" align="flex-start" aria-live="polite">
           <Loader size="1.25em" />
           <Text size="sm" miw={0} style={{ flex: 1 }}>
-            {C.processing}
+            {job.separating ? L.separating : C.processing}
           </Text>
         </Group>
       )}
@@ -95,6 +110,12 @@ export function RecordingToTextButton(props: Props) {
         </Alert>
       )}
       <RecordingUploadModal opened={opened} onClose={close} job={job} onFile={upload} />
+      <LiveRecordingModal
+        eventId={eventId}
+        opened={liveOpened}
+        onClose={liveModal.close}
+        onFinished={(source) => track(source.id)}
+      />
     </Stack>
   );
 }
