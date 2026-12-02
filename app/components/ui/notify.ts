@@ -2,6 +2,8 @@ import { Button, Group, Text } from '@mantine/core';
 import { notifications } from '@mantine/notifications';
 import { METRICS } from '@server/metrics/config';
 import { createElement, type ReactElement, type ReactNode } from 'react';
+import { getActiveLocale, NAMESPACES } from '~/i18n';
+import { ApiError, describeApiError } from '~/lib/http';
 
 // Mantine's polymorphic components reject plain props in a typed `createElement`; this file is .ts, not JSX.
 const h = createElement as (
@@ -11,13 +13,20 @@ const h = createElement as (
 ) => ReactElement;
 
 export const SUCCESS_SECONDS = 5;
+/** Indonesian source text, kept as constants for callers and tests; at runtime the active language wins. */
+export const UNDO_LABEL = NAMESPACES.common.id.undo;
+export const FALLBACK_ERROR = NAMESPACES.errors.id.generic;
 export const ERROR_SECONDS = 8;
-export const UNDO_LABEL = 'Urungkan';
-export const FALLBACK_ERROR = 'Terjadi kesalahan. Coba lagi.';
 
 const ms = (seconds: number) => seconds * 1000;
 // A counter instead of crypto.randomUUID(): that API is missing on plain-http origins.
 let undoSeq = 0;
+
+/** A client-side `Error` keeps its own message (set by the caller); an API failure is described in the active language. */
+function errorMessage(err: unknown): string {
+  if (err instanceof ApiError) return describeApiError(err);
+  return err instanceof Error ? err.message : NAMESPACES.errors[getActiveLocale()].generic;
+}
 
 /** Toast helpers with fixed durations: success 5 s, error 8 s, undo for the metrics undo window. */
 export const notify = {
@@ -31,13 +40,17 @@ export const notify = {
   },
   /** Error toast for a caught failure: the Error's message when there is one, else a generic retry hint. */
   fail(title: string, err: unknown) {
-    notify.error(title, err instanceof Error ? err.message : FALLBACK_ERROR);
+    notify.error(title, errorMessage(err));
   },
   /**
    * Confirmation with an "Urungkan" button, available for `UNDO_WINDOW_SECONDS` (T1 undo, no dialog).
    * `label` renames the button where the screen has its own word for it ("Kembalikan").
    */
-  undo(message: string, onUndo: () => void, label: string = UNDO_LABEL) {
+  undo(
+    message: string,
+    onUndo: () => void,
+    label: string = NAMESPACES.common[getActiveLocale()].undo,
+  ) {
     const id = `undo-${++undoSeq}`;
     notifications.show({
       id,

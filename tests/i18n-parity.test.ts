@@ -24,6 +24,11 @@ const SAME_IN_BOTH = new Set([
   'account.language.id',
   'account.profileForm.email',
   'shell.nav.groupMenu',
+  'common.frame.roleTooltip',
+  'common.device.desktop',
+  'common.device.mobile',
+  'common.device.tablet',
+  'common.device.bot',
 ]);
 
 /** Sample arguments so a function leaf can be rendered and compared. */

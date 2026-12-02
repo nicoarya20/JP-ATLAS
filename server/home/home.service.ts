@@ -5,6 +5,7 @@
  */
 import type { Principal } from '../access/types';
 import { db } from '../db';
+import { DEFAULT_LOCALE, type Locale } from '../locale';
 import { logger } from '../logger';
 import type { Executor } from '../pm/tx';
 import { getActivity } from './home.activity.query';
@@ -63,6 +64,8 @@ export async function getHome(
   p: Principal,
   at: Date = new Date(),
   exec: Executor = db,
+  // Accepted so callers already pass the language; the Beranda copy is translated in the Beranda area task.
+  _locale: Locale = DEFAULT_LOCALE,
 ): Promise<HomeData> {
   const now = homeNow(at);
   const clock = { now: at, today: now.today, timeZone: now.timeZone };

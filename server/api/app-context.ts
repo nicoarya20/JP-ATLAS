@@ -7,6 +7,7 @@ import { Elysia } from 'elysia';
 import { accountGateResponse } from '../account/gate';
 import { errorResponse, unauthorizedResponse } from '../api-error';
 import { type Actor, assertAccountApproved, getHeldAccount, resolveActor } from '../guard';
+import { localeGetter } from '../i18n/request-locale';
 import { resolveClientIp } from '../middleware/client-ip';
 import { logRateLimit } from '../middleware/rate-limiter';
 import { enforceAppRateLimit } from '../middleware/rate-limiter.app';
@@ -57,7 +58,8 @@ export const appContext = new Elysia({ name: 'app-context' })
     // nobody spends the IP bucket, so it can still be answered 429 before the 401.
     enforceAppRateLimit(request, set, actor?.user.id ?? null);
     if (!actor) throw deniedResponse(request);
-    return { actor };
+    // Lazy: only handlers that produce text pay for the profile read (see server/i18n/translate.ts).
+    return { actor, getLocale: localeGetter(request, actor.user.id) };
   })
   .onBeforeHandle({ as: 'scoped' }, async ({ actor, request, set, status }) => {
     await assertApproved(actor, request);

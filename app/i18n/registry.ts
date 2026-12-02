@@ -1,6 +1,12 @@
 /** Every namespace with both languages; the parity test walks this list, so a new namespace must be added here. */
 import { accountEn } from './account.en';
 import { accountId } from './account.id';
+import { assistantEn } from './assistant.en';
+import { assistantId } from './assistant.id';
+import { commonEn } from './common.en';
+import { commonId } from './common.id';
+import { errorsEn } from './errors.en';
+import { errorsId } from './errors.id';
 import { leaveEn } from './leave.en';
 import { leaveId } from './leave.id';
 import { shellEn } from './shell.en';
@@ -11,6 +17,9 @@ export const NAMESPACES = {
   shell: { id: shellId, en: shellEn },
   account: { id: accountId, en: accountEn },
   leave: { id: leaveId, en: leaveEn },
+  errors: { id: errorsId, en: errorsEn },
+  common: { id: commonId, en: commonEn },
+  assistant: { id: assistantId, en: assistantEn },
 } as const satisfies Record<string, Record<Locale, unknown>>;
 
 export type NamespaceName = keyof typeof NAMESPACES;

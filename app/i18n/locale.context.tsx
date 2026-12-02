@@ -1,5 +1,6 @@
 /** Language context: `LocaleProvider` is mounted once in app/root.tsx; `useT(ns)` hands a component its dictionary. */
 import { createContext, type ReactNode, useContext } from 'react';
+import { setActiveLocale } from './active';
 import { NAMESPACES, type NamespaceMessages, type NamespaceName } from './registry';
 import { DEFAULT_LOCALE, type Locale } from './types';
 
@@ -7,6 +8,7 @@ import { DEFAULT_LOCALE, type Locale } from './types';
 const LocaleContext = createContext<Locale>(DEFAULT_LOCALE);
 
 export function LocaleProvider({ locale, children }: { locale: Locale; children: ReactNode }) {
+  setActiveLocale(locale);
   return <LocaleContext.Provider value={locale}>{children}</LocaleContext.Provider>;
 }
 

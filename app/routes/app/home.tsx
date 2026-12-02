@@ -1,6 +1,7 @@
 import { Alert, Button, SimpleGrid, Stack } from '@mantine/core';
 import { requireUser } from '@server/guard';
 import { getHome } from '@server/home/home.service';
+import { resolveLocale } from '@server/locale.loader';
 import { greetingName } from '@server/profile/profile.greeting';
 import { getProfile } from '@server/profile/profile.service';
 import { toPrincipal } from '@server/project/membership.query';
@@ -27,7 +28,7 @@ export async function loader({ request }: Route.LoaderArgs) {
   const actor = await requireUser(request);
   const [profile, home] = await Promise.all([
     getProfile(actor.user.id),
-    getHome(toPrincipal(actor)),
+    getHome(toPrincipal(actor), new Date(), undefined, await resolveLocale(request)),
   ]);
   const seed: HomeSeed = { data: toJson<HomeData>(home), loadedAt: Date.now() };
   return { seed, name: profile ? greetingName(profile) : 'pengguna' };

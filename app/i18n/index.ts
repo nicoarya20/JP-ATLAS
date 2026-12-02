@@ -1,4 +1,6 @@
 /** Public surface of the in-house i18n: import from `~/i18n`, never from a single dictionary file. */
+export { getActiveLocale } from './active';
+export { errorText } from './error-text';
 export { dayjsLocale, localeTag, plural } from './format';
 export { GLOSSARY, type GlossaryEntry } from './glossary';
 export { LocaleProvider, useLocale, useT } from './locale.context';

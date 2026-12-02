@@ -10,4 +10,6 @@ import { appContext } from './app-context';
 export const homeApi = new Elysia({ prefix: '/home' })
   .use(appContext)
   /** Greeting, briefing, counters, focus, done this week, projects, agenda, activity and Ask Data answers. */
-  .get('/', ({ actor }) => getHome(toPrincipal(actor)));
+  .get('/', async ({ actor, getLocale }) =>
+    getHome(toPrincipal(actor), new Date(), undefined, await getLocale()),
+  );

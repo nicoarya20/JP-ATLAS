@@ -10,6 +10,8 @@ const LOGIN_PATH_PREFIX = '/login';
 const REQUEST_ID_HEADER = 'x-request-id';
 const UNKNOWN_CODE = 'UNKNOWN';
 
+import { errorText, getActiveLocale, type Locale, NAMESPACES } from '~/i18n';
+
 export type ApiIssue = { path: string; message: string };
 
 /** Raised for every non-2xx answer, carrying what support needs to trace it (`requestId`). */
@@ -28,7 +30,8 @@ export class ApiError extends Error {
     requestId?: string;
     issues?: ApiIssue[];
   }) {
-    super(init.message ?? `Permintaan gagal (${init.status})`);
+    // Indonesian stub only for logs/tests: users see `describeApiError`, which never prints it.
+    super(init.message ?? NAMESPACES.errors.id.statusStub(init.status));
     this.hasServerMessage = init.message !== undefined;
     this.name = 'ApiError';
     this.status = init.status;
@@ -109,34 +112,31 @@ export function jsonRequest(method: string, body?: unknown): RequestInit {
   };
 }
 
-const FALLBACK_MESSAGES: Record<number, string> = {
-  401: 'Sesi Anda sudah berakhir. Masuk lagi untuk melanjutkan.',
-  403: 'Anda tidak punya izin untuk melakukan ini. Hubungi pengelola proyek bila perlu.',
-  404: 'Data tidak ditemukan. Mungkin sudah dihapus; muat ulang halaman.',
-  409: 'Data sudah berubah oleh orang lain. Muat ulang halaman, lalu coba lagi.',
-  429: 'Terlalu banyak permintaan. Tunggu sebentar, lalu coba lagi.',
-};
-const NETWORK_MESSAGE = 'Tidak bisa terhubung ke server. Periksa koneksi internet, lalu coba lagi.';
-const GENERIC_MESSAGE = 'Terjadi kesalahan. Coba lagi.';
-const SERVER_MESSAGE = 'Terjadi kesalahan di server. Coba lagi';
-
-/** One actionable Indonesian sentence for any failure; never exposes stack traces or raw status codes. */
-export function describeApiError(err: unknown): string {
+/**
+ * One actionable sentence for any failure, in the active language; never exposes stack traces or raw
+ * status codes. `locale` defaults to the tab's language (see `getActiveLocale`).
+ */
+export function describeApiError(err: unknown, locale: Locale = getActiveLocale()): string {
+  const t = NAMESPACES.errors[locale];
   if (err instanceof ApiError) {
     const { status, requestId, issues } = err;
-    if (status >= 500) {
-      return requestId
-        ? `${SERVER_MESSAGE}; sebutkan kode ${requestId} bila melapor.`
-        : `${SERVER_MESSAGE}.`;
-    }
+    if (status >= 500) return requestId ? t.serverWithRef(requestId) : t.serverPlain;
     // 401 and 429 always get the fixed text: the server wording is generic there.
-    if (status === 401 || status === 429) return FALLBACK_MESSAGES[status];
-    if (status === 422 && issues?.[0]) return `Periksa isian: ${issues[0].message}`;
+    if (status === 401) return t.unauthorized;
+    if (status === 429) return t.tooManyRequests;
+    if (status === 422 && issues?.[0]) return t.checkInput(issues[0].message);
     // Other 4xx messages are written for the user by the handlers (server convention).
-    if (err.hasServerMessage) return err.message;
-    return FALLBACK_MESSAGES[status] ?? GENERIC_MESSAGE;
+    if (err.hasServerMessage) return errorText(locale, err.code, err.message);
+    return statusMessage(t, status);
   }
   // `fetch` rejects with TypeError when the network is down or the request is blocked.
-  if (err instanceof TypeError) return NETWORK_MESSAGE;
-  return GENERIC_MESSAGE;
+  if (err instanceof TypeError) return t.network;
+  return t.generic;
+}
+
+function statusMessage(t: (typeof NAMESPACES.errors)[Locale], status: number): string {
+  if (status === 403) return t.forbidden;
+  if (status === 404) return t.notFound;
+  if (status === 409) return t.conflict;
+  return t.generic;
 }
