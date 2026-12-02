@@ -29,6 +29,16 @@ const SAME_IN_BOTH = new Set([
   'common.device.mobile',
   'common.device.tablet',
   'common.device.bot',
+  'tasks.list.colStatus',
+  'tasks.list.groupCount',
+  'tasks.list.taskNumber',
+  'taskBody.checklist.progress',
+  'taskBody.timeline.by',
+  'taskBody.comment.counter',
+  'taskViews.view.kanban',
+  'taskViews.view.gantt',
+  'taskViews.kanban.steps',
+  'taskViews.gantt.range',
 ]);
 
 /** Sample arguments so a function leaf can be rendered and compared. */

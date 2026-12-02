@@ -60,7 +60,7 @@ export const taskBodyEn = {
   activity: {
     created: 'created this task',
     createdFromMeeting: (title, confirmedBy) =>
-      `created this task from the meeting “${title}” (confirmed by ${confirmedBy})`,
+      `created this task from the event “${title}” (confirmed by ${confirmedBy})`,
     assignee_changed: 'changed the assignee',
     due_date_changed: (from, to) =>
       `changed the due date${from ? ` from ${from}` : ''}${to ? ` to ${to}` : ' (cleared)'}`,
