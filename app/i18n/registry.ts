@@ -19,6 +19,8 @@ import { shellEn } from './shell.en';
 import { shellId } from './shell.id';
 import { teamEn } from './team.en';
 import { teamId } from './team.id';
+import { trashEn } from './trash.en';
+import { trashId } from './trash.id';
 import type { Locale, Messages } from './types';
 
 export const NAMESPACES = {
@@ -32,6 +34,7 @@ export const NAMESPACES = {
   eventOutcomes: { id: eventOutcomesId, en: eventOutcomesEn },
   eventForm: { id: eventFormId, en: eventFormEn },
   team: { id: teamId, en: teamEn },
+  trash: { id: trashId, en: trashEn },
 } as const satisfies Record<string, Record<Locale, unknown>>;
 
 export type NamespaceName = keyof typeof NAMESPACES;

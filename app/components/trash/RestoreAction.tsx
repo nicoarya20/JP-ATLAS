@@ -2,7 +2,7 @@
 import { Box, Button, Tooltip } from '@mantine/core';
 import type { CapValue } from '@server/access/capabilities';
 import { DENY_UI } from '@server/access/decision';
-import { TRASH_ROW_COPY } from './trash.copy';
+import { useT } from '~/i18n';
 
 /** Why "Pulihkan" is off (expired, impersonating, project in the Trash), or null when it is on or hidden. */
 export function restoreBlockedReason(cap: CapValue | undefined): string | null {
@@ -22,6 +22,7 @@ type Props = {
 };
 
 export function RestoreAction({ cap, ariaLabel, loading, busyElsewhere, onRestore }: Props) {
+  const TRASH_ROW_COPY = useT('trash').row;
   if (cap === undefined) return null;
   const reason = restoreBlockedReason(cap);
   const button = (

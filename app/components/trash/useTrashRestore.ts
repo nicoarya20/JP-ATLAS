@@ -6,14 +6,15 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useTaskRestore } from '~/components/tasks/useTaskDelete';
+import { useT } from '~/i18n';
 import { eventKeys, restoreEvent } from '~/lib/events-api';
 import { type TrashItem, trashKeys } from '~/lib/trash-api';
 import { itemKey } from '~/lib/trash-view';
 import { useApiMutation } from '~/lib/use-api-mutation';
-import { TRASH_ACTION_COPY } from './trash.copy';
 import { useTrashActions } from './useTrashActions';
 
 export function useTrashRestore() {
+  const TRASH_ACTION_COPY = useT('trash').action;
   const queryClient = useQueryClient();
   const project = useTrashActions().restore;
   const task = useTaskRestore();

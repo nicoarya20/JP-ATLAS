@@ -1,11 +1,13 @@
 /** The list under the Trash tabs: the summary line, one card per item, the empty state of the tab and "Tampilkan lebih banyak". */
+
 import { Alert, Button, Group, Skeleton, Stack, Text } from '@mantine/core';
+import { METRICS } from '@server/metrics/config';
 import { FiAlertCircle, FiTrash2 } from 'react-icons/fi';
 import { EmptyState } from '~/components/ui/EmptyState';
+import { useT } from '~/i18n';
 import type { TrashItem, TrashTab } from '~/lib/trash-api';
 import { itemKey } from '~/lib/trash-view';
 import { TrashItemCard } from './TrashItemCard';
-import { TRASH_EMPTY_COPY, TRASH_PAGE_COPY } from './trash.copy';
 
 type Props = {
   tab: TrashTab;
@@ -28,6 +30,8 @@ type Props = {
 const PLACEHOLDER_KEYS = ['first', 'second', 'third'] as const;
 
 export function TrashList(props: Props) {
+  const t = useT('trash');
+  const TRASH_PAGE_COPY = t.page;
   const { tab, items, total, loading, error, hasMore, loadingMore, onMore } = props;
   if (error) {
     return (
@@ -51,13 +55,17 @@ export function TrashList(props: Props) {
     );
   }
   if (items.length === 0) {
-    const copy = TRASH_EMPTY_COPY[tab];
-    return <EmptyState icon={FiTrash2} title={copy.title} description={copy.description} />;
+    const copy = t.empty[tab];
+    const description =
+      typeof copy.description === 'function'
+        ? copy.description(METRICS.TRASH_RETENTION_DAYS)
+        : copy.description;
+    return <EmptyState icon={FiTrash2} title={copy.title} description={description} />;
   }
   return (
     <Stack gap="sm">
       <Text size="sm" fw={700}>
-        {TRASH_PAGE_COPY.summary(total)}
+        {TRASH_PAGE_COPY.summary(total, METRICS.TRASH_RETENTION_DAYS)}
       </Text>
       {items.map((item) => {
         const key = itemKey(item);

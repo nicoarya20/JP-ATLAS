@@ -4,11 +4,11 @@
  * and says what to do first, with a link to the project when the caller can find it.
  */
 import { Anchor, Badge, Flex, Group, Paper, Stack, Text } from '@mantine/core';
+import { useLocale, useT } from '~/i18n';
 import type { TrashItem } from '~/lib/trash-api';
 import { describeItem } from '~/lib/trash-view';
 import { PurgeAction } from './PurgeAction';
 import { RestoreAction } from './RestoreAction';
-import { TRASH_BLOCKED_COPY } from './trash.copy';
 
 type Props = {
   item: TrashItem;
@@ -32,6 +32,7 @@ function BlockedNote({
   blocked: { projectId: string; visible: boolean };
   onViewProject: (projectId: string) => void;
 }) {
+  const TRASH_BLOCKED_COPY = useT('trash').blocked;
   if (!blocked.visible) {
     return (
       <Text size="sm" fw={600}>
@@ -66,7 +67,8 @@ export function TrashItemCard({
   onRestore,
   onViewProject,
 }: Props) {
-  const view = describeItem(item);
+  const locale = useLocale();
+  const view = describeItem(item, locale);
   return (
     <Paper
       id={trashCardId(view.key)}

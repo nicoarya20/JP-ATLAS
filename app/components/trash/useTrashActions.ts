@@ -11,10 +11,10 @@ import { useNavigate } from 'react-router';
 import { confirmAction } from '~/components/ui/confirmAction';
 import { formatCalendarDate } from '~/components/ui/DateText';
 import { notify } from '~/components/ui/notify';
+import { DEFAULT_LOCALE, type Locale, NAMESPACES, useLocale } from '~/i18n';
 import { projectKeys } from '~/lib/projects-api';
 import { restoreProject, trashKeys, trashProject } from '~/lib/trash-api';
 import { useApiMutation } from '~/lib/use-api-mutation';
-import { TRASH_ACTION_COPY, TRASH_CONFIRM_COPY } from './trash.copy';
 
 export const PROJECT_LIST_PATH = '/app/projects';
 
@@ -22,14 +22,25 @@ export const PROJECT_LIST_PATH = '/app/projects';
 export type TrashTarget = { id: string; name: string; tasks: number };
 
 /** Dialog text for deleting `target` today (server's day): restorable until the last day of retention. */
-export function trashConfirmText(target: TrashTarget, today: IsoDate) {
+export function trashConfirmText(
+  target: TrashTarget,
+  today: IsoDate,
+  locale: Locale = DEFAULT_LOCALE,
+) {
+  const TRASH_CONFIRM_COPY = NAMESPACES.trash[locale].confirm;
   return {
     title: TRASH_CONFIRM_COPY.title(target.name),
-    body: TRASH_CONFIRM_COPY.body(target.tasks, formatCalendarDate(lastRestorableDate(today))),
+    body: TRASH_CONFIRM_COPY.body(
+      target.tasks,
+      formatCalendarDate(lastRestorableDate(today), locale),
+    ),
   };
 }
 
 export function useTrashActions() {
+  const locale = useLocale();
+  const TRASH_ACTION_COPY = NAMESPACES.trash[locale].action;
+  const TRASH_CONFIRM_COPY = NAMESPACES.trash[locale].confirm;
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const [restoringId, setRestoringId] = useState<string | null>(null);
@@ -77,7 +88,7 @@ export function useTrashActions() {
       /** Opens the T2 dialog; the project moves to the Trash only after the user confirms. */
       confirm: (target: TrashTarget, today: IsoDate) =>
         confirmAction({
-          ...trashConfirmText(target, today),
+          ...trashConfirmText(target, today, locale),
           confirmLabel: TRASH_CONFIRM_COPY.confirmLabel,
           danger: true,
           onConfirm: () => void remove.run(target),
