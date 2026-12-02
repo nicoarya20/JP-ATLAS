@@ -4,6 +4,7 @@
  */
 import type { TaskStatus } from '@server/pm/enums';
 import { TASK_REVIEW_UI_ENABLED } from '@server/pm/limits';
+import { taskViewsId } from '~/i18n/taskViews.id';
 import type { TaskListQuery } from '~/lib/tasks-filters';
 import { TASK_TABLE_PAGE_SIZE } from '~/lib/tasks-view';
 
@@ -43,15 +44,5 @@ export function columnQuery(query: TaskListQuery, status: TaskStatus): TaskListQ
   };
 }
 
-/** Texts of the board. */
-export const KANBAN_COPY = {
-  boardLabel: 'Papan Kanban tugas',
-  columnEmpty: 'Belum ada tugas',
-  columnLoadFailed: (status: string) => `Kolom ${status} gagal dimuat.`,
-  columnCount: (n: number) => `${n} tugas`,
-  columnPager: (status: string) => `Halaman kolom ${status}`,
-  dueIgnored: 'Saringan tenggat tidak berlaku di kolom ini.',
-  steps: (done: number, total: number) => `${done}/${total}`,
-  stepsLabel: (done: number, total: number) => `${done} dari ${total} langkah selesai`,
-  kindLabel: (name: string) => `Jenis: ${name}`,
-} as const;
+/** Texts of the board in Indonesian, from the `taskViews` dictionary (components read them with `useTaskCopy()`). */
+export const KANBAN_COPY = taskViewsId.kanban;

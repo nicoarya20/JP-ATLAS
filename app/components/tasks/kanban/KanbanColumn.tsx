@@ -19,8 +19,6 @@ import { useTaskCopy } from '../task-copy';
 import { KanbanCard } from './KanbanCard';
 import { columnQuery, dueIgnoredIn, KANBAN_PAGE_SIZE } from './kanban';
 
-/** What the cards are called in "1–20 dari N tugas". */
-const ROW_NOUN = 'tugas';
 /** The cards of the previous page stay, dimmed, while the next one loads. */
 const LOADING_OPACITY = 0.6;
 const SKELETON_ROWS = 3;
@@ -44,7 +42,7 @@ type Props = {
 };
 
 export function KanbanColumn({ status, query, withProject, onTotal }: Props) {
-  const { KANBAN_COPY } = useTaskCopy();
+  const { KANBAN_COPY, LIST_COPY } = useTaskCopy();
 
   const spec = usePmLabels().taskStatus[status];
   const Icon = spec.icon;
@@ -135,7 +133,7 @@ export function KanbanColumn({ status, query, withProject, onTotal }: Props) {
           pageSize={KANBAN_PAGE_SIZE}
           total={data.total}
           shown={data.items.length}
-          noun={ROW_NOUN}
+          noun={LIST_COPY.rowNoun}
           onChange={goTo}
           label={KANBAN_COPY.columnPager(spec.label)}
         />

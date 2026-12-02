@@ -29,6 +29,8 @@ export const tasksId = {
   } satisfies Record<ScheduleGroup, string> as Record<ScheduleGroup, string>,
   list: {
     tableLabel: 'Daftar tugas',
+    /** What the rows are called in "1–20 dari N tugas". */
+    rowNoun: 'tugas',
     colTask: 'Tugas',
     colKind: 'Jenis',
     colStatus: 'Status',

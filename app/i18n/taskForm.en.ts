@@ -80,7 +80,8 @@ export const taskFormEn = {
     noAiNote: "AI doesn't save anything until you click Save.",
     yourText: 'Your text',
     banner: 'Drafted by AI. Review before saving.',
-    bannerHint: 'Dates are calculated by the system. Names are only matched against project members.',
+    bannerHint:
+      'Dates are calculated by the system. Names are only matched against project members.',
     noDrafts: 'No tasks could be drafted from this text. Add more detail, then draft again.',
     pickDraft: (title) => `Select draft: ${title}`,
     assigneeNone: 'Unassigned',

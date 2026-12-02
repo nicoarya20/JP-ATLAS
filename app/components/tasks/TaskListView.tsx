@@ -31,9 +31,8 @@ import { TaskKanbanView } from './TaskKanbanView';
 import { TaskListSkeleton } from './TaskListSkeleton';
 import { TaskLoadError } from './TaskLoadError';
 import { TaskTable } from './TaskTable';
+import { useTaskCopy } from './task-copy';
 
-/** What the rows are called in "1–20 dari N tugas". */
-const ROW_NOUN = 'tugas';
 /** The rows of the previous page stay, dimmed, while the next one loads. */
 const LOADING_OPACITY = 0.6;
 
@@ -131,6 +130,7 @@ type TablePagesProps = {
 
 /** The flat table, one numbered page at a time; the pager shows only when more tasks match than fit. */
 function TaskTablePages({ query, seed, withKind, empty }: TablePagesProps) {
+  const { LIST_COPY } = useTaskCopy();
   const { setFilters } = useUrlFilters(parseTaskFilters);
   const top = useRef<HTMLDivElement>(null);
   const page = query.page ?? 1;
@@ -169,7 +169,7 @@ function TaskTablePages({ query, seed, withKind, empty }: TablePagesProps) {
         pageSize={query.limit}
         total={data.total}
         shown={data.items.length}
-        noun={ROW_NOUN}
+        noun={LIST_COPY.rowNoun}
         onChange={goTo}
       />
     </Stack>

@@ -1,6 +1,7 @@
 /** English words of the task views; mirrors taskViews.id.ts key for key. */
-import type { Messages } from './types';
+
 import type { taskViewsId } from './taskViews.id';
+import type { Messages } from './types';
 
 export const taskViewsEn = {
   view: {
@@ -46,7 +47,6 @@ export const taskViewsEn = {
       `${title}: ${from} to ${to}. Status ${status}.${late ? ' Overdue.' : ''}`,
     dueLabel: (title, date, status, late) =>
       `${title}: due ${date}. Status ${status}.${late ? ' Overdue.' : ''}`,
-    startLabel: (title, date, status) =>
-      `${title}: starts ${date}, no due date. Status ${status}.`,
+    startLabel: (title, date, status) => `${title}: starts ${date}, no due date. Status ${status}.`,
   },
 } as const satisfies Messages<typeof taskViewsId>;

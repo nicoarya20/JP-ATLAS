@@ -4,33 +4,20 @@
  */
 import type { IconType } from 'react-icons';
 import { FiBarChart2, FiColumns, FiList } from 'react-icons/fi';
-import { type ViewOption, ViewToggle } from '~/components/ui/ViewToggle';
+import { ViewToggle } from '~/components/ui/ViewToggle';
+import { taskViewsId } from '~/i18n/taskViews.id';
 import { TASK_VIEWS, type TaskView } from '~/lib/tasks-view';
+import { useTaskCopy } from './task-copy';
 
-export const TASK_VIEW_COPY = {
-  label: 'Pilih tampilan tugas',
-  tabel: 'Tabel',
-  kanban: 'Kanban',
-  gantt: 'Gantt',
-} as const satisfies Record<TaskView | 'label', string>;
+/** The words of the switch in Indonesian; the component reads them in the page language. */
+export const TASK_VIEW_COPY = taskViewsId.view;
 
 const ICONS: Record<TaskView, IconType> = { tabel: FiList, kanban: FiColumns, gantt: FiBarChart2 };
-
-const OPTIONS: ViewOption<TaskView>[] = TASK_VIEWS.map((v) => ({
-  value: v,
-  label: TASK_VIEW_COPY[v],
-  icon: ICONS[v],
-}));
 
 type Props = { value: TaskView; onChange: (view: TaskView) => void };
 
 export function TaskViewSwitch({ value, onChange }: Props) {
-  return (
-    <ViewToggle
-      value={value}
-      onChange={onChange}
-      options={OPTIONS}
-      ariaLabel={TASK_VIEW_COPY.label}
-    />
-  );
+  const { TASK_VIEW_COPY: COPY } = useTaskCopy();
+  const options = TASK_VIEWS.map((v) => ({ value: v, label: COPY[v], icon: ICONS[v] }));
+  return <ViewToggle value={value} onChange={onChange} options={options} ariaLabel={COPY.label} />;
 }

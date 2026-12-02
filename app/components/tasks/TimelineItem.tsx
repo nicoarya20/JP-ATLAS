@@ -8,6 +8,7 @@ import { FiEdit2, FiMoreHorizontal, FiTrash2 } from 'react-icons/fi';
 import { WRAP_PRE_ANYWHERE } from '~/components/pm/text-wrap';
 import { confirmAction } from '~/components/ui/confirmAction';
 import { DateText } from '~/components/ui/DateText';
+import { useLocale } from '~/i18n';
 import type { TimelineEntry } from '~/lib/tasks-api';
 import { TimelineText } from './TimelineText';
 import { useTaskCopy } from './task-copy';
@@ -31,11 +32,16 @@ export function commentActions(own: boolean, canModerate: boolean): CommentActio
   return canModerate ? ['delete'] : [];
 }
 
+/** The author's name; an account that was removed arrives as a null id with an Indonesian stand-in name. */
+const authorName = (entry: TimelineEntry, former: string) =>
+  entry.author.id === null ? former : entry.author.name;
+
 function Byline({ entry, extra }: { entry: TimelineEntry; extra?: string }) {
+  const { TIMELINE_COPY } = useTaskCopy();
   return (
     <Group gap="xs" wrap="wrap">
       <Text size="sm" fw={600}>
-        {entry.author.name}
+        {authorName(entry, TIMELINE_COPY.formerMember)}
       </Text>
       <DateText value={entry.at} mode="relative" />
       {extra && (
@@ -70,7 +76,9 @@ function CommentView({
     confirmAction({
       title: COPY.deleteTitle,
       // Someone else's words: say whose, so the moderator knows the whole team loses them (T2).
-      body: ownComment ? COPY.deleteBody : COPY.moderateDeleteBody(entry.author.name),
+      body: ownComment
+        ? COPY.deleteBody
+        : COPY.moderateDeleteBody(authorName(entry, COPY.formerMember)),
       confirmLabel: COPY.deleteComment,
       danger: true,
       onConfirm: () => void remove.run(entry.id),
@@ -147,20 +155,22 @@ function CommentView({
 }
 
 export function TimelineItem({ entry, taskRef, viewerId, canComment, canModerate }: Props) {
+  const locale = useLocale();
+  const { TIMELINE_COPY } = useTaskCopy();
   if (entry.kind === 'comment') {
     const own = canComment && entry.author.id !== null && entry.author.id === viewerId;
     const actions = commentActions(own, canModerate === true);
     return <CommentView entry={entry} taskRef={taskRef} actions={actions} />;
   }
-  const detail = activityDetail(entry);
+  const detail = activityDetail(entry, locale);
   return (
     <Stack gap={4} px="xs">
       <Group gap="xs" wrap="wrap">
         <Text size="sm" c="dimmed">
           <Text span fw={600} inherit>
-            {entry.author.name}
+            {authorName(entry, TIMELINE_COPY.formerMember)}
           </Text>{' '}
-          {activityText(entry)}
+          {activityText(entry, locale)}
         </Text>
         <DateText value={entry.at} mode="relative" />
       </Group>

@@ -24,6 +24,7 @@ export const tasksEn = {
   },
   list: {
     tableLabel: 'Task list',
+    rowNoun: 'tasks',
     colTask: 'Task',
     colKind: 'Type',
     colStatus: 'Status',
