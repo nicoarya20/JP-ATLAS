@@ -1,4 +1,5 @@
 import { Badge, Tooltip } from '@mantine/core';
+import { useLocale, useT } from '~/i18n';
 import { methodMeta } from '~/lib/login-logs-api';
 
 /** Login-method badge; generic time/client/device/user cells live in ../logs/LogCells. */
@@ -9,9 +10,9 @@ export function MethodBadge({
   method: string | null;
   size?: 'xs' | 'sm';
 }) {
-  const m = methodMeta(method);
-  const label =
-    method === 'impersonation' ? 'Admin masuk sebagai user ini' : `Metode login: ${m.label}`;
+  const t = useT('security').history;
+  const m = methodMeta(method, useLocale());
+  const label = method === 'impersonation' ? t.impersonationNote : t.method(m.label);
   return (
     <Tooltip label={label} withArrow>
       <Badge

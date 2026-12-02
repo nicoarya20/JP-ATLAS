@@ -78,7 +78,8 @@ export const securityId = {
     description: (total: string) =>
       `${total} kali masuk tercatat. Laporkan ke admin bila ada yang tidak Anda kenali.`,
     empty: 'Belum ada riwayat.',
-    method: (label: string) => `Metode: ${label}`,
+    method: (label: string) => `Metode login: ${label}`,
+    impersonationNote: 'Admin masuk sebagai user ini',
     methods: {
       email: 'Email',
       google: 'Google',

@@ -82,7 +82,8 @@ export const securityEn = {
     description: (total: string) =>
       `${total} sign-ins recorded. Report anything you don't recognize to an admin.`,
     empty: 'No history yet.',
-    method: (label: string) => `Method: ${label}`,
+    method: (label: string) => `Sign-in method: ${label}`,
+    impersonationNote: 'An admin signed in as this user',
     methods: {
       email: 'Email',
       google: 'Google',
