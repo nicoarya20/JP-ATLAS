@@ -141,7 +141,12 @@ export const eventOutcomesId = {
     uploadFailed: 'Gagal mengunggah rekaman',
     title: 'Rekaman rapat',
     at: (time: string) => `Rekaman ${time}`,
-    status: { pending: 'Sedang diubah', done: 'Sudah jadi teks', failed: 'Gagal' },
+    status: {
+      pending: 'Sedang diubah',
+      done: 'Sudah jadi teks',
+      failed: 'Gagal',
+      recording: 'Sedang direkam',
+    },
     noTranscript: 'Belum ada teks dari rekaman ini.',
     insert: 'Sisipkan',
     delete: 'Hapus',

@@ -139,7 +139,12 @@ export const eventOutcomesEn = {
     uploadFailed: 'Could not upload the recording',
     title: 'Meeting recordings',
     at: (time: string) => `Recording ${time}`,
-    status: { pending: 'Transcribing', done: 'Transcribed', failed: 'Failed' },
+    status: {
+      pending: 'Transcribing',
+      done: 'Transcribed',
+      failed: 'Failed',
+      recording: 'Recording',
+    },
     noTranscript: 'No text from this recording yet.',
     insert: 'Insert',
     delete: 'Delete',

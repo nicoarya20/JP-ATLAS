@@ -89,8 +89,25 @@ export const EVENT_NOTE_SOURCE_KINDS = ['photo', 'audio'] as const;
 export type EventNoteSourceKind = (typeof EVENT_NOTE_SOURCE_KINDS)[number];
 
 // Reading a photo into text runs after the upload, so a source waits, succeeds or fails.
-export const EVENT_NOTE_SOURCE_STATUSES = ['pending', 'done', 'failed'] as const;
+// `recording` (migration 0043): a live meeting recording still receiving audio from the browser.
+export const EVENT_NOTE_SOURCE_STATUSES = ['pending', 'done', 'failed', 'recording'] as const;
 export type EventNoteSourceStatus = (typeof EVENT_NOTE_SOURCE_STATUSES)[number];
+
+// Where a recording came from (migration 0043): a file the user uploaded, or "Rekam rapat" in the browser.
+export const EVENT_NOTE_SOURCE_ORIGINS = ['upload', 'live'] as const;
+export type EventNoteSourceOrigin = (typeof EVENT_NOTE_SOURCE_ORIGINS)[number];
+
+// Speaker separation runs after the plain text; null on the row means it was not attempted.
+export const EVENT_NOTE_SPEAKERS_STATUSES = ['pending', 'done', 'failed'] as const;
+export type EventNoteSpeakersStatus = (typeof EVENT_NOTE_SPEAKERS_STATUSES)[number];
+
+// A live recording sends two streams: short `piece`s turned into text, and `part`s joined into one file.
+export const EVENT_NOTE_LIVE_CHUNK_KINDS = ['piece', 'part'] as const;
+export type EventNoteLiveChunkKind = (typeof EVENT_NOTE_LIVE_CHUNK_KINDS)[number];
+
+// A piece waits for its text, gets it or fails; a part is `done` once stored.
+export const EVENT_NOTE_LIVE_CHUNK_STATUSES = ['pending', 'done', 'failed'] as const;
+export type EventNoteLiveChunkStatus = (typeof EVENT_NOTE_LIVE_CHUNK_STATUSES)[number];
 
 // Default reminder offsets in minutes before `starts_at`: one day ahead to plan, 30 minutes ahead to join.
 // Not an enum: this is the DEFAULT of `event.reminders_minutes`, and the per-event list may differ.

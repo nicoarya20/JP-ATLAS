@@ -34,7 +34,12 @@ const EXPECTED: Record<string, readonly (string | number)[]> = {
   EVENT_OUTCOME_KINDS: ['task', 'decision', 'info', 'question'],
   EVENT_OUTCOME_STATUSES: ['draft', 'confirmed', 'discarded'],
   EVENT_NOTE_SOURCE_KINDS: ['photo', 'audio'],
-  EVENT_NOTE_SOURCE_STATUSES: ['pending', 'done', 'failed'],
+  EVENT_NOTE_SOURCE_STATUSES: ['pending', 'done', 'failed', 'recording'],
+  // Migration 0043: speaker separation and "Rekam rapat" (live recording chunks).
+  EVENT_NOTE_SOURCE_ORIGINS: ['upload', 'live'],
+  EVENT_NOTE_SPEAKERS_STATUSES: ['pending', 'done', 'failed'],
+  EVENT_NOTE_LIVE_CHUNK_KINDS: ['piece', 'part'],
+  EVENT_NOTE_LIVE_CHUNK_STATUSES: ['pending', 'done', 'failed'],
   EVENT_REMINDER_OFFSETS_MIN: [1440, 30],
   // S5a-01 (P10 L5-01): enums of the project plan tables, see migration 0019.
   PHASE_STATUSES: ['not_started', 'in_progress', 'done'],

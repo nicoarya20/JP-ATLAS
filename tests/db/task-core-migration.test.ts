@@ -19,8 +19,11 @@ const STATEMENTS = readFileSync(MIGRATION, 'utf8')
   .split('--> statement-breakpoint')
   .filter((chunk) => chunk.replace(/^\s*--.*$/gm, '').trim().length > 0);
 const DOWN_STATEMENTS = downStatements(TAG);
-// 0031's event_outcome references `task`, so its rollback runs first (newest first, as in 0015's test).
-const DEPENDENT_DOWN_STATEMENTS = downStatements('0031_event_outcomes');
+// 0031's event_outcome references `task`, so its rollback runs first (newest first, as in 0015's test);
+// 0043's live chunk table references 0031's `event_note_source`, so it goes before that.
+const DEPENDENT_DOWN_STATEMENTS = ['0043_meeting_speakers_live', '0031_event_outcomes'].flatMap(
+  downStatements,
+);
 
 const TABLES = ['task', 'task_kind', 'task_checklist_item', 'task_comment', 'task_activity'];
 const PM_TABLES = ['project', 'project_member', 'project_activity', ...TABLES];
