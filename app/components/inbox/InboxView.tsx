@@ -3,19 +3,20 @@ import { Group } from '@mantine/core';
 import { useSearchParams } from 'react-router';
 import { PageContainer } from '~/components/ui/PageContainer';
 import { PageHeader } from '~/components/ui/PageHeader';
+import { useT } from '~/i18n';
 import { type InboxLane, type InboxSeed, laneFromTab } from '~/lib/inbox-api';
 import type { InboxClock } from '~/lib/inbox-view';
 import { useInboxCounts } from '~/lib/use-inbox';
 import { useNow } from '~/lib/use-now';
 import { InboxList } from './InboxList';
 import { InboxTabs } from './InboxTabs';
-import { INBOX_COPY } from './inbox.copy';
 import { MarkAllReadButton } from './MarkAllReadButton';
 import { useInboxActions } from './useInboxActions';
 
 export type InboxViewProps = { seed: InboxSeed; timeZone: string };
 
 export function InboxView({ seed, timeZone }: InboxViewProps) {
+  const INBOX_COPY = useT('inbox');
   const [params, setParams] = useSearchParams();
   const lane = laneFromTab(params.get('tab'));
   const counts = useInboxCounts(seed).data ?? seed.counts;

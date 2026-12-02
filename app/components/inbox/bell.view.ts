@@ -4,8 +4,10 @@
  * so a meeting reminder in "Kabar terbaru" no longer goes unnoticed. Pure, so tests need no render.
  */
 import type { NavBadge } from '~/components/frame/nav';
+import { NAMESPACES } from '~/i18n/registry';
+import { DEFAULT_LOCALE, type Locale } from '~/i18n/types';
 import type { InboxCounts } from '~/lib/inbox-api';
-import { BELL_COPY, BELL_MAX } from './inbox.copy';
+import { BELL_MAX } from './inbox.copy';
 
 /** The number on the bell: `99+` past the limit, nothing at zero. */
 export const bellLabel = (count: number): string | null =>
@@ -21,7 +23,8 @@ export function bellMark(counts: InboxCounts): BellMark {
 }
 
 /** The menu badge: red action count first; with none open, the unread news as a quiet grey count. */
-export function inboxNavBadge(counts: InboxCounts): NavBadge {
+export function inboxNavBadge(counts: InboxCounts, locale: Locale = DEFAULT_LOCALE): NavBadge {
+  const BELL_COPY = NAMESPACES.inbox[locale].bell;
   if (counts.action > 0) {
     return {
       value: counts.action,

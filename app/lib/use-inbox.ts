@@ -5,6 +5,7 @@ import {
   useInfiniteQuery,
   useQuery,
 } from '@tanstack/react-query';
+import type { Locale } from '~/i18n';
 import { ApiError } from './http';
 import {
   fetchInbox,
@@ -50,13 +51,14 @@ export function useInboxCounts(seed?: { counts: InboxCounts; loadedAt: number })
 }
 
 /** Keyset pages of one lane, seeded with the loader's first page; "Muat lebih banyak" follows `nextCursor`. */
-export function useInboxPages(lane: InboxLane, seed: InboxSeed) {
-  const first = seed.first[lane];
+export function useInboxPages(lane: InboxLane, seed: InboxSeed, locale?: Locale) {
+  // A seed written in another language (the loader did not re-run after a language switch) is not shown.
+  const first = !seed.locale || !locale || seed.locale === locale ? seed.first[lane] : null;
   const initialData: InfiniteData<InboxPage, string | undefined> | undefined = first
     ? { pages: [first], pageParams: [undefined] }
     : undefined;
   return useInfiniteQuery({
-    queryKey: inboxKeys.list(lane),
+    queryKey: inboxKeys.list(lane, locale),
     queryFn: ({ pageParam }) => fetchInbox(lane, pageParam),
     initialPageParam: undefined as string | undefined,
     getNextPageParam: (last) => last.nextCursor ?? undefined,

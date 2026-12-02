@@ -1,11 +1,12 @@
 /** "Tandai semua dibaca" of the news tab; disabled with its reason when nothing is unread. */
 import { Box, Button, Tooltip } from '@mantine/core';
 import { FiCheck } from 'react-icons/fi';
-import { INBOX_COPY } from './inbox.copy';
+import { useT } from '~/i18n';
 
 type Props = { unread: number; loading: boolean; onClick: () => void };
 
 export function MarkAllReadButton({ unread, loading, onClick }: Props) {
+  const INBOX_COPY = useT('inbox');
   const none = unread === 0;
   return (
     <Tooltip label={INBOX_COPY.markAllNone} disabled={!none} withArrow>
