@@ -254,9 +254,13 @@ Dicatat dari cabang `feature/i18n-language` (Fase 1 langkah 1: infrastruktur, ca
 | ID | Sisa | Sumber |
 |---|---|---|
 | H-K1 | i18n: `/dashboard` belum diterjemahkan; `/dev` tetap berbahasa Indonesia atas keputusan pemilik. Layout `admin` dan `super` membungkus `AppFrame` dengan `LocaleProvider locale="id"` agar cangkangnya tidak setengah Inggris; wrapper `/dashboard` dilepas saat areanya diterjemahkan, wrapper `/dev` dipertahankan | keputusan pemilik |
-| H-K2 | Halaman `/app` selain Pengaturan (Beranda, Kotak masuk, Proyek, Tugas, Acara, Tim, Sampah, Asisten) masih Indonesia saja | rencana bertahap |
-| H-K3 | Kartu keamanan di dalam "Keamanan dan perangkat" (`app/components/profile/*`: kata sandi, sesi, riwayat masuk, akun tertaut, kunci API) dan pesan galat `profile-api.ts` belum diterjemahkan | langkah 1 |
-| H-K4 | `longDate(iso, locale)` dan `parseDateInput(text, locale)` sudah mengenal English, tetapi pemanggil `longDate` (TaskDraftCard, OutcomeCard, NotePhotoList) belum meneruskan bahasa karena layarnya belum diterjemahkan; `DateText`, `ChangelogTimeline`, dan jam relatif masih `id-ID` | langkah 1 |
+| H-K2 | ~~Halaman `/app` selain Pengaturan masih Indonesia saja~~ **Selesai 2 Des 2026** (area A–D digabung ke `feature/i18n-language`) | rencana bertahap |
+| H-K3 | ~~Kartu keamanan, kunci API pribadi, dan galat `profile-api.ts`~~ **Selesai 2 Des 2026** (kunci API pribadi memakai namespace `apiKeys`, dipakai bersama `/dev` yang tetap Indonesia lewat `LocaleProvider locale="id"`) | langkah 1 |
+| H-K4 | ~~`longDate` / `parseDateInput` belum diteruskan bahasa~~ **Selesai 2 Des 2026**: semua pemanggil `longDate` meneruskan bahasa | langkah 1 |
+| H-K5 | Kalimat validasi di layanan masih Indonesia: `project-plan.write`, `member.service`, `events.validate.ts`, dan layanan sejenis (cari `throw`/`message:` di `server/*/*.service.ts`); pindahkan ke kamus `errors` per berkas | gabungan area A–D |
+| H-K6 | Pesan batas laju fitur AI (mis. "Kuota AI hari ini habis") dan validasi pengumuman admin (`settings-announcement`) masih Indonesia | gabungan area A–D |
+| H-K7 | Ringkasan riwayat audit (`audit()` / `ACTION_META`) sengaja tetap Indonesia karena dibaca admin; tidak perlu diterjemahkan kecuali pemilik meminta | keputusan desain |
+| H-K8 | Label dan deskripsi scope kunci API (`/api/api-keys/scopes`, `/api/me/api-keys`) datang dari server dan masih Indonesia; pesan galat umum `request()` di `app/lib/api-keys-api.ts` juga | gabungan area A–D |
 
 ---
 
