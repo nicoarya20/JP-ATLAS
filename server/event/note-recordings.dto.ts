@@ -6,16 +6,12 @@ import type {
 } from '../pm/enums';
 import { NOTE_AUDIO_STUCK_MS } from './note-recordings.storage';
 import type { NoteSourceRow } from './note-sources.dto';
-import {
-  NOTE_SPEAKERS_STUCK_MS,
-  SPEAKER_ERRORS,
-  type SpeakerUtterance,
-} from './note-speakers.format';
+import { SPEAKER_ERRORS, type SpeakerUtterance, speakersStuckMs } from './note-speakers.format';
 
 /** Speaker separation of a recording (stage 2); null on the view when it was not attempted. */
 export type RecordingSpeakers = {
   status: EventNoteSpeakersStatus;
-  /** A `pending` separation older than `NOTE_SPEAKERS_STUCK_MS`: the job died. */
+  /** A `pending` separation older than `speakersStuckMs(durationSeconds)`: the job died. */
   stale: boolean;
   /** How many speakers were heard (only when `status` is `done`). */
   count: number | null;
@@ -69,7 +65,10 @@ function speakersOf(row: NoteSourceRow, now: number): RecordingSpeakers | null {
   const started = row.speakersStartedAt?.getTime();
   return {
     status,
-    stale: status === 'pending' && started !== undefined && now - started >= NOTE_SPEAKERS_STUCK_MS,
+    stale:
+      status === 'pending' &&
+      started !== undefined &&
+      now - started >= speakersStuckMs(row.durationSeconds),
     count: status === 'done' ? row.speakerCount : null,
     utterances: status === 'done' ? row.utterances : null,
     names: row.speakerNames,

@@ -14,7 +14,7 @@ import { db } from '../../server/db';
 import { aiProviderSlot, aiUsageEvent, eventNoteSource, user } from '../../server/db/schema';
 import { settleRecordings } from '../../server/event/note-recordings.jobs';
 import { NOTE_AUDIO_MAX_BYTES } from '../../server/event/note-recordings.storage';
-import { NOTE_SPEAKERS_STUCK_MS } from '../../server/event/note-speakers.format';
+import { NOTE_SPEAKERS_STUCK_MS, speakersStuckMs } from '../../server/event/note-speakers.format';
 import { claimSpeakers, setSpeakersDone } from '../../server/event/note-speakers.repo';
 import { logger } from '../../server/logger';
 import { createEventFactory } from '../event/factory.event';
@@ -240,7 +240,9 @@ describe('stale separation and claims', () => {
     const r = await upload(e.id);
     await settleRecordings();
     const id = (r.body.source as Json).id as string;
-    const old = new Date(Date.now() - NOTE_SPEAKERS_STUCK_MS - 1000);
+    // The stuck window grows with the audio length (see speakersWaitMs).
+    const seconds = (await view(e.id, id)).durationSeconds as number | null;
+    const old = new Date(Date.now() - speakersStuckMs(seconds) - 1000);
     await db
       .update(eventNoteSource)
       .set({ speakersStatus: 'pending', speakersStartedAt: old })

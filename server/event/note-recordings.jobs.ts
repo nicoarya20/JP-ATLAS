@@ -65,14 +65,14 @@ export function codeOf(err: unknown): string {
 
 /**
  * Stage 1: transcribes one stored recording and records the outcome; never throws. Returns the
- * separation start time when stage 2 was set `pending` with the text, else null.
+ * separation start time (and the audio length) when stage 2 was set `pending` with the text, else null.
  */
 async function runTranscription(
   a: Access,
   sourceId: string,
   bytes: Uint8Array,
   mime: string,
-): Promise<Date | null> {
+): Promise<{ startedAt: Date; durationSeconds: number | null } | null> {
   const eventId = a.row.id;
   const started = performance.now();
   try {
@@ -88,11 +88,12 @@ async function runTranscription(
       },
     );
     const speakersStartedAt = (await isSpeakerSeparationAvailable()) ? new Date() : null;
+    const durationSeconds = r.durationSeconds === null ? null : Math.round(r.durationSeconds);
     await repo.setAudioDone(
       sourceId,
       {
         transcript: r.text,
-        durationSeconds: r.durationSeconds === null ? null : Math.round(r.durationSeconds),
+        durationSeconds,
         language: RECORDING_LANGUAGE,
       },
       speakersStartedAt,
@@ -107,7 +108,7 @@ async function runTranscription(
       },
       'meeting recording transcribed',
     );
-    return speakersStartedAt;
+    return speakersStartedAt && { startedAt: speakersStartedAt, durationSeconds };
   } catch (err) {
     const code = codeOf(err);
     if (code === RECORDING_ERRORS.failed) {
@@ -136,11 +137,12 @@ export function startTranscription(
 ): void {
   track(
     (async () => {
-      const startedAt = await runTranscription(a, sourceId, bytes, mime);
-      if (!startedAt) return;
+      const stage1 = await runTranscription(a, sourceId, bytes, mime);
+      if (!stage1) return;
+      const { startedAt, durationSeconds } = stage1;
       await runSpeakerSeparation(
         { eventId: a.row.id, sourceId, userId: a.principal.id, startedAt },
-        { bytes, mime, language: RECORDING_LANGUAGE },
+        { bytes, mime, language: RECORDING_LANGUAGE, durationSeconds },
       );
     })(),
   );

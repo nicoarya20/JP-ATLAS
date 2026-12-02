@@ -12,11 +12,27 @@ export const SPEAKER_ERRORS = { failed: 'SPEAKERS_FAILED' } as const;
 /** The label used for a speaker the user has not named, followed by its number ("Pembicara 2"). */
 export const SPEAKER_DEFAULT_LABEL = 'Pembicara';
 
-/**
- * A `pending` speaker separation older than this died with the server process; longer than the adapter's
- * total wait (`DIARIZE_MAX_WAIT_MS`, 8 min) plus the upload of a 25 MB file.
- */
-export const NOTE_SPEAKERS_STUCK_MS = 12 * 60_000;
+/** Total wait for one speaker separation: this base... */
+export const SPEAKERS_WAIT_BASE_MS = 8 * 60_000;
+/** ...plus this share of the audio length (AssemblyAI takes a fraction of real time)... */
+export const SPEAKERS_WAIT_PER_AUDIO = 0.5;
+/** ...up to this cap (a 3-hour live recording). */
+export const SPEAKERS_WAIT_MAX_MS = 45 * 60_000;
+/** Slack on top of the wait for uploading the file to the provider. */
+const SPEAKERS_UPLOAD_SLACK_MS = 4 * 60_000;
+
+/** How long one separation of `durationSeconds` of audio may wait (unknown length: the base). */
+export function speakersWaitMs(durationSeconds: number | null): number {
+  const audioMs = Math.max(0, durationSeconds ?? 0) * 1000;
+  return Math.min(SPEAKERS_WAIT_MAX_MS, SPEAKERS_WAIT_BASE_MS + SPEAKERS_WAIT_PER_AUDIO * audioMs);
+}
+
+/** A `pending` separation older than this died with the server process: its wait plus upload slack. */
+export const speakersStuckMs = (durationSeconds: number | null): number =>
+  speakersWaitMs(durationSeconds) + SPEAKERS_UPLOAD_SLACK_MS;
+
+/** The stuck window of a recording of unknown length (12 min). */
+export const NOTE_SPEAKERS_STUCK_MS = speakersStuckMs(null);
 
 /** Longest name a speaker may be given (server refuses longer, the input stops there). */
 export const SPEAKER_NAME_MAX = 60;

@@ -10,14 +10,22 @@ import { diarizeAudio } from '../ai/ai.run.diarize';
 import { AiUnavailableError } from '../ai/ai.types';
 import { MEETING_AI_CODES } from '../ai/meeting.limits';
 import { logger } from '../logger';
-import { SPEAKER_ERRORS } from './note-speakers.format';
+import { SPEAKER_ERRORS, speakersWaitMs } from './note-speakers.format';
 import * as repo from './note-speakers.repo';
 
 /** Which row the job writes to and the start time it claimed it with (see `note-speakers.repo.ts`). */
 export type SeparationJob = { eventId: string; sourceId: string; userId: string; startedAt: Date };
 
-/** The stored recording; `language` is the ISO 639-1 code the plain text was made with. */
-export type SeparationAudio = { bytes: Uint8Array; mime: string; language: string };
+/**
+ * The stored recording; `language` is the ISO 639-1 code the plain text was made with, and
+ * `durationSeconds` (when known) scales how long the provider is waited for.
+ */
+export type SeparationAudio = {
+  bytes: Uint8Array;
+  mime: string;
+  language: string;
+  durationSeconds: number | null;
+};
 
 /** The code a failed separation is shown with. */
 function codeOf(err: unknown): string {
@@ -52,6 +60,7 @@ export async function runSpeakerSeparation(
         audio: new Blob([audio.bytes as BlobPart], { type: audio.mime }),
         language: audio.language,
       },
+      { maxWaitMs: speakersWaitMs(audio.durationSeconds) },
     );
     const stored = await repo.setSpeakersDone(sourceId, job.startedAt, {
       utterances: r.utterances,

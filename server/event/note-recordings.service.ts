@@ -40,10 +40,11 @@ import {
   raw,
   subject,
 } from './note-sources.access';
+import type { NoteSourceRow } from './note-sources.dto';
 import * as repo from './note-sources.repo';
 import { deleteRawAfterFor, dropRaw, readRaw, writeRaw } from './note-sources.storage';
 import { detachForSweep } from './note-sources.sweep.repo';
-import { NOTE_SPEAKERS_STUCK_MS, SPEAKER_ERRORS } from './note-speakers.format';
+import { SPEAKER_ERRORS, speakersStuckMs } from './note-speakers.format';
 import { claimSpeakers, setSpeakersFailed } from './note-speakers.repo';
 
 const MESSAGES = {
@@ -151,7 +152,7 @@ export async function retryRecording(
   // Transcribed, separation failed or died (stale): only the separation runs again.
   const speakersAgain = seen.speakers?.status === 'failed' || seen.speakers?.stale === true;
   if (seen.status === 'done' && speakersAgain && src.storageKey) {
-    return retrySpeakers(access.value, sourceId, src.storageKey, src.mime, src.language);
+    return retrySpeakers(access.value, sourceId, src);
   }
   // A finish job still running here (past the stale window) keeps the row; no second job.
   if (live && isFinishing(sourceId)) return pmFail('WRONG_STATE', MESSAGES.pending);
@@ -176,12 +177,12 @@ export async function retryRecording(
 async function retrySpeakers(
   a: Access,
   sourceId: string,
-  storageKey: string,
-  mime: string,
-  language: string | null,
+  src: Pick<NoteSourceRow, 'storageKey' | 'mime' | 'language' | 'durationSeconds'>,
 ): Promise<Result<{ source: RecordingView }>> {
+  const { mime, language, durationSeconds } = src;
+  const storageKey = src.storageKey as string;
   const eventId = a.row.id;
-  const startedAt = await claimSpeakers(eventId, sourceId, NOTE_SPEAKERS_STUCK_MS);
+  const startedAt = await claimSpeakers(eventId, sourceId, speakersStuckMs(durationSeconds));
   if (!startedAt) return pmFail('WRONG_STATE', MESSAGES.pending);
   const bytes = await readRaw(storageKey);
   if (!bytes) {
@@ -190,7 +191,7 @@ async function retrySpeakers(
   }
   startSpeakerSeparation(
     { eventId, sourceId, userId: a.principal.id, startedAt },
-    { bytes, mime, language: language ?? RECORDING_LANGUAGE },
+    { bytes, mime, language: language ?? RECORDING_LANGUAGE, durationSeconds },
   );
   return ok({ source: await viewOf(eventId, sourceId) });
 }

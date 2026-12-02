@@ -231,7 +231,12 @@ async function finishLive(a: Access, sourceId: string, claim: Date): Promise<voi
         throw new Error(`Joined live recording ${sourceId} vanished before separation`);
       }
       const job = { eventId, sourceId, userId: a.principal.id, startedAt: at };
-      await runSpeakerSeparation(job, { bytes, mime: file.mime, language: RECORDING_LANGUAGE });
+      await runSpeakerSeparation(job, {
+        bytes,
+        mime: file.mime,
+        language: RECORDING_LANGUAGE,
+        durationSeconds: row.durationSeconds,
+      });
     };
     if (!text && startedAt) {
       // No piece text: the row stays `pending` until the speakers give the transcript (or fail).

@@ -7,7 +7,11 @@ import {
   labelledTranscript,
   NOTE_SPEAKERS_STUCK_MS,
   SPEAKER_DEFAULT_LABEL,
+  SPEAKERS_WAIT_BASE_MS,
+  SPEAKERS_WAIT_MAX_MS,
   speakerLabel,
+  speakersStuckMs,
+  speakersWaitMs,
 } from '../../server/event/note-speakers.format';
 
 const u = (speaker: number, text: string) => ({ speaker, startMs: 0, endMs: 0, text });
@@ -43,6 +47,13 @@ describe('speaker module', () => {
 
   it('the stuck threshold is longer than the adapter wait', () => {
     expect(NOTE_SPEAKERS_STUCK_MS).toBeGreaterThan(DIARIZE_MAX_WAIT_MS);
+  });
+
+  it('the separation wait grows with half the audio length, up to the cap', () => {
+    expect(speakersWaitMs(null)).toBe(SPEAKERS_WAIT_BASE_MS);
+    expect(speakersWaitMs(600)).toBe(SPEAKERS_WAIT_BASE_MS + 300_000);
+    expect(speakersWaitMs(3 * 3600)).toBe(SPEAKERS_WAIT_MAX_MS);
+    expect(speakersStuckMs(600)).toBeGreaterThan(speakersWaitMs(600));
   });
 
   it('format.ts has no runtime imports, so the browser bundle can use it', () => {

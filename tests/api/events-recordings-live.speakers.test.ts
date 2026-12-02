@@ -8,7 +8,7 @@ import { db } from '../../server/db';
 import { eventNoteSource } from '../../server/db/schema';
 import * as liveRepo from '../../server/event/note-live.repo';
 import { settleRecordings } from '../../server/event/note-recordings.jobs';
-import { NOTE_SPEAKERS_STUCK_MS } from '../../server/event/note-speakers.format';
+import { NOTE_SPEAKERS_STUCK_MS, speakersWaitMs } from '../../server/event/note-speakers.format';
 import { webm } from '../event/support.note-live';
 import type { Json } from '../support/api';
 import { liveHarness, TEXTS } from './support.recordings-live';
@@ -100,6 +100,7 @@ describe('finish with speaker separation', () => {
     const v = await one(e.id, sid);
     expect(v).toMatchObject({ status: 'done', transcript: 'Selamat pagi. Kita mulai.' });
     expect(v.speakers).toMatchObject({ status: 'done', count: 2 });
+    expect(diarize.mock.calls[0]?.[2]).toEqual({ maxWaitMs: speakersWaitMs(30) });
     const sent = diarize.mock.calls[0]?.[1].audio as Blob;
     expect(new Uint8Array(await sent.arrayBuffer())).toEqual(webm(1, 2));
   });
