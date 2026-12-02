@@ -151,12 +151,15 @@ async function loadTranscripts(eventId: string, label: string): Promise<MinutesT
   });
 }
 
-/** Stored photos oldest first; a photo whose raw file is gone has no image to print. */
+/**
+ * Read photos oldest first: only `done` ones (a pending or failed upload is not part of the
+ * minutes), and only while the raw file is stored (a deleted one has no image to print).
+ */
 async function loadPhotos(p: Principal, eventId: string): Promise<MinutesPhoto[]> {
   const r = await listPhotos(p, eventId);
   if (!r.ok) return [];
   return r.value.items
-    .flatMap((s) => (s.imageUrl ? [{ id: s.id, imageUrl: s.imageUrl }] : []))
+    .flatMap((s) => (s.status === 'done' && s.imageUrl ? [{ id: s.id, imageUrl: s.imageUrl }] : []))
     .reverse();
 }
 
