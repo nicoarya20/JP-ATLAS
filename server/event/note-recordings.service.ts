@@ -148,7 +148,9 @@ export async function retryRecording(
   if (off) return off;
   const limited = gateRate(p.id);
   if (limited) return limited;
-  if (seen.status === 'done' && seen.speakers?.status === 'failed' && src.storageKey) {
+  // Transcribed, separation failed or died (stale): only the separation runs again.
+  const speakersAgain = seen.speakers?.status === 'failed' || seen.speakers?.stale === true;
+  if (seen.status === 'done' && speakersAgain && src.storageKey) {
     return retrySpeakers(access.value, sourceId, src.storageKey, src.mime, src.language);
   }
   // A finish job still running here (past the stale window) keeps the row; no second job.
