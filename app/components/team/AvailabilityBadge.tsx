@@ -2,6 +2,7 @@
 import { Badge } from '@mantine/core';
 import type { TeamAvailability } from '@server/team/team.dto';
 import { FiClock, FiSun } from 'react-icons/fi';
+import { useLocale } from '~/i18n';
 import { availabilityText } from '~/lib/team-availability';
 
 export function AvailabilityBadge({
@@ -9,7 +10,8 @@ export function AvailabilityBadge({
 }: {
   availability: TeamAvailability | undefined;
 }) {
-  const text = availabilityText(availability);
+  const locale = useLocale();
+  const text = availabilityText(availability, locale);
   if (!availability || !text) return null;
   const onLeave = availability.kind === 'on_leave';
   const Icon = onLeave ? FiSun : FiClock;

@@ -1,11 +1,12 @@
 /** Failed load of the Team list: one clear sentence and a way to try again. */
 import { Alert, Button, Stack } from '@mantine/core';
 import { FiAlertCircle } from 'react-icons/fi';
-import { TEAM_COPY } from './team.copy';
+import { useT } from '~/i18n';
 
 type Props = { message: string; retrying: boolean; onRetry: () => void };
 
 export function TeamLoadError({ message, retrying, onRetry }: Props) {
+  const TEAM_COPY = useT('team').list;
   return (
     <Alert
       color="red"

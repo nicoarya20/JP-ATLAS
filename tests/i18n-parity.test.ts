@@ -33,6 +33,7 @@ const SAME_IN_BOTH = new Set([
   'eventForm.form.agenda',
   'eventOutcomes.outcomes.taskRef',
   'events.format.online',
+  'team.profile.email',
   'eventForm.form.meetingUrlPlaceholder',
 ]);
 

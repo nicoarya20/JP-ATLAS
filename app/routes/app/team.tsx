@@ -12,9 +12,9 @@ import { TeamEmpty } from '~/components/team/TeamEmpty';
 import { TeamFilters } from '~/components/team/TeamFilters';
 import { TeamLoadError } from '~/components/team/TeamLoadError';
 import { TeamResults, workOf } from '~/components/team/TeamResults';
-import { TEAM_COPY } from '~/components/team/team.copy';
 import { PageContainer } from '~/components/ui/PageContainer';
 import { PageHeader } from '~/components/ui/PageHeader';
+import { metaMessages, useLocale, useT } from '~/i18n';
 import { toJson } from '~/lib/loader-json';
 import {
   type TeamPage as TeamPageData,
@@ -37,8 +37,8 @@ import type { Route } from './+types/team';
 /** The project picker lists at most this many projects, as on the task list. */
 const PROJECT_OPTION_LIMIT = 100;
 
-export function meta() {
-  return [{ title: 'Tim — Simple PM' }];
+export function meta({ matches }: Route.MetaArgs) {
+  return [{ title: `${metaMessages('team', matches).meta.title} — Simple PM` }];
 }
 
 export async function loader({ request }: Route.LoaderArgs) {
@@ -81,6 +81,8 @@ export function shouldRevalidate({ currentUrl, nextUrl }: { currentUrl: URL; nex
 }
 
 export default function TeamPage({ loaderData }: Route.ComponentProps) {
+  const TEAM_COPY = useT('team').list;
+  const locale = useLocale();
   const { seed, canSortByLoad, projects } = loaderData;
   const { filters: urlFilters, setFilters } = useUrlFilters(parseTeamFilters);
   const filters = allowSort(urlFilters, canSortByLoad);
@@ -107,7 +109,7 @@ export default function TeamPage({ loaderData }: Route.ComponentProps) {
         />
         {pages.isError && (
           <TeamLoadError
-            message={teamErrorMessage(pages.error)}
+            message={teamErrorMessage(pages.error, locale)}
             retrying={pages.isFetching}
             onRetry={() => void pages.refetch()}
           />

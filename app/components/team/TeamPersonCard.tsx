@@ -6,9 +6,8 @@ import { Link } from 'react-router';
 import { MemberAvatar } from '~/components/ui/MemberAvatar';
 import { teamPersonHref } from '~/lib/team-api';
 import '../projects/project-click.css';
-import { MEMBER_ROLE_LABELS } from '../projects/projects.copy';
+import { DEFAULT_LOCALE, type Locale, NAMESPACES, useLocale, useT } from '~/i18n';
 import { AvailabilityBadge } from './AvailabilityBadge';
-import { TEAM_COPY } from './team.copy';
 
 /** Class names of `project-click.css`: the card is the click area, the name link stretches over it. */
 const CLICK_CARD = 'mk-click-card';
@@ -18,11 +17,16 @@ const ABOVE = 'mk-above';
 export const PROJECTS_SHOWN = 2;
 
 /** "Anggota · Proyek Atlas", two at most, then "dan N proyek lain". */
-export function roleLine(projects: TeamPerson['projects']): string {
+export function roleLine(
+  projects: TeamPerson['projects'],
+  locale: Locale = DEFAULT_LOCALE,
+): string {
+  const TEAM_COPY = NAMESPACES.team[locale].list;
+  const roles = NAMESPACES.team[locale].roles;
   if (projects.length === 0) return TEAM_COPY.noProjects;
   const named = projects
     .slice(0, PROJECTS_SHOWN)
-    .map((p) => `${MEMBER_ROLE_LABELS[p.role]} · ${p.name}`)
+    .map((p) => `${roles[p.role]} · ${p.name}`)
     .join('; ');
   const rest = projects.length - PROJECTS_SHOWN;
   return rest > 0 ? `${named}, ${TEAM_COPY.moreProjects(rest)}` : named;
@@ -30,6 +34,7 @@ export function roleLine(projects: TeamPerson['projects']): string {
 
 /** Open-task numbers; nothing at all when the server left `load` out (no placeholder, no zero). */
 function LoadBlock({ load }: { load: NonNullable<TeamPerson['load']> }) {
+  const TEAM_COPY = useT('team').list;
   return (
     <Stack gap={0} flex="0 1 9rem">
       <Text fw={700} size="sm">
@@ -49,6 +54,8 @@ function LoadBlock({ load }: { load: NonNullable<TeamPerson['load']> }) {
 }
 
 export function TeamPersonCard({ person }: { person: TeamPerson }) {
+  const locale = useLocale();
+  const TEAM_COPY = useT('team').list;
   const href = teamPersonHref(person.id);
   return (
     <Paper withBorder p="sm" className={CLICK_CARD}>
@@ -61,7 +68,7 @@ export function TeamPersonCard({ person }: { person: TeamPerson }) {
               {person.isSelf ? `${person.name} ${TEAM_COPY.you}` : person.name}
             </Anchor>
             <Text size="xs" c="dimmed" lineClamp={2}>
-              {roleLine(person.projects)}
+              {roleLine(person.projects, locale)}
             </Text>
             <Box>
               <AvailabilityBadge availability={person.availability} />

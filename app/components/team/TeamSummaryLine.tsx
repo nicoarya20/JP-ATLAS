@@ -1,6 +1,6 @@
 /** The one bold line above the list: project, number of people and, only where allowed, their open work. */
 import { Stack, Text } from '@mantine/core';
-import { TEAM_COPY } from './team.copy';
+import { useT } from '~/i18n';
 
 type Props = {
   /** Name of the chosen project, or "Semua proyek". */
@@ -13,6 +13,7 @@ type Props = {
 };
 
 export function TeamSummaryLine({ scope, people, work, shownOf }: Props) {
+  const TEAM_COPY = useT('team').list;
   const parts = [scope, TEAM_COPY.people(people)];
   if (work) parts.push(TEAM_COPY.active(work.active), TEAM_COPY.overdue(work.overdue));
   const line = (

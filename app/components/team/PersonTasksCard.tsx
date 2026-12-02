@@ -8,8 +8,7 @@ import { TaskLabelChip } from '~/components/pm/TaskLabelChip';
 import { DateText, describeDue } from '~/components/ui/DateText';
 import { EmptyState } from '~/components/ui/EmptyState';
 import { SectionCard } from '~/components/ui/SectionCard';
-import { TEAM_COPY } from './team.copy';
-import { alsoElsewhereNote, loadSummary, TASKS_COPY, tasksCapped } from './team.detail.copy';
+import { useT } from '~/i18n';
 
 type Props = {
   name: string;
@@ -28,6 +27,7 @@ function TaskChip({ task, late }: { task: TeamTaskRef; late: boolean }) {
 }
 
 function TaskRow({ task, project, today }: { task: TeamTaskRef; project: string; today: IsoDate }) {
+  const TASKS_COPY = useT('team').tasks;
   const late = task.dueDate !== null && describeDue(task.dueDate, today).late;
   return (
     <Paper component="li" withBorder p="sm">
@@ -71,6 +71,7 @@ function TaskRow({ task, project, today }: { task: TeamTaskRef; project: string;
 }
 
 function Body({ tasks, projects, today, ...rest }: Props) {
+  const TASKS_COPY = useT('team').tasks;
   if (!rest.tasksVisible) {
     return (
       <Group gap="xs" wrap="nowrap" align="flex-start" c="dimmed">
@@ -109,6 +110,9 @@ function Body({ tasks, projects, today, ...rest }: Props) {
 
 /** The person's open work, only where the server allows it; says so plainly when it does not (D10). */
 export function PersonTasksCard(props: Props) {
+  const TEAM_COPY = useT('team').list;
+  const t = useT('team');
+  const TASKS_COPY = useT('team').tasks;
   const { name, tasks, load, alsoElsewhere } = props;
   const capped = load !== undefined && tasks !== undefined && tasks.length < load.active;
   return (
@@ -116,7 +120,7 @@ export function PersonTasksCard(props: Props) {
       <Stack gap="sm">
         {load && (
           <Text size="sm" fw={600}>
-            {loadSummary(load.active, load.overdue)}
+            {t.loadSummary(load.active, load.overdue)}
           </Text>
         )}
         {load?.createdUnassigned !== undefined && (
@@ -127,12 +131,12 @@ export function PersonTasksCard(props: Props) {
         <Body {...props} />
         {capped && (
           <Text size="sm" c="dimmed">
-            {tasksCapped(tasks.length, load.active)}
+            {t.tasksCapped(tasks.length, load.active)}
           </Text>
         )}
         {(alsoElsewhere || load?.alsoElsewhere) && (
           <Text size="xs" c="dimmed">
-            {alsoElsewhereNote(name)}
+            {t.alsoElsewhere(name)}
           </Text>
         )}
       </Stack>

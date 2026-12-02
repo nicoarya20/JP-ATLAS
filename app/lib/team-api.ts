@@ -2,7 +2,7 @@
 import type { PmCode } from '@server/pm/errors';
 import type { ListTeamOk, TeamPerson } from '@server/team/team.dto';
 import { keepPreviousData, useInfiniteQuery } from '@tanstack/react-query';
-import { TEAM_ERROR_MESSAGES } from '../components/team/team.copy';
+import { DEFAULT_LOCALE, type Locale, NAMESPACES } from '~/i18n';
 import { client } from './eden';
 import { ApiError, describeApiError } from './http';
 import { unwrap } from './projects-api';
@@ -21,9 +21,10 @@ export const teamKeys = {
 export const teamPersonHref = (id: string) => `/app/team/${encodeURIComponent(id)}`;
 
 /** One Indonesian sentence for a failed team call; known codes get the team wording. */
-export function teamErrorMessage(err: unknown): string {
+export function teamErrorMessage(err: unknown, locale: Locale = DEFAULT_LOCALE): string {
   if (err instanceof ApiError) {
-    const message = TEAM_ERROR_MESSAGES[err.code as PmCode];
+    const known = NAMESPACES.team[locale].errors as Partial<Record<PmCode, string>>;
+    const message = known[err.code as PmCode];
     if (message) return message;
   }
   return describeApiError(err);

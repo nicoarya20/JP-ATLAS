@@ -1,9 +1,10 @@
 /** Empty team list: nobody yet, or the project/search matched nobody (with a way to clear it). */
 import { FiFilter, FiUsers } from 'react-icons/fi';
 import { EmptyState } from '~/components/ui/EmptyState';
-import { TEAM_COPY } from './team.copy';
+import { useT } from '~/i18n';
 
 export function TeamEmpty({ filtered, clearTo }: { filtered: boolean; clearTo: string }) {
+  const TEAM_COPY = useT('team').list;
   if (filtered) {
     return (
       <EmptyState

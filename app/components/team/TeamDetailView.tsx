@@ -2,28 +2,32 @@ import { Alert, Box, Button, Group, SimpleGrid, Stack, Text, Title } from '@mant
 import type { IsoDate } from '@server/metrics/dates';
 import { FiAlertCircle } from 'react-icons/fi';
 import { WRAP_ANYWHERE } from '~/components/pm/text-wrap';
-import { MEMBER_ROLE_LABELS } from '~/components/projects/projects.copy';
 import { BackLink } from '~/components/ui/BackLink';
 import { MemberAvatar } from '~/components/ui/MemberAvatar';
 import { PageContainer } from '~/components/ui/PageContainer';
+import { useLocale, useT } from '~/i18n';
 import { type PersonDetail, personErrorMessage, usePerson } from '~/lib/team-person-api';
 import { AvailabilityBadge } from './AvailabilityBadge';
 import { PersonProfileCard } from './PersonProfileCard';
 import { PersonTasksCard } from './PersonTasksCard';
 import { SharedProjectsCard } from './SharedProjectsCard';
-import { DETAIL_COPY, subtitleOf, TEAM_LIST_PATH } from './team.detail.copy';
+import { subtitleOf, TEAM_LIST_PATH } from './team.detail.copy';
 
 type Props = { userId: string; initial: PersonDetail; loadedAt: number; today: IsoDate };
 
 /** One person: back link, name, profile and shared projects side by side, then their open work. */
 export function TeamDetailView({ userId, initial, loadedAt, today }: Props) {
+  const DETAIL_COPY = useT('team').detail;
+  const roles = useT('team').roles;
+  const locale = useLocale();
   const { data, error, refetch, isFetching } = usePerson(userId, {
     initialData: initial,
     initialDataUpdatedAt: loadedAt,
   });
   const { person, projects } = data;
   const subtitle = subtitleOf(
-    projects.map((p) => ({ name: p.name, role: MEMBER_ROLE_LABELS[p.role] })),
+    projects.map((p) => ({ name: p.name, role: roles[p.role] })),
+    locale,
   );
   return (
     <PageContainer size="narrow">
@@ -58,7 +62,7 @@ export function TeamDetailView({ userId, initial, loadedAt, today }: Props) {
             </Button>
           </Group>
           <Text size="xs" c="dimmed">
-            {personErrorMessage(error)}
+            {personErrorMessage(error, locale)}
           </Text>
         </Alert>
       )}
