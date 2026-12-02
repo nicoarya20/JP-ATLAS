@@ -15,6 +15,8 @@ import { eventFormEn } from './eventForm.en';
 import { eventFormId } from './eventForm.id';
 import { eventOutcomesEn } from './eventOutcomes.en';
 import { eventOutcomesId } from './eventOutcomes.id';
+import { eventRecordingLiveEn } from './eventRecordingLive.en';
+import { eventRecordingLiveId } from './eventRecordingLive.id';
 import { eventsEn } from './events.en';
 import { eventsId } from './events.id';
 import { homeEn } from './home.en';
@@ -74,6 +76,7 @@ export const NAMESPACES = {
   projectCreate: { id: projectCreateId, en: projectCreateEn },
   events: { id: eventsId, en: eventsEn },
   eventOutcomes: { id: eventOutcomesId, en: eventOutcomesEn },
+  eventRecordingLive: { id: eventRecordingLiveId, en: eventRecordingLiveEn },
   eventForm: { id: eventFormId, en: eventFormEn },
   team: { id: teamId, en: teamEn },
   trash: { id: trashId, en: trashEn },

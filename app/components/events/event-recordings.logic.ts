@@ -1,9 +1,11 @@
-/** Pure rules of the recording flow: size pre-check, polling decision, messages, the inserted block. */
+/** Pure rules of the recording flow: size pre-check, polling decision, messages, the inserted block, live session meta. */
 import { EVENT_NOTE_BODY_MAX } from '@server/event/events.dto';
 import { NOTE_AUDIO_MAX_BYTES } from '@server/event/note-recordings.storage';
+import { labelledTranscript, type SpeakerUtterance } from '@server/event/note-speakers.format';
 import { DEFAULT_LOCALE, type Locale, NAMESPACES } from '~/i18n';
 import { formatEventTime } from '~/lib/events-format';
 import type { RecordingView } from '~/lib/events-recordings-api';
+import { MAX_RECORDING_MS } from '~/lib/live-recording/recorder';
 import { appendBlock } from './event-notes.state';
 
 const copy = (locale: Locale) => NAMESPACES.eventOutcomes[locale].recordings;
@@ -11,6 +13,8 @@ const copy = (locale: Locale) => NAMESPACES.eventOutcomes[locale].recordings;
 export const POLL_INTERVAL_MS = 3000;
 const BYTES_PER_MB = 1024 * 1024;
 const SECONDS_PER_MINUTE = 60;
+/** Slack after the 3-hour cap before an open live row is called interrupted (finish may still be on its way). */
+const LIVE_GRACE_MS = 10 * 60_000;
 
 /** The message for a file over the size limit, or null; nothing is uploaded when it is set. */
 export function checkRecordingSize(bytes: number, locale: Locale = DEFAULT_LOCALE): string | null {
@@ -21,11 +25,93 @@ export function checkRecordingSize(bytes: number, locale: Locale = DEFAULT_LOCAL
 
 export type PollDecision = 'wait' | 'done' | 'failed' | 'stale';
 
-/** What the poller does with the latest state of a recording. */
-export function pollDecision(source: Pick<RecordingView, 'status' | 'stale'>): PollDecision {
+type PollState = Pick<RecordingView, 'status' | 'stale'> & {
+  speakers?: Pick<NonNullable<RecordingView['speakers']>, 'status' | 'stale'> | null;
+};
+
+/** True while the speakers of a transcribed recording are still being told apart (and the job is alive). */
+export const isSeparating = (source: PollState): boolean =>
+  source.status === 'done' && source.speakers?.status === 'pending' && !source.speakers.stale;
+
+/**
+ * What the poller does with the latest state of a recording. A transcribed recording whose speakers
+ * are still being separated waits, so its text is inserted once, after the speakers settle.
+ */
+export function pollDecision(source: PollState): PollDecision {
+  if (isSeparating(source)) return 'wait';
   if (source.status === 'done') return 'done';
   if (source.status === 'failed') return 'failed';
   return source.stale ? 'stale' : 'wait';
+}
+
+/** True when the list must keep polling: some recording is genuinely running or separating speakers. */
+export const listNeedsPolling = (items: readonly PollState[]): boolean =>
+  items.some((r) => (r.status === 'pending' && !r.stale) || isSeparating(r));
+
+/**
+ * The text of a finished recording: "Label: text" lines when its speakers were separated (labels in
+ * the reader's language via `defaultLabel`), else the plain transcript.
+ */
+export function recordingText(
+  source: Pick<RecordingView, 'transcript' | 'speakers'>,
+  defaultLabel: string,
+): string {
+  const sp = source.speakers;
+  if (sp?.status === 'done' && sp.utterances && sp.utterances.length > 0) {
+    const labelled = labelledTranscript(sp.utterances, sp.names, defaultLabel);
+    if (labelled) return labelled;
+  }
+  return source.transcript ?? '';
+}
+
+/** First non-empty utterance of each speaker, in speaker order: the sample line of the rename dialog. */
+export function speakerSamples(utterances: readonly SpeakerUtterance[]): SpeakerUtterance[] {
+  const first = new Map<number, SpeakerUtterance>();
+  for (const u of utterances) if (u.text.trim() && !first.has(u.speaker)) first.set(u.speaker, u);
+  return [...first.values()].sort((a, b) => a.speaker - b.speaker);
+}
+
+export type LiveBadge = 'recording' | 'interrupted' | null;
+
+/** Badge of a live row still `recording`: one older than the longest possible meeting was cut off. */
+export function liveBadge(
+  source: Pick<RecordingView, 'status' | 'createdAt'>,
+  nowMs: number,
+): LiveBadge {
+  if (source.status !== 'recording') return null;
+  const age = nowMs - Date.parse(source.createdAt);
+  return age > MAX_RECORDING_MS + LIVE_GRACE_MS ? 'interrupted' : 'recording';
+}
+
+/** What this browser remembers of its own unfinished live session, so a reload can finish it. */
+export type LiveSessionMeta = {
+  sourceId: string;
+  pieces: number;
+  parts: number;
+  durationMs: number;
+};
+
+/** Browser storage key of the unfinished live session of an event. */
+export const liveSessionKey = (eventId: string) => `live-recording:${eventId}`;
+
+/** Parses stored session meta; null for anything missing or malformed. */
+export function parseLiveSession(raw: string | null): LiveSessionMeta | null {
+  if (!raw) return null;
+  try {
+    const v = JSON.parse(raw) as Partial<LiveSessionMeta>;
+    const count = (n: unknown) => typeof n === 'number' && Number.isInteger(n) && n >= 0;
+    if (typeof v.sourceId !== 'string' || !v.sourceId) return null;
+    if (!count(v.pieces) || !count(v.parts) || typeof v.durationMs !== 'number') return null;
+    return {
+      sourceId: v.sourceId,
+      pieces: v.pieces as number,
+      parts: v.parts as number,
+      durationMs: Math.max(0, v.durationMs),
+    };
+  } catch {
+    // Written by an older build or edited by hand: treat as no session rather than failing the dialog.
+    return null;
+  }
 }
 
 /** Actionable sentence for a failed recording; `RAW_DELETED` (410) is told apart from the rest. */

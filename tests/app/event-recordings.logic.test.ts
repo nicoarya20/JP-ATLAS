@@ -5,10 +5,18 @@ import {
   blockFits,
   checkRecordingSize,
   formatDuration,
+  isSeparating,
+  listNeedsPolling,
+  liveBadge,
+  liveSessionKey,
+  parseLiveSession,
   pollDecision,
   recordingBlock,
   recordingErrorMessage,
+  recordingText,
+  speakerSamples,
 } from '../../app/components/events/event-recordings.logic';
+import { MAX_RECORDING_MS } from '../../app/lib/live-recording/recorder';
 import { EVENT_NOTE_BODY_MAX } from '../../server/event/events.dto';
 import { NOTE_AUDIO_MAX_BYTES } from '../../server/event/note-recordings.storage';
 
@@ -29,6 +37,95 @@ describe('pollDecision', () => {
     expect(pollDecision({ status: 'pending', stale: true })).toBe('stale');
     expect(pollDecision({ status: 'done', stale: false })).toBe('done');
     expect(pollDecision({ status: 'failed', stale: false })).toBe('failed');
+  });
+
+  it('waits while speakers are separated, so the text is inserted once, after they settle', () => {
+    const sp = (status: 'pending' | 'done' | 'failed', stale = false) => ({ status, stale });
+    const done = { status: 'done' as const, stale: false };
+    expect(pollDecision({ ...done, speakers: sp('pending') })).toBe('wait');
+    expect(isSeparating({ ...done, speakers: sp('pending') })).toBe(true);
+    expect(pollDecision({ ...done, speakers: sp('pending', true) })).toBe('done');
+    expect(pollDecision({ ...done, speakers: sp('done') })).toBe('done');
+    expect(pollDecision({ ...done, speakers: sp('failed') })).toBe('done');
+    expect(pollDecision({ ...done, speakers: null })).toBe('done');
+    expect(pollDecision({ status: 'recording', stale: false })).toBe('wait');
+  });
+
+  it('keeps the list polling only for running work', () => {
+    const done = { status: 'done' as const, stale: false };
+    expect(listNeedsPolling([done, { status: 'pending', stale: false }])).toBe(true);
+    expect(listNeedsPolling([{ ...done, speakers: { status: 'pending', stale: false } }])).toBe(
+      true,
+    );
+    expect(listNeedsPolling([done, { status: 'pending', stale: true }])).toBe(false);
+    expect(listNeedsPolling([{ status: 'recording', stale: false }])).toBe(false);
+  });
+});
+
+describe('recordingText and speakerSamples', () => {
+  const utterances = [
+    { speaker: 1, startMs: 0, endMs: 900, text: 'Selamat pagi.' },
+    { speaker: 1, startMs: 1000, endMs: 1500, text: 'Kita mulai.' },
+    { speaker: 2, startMs: 2000, endMs: 2600, text: '  ' },
+    { speaker: 2, startMs: 3000, endMs: 3900, text: 'Siap.' },
+  ];
+  const speakers = (names: Record<string, string>) => ({
+    status: 'done' as const,
+    stale: false,
+    count: 2,
+    utterances,
+    names,
+    errorCode: null,
+  });
+
+  it('labels turns in the reader language and uses given names', () => {
+    expect(recordingText({ transcript: 'plain', speakers: speakers({}) }, 'Speaker')).toBe(
+      'Speaker 1: Selamat pagi. Kita mulai.\nSpeaker 2: Siap.',
+    );
+    expect(
+      recordingText({ transcript: 'plain', speakers: speakers({ '2': 'Budi' }) }, 'Pembicara'),
+    ).toBe('Pembicara 1: Selamat pagi. Kita mulai.\nBudi: Siap.');
+  });
+
+  it('falls back to the plain transcript without separated speakers', () => {
+    expect(recordingText({ transcript: 'plain', speakers: null }, 'Speaker')).toBe('plain');
+    const failed = { ...speakers({}), status: 'failed' as const, utterances: null };
+    expect(recordingText({ transcript: 'plain', speakers: failed }, 'Speaker')).toBe('plain');
+    expect(recordingText({ transcript: null, speakers: null }, 'Speaker')).toBe('');
+  });
+
+  it('takes the first spoken line of each speaker as its sample', () => {
+    expect(speakerSamples(utterances).map((u) => [u.speaker, u.startMs])).toEqual([
+      [1, 0],
+      [2, 3000],
+    ]);
+  });
+});
+
+describe('liveBadge', () => {
+  const created = '2026-12-02T08:00:00.000Z';
+  const t0 = Date.parse(created);
+  it('marks an open live row recording, and interrupted once past the 3-hour cap and grace', () => {
+    expect(liveBadge({ status: 'recording', createdAt: created }, t0 + 60_000)).toBe('recording');
+    expect(liveBadge({ status: 'recording', createdAt: created }, t0 + MAX_RECORDING_MS)).toBe(
+      'recording',
+    );
+    expect(
+      liveBadge({ status: 'recording', createdAt: created }, t0 + MAX_RECORDING_MS + 3_600_000),
+    ).toBe('interrupted');
+    expect(liveBadge({ status: 'done', createdAt: created }, t0 + 99 * 3_600_000)).toBeNull();
+  });
+});
+
+describe('parseLiveSession', () => {
+  it('reads valid meta and rejects missing or malformed values', () => {
+    const meta = { sourceId: 's1', pieces: 3, parts: 12, durationMs: 61_000 };
+    expect(parseLiveSession(JSON.stringify(meta))).toEqual(meta);
+    expect(parseLiveSession(null)).toBeNull();
+    expect(parseLiveSession('{not json')).toBeNull();
+    expect(parseLiveSession(JSON.stringify({ ...meta, pieces: -1 }))).toBeNull();
+    expect(parseLiveSession(JSON.stringify({ ...meta, sourceId: '' }))).toBeNull();
+    expect(liveSessionKey('e1')).toBe('live-recording:e1');
   });
 });
 
