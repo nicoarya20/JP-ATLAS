@@ -177,7 +177,7 @@ async function joinParts(
     for (const part of run) {
       const bytes = part === run[0] ? first : await readRaw(part.storageKey as string);
       if (!bytes) break; // a lost object ends the run like a missing upload
-      out.write(bytes);
+      await out.write(bytes); // flushed before the next part is read: one part in memory
       size += bytes.byteLength;
     }
     await out.end();
