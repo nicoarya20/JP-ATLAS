@@ -21,6 +21,8 @@ describe('requiredScope', () => {
       expect(requiredScope(m, '/api/ai-providers')).toBeNull();
       expect(requiredScope(m, '/api/ai-providers/task_draft')).toBeNull();
       expect(requiredScope(m, '/api/ai-providers/task_draft/test')).toBeNull();
+      // The speaker-separation sample test sends audio to AssemblyAI: session-only as well.
+      expect(requiredScope(m, '/api/ai-providers/meeting_speakers/sample')).toBeNull();
     }
     expect(requiredScope('GET', '/api/settings')).toBe('settings:read');
     expect(requiredScope('PUT', '/api/settings/rate-limit')).toBe('settings:write');

@@ -65,7 +65,11 @@ function isTimeout(e: unknown): boolean {
 /** One request without following redirects; transport errors become timeout/network. */
 async function send(url: string, init: RequestInit, timeoutMs: number): Promise<Response> {
   try {
-    return await fetch(url, { ...init, redirect: 'manual', signal: AbortSignal.timeout(timeoutMs) });
+    return await fetch(url, {
+      ...init,
+      redirect: 'manual',
+      signal: AbortSignal.timeout(timeoutMs),
+    });
   } catch (e) {
     throw new AiUnavailableError(isTimeout(e) ? 'timeout' : 'network');
   }
