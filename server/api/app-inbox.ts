@@ -7,6 +7,7 @@
  * ignored (R12 C-INB-1), and a card belonging to someone else answers the same 404 as a missing id.
  */
 import { Elysia, t } from 'elysia';
+import { tServer } from '../i18n/translate';
 import { inboxCounts, listInbox, markAllRead, markRead } from '../notification/notification.query';
 import { fail } from '../pm/respond';
 import { toPrincipal } from '../project/membership.query';
@@ -19,10 +20,7 @@ const ListQuery = t.Object({
 });
 
 /** Same wording as the task list: the client's answer is to reload the list, not to retry. */
-const BAD_CURSOR = {
-  error: 'Halaman Kotak masuk tidak dikenali. Muat ulang Kotak masuk dari awal.',
-  code: 'BAD_CURSOR',
-} as const;
+const BAD_CURSOR_CODE = 'BAD_CURSOR';
 
 export const inboxApi = new Elysia({ prefix: '/inbox' })
   .use(appContext)
@@ -32,13 +30,21 @@ export const inboxApi = new Elysia({ prefix: '/inbox' })
    */
   .get(
     '/',
-    async ({ actor, query, status }) => {
+    async ({ actor, query, status, getLocale }) => {
+      const locale = await getLocale();
       const result = await listInbox(
         toPrincipal(actor),
-        { lane: query.lane ?? 'action', limit: query.limit, cursor: query.cursor },
+        {
+          lane: query.lane ?? 'action',
+          limit: query.limit,
+          cursor: query.cursor,
+          locale,
+        },
         new Date(),
       );
-      if (!result.ok) return status(400, BAD_CURSOR);
+      if (!result.ok) {
+        return status(400, { error: tServer(locale, 'inbox').badCursor, code: BAD_CURSOR_CODE });
+      }
       return { items: result.items, nextCursor: result.nextCursor };
     },
     { query: ListQuery },

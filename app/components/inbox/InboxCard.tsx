@@ -6,9 +6,9 @@ import { Avatar, Box, Button, Group, Paper, Stack, Text } from '@mantine/core';
 import { FiBell } from 'react-icons/fi';
 import { Link } from 'react-router';
 import { MemberAvatar } from '~/components/ui/MemberAvatar';
+import { useLocale, useT } from '~/i18n';
 import type { InboxItem } from '~/lib/inbox-api';
 import { contextLine, detailLines, headlineOf, type InboxClock } from '~/lib/inbox-view';
-import { INBOX_COPY } from './inbox.copy';
 import { OverdueActions } from './OverdueActions';
 import { isOverdueCard, overdueLine } from './overdue.view';
 
@@ -24,10 +24,11 @@ const DOT_SIZE = 8;
 
 /** A dot with a spoken label, so "unread" is not carried by colour alone. */
 function UnreadDot({ unread }: { unread: boolean }) {
+  const copy = useT('inbox');
   return (
     <Box
       component="span"
-      {...(unread ? { role: 'img', 'aria-label': INBOX_COPY.unread } : { 'aria-hidden': true })}
+      {...(unread ? { role: 'img', 'aria-label': copy.unread } : { 'aria-hidden': true })}
       w={DOT_SIZE}
       h={DOT_SIZE}
       // Drops the dot onto the headline's line rather than the top of the card.
@@ -60,11 +61,14 @@ function CardButtons({ item, onOpen }: InboxCardProps) {
 }
 
 export function InboxCard(props: InboxCardProps) {
-  const { item, clock } = props;
+  const { item } = props;
+  const locale = useLocale();
+  // The clock carries the reader's language into the pure view helpers.
+  const clock = { ...props.clock, locale };
   const due = isOverdueCard(item) ? overdueLine(item, clock) : null;
   const lines = due ? [...detailLines(item, clock), due] : detailLines(item, clock);
   return (
-    <Paper withBorder p="sm" component="article" aria-label={headlineOf(item)}>
+    <Paper withBorder p="sm" component="article" aria-label={headlineOf(item, locale)}>
       <Group justify="space-between" wrap="wrap" gap="sm" align="center">
         <Group gap="sm" wrap="nowrap" align="flex-start" miw={0} flex="1 1 280px">
           <UnreadDot unread={!item.read} />
@@ -76,7 +80,7 @@ export function InboxCard(props: InboxCardProps) {
             </Avatar>
           )}
           <Stack gap={4} miw={0}>
-            <Text fw={700}>{headlineOf(item)}</Text>
+            <Text fw={700}>{headlineOf(item, locale)}</Text>
             {lines.map((line) => (
               <Text key={line} size="sm" lineClamp={2}>
                 {line}

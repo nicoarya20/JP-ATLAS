@@ -7,8 +7,10 @@ import { DateInput } from '@mantine/dates';
 import { modals } from '@mantine/modals';
 import type { IsoDate } from '@server/metrics/types';
 import { useState } from 'react';
-import { CANCEL_LABEL } from '~/components/ui/confirmAction';
-import { OVERDUE_COPY, RESCHEDULE_REASON_MAX } from './overdue.copy';
+import { useLocale, useT } from '~/i18n';
+import { getActiveLocale } from '~/i18n/active';
+import { NAMESPACES } from '~/i18n/registry';
+import { RESCHEDULE_REASON_MAX } from './overdue.copy';
 import { type RescheduleProblems, type RescheduleValues, rescheduleProblems } from './overdue.view';
 import type { RescheduleInput } from './useOverdueActions';
 
@@ -23,12 +25,15 @@ type Props = {
 };
 
 export function OverdueRescheduleForm({ today, onSubmit, onClose }: Props) {
+  const OVERDUE_COPY = useT('inbox').overdue;
+  const locale = useLocale();
+  const cancel = useT('common').cancel;
   const [values, setValues] = useState<RescheduleValues>({ dueDate: null, reason: '' });
   const [problems, setProblems] = useState<RescheduleProblems>(NO_PROBLEMS);
   const [loading, setLoading] = useState(false);
 
   const submit = async () => {
-    const found = rescheduleProblems(values, today);
+    const found = rescheduleProblems(values, today, locale);
     setProblems(found);
     if (found.dueDate || found.reason || !values.dueDate) return;
     setLoading(true);
@@ -67,7 +72,7 @@ export function OverdueRescheduleForm({ today, onSubmit, onClose }: Props) {
       />
       <Group justify="flex-end" gap="xs" wrap="wrap">
         <Button variant="default" onClick={onClose} disabled={loading}>
-          {CANCEL_LABEL}
+          {cancel}
         </Button>
         <Button loading={loading} onClick={() => void submit()}>
           {OVERDUE_COPY.rescheduleConfirm}
@@ -80,7 +85,7 @@ export function OverdueRescheduleForm({ today, onSubmit, onClose }: Props) {
 /** Opens the dialog; `onSubmit` is the card's reschedule mutation. */
 export function openRescheduleModal(number: number, props: Omit<Props, 'onClose'>) {
   const id = modals.open({
-    title: OVERDUE_COPY.rescheduleTitle(number),
+    title: NAMESPACES.inbox[getActiveLocale()].overdue.rescheduleTitle(number),
     children: <OverdueRescheduleForm {...props} onClose={() => modals.close(id)} />,
   });
 }

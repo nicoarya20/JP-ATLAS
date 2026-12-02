@@ -1,11 +1,12 @@
 /** Failed load of the Inbox: one clear sentence and a way to try again. */
 import { Alert, Button, Stack } from '@mantine/core';
 import { FiAlertCircle } from 'react-icons/fi';
-import { INBOX_COPY } from './inbox.copy';
+import { useT } from '~/i18n';
 
 type Props = { message: string; retrying: boolean; onRetry: () => void };
 
 export function InboxLoadError({ message, retrying, onRetry }: Props) {
+  const INBOX_COPY = useT('inbox');
   return (
     <Alert
       color="red"

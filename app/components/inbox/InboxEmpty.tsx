@@ -1,10 +1,11 @@
 /** Empty lanes: "Semua beres" with a way to the news (screen 3 of the wireframe), or "Belum ada kabar". */
 import { FiCheckCircle, FiInbox } from 'react-icons/fi';
 import { EmptyState } from '~/components/ui/EmptyState';
+import { useT } from '~/i18n';
 import type { InboxLane } from '~/lib/inbox-api';
-import { INBOX_COPY } from './inbox.copy';
 
 export function InboxEmpty({ lane, onShowNews }: { lane: InboxLane; onShowNews: () => void }) {
+  const INBOX_COPY = useT('inbox');
   if (lane === 'action') {
     return (
       <EmptyState

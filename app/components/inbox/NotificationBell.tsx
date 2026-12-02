@@ -5,9 +5,9 @@
 import { ActionIcon, Indicator, Tooltip } from '@mantine/core';
 import { FiBell } from 'react-icons/fi';
 import { Link } from 'react-router';
+import { useT } from '~/i18n';
 import { INBOX_PATH } from '~/lib/inbox-api';
 import { bellMark } from './bell.view';
-import { BELL_COPY } from './inbox.copy';
 
 export { bellLabel } from './bell.view';
 
@@ -22,6 +22,7 @@ export function NotificationBell({
   count: number;
   infoUnread?: number;
 }) {
+  const BELL_COPY = useT('inbox').bell;
   const mark = bellMark({ action: count, infoUnread });
   const name = BELL_COPY.label(count, infoUnread);
   return (

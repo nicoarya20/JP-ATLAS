@@ -3,11 +3,12 @@
  * The answer text comes from templates, so it can only say what the numbers say. Free-text questions
  * need a real assistant and are not offered.
  */
+import { tServer } from '../i18n/translate';
+import { DEFAULT_LOCALE, type Locale } from '../locale';
 import { diffDays } from '../metrics/dates';
 import type { IsoDate } from '../metrics/types';
 import type { ProjectCondition } from '../pm/enums';
 import type { LoadFact, OverdueFact } from './home.ask.query';
-import { ASK_COPY, ASK_QUESTIONS } from './home.copy';
 import type { AskAnswer, AskBar, HomeProject } from './home.dto';
 import { isReadyToClose, readyToCloseOf } from './home.summary';
 
@@ -18,6 +19,8 @@ export type AskInput = {
   busiest: readonly LoadFact[];
   today: IsoDate;
 };
+
+type HomeServerCopy = ReturnType<typeof tServer<'home'>>['server'];
 
 const PERCENT_FULL = 100;
 const CONDITION_RANK: Record<ProjectCondition, number> = { off_track: 0, at_risk: 1, on_track: 2 };
@@ -41,9 +44,10 @@ function mostBehind(projects: readonly HomeProject[]): HomeProject | undefined {
     )[0];
 }
 
-function behind({ projects, today }: AskInput): AskAnswer {
+function behind({ projects, today }: AskInput, t: HomeServerCopy): AskAnswer {
+  const { ask: ASK_COPY } = t;
   const key = 'behind';
-  const question = ASK_QUESTIONS[key];
+  const question = t.askQuestions[key];
   const first = projects[0];
   if (!first) return { key, question, answer: ASK_COPY.noProjects, bars: [] };
   const worst = mostBehind(projects);
@@ -55,7 +59,7 @@ function behind({ projects, today }: AskInput): AskAnswer {
     }),
   );
   const ready = readyToCloseOf(projects);
-  const close = ready ? ASK_COPY.readyToClose(ready) : null;
+  const close = ready ? t.briefing.readyToClose(ready) : null;
   if (!worst) {
     return { key, question, answer: close ?? ASK_COPY.behindNoTasks(first.name), bars };
   }
@@ -64,9 +68,10 @@ function behind({ projects, today }: AskInput): AskAnswer {
   return { key, question, answer: close ? `${answer} ${close}` : answer, bars };
 }
 
-function stalled({ overdue, today }: AskInput): AskAnswer {
+function stalled({ overdue, today }: AskInput, t: HomeServerCopy): AskAnswer {
+  const { ask: ASK_COPY } = t;
   const key = 'stalled';
-  const question = ASK_QUESTIONS[key];
+  const question = t.askQuestions[key];
   if (!overdue) return { key, question, answer: ASK_COPY.noStalled, bars: [] };
   const days = diffDays(overdue.dueDate, today);
   return {
@@ -77,9 +82,10 @@ function stalled({ overdue, today }: AskInput): AskAnswer {
   };
 }
 
-function busiest({ busiest: people }: AskInput): AskAnswer {
+function busiest({ busiest: people }: AskInput, t: HomeServerCopy): AskAnswer {
+  const { ask: ASK_COPY } = t;
   const key = 'busiest';
-  const question = ASK_QUESTIONS[key];
+  const question = t.askQuestions[key];
   const top = people[0];
   if (!top) return { key, question, answer: ASK_COPY.noBusiest, bars: [] };
   return {
@@ -95,6 +101,7 @@ function busiest({ busiest: people }: AskInput): AskAnswer {
 }
 
 /** The three answers in the order the suggestions are shown. */
-export function composeAsk(input: AskInput): AskAnswer[] {
-  return [behind(input), stalled(input), busiest(input)];
+export function composeAsk(input: AskInput, locale: Locale = DEFAULT_LOCALE): AskAnswer[] {
+  const t = tServer(locale, 'home').server;
+  return [behind(input, t), stalled(input, t), busiest(input, t)];
 }

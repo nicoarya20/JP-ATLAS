@@ -89,7 +89,7 @@ describe('Geser tenggat', () => {
   });
 
   it('writes the reason as a comment that names the new date', () => {
-    expect(OVERDUE_COPY.reasonComment('2026-10-30', 'Menunggu data klien')).toBe(
+    expect(OVERDUE_COPY.reasonComment('30 Okt 2026', 'Menunggu data klien')).toBe(
       'Tenggat digeser ke 30 Okt 2026. Alasan: Menunggu data klien',
     );
   });

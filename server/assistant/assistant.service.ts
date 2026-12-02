@@ -5,6 +5,8 @@ import { AiQuotaError } from '../ai/ai.quota';
 import { AI_QUOTA_CODE } from '../ai/ai.respond';
 import { type AiCallCtx, AiNotConfiguredError, runStream, runTool } from '../ai/ai.run';
 import { AiUnavailableError } from '../ai/ai.types';
+import { tServer } from '../i18n/translate';
+import { DEFAULT_LOCALE, type Locale } from '../locale';
 import { logger } from '../logger';
 import {
   createConversation,
@@ -20,16 +22,10 @@ import { buildAnswerRequest, HISTORY_MAX_MESSAGES } from './assistant.prompt';
 import { runAssistantTools } from './assistant.tools';
 import { attachTurnConversation, finishTurn, type TurnOutcome } from './assistant.turn';
 
-/** Shown when the model produced no text at all (e.g. a reasoning model that spent its whole budget). */
-export const EMPTY_ANSWER_MESSAGE =
-  'Asisten tidak menghasilkan jawaban. Coba lagi atau hubungi admin untuk memeriksa model AI.';
+/** Shown when the model produced no text at all (e.g. a reasoning model that spent its whole budget); Indonesian source. */
+export const EMPTY_ANSWER_MESSAGE = tServer(DEFAULT_LOCALE, 'assistant').server.emptyAnswer;
 
-const MESSAGES = {
-  unavailable: 'Asisten sedang tidak bisa dihubungi. Coba lagi sebentar lagi.',
-  quota: 'Kuota AI hari ini habis, coba lagi besok',
-  notFound: 'Percakapan tidak ditemukan.',
-  internal: 'Asisten gagal menjawab. Coba lagi.',
-} as const;
+const messagesFor = (locale: Locale) => tServer(locale, 'assistant').server;
 
 /** Everything a turn needs; the caller already admitted the turn and checked conversation ownership. */
 export type ReplyArgs = {
@@ -40,6 +36,8 @@ export type ReplyArgs = {
   text: string;
   /** Aborts when the HTTP client goes away. */
   signal: AbortSignal;
+  /** The reader's language: errors and the model's answer follow it. */
+  locale?: Locale;
 };
 
 const MARKER_OPEN = '[[';
@@ -51,8 +49,9 @@ function splitPending(buf: string): [string, string] {
   return buf.endsWith('[') ? [buf.slice(0, -1), '['] : [buf, ''];
 }
 
-/** Turns failures into the SSE error shown to the user (Indonesian, actionable, no internals). */
-function errorEvent(err: unknown): AssistantSseEvent {
+/** Turns failures into the SSE error shown to the user (reader's language, actionable, no internals). */
+function errorEvent(err: unknown, locale: Locale): AssistantSseEvent {
+  const MESSAGES = messagesFor(locale);
   if (err instanceof AiQuotaError) {
     return { event: 'error', data: { code: AI_QUOTA_CODE, error: MESSAGES.quota } };
   }
@@ -86,7 +85,10 @@ async function answer(
   const existing = a.conversationId ? await getOwnConversation(a.userId, a.conversationId) : null;
   if (a.conversationId && !existing) {
     state.status = 'error';
-    state.terminal = { event: 'error', data: { code: 'NOT_FOUND', error: MESSAGES.notFound } };
+    state.terminal = {
+      event: 'error',
+      data: { code: 'NOT_FOUND', error: messagesFor(a.locale ?? DEFAULT_LOCALE).notFound },
+    };
     return;
   }
   const history = existing ? await recentHistory(existing.id, HISTORY_MAX_MESSAGES) : [];
@@ -106,6 +108,7 @@ async function answer(
     facts: run.sets,
     history: history.map((m) => ({ role: m.role, content: m.content })),
     question: a.text,
+    locale: a.locale,
   });
 
   const links = new Map<string, AssistantLink>();
@@ -135,7 +138,10 @@ async function answer(
     state.status = 'error';
     state.terminal = {
       event: 'error',
-      data: { code: 'AI_EMPTY_ANSWER', error: EMPTY_ANSWER_MESSAGE },
+      data: {
+        code: 'AI_EMPTY_ANSWER',
+        error: messagesFor(a.locale ?? DEFAULT_LOCALE).emptyAnswer,
+      },
     };
     return;
   }
@@ -198,7 +204,7 @@ export function streamAssistantReply(a: ReplyArgs): ReadableStream<Uint8Array> {
           if (abort.signal.aborted) state.status = 'aborted';
           else {
             state.status = 'error';
-            state.terminal = errorEvent(err);
+            state.terminal = errorEvent(err, a.locale ?? DEFAULT_LOCALE);
           }
         }
         await persist(a, state);

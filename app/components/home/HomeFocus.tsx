@@ -7,11 +7,11 @@ import type {
 } from '@server/home/home.dto';
 import { FiAlertTriangle, FiCheckCircle, FiClock, FiUsers } from 'react-icons/fi';
 import { Link } from 'react-router';
-import { SCHEDULE_GROUP_LABELS } from '~/components/tasks/tasks.copy';
 import { EmptyState } from '~/components/ui/EmptyState';
+import { useT } from '~/i18n';
 import { HomeFocusRow } from './HomeFocusRow';
 import { HomeSection, type Retry } from './HomeSection';
-import { HOME_COPY, HOME_LINKS } from './home.copy';
+import { HOME_LINKS } from './home.copy';
 
 /** Display order of the groups; the server already sorts the rows, so a group is a run of them. */
 const GROUP_ORDER: HomeScheduleGroup[] = ['overdue', 'today', 'tomorrow', 'week', 'later', 'none'];
@@ -24,43 +24,37 @@ type Props = {
 };
 
 function GroupHeading({ group }: { group: HomeScheduleGroup }) {
+  const t = useT('home');
   return (
     <Group gap={4} c="dimmed" mb={4}>
       {group === 'overdue' && <FiAlertTriangle size="1.25em" aria-hidden />}
       {group === 'today' && <FiClock size="1.25em" aria-hidden />}
       <Text size="xs" fw={700} tt="uppercase">
-        {SCHEDULE_GROUP_LABELS[group]}
+        {t.focus.groups[group]}
       </Text>
     </Group>
   );
 }
 
 function Empty({ noProject }: { noProject: boolean }) {
+  const t = useT('home');
   return noProject ? (
-    <EmptyState
-      icon={FiUsers}
-      title={HOME_COPY.focus.noProjectTitle}
-      description={HOME_COPY.focus.noProjectHint}
-    />
+    <EmptyState icon={FiUsers} title={t.focus.noProjectTitle} description={t.focus.noProjectHint} />
   ) : (
     <EmptyState
       icon={FiCheckCircle}
-      title={HOME_COPY.focus.empty}
-      action={{ label: HOME_COPY.focus.emptyAction, to: HOME_LINKS.tasks }}
+      title={t.focus.empty}
+      action={{ label: t.focus.emptyAction, to: HOME_LINKS.tasks }}
     />
   );
 }
 
 /** "My Focus": what to work on now by urgency, a button per task, and tasks waiting for my review. */
 export function HomeFocus({ widget, counters, today, retry }: Props) {
+  const t = useT('home');
   const noProject = counters.ok && counters.data.memberProjects === 0;
   return (
-    <HomeSection
-      title={HOME_COPY.focus.title}
-      subtitle={HOME_COPY.focus.subtitle}
-      widget={widget}
-      retry={retry}
-    >
+    <HomeSection title={t.focus.title} subtitle={t.focus.subtitle} widget={widget} retry={retry}>
       {(f) => {
         if (f.items.length === 0 && f.awaitingReview.length === 0) {
           return <Empty noProject={noProject} />;
@@ -68,15 +62,15 @@ export function HomeFocus({ widget, counters, today, retry }: Props) {
         return (
           <>
             {GROUP_ORDER.map((group) => {
-              const rows = f.items.filter((t) => t.group === group);
+              const rows = f.items.filter((task) => task.group === group);
               if (rows.length === 0) return null;
               return (
                 <Box key={group}>
                   <GroupHeading group={group} />
-                  {rows.map((t, i) => (
-                    <Box key={t.id}>
+                  {rows.map((task, i) => (
+                    <Box key={task.id}>
                       {i > 0 && <Divider />}
-                      <HomeFocusRow task={t} today={today} />
+                      <HomeFocusRow task={task} today={today} />
                     </Box>
                   ))}
                 </Box>
@@ -85,27 +79,27 @@ export function HomeFocus({ widget, counters, today, retry }: Props) {
             {f.awaitingReview.length > 0 && (
               <Box>
                 <Text size="xs" fw={700} tt="uppercase" c="dimmed" mb={4}>
-                  {HOME_COPY.focus.waitingReview}
+                  {t.focus.waitingReview}
                 </Text>
                 <Stack gap={0}>
-                  {f.awaitingReview.map((t, i) => (
-                    <Box key={t.id}>
+                  {f.awaitingReview.map((task, i) => (
+                    <Box key={task.id}>
                       {i > 0 && <Divider />}
                       <Group justify="space-between" wrap="wrap" gap="xs" py="xs">
                         <Stack gap={4} miw={0} flex="1 1 14rem">
-                          <Text fw={600}>{t.title}</Text>
+                          <Text fw={600}>{task.title}</Text>
                           <Text size="xs" c="dimmed">
-                            {t.project.name}
+                            {task.project.name}
                           </Text>
                         </Stack>
                         <Button
                           component={Link}
-                          to={`/app/tasks/${t.number}`}
+                          to={`/app/tasks/${task.number}`}
                           variant="light"
                           flex="0 0 auto"
-                          aria-label={`${HOME_COPY.focus.review}: ${t.title}`}
+                          aria-label={`${t.focus.review}: ${task.title}`}
                         >
-                          {HOME_COPY.focus.review}
+                          {t.focus.review}
                         </Button>
                       </Group>
                     </Box>
@@ -115,8 +109,8 @@ export function HomeFocus({ widget, counters, today, retry }: Props) {
             )}
             <Anchor component={Link} to={HOME_LINKS.tasks} fw={600} size="sm">
               {[
-                HOME_COPY.focus.all(f.total),
-                f.awaitingReviewTotal > 0 ? HOME_COPY.focus.awaiting(f.awaitingReviewTotal) : null,
+                t.focus.all(f.total),
+                f.awaitingReviewTotal > 0 ? t.focus.awaiting(f.awaitingReviewTotal) : null,
               ]
                 .filter(Boolean)
                 .join(' · ')}

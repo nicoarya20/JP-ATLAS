@@ -1,4 +1,5 @@
 import type { ChatMessage, ChatRequest } from '../ai/ai.stream.types';
+import type { Locale } from '../locale';
 import { buildRules } from './assistant.rules';
 
 /** Most previous messages (user + assistant) sent along with the new question. */
@@ -28,8 +29,10 @@ export function buildAnswerRequest(args: {
   facts: AssistantFactSet[];
   history: ChatMessage[];
   question: string;
+  /** The reader's language: the model is told to answer in it. */
+  locale?: Locale;
 }): ChatRequest {
-  const system = `${buildRules(args.tone)}\n\nDATA (satu-satunya sumber fakta):\n${serializeFacts(args.facts)}`;
+  const system = `${buildRules(args.tone, args.locale)}\n\nDATA (satu-satunya sumber fakta):\n${serializeFacts(args.facts)}`;
   const history = args.history.slice(-HISTORY_MAX_MESSAGES);
   return { system, messages: [...history, { role: 'user', content: args.question }] };
 }

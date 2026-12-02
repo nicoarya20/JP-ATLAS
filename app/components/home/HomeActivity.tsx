@@ -2,9 +2,9 @@ import { Anchor, Box, Group, Text } from '@mantine/core';
 import type { HomeActivityItem, Widget } from '@server/home/home.dto';
 import { FiActivity } from 'react-icons/fi';
 import { Link } from 'react-router';
+import { useT } from '~/i18n';
 import { useTimeFormat } from '~/lib/time-format';
 import { HomeSection, type Retry } from './HomeSection';
-import { HOME_COPY } from './home.copy';
 
 function ActivityRow({ item }: { item: HomeActivityItem }) {
   // Same root clock on the server render and after hydration, so the relative time never flips text.
@@ -34,12 +34,13 @@ export function HomeActivity({
   widget: Widget<HomeActivityItem[]>;
   retry: Retry;
 }) {
+  const t = useT('home');
   return (
-    <HomeSection title={HOME_COPY.activity.title} widget={widget} retry={retry}>
+    <HomeSection title={t.activity.title} widget={widget} retry={retry}>
       {(items) =>
         items.length === 0 ? (
           <Text size="sm" c="dimmed">
-            {HOME_COPY.activity.empty}
+            {t.activity.empty}
           </Text>
         ) : (
           items.map((i) => <ActivityRow key={i.id} item={i} />)

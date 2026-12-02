@@ -3,30 +3,34 @@ import { and, desc, eq, sql } from 'drizzle-orm';
 import type { Principal } from '../access/types';
 import { db } from '../db';
 import { profile, project, task, user } from '../db/schema';
+import { tServer } from '../i18n/translate';
+import { DEFAULT_LOCALE, type Locale } from '../locale';
 import { diffDays, isoDateIn } from '../metrics/dates';
 import type { IsoDate } from '../metrics/types';
 import type { Executor } from '../pm/tx';
 import { displayNameSql } from '../profile/profile.name';
 import { liveTask, visibleTo } from '../task/task.sql';
 import { HOME_DONE_MAX } from './home.config';
-import { DONE_COPY } from './home.copy';
 import type { HomeDone } from './home.dto';
 import { weekdayOf } from './home.now';
 import { mineScope } from './home.scope';
 import { weekStartDate } from './home.week';
 
-/** "hari ini", "kemarin" or the weekday of the day the task was finished. */
-export function dayLabelOf(day: IsoDate, today: IsoDate): string {
+/** "hari ini", "kemarin" ("today", "yesterday") or the weekday of the day the task was finished. */
+export function dayLabelOf(day: IsoDate, today: IsoDate, locale: Locale = DEFAULT_LOCALE): string {
+  const copy = tServer(locale, 'home').server.done;
   const ago = diffDays(day, today);
-  if (ago === 0) return DONE_COPY.today;
-  return ago === 1 ? DONE_COPY.yesterday : weekdayOf(day);
+  if (ago === 0) return copy.today;
+  return ago === 1 ? copy.yesterday : weekdayOf(day, locale);
 }
 
 export async function getDone(
   p: Principal,
   clock: { today: IsoDate; timeZone: string },
   exec: Executor = db,
+  locale: Locale = DEFAULT_LOCALE,
 ): Promise<HomeDone> {
+  const DONE_COPY = tServer(locale, 'home').server.done;
   // Postgres turns local midnight of Monday into an instant, so DST or a zone change is never guessed in JS.
   const weekStart = sql`(${weekStartDate(clock.today)}::timestamp AT TIME ZONE ${clock.timeZone})`;
   const rows = await exec
@@ -65,7 +69,7 @@ export async function getDone(
       byName:
         r.assigneeId === p.id ? DONE_COPY.me : r.assigneeId ? r.assigneeName : DONE_COPY.nobody,
       dayLabel: r.completedAt
-        ? dayLabelOf(isoDateIn(r.completedAt, clock.timeZone), clock.today)
+        ? dayLabelOf(isoDateIn(r.completedAt, clock.timeZone), clock.today, locale)
         : DONE_COPY.today,
     })),
   };

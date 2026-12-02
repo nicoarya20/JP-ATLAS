@@ -3,6 +3,8 @@
  * Event shapes come from the frozen contract in `server/assistant/assistant.dto.ts`.
  */
 import type { AssistantSseEvent } from '@server/assistant/assistant.dto';
+import { getActiveLocale } from '~/i18n/active';
+import { NAMESPACES } from '~/i18n/registry';
 
 export const ASSISTANT_MESSAGES_URL = '/api/app/assistant/messages';
 const KNOWN_EVENTS = new Set(['meta', 'delta', 'links', 'done', 'error']);
@@ -100,7 +102,7 @@ export async function toRequestError(res: Response): Promise<AssistantRequestErr
   return new AssistantRequestError(
     res.status,
     body.code ?? 'REQUEST_FAILED',
-    body.error ?? 'Permintaan gagal. Coba lagi.',
+    body.error ?? NAMESPACES.assistant[getActiveLocale()].requestFailed,
     body.resetAt,
   );
 }

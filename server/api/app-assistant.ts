@@ -11,6 +11,7 @@ import { getOwnConversation } from '../assistant/assistant.conversations.repo';
 import { ASSISTANT_MAX_TEXT, type AssistantStatus } from '../assistant/assistant.dto';
 import { streamAssistantReply } from '../assistant/assistant.service';
 import { admitTurn, assistantUsage } from '../assistant/assistant.turn';
+import { tServer } from '../i18n/translate';
 import { toPrincipal } from '../project/membership.query';
 import { assistantConversationsApi } from './app-assistant.conversations';
 import { appContext } from './app-context';
@@ -49,17 +50,19 @@ export const assistantApi = new Elysia({ prefix: '/assistant' })
   /** Sends one message and streams the answer as SSE (`meta`, `delta`*, `links`?, `done` | `error`). */
   .post(
     '/messages',
-    async ({ actor, body, request, status }) => {
+    async ({ actor, body, request, status, getLocale }) => {
       const userId = actor.user.id;
+      const locale = await getLocale();
+      const msg = tServer(locale, 'assistant').server;
       if (body.conversationId && !(await getOwnConversation(userId, body.conversationId))) {
         return status(HTTP_NOT_FOUND, {
-          error: 'Percakapan tidak ditemukan.',
+          error: msg.notFound,
           code: 'NOT_FOUND',
         });
       }
       if (!(await aiAvailable('assistant'))) {
         return status(HTTP_UNAVAILABLE, {
-          error: 'Asisten belum diaktifkan. Hubungi admin untuk menyiapkan penyedia AI.',
+          error: msg.disabled,
           code: 'AI_DISABLED',
         });
       }
@@ -78,6 +81,7 @@ export const assistantApi = new Elysia({ prefix: '/assistant' })
         conversationId: body.conversationId ?? null,
         text: body.text,
         signal: request.signal,
+        locale,
       });
       return new Response(stream, { headers: SSE_HEADERS });
     },

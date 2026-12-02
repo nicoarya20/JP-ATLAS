@@ -35,4 +35,14 @@ export const assistantEn = {
   quotaMessage: (title: string, resetAt: string) => `${title}. Try again after ${resetAt}.`,
   usage: (used: number, limit: number) => `${used}/${limit} messages today`,
   connectionLost: 'Connection lost. Try again.',
+  requestFailed: 'The request failed. Try again.',
+  server: {
+    emptyAnswer:
+      'The assistant did not produce an answer. Try again or ask an admin to check the AI model.',
+    unavailable: 'The assistant is unavailable right now. Try again in a moment.',
+    quota: 'The AI quota for today is used up. Try again tomorrow.',
+    notFound: 'Conversation not found.',
+    internal: 'The assistant could not answer. Try again.',
+    disabled: 'The assistant is not enabled yet. Ask an admin to set up an AI provider.',
+  },
 } satisfies Messages<typeof assistantId>;

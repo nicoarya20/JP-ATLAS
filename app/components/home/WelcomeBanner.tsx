@@ -4,11 +4,11 @@
  */
 import { Box, Text, Title } from '@mantine/core';
 import { FiSun } from 'react-icons/fi';
+import { useT } from '~/i18n';
+import { homeId } from '~/i18n/home.id';
 
-export const WELCOME_COPY = {
-  title: 'Ringkasan kerja hari ini',
-  body: 'Fokus, agenda, dan kabar proyek Anda dirangkum di bawah. Mulai dari yang paling mendesak.',
-} as const;
+/** Indonesian source of the banner copy; the component reads the language-aware one. */
+export const WELCOME_COPY = homeId.welcome;
 
 /** Decorative squares: [size px, top %, right %, rotation deg, opacity]. */
 const SQUARES: readonly [number, number, number, number, number][] = [
@@ -22,9 +22,10 @@ const SQUARES: readonly [number, number, number, number, number][] = [
 const ON_BANNER = '#ffffff';
 const BANNER_MIN_HEIGHT = 168;
 
-type Props = { dateLabel: string; greeting: string; name: string };
+type Props = { dateLabel: string; greeting: keyof typeof homeId.welcome.greeting; name: string };
 
 export function WelcomeBanner({ dateLabel, greeting, name }: Props) {
+  const copy = useT('home').welcome;
   return (
     <Box
       component="section"
@@ -62,13 +63,13 @@ export function WelcomeBanner({ dateLabel, greeting, name }: Props) {
       </Box>
       <Box pos="relative" maw={560}>
         <Text size="sm" fw={500} c={ON_BANNER}>
-          {`${dateLabel} · Selamat ${greeting}, ${name}`}
+          {`${dateLabel} · ${copy.greeting[greeting]}, ${name}`}
         </Text>
         <Title order={1} c={ON_BANNER} mt={6}>
-          {WELCOME_COPY.title}
+          {copy.title}
         </Title>
         <Text size="sm" c={ON_BANNER} mt="xs">
-          {WELCOME_COPY.body}
+          {copy.body}
         </Text>
       </Box>
     </Box>

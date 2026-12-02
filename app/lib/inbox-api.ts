@@ -9,6 +9,7 @@ import type {
   InboxGroup,
   InboxItem,
 } from '@server/notification/notification.query';
+import type { Locale } from '~/i18n';
 import { apiRequest, jsonRequest } from './http';
 
 export type { InboxActor, InboxCounts, InboxGroup, InboxItem };
@@ -25,13 +26,17 @@ export type InboxSeed = {
   first: Record<InboxLane, InboxPage | null>;
   counts: InboxCounts;
   loadedAt: number;
+  /** Language the loader wrote the card sentences in; a seed in another language is not used as initial data. */
+  locale?: Locale;
 };
 
 /** React-query keys; invalidate `inboxKeys.all` after any write that can open or close a card. */
 export const inboxKeys = {
   all: ['inbox'] as const,
   count: ['inbox', 'count'] as const,
-  list: (lane: InboxLane) => ['inbox', 'list', lane] as const,
+  /** One entry per lane and language: the card sentences are text written in the reader's language. */
+  list: (lane: InboxLane, locale?: Locale) =>
+    (locale ? ['inbox', 'list', lane, locale] : ['inbox', 'list', lane]) as readonly string[],
 };
 
 export const INBOX_PATH = '/app/inbox';

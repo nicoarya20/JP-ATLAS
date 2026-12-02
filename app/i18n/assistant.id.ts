@@ -32,4 +32,15 @@ export const assistantId = {
   quotaMessage: (title: string, resetAt: string) => `${title}. Coba lagi setelah ${resetAt}.`,
   usage: (used: number, limit: number) => `${used}/${limit} pesan hari ini`,
   connectionLost: 'Koneksi terputus. Coba lagi.',
+  requestFailed: 'Permintaan gagal. Coba lagi.',
+  /** Messages the server sends in the reader's language (SSE errors, API refusals). */
+  server: {
+    emptyAnswer:
+      'Asisten tidak menghasilkan jawaban. Coba lagi atau hubungi admin untuk memeriksa model AI.',
+    unavailable: 'Asisten sedang tidak bisa dihubungi. Coba lagi sebentar lagi.',
+    quota: 'Kuota AI hari ini habis, coba lagi besok',
+    notFound: 'Percakapan tidak ditemukan.',
+    internal: 'Asisten gagal menjawab. Coba lagi.',
+    disabled: 'Asisten belum diaktifkan. Hubungi admin untuk menyiapkan penyedia AI.',
+  },
 } as const;

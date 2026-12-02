@@ -1,8 +1,8 @@
 import { Button, Group, Progress, Stack, Text } from '@mantine/core';
 import type { AskAnswer, Widget } from '@server/home/home.dto';
 import { useState } from 'react';
+import { useT } from '~/i18n';
 import { HomeSection, type Retry } from './HomeSection';
-import { HOME_COPY } from './home.copy';
 
 function Answer({ answer }: { answer: AskAnswer }) {
   return (
@@ -29,19 +29,15 @@ function Answer({ answer }: { answer: AskAnswer }) {
  * free-text box on purpose: nothing behind it could answer an arbitrary question honestly.
  */
 export function HomeAskData({ widget, retry }: { widget: Widget<AskAnswer[]>; retry: Retry }) {
+  const t = useT('home');
   const [picked, setPicked] = useState<string | null>(null);
   return (
-    <HomeSection
-      title={HOME_COPY.ask.title}
-      subtitle={HOME_COPY.ask.subtitle}
-      widget={widget}
-      retry={retry}
-    >
+    <HomeSection title={t.ask.title} subtitle={t.ask.subtitle} widget={widget} retry={retry}>
       {(answers) => {
         const shown = answers.find((a) => a.key === picked) ?? answers[0];
         return (
           <>
-            <Stack gap="xs" role="group" aria-label={HOME_COPY.ask.list}>
+            <Stack gap="xs" role="group" aria-label={t.ask.list}>
               {answers.map((a) => (
                 <Button
                   key={a.key}
@@ -55,7 +51,7 @@ export function HomeAskData({ widget, retry }: { widget: Widget<AskAnswer[]>; re
             </Stack>
             {shown && <Answer answer={shown} />}
             <Text size="xs" c="dimmed">
-              {HOME_COPY.ask.note}
+              {t.ask.note}
             </Text>
           </>
         );
