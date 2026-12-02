@@ -11,8 +11,15 @@ import { aiFailureResponse } from '../ai/ai.respond';
 import { logger } from '../logger';
 import { storageEnabled } from '../storage';
 import { refuse } from './events.validate';
+import { startLiveFinish } from './note-live.assemble';
+import { dropChunkObjects } from './note-live.service';
 import { type RecordingView, toRecordingView } from './note-recordings.dto';
-import { RECORDING_ERRORS, startTranscription } from './note-recordings.jobs';
+import {
+  RECORDING_ERRORS,
+  RECORDING_LANGUAGE,
+  startSpeakerSeparation,
+  startTranscription,
+} from './note-recordings.jobs';
 import {
   audioKey,
   NOTE_AUDIO_MAX_BYTES,
@@ -22,6 +29,7 @@ import {
   sniffAudio,
 } from './note-recordings.storage';
 import {
+  type Access,
   type Failure,
   forView,
   forWrite,
@@ -34,6 +42,8 @@ import {
 } from './note-sources.access';
 import * as repo from './note-sources.repo';
 import { deleteRawAfterFor, dropRaw, readRaw, writeRaw } from './note-sources.storage';
+import { NOTE_SPEAKERS_STUCK_MS, SPEAKER_ERRORS } from './note-speakers.format';
+import { claimSpeakers, setSpeakersFailed } from './note-speakers.repo';
 
 const MESSAGES = {
   fileRequired: 'Pilih rekaman rapat untuk diunggah.',
@@ -43,6 +53,7 @@ const MESSAGES = {
   badType: 'Format rekaman harus MP3, M4A, WAV, WebM, OGG, atau FLAC.',
   limit: 'Jumlah rekaman acara ini sudah mencapai batas. Hapus salah satu dulu.',
   pending: 'Rekaman ini masih diubah jadi teks. Tunggu sebentar, lalu coba lagi.',
+  recording: 'Rekaman ini masih berjalan. Hentikan dulu, lalu coba lagi.',
 } as const;
 
 /** Storage and speech-to-text switched on; checked before anything is validated or stored. */
@@ -112,7 +123,8 @@ export async function uploadRecording(
 /**
  * Retry: transcribe the stored raw audio again. A `pending` row is refused while its job may still
  * run; past `NOTE_AUDIO_STUCK_MS` it died and the retry may take it over (conditional claim, so of
- * two racing retries only one starts).
+ * two racing retries only one starts). A transcribed row whose speaker separation failed only runs
+ * the separation again; a live row runs its finish job again (`note-live.assemble.ts`).
  */
 export async function retryRecording(
   p: Principal,
@@ -123,7 +135,9 @@ export async function retryRecording(
   if (!access.ok) return access;
   const src = await repo.getSource(eventId, sourceId, 'audio');
   if (!src) return pmFail('NOT_FOUND');
-  if (!src.storageKey) return pmFail('RAW_DELETED');
+  if (src.status === 'recording') return pmFail('WRONG_STATE', MESSAGES.recording);
+  const live = src.origin === 'live';
+  if (!src.storageKey && !live) return pmFail('RAW_DELETED');
   const seen = toRecordingView(src);
   const separating = seen.speakers?.status === 'pending' && !seen.speakers.stale;
   if ((seen.status === 'pending' && !seen.stale) || separating) {
@@ -133,15 +147,47 @@ export async function retryRecording(
   if (off) return off;
   const limited = gateRate(p.id);
   if (limited) return limited;
+  if (seen.status === 'done' && seen.speakers?.status === 'failed' && src.storageKey) {
+    return retrySpeakers(access.value, sourceId, src.storageKey, src.mime, src.language);
+  }
   if (!(await repo.claimForRead(eventId, sourceId, NOTE_AUDIO_STUCK_MS))) {
     return pmFail('WRONG_STATE', MESSAGES.pending);
   }
+  if (live) {
+    // The finish job again: retry what is left of the pieces, join parts still stored, separate.
+    startLiveFinish(access.value, sourceId);
+    return ok({ source: await viewOf(eventId, sourceId) });
+  }
+  if (!src.storageKey) return pmFail('RAW_DELETED');
   const bytes = await readRaw(src.storageKey);
   if (!bytes) {
     await repo.setAudioFailed(sourceId, RECORDING_ERRORS.failed);
     return pmFail('RAW_DELETED');
   }
   startTranscription(access.value, sourceId, bytes, src.mime);
+  return ok({ source: await viewOf(eventId, sourceId) });
+}
+
+/** Speaker separation alone, on a transcribed recording whose separation failed; the text stays. */
+async function retrySpeakers(
+  a: Access,
+  sourceId: string,
+  storageKey: string,
+  mime: string,
+  language: string | null,
+): Promise<Result<{ source: RecordingView }>> {
+  const eventId = a.row.id;
+  const startedAt = await claimSpeakers(eventId, sourceId, NOTE_SPEAKERS_STUCK_MS);
+  if (!startedAt) return pmFail('WRONG_STATE', MESSAGES.pending);
+  const bytes = await readRaw(storageKey);
+  if (!bytes) {
+    await setSpeakersFailed(sourceId, startedAt, SPEAKER_ERRORS.failed);
+    return pmFail('RAW_DELETED');
+  }
+  startSpeakerSeparation(
+    { eventId, sourceId, userId: a.principal.id, startedAt },
+    { bytes, mime, language: language ?? RECORDING_LANGUAGE },
+  );
   return ok({ source: await viewOf(eventId, sourceId) });
 }
 
@@ -168,7 +214,7 @@ export async function getRecording(
   return src ? ok({ source: toRecordingView(src) }) : pmFail('NOT_FOUND');
 }
 
-/** Delete by the uploader or a manager of the event: object first (fail-soft), then the row. */
+/** Delete by the uploader or a manager of the event: objects first (fail-soft), then the row. */
 export async function removeRecording(
   p: Principal,
   eventId: string,
@@ -182,7 +228,11 @@ export async function removeRecording(
     const d = canManageEvent(p, subject(access.value), access.value.membership);
     if (!d.ok) return pmFail(refuse(d.code).code);
   }
-  if (src.storageKey && storageEnabled()) await dropRaw(src.storageKey, sourceId);
+  if (storageEnabled()) {
+    if (src.storageKey) await dropRaw(src.storageKey, sourceId);
+    // Chunks of a live recording (pieces not yet turned into text, parts not yet joined).
+    if (src.origin === 'live') await dropChunkObjects(sourceId);
+  }
   await repo.deleteSource(sourceId);
   logger.info({ eventId, sourceId, actorId: p.id }, 'meeting recording deleted');
   return ok(null);
