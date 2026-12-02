@@ -5,8 +5,7 @@
 import { FiCheckCircle, FiFilter, FiFolder, FiUsers } from 'react-icons/fi';
 import { EmptyState } from '~/components/ui/EmptyState';
 import { type ProjectFilters, projectFiltersToParams } from '~/lib/projects-filters';
-import { ATTENTION_COPY } from './attention.copy';
-import { EMPTY_COPY } from './projects.copy';
+import { useT } from '~/i18n';
 
 export type ProjectEmptyKind = 'creator' | 'member' | 'mine' | 'filtered' | 'attention';
 
@@ -56,6 +55,8 @@ type Props = {
 };
 
 export function ProjectEmpty({ kind, createTo, clearTo, allTo }: Props) {
+  const { attention: ATTENTION_COPY } = useT('projectParts');
+  const { empty: EMPTY_COPY } = useT('projects');
   if (kind === 'attention') {
     return (
       <EmptyState

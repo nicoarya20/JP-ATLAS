@@ -3,7 +3,7 @@ import { Group, SegmentedControl } from '@mantine/core';
 import type { IconType } from 'react-icons';
 import { FiBarChart2, FiGrid, FiList } from 'react-icons/fi';
 import { VIEW_SLUGS, type ViewSlug } from '~/lib/projects-filters';
-import { VIEW_COPY } from './projects.copy';
+import { useT } from '~/i18n';
 
 const ICONS: Record<ViewSlug, IconType> = { list: FiList, grid: FiGrid, gantt: FiBarChart2 };
 
@@ -11,6 +11,7 @@ type Props = { value: ViewSlug; onChange: (view: ViewSlug) => void };
 
 /** Every option has a visible word plus a longer Indonesian hint as tooltip (`title`), never an icon alone. */
 export function ViewToggle({ value, onChange }: Props) {
+  const { view: VIEW_COPY } = useT('projects');
   return (
     <SegmentedControl
       value={value}

@@ -5,10 +5,9 @@ import type { ProjectDetail } from '@server/project/project.dto';
 import { FiCopy, FiEdit2, FiMoreHorizontal } from 'react-icons/fi';
 import { Link } from 'react-router';
 import { ProjectDeleteItem, showsDeleteProject } from '~/components/trash/ProjectDeleteItem';
-import { TEMPLATE_COPY } from '../create/template-create.copy';
-import { HEADER_COPY } from '../projects.copy';
 import { hasOverrideItems, OverrideMenuItems } from './OverrideMenuItems';
 import { openSaveAsTemplateModal } from './SaveAsTemplateModal';
+import { useT } from '~/i18n';
 
 type ProjectMenuData = Pick<
   ProjectDetail,
@@ -26,6 +25,8 @@ export function hasMenu(p: ProjectMenuData): boolean {
 }
 
 export function ProjectMenu({ project, today }: { project: ProjectMenuData; today: IsoDate }) {
+  const { template: TEMPLATE_COPY } = useT('projectCreate');
+  const { header: HEADER_COPY } = useT('projects');
   if (!hasMenu(project)) return null;
   return (
     <Menu position="bottom-end" withinPortal>

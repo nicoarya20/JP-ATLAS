@@ -16,7 +16,6 @@ import {
 } from '~/lib/project-plan-api';
 import { useApiMutation } from '~/lib/use-api-mutation';
 import { useRefreshProject } from '../summary/useRefreshProject';
-import { PLAN_ACTION_COPY as COPY, PLAN_CONFIRM_COPY } from './plan.copy';
 import {
   type MilestoneFormValues,
   type PhaseFormValues,
@@ -25,8 +24,10 @@ import {
   toPhasePatch,
 } from './plan-form';
 import { type MoveDirection, movedOrder, type PlanBusy } from './plan-view';
+import { useT } from '~/i18n';
 
 export function usePlanActions(projectId: string, phases: readonly PhaseDto[]) {
+  const { action: COPY, confirm: PLAN_CONFIRM_COPY } = useT('projectPlan');
   // A plan write can change the Ringkasan card, the lists and the header (a ticked milestone moves
   // the condition), and the header comes from the layout loader (PRJ-02).
   const refresh = useRefreshProject();

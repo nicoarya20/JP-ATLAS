@@ -1,7 +1,7 @@
 /** "1 minggu / 2 minggu / 1 bulan / 3 bulan" buttons that fill the due date from the start date. */
 import { Box, Button, Group, Text } from '@mantine/core';
 import type { IsoDate } from '@server/metrics/types';
-import { FORM_COPY } from './projects.copy';
+import { useT } from '~/i18n';
 
 export type QuickRange = 'w1' | 'w2' | 'm1' | 'm3';
 
@@ -47,6 +47,7 @@ export function quickRangeDates(
 }
 
 export function QuickDates({ onPick }: { onPick: (range: QuickRange) => void }) {
+  const { form: FORM_COPY } = useT('projects');
   return (
     <Box>
       <Text size="sm" c="dimmed" mb="xs" id="quick-dates-label">

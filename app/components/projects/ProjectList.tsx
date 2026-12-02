@@ -15,7 +15,7 @@ import {
   ProjectNameLink,
 } from './ProjectCard';
 import { ProjectMore, type ProjectViewProps } from './ProjectMore';
-import { LIST_COPY } from './projects.copy';
+import { useT } from '~/i18n';
 
 function columns(today: IsoDate): ResponsiveColumn<ProjectListItem>[] {
   return [
@@ -64,6 +64,7 @@ export function ProjectList({
   loadingMore,
   onMore,
 }: ProjectViewProps) {
+  const { list: LIST_COPY } = useT('projects');
   return (
     <Stack gap="md">
       <ResponsiveTable

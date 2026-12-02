@@ -10,7 +10,7 @@ import { FiX } from 'react-icons/fi';
 import { DraftTaskRow } from './DraftTaskRow';
 import type { PhaseDateErrors } from './project-draft.dates';
 import type { EditablePhase } from './project-draft.flow';
-import { STORY_COPY as COPY } from './story-create.copy';
+import { useT } from '~/i18n';
 
 const DATE_FORMAT = 'D MMMM YYYY';
 
@@ -35,6 +35,7 @@ export function DraftPhaseCard({
   onRenameTask,
   onRemoveTask,
 }: Props) {
+  const { story: COPY } = useT('projectCreate');
   return (
     <Paper withBorder p="sm" radius="md">
       <Stack gap="sm">

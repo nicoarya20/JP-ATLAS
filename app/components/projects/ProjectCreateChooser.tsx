@@ -5,7 +5,7 @@ import {
   PROJECT_STORY_HREF,
   PROJECT_TEMPLATE_HREF,
 } from '~/lib/project-create-mode';
-import { CHOOSER_COPY } from './project-chooser.copy';
+import { useT } from '~/i18n';
 
 type Way = {
   id: 'form' | 'story' | 'template';
@@ -65,6 +65,7 @@ export function ProjectCreateChooser({ aiEnabled }: Props) {
 }
 
 function WayCard({ way }: { way: Way }) {
+  const { chooser: CHOOSER_COPY } = useT('projectParts');
   const titleId = `create-way-${way.id}`;
   const reasonId = `create-way-${way.id}-reason`;
   return (

@@ -1,7 +1,6 @@
 /** Pure helpers shared by the Tahapan tab components: date wording, ordering and the row-busy marker. */
 import type { MilestoneDto, PhaseDto } from '@server/project/project-plan.dto';
 import { formatCalendarDate } from '~/components/ui/DateText';
-import { PLAN_COPY } from './plan.copy';
 
 /** The row whose write is running, so only its button spins; ids are unique across phases and milestones. */
 export type PlanBusy = {

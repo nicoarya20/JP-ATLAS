@@ -102,4 +102,14 @@ export const projectPartsEn = {
       'The project will be Completed and will no longer be rated as off track. You can change the status again under Edit project.',
     label: 'Ready to close',
   },
+
+  conditionReason: {
+    pastDue: (days: number) => `${days} ${days === 1 ? 'day' : 'days'} past the due date`,
+    importantOverdue: (count: number) =>
+      `${count} important ${count === 1 ? 'task' : 'tasks'} overdue`,
+    milestoneOverdue: (count: number) =>
+      `${count} ${count === 1 ? 'milestone' : 'milestones'} missed`,
+    overdueRatio: (late: number, active: number) =>
+      `${late} of ${active} active ${active === 1 ? 'task' : 'tasks'} overdue`,
+  },
 } as const satisfies Messages<typeof projectPartsId>;

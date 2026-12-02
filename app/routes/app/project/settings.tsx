@@ -1,5 +1,7 @@
 import { Alert, Stack, Text, Title } from '@mantine/core';
 import { requireUser } from '@server/guard';
+import { tServer } from '@server/i18n/translate';
+import { resolveLocale } from '@server/locale.loader';
 import { METRICS } from '@server/metrics/config';
 import { isoDateIn } from '@server/metrics/dates';
 import { toPrincipal } from '@server/project/membership.query';
@@ -11,14 +13,14 @@ import { managersOf } from '~/components/projects/member-actions';
 import { projectHref } from '~/components/projects/ProjectCard';
 import { fieldErrors, ProjectForm } from '~/components/projects/ProjectForm';
 import { isEmptyPlan, toEditPlan, toFormValues } from '~/components/projects/project-edit';
-import { EDIT_COPY } from '~/components/projects/project-edit.copy';
-import { NOT_FOUND_TEXT } from '~/components/projects/projects.copy';
 import { canExtendDeadline } from '~/components/projects/summary/header-caps';
 import { useProjectActions } from '~/components/projects/useProjectActions';
 import type { Route } from './+types/settings';
+import { metaMessages, useT } from '~/i18n';
 
-export function meta() {
-  return [{ title: 'Ubah Proyek — Simple PM' }];
+export function meta({ matches }: Route.MetaArgs) {
+  const t = metaMessages('projects', matches).meta;
+  return [{ title: `${t.edit} — Simple PM` }];
 }
 
 // Loads and checks access itself: the layout loader runs in parallel and does not protect this one.
@@ -27,7 +29,7 @@ export async function loader({ request, params }: Route.LoaderArgs) {
   const principal = toPrincipal(actor);
   const now = new Date();
   const project = await getProjectDetail(principal, params.projectId, now);
-  if (!project) throw data(NOT_FOUND_TEXT, { status: 404 });
+  if (!project) throw data(tServer(await resolveLocale(request), 'projects').notFound, { status: 404 });
   // The server's `can.update` decides; a member who may only read gets a 403 page with the reason.
   if (project.can.update !== true) return data({ allowed: false as const }, { status: 403 });
   const members = (await listProjectMembers(principal, project.id)) ?? [];
@@ -43,6 +45,7 @@ export async function loader({ request, params }: Route.LoaderArgs) {
 
 /** "Ubah proyek": info, dates, status (all five) and the Lead; members are managed in their tab. */
 export default function ProjectSettingsPage({ loaderData }: Route.ComponentProps) {
+  const { edit: EDIT_COPY } = useT('projectParts');
   const { edit } = useProjectActions();
   const navigate = useNavigate();
   const [done, setDone] = useState(false);

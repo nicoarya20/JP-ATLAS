@@ -17,8 +17,8 @@ import {
   templateKeys,
   type UseTemplateInput,
 } from '~/lib/project-templates-api';
-import { TEMPLATE_COPY as COPY } from './template-create.copy';
 import { dueBeforeStart, suggestedDue, templateSpanDays } from './template-due';
+import { useT } from '~/i18n';
 
 const DATE_FORMAT = 'D MMMM YYYY';
 /** Same default the server applies to a project created without one; shown so the field is never blank. */
@@ -45,6 +45,7 @@ export function TemplateUseForm({
   onSubmit,
   onCancel,
 }: Props) {
+  const { template: COPY } = useT('projectCreate');
   const [name, setName] = useState('');
   const [startDate, setStartDate] = useState<string | null>(today);
   // Until the user edits Tenggat it follows the start date and the template's plan.

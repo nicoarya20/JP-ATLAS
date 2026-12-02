@@ -15,8 +15,8 @@ import { StatusBadge } from '~/components/pm/StatusBadge';
 import { dueNote } from '~/components/ui/DateText';
 import { LeadCell, ProjectNameLink } from './ProjectCard';
 import { markColor, padCount, progressColor, projectInitials } from './project-tile';
-import { HEADER_COPY } from './projects.copy';
 import { isReadyToClose, presentedCondition, READY_COPY, READY_LABEL } from './ready-to-close';
+import { useT } from '~/i18n';
 
 export const TILE_COPY = {
   tasksDone: 'Tugas selesai',
@@ -29,6 +29,7 @@ const MARK_SIZE = 40;
 type Props = { project: ProjectListItem; today: IsoDate };
 
 function DueChip({ project, today }: Props) {
+  const { header: HEADER_COPY } = useT('projects');
   const settled = project.status === 'completed' || project.status === 'canceled';
   if (settled) return null;
   const due = project.dueDate ? dueNote(project.dueDate, today) : null;

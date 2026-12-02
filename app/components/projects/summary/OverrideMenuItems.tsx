@@ -8,8 +8,8 @@ import { clearConditionOverride } from '~/lib/project-deadline-api';
 import { useApiMutation } from '~/lib/use-api-mutation';
 import { openConditionOverrideModal } from './ConditionOverrideModal';
 import { canClearCondition, canSetCondition } from './header-caps';
-import { OVERRIDE_COPY } from './summary.copy';
 import { useRefreshProject } from './useRefreshProject';
+import { useT } from '~/i18n';
 
 type OverrideMenuData = Pick<ProjectDetail, 'id' | 'can' | 'status' | 'conditionOverride'>;
 
@@ -24,6 +24,7 @@ export function OverrideMenuItems({
   project: OverrideMenuData;
   today: IsoDate;
 }) {
+  const { override: OVERRIDE_COPY } = useT('projectSummary');
   const refresh = useRefreshProject();
   const clear = useApiMutation({
     mutationFn: () => clearConditionOverride(project.id),

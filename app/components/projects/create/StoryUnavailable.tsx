@@ -5,10 +5,11 @@
 import { Alert, Button, Group } from '@mantine/core';
 import { FiInfo } from 'react-icons/fi';
 import { Link } from 'react-router';
-import { CHOOSER_COPY } from '~/components/projects/project-chooser.copy';
 import { PROJECT_FORM_HREF, PROJECT_TEMPLATE_HREF } from '~/lib/project-create-mode';
+import { useT } from '~/i18n';
 
 export function StoryUnavailable() {
+  const { chooser: CHOOSER_COPY } = useT('projectParts');
   return (
     <Alert
       color="gray"

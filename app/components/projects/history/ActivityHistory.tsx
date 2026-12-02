@@ -7,13 +7,14 @@ import { DateText } from '~/components/ui/DateText';
 import { EmptyState } from '~/components/ui/EmptyState';
 import { MemberAvatar } from '~/components/ui/MemberAvatar';
 import { type ResponsiveColumn, ResponsiveTable } from '~/components/ui/ResponsiveTable';
-import { HISTORY_COPY } from './history.copy';
 import { HISTORY_SLUGS, type HistorySlug, historyHref } from './history-kind';
+import { useT } from '~/i18n';
 
 const actorOf = (item: ActivityItemDto) => item.actorName ?? HISTORY_COPY.unknownActor;
 
 /** The sentence; a task row (H-I3) links to its task, which re-checks access on open. */
 function What({ item }: { item: ActivityItemDto }) {
+  const { history: HISTORY_COPY } = useT('projectParts');
   if (item.source !== 'task' || item.taskNumber === null) return <Text size="sm">{item.text}</Text>;
   return (
     <Anchor
@@ -75,6 +76,7 @@ type Props = {
 
 /** The page body without the query, so tests can render every state. */
 export function ActivityHistory(props: Props) {
+  const { history: HISTORY_COPY } = useT('projectParts');
   const { projectId, slug, onSlug, items, hasMore, loadingMore, failed, onMore } = props;
   const filtered = slug !== 'semua';
   return (

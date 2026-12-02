@@ -17,8 +17,9 @@ import {
   overrideReasonLength,
   toOverrideInput,
 } from './condition-override';
-import { OVERRIDE_CONDITIONS, OVERRIDE_COPY } from './summary.copy';
+import { OVERRIDE_CONDITIONS } from './summary.copy';
 import { useRefreshProject } from './useRefreshProject';
+import { useT } from '~/i18n';
 
 const DATE_FORMAT = 'D MMMM YYYY';
 
@@ -45,6 +46,7 @@ function ConditionChoice({ condition }: { condition: ProjectCondition }) {
 
 /** The dialog body without state, so it renders the same in tests and in the app. */
 export function ConditionOverrideView(p: ViewProps) {
+  const { override: OVERRIDE_COPY } = useT('projectSummary');
   const { values, blocker } = p;
   const used = overrideReasonLength(values.reason);
   return (
@@ -112,6 +114,7 @@ export function ConditionOverrideView(p: ViewProps) {
 type FormProps = { projectId: string; today: IsoDate; onClose: () => void };
 
 function ConditionOverrideForm({ projectId, today, onClose }: FormProps) {
+  const { override: OVERRIDE_COPY } = useT('projectSummary');
   const [values, setValues] = useState<OverrideValues>(EMPTY_OVERRIDE);
   const [error, setError] = useState<string | null>(null);
   const refresh = useRefreshProject();

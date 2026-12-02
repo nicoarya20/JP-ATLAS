@@ -13,8 +13,8 @@ import type { ProjectCreateInput } from '~/lib/projects-api';
 import { StoryDraftReview } from './StoryDraftReview';
 import { StoryForm } from './StoryForm';
 import { StoryQuestion } from './StoryQuestion';
-import { STORY_COPY as COPY } from './story-create.copy';
 import { useProjectDraft } from './useProjectDraft';
+import { useT } from '~/i18n';
 
 const TICK_MS = 1000;
 
@@ -28,6 +28,7 @@ type Props = {
 };
 
 export function StoryCreateStep({ creator, today, cancelTo, onSaved, onBack }: Props) {
+  const { story: COPY } = useT('projectCreate');
   const draftHook = useProjectDraft();
   const { create } = useProjectActions();
   const [draft, setDraft] = useState<ProjectDraft | null>(null);

@@ -14,9 +14,10 @@ import { ganttPlanOf } from './gantt-plan';
 import { GRID_LINE } from './gantt-style';
 import { projectHref } from './ProjectCard';
 import { ProjectMore, type ProjectViewProps } from './ProjectMore';
-import { GANTT_COPY, LIST_COPY } from './projects.copy';
+import { useT } from '~/i18n';
 
 function Unscheduled({ projects }: { projects: ProjectListItem[] }) {
+  const { gantt: GANTT_COPY } = useT('projects');
   if (projects.length === 0) return null;
   return (
     <Paper withBorder p="sm">
@@ -63,6 +64,7 @@ export function ProjectGantt({
   loadingMore,
   onMore,
 }: ProjectViewProps) {
+  const { gantt: GANTT_COPY, list: LIST_COPY } = useT('projects');
   const layout = useMemo(
     () =>
       layoutGantt(

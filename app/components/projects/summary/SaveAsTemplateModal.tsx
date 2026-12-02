@@ -6,11 +6,12 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { saveProjectAsTemplate, templateKeys } from '~/lib/project-templates-api';
 import { useApiMutation } from '~/lib/use-api-mutation';
-import { TEMPLATE_COPY as COPY } from '../create/template-create.copy';
+import { useT } from '~/i18n';
 
 type Target = { projectId: string; projectName: string };
 
 function SaveAsTemplateForm({ projectId, projectName, onClose }: Target & { onClose: () => void }) {
+  const { template: COPY } = useT('projectCreate');
   const [name, setName] = useState(projectName);
   const queryClient = useQueryClient();
   const save = useApiMutation({

@@ -21,8 +21,8 @@ import {
 } from './gantt-style';
 import './project-click.css';
 import { projectHref } from './ProjectCard';
-import { GANTT_COPY } from './projects.copy';
 import { isReadyToClose, presentedCondition, READY_LABEL } from './ready-to-close';
+import { useT } from '~/i18n';
 
 type Props = {
   project: ProjectListItem;
@@ -100,6 +100,7 @@ function LabelCell({ project: p, row }: Pick<Props, 'project' | 'row'>) {
 }
 
 function Track({ project: p, row }: Pick<Props, 'project' | 'row'>) {
+  const { gantt: GANTT_COPY } = useT('projects');
   const hasStages = row.segments.length > 0;
   const color = ganttColor(p);
   const status = PROJECT_STATUS_LABELS[p.status].label;

@@ -3,6 +3,7 @@ export const PROJECTS_SAME_IN_BOTH = [
   'projects.header.status',
   'projects.summary.timeUnknown',
   'projects.summary.timeUsed',
+  'projects.statTiles.unknown',
   'projects.list.colStatus',
   'projects.view.list.label',
   'projects.view.grid.label',

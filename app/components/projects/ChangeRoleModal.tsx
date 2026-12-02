@@ -4,8 +4,8 @@ import { PROJECT_MEMBER_ROLES, type ProjectMemberRole } from '@server/pm/enums';
 import { releasesTasks } from '@server/project/member-release.rules';
 import type { ProjectMemberItem } from '@server/project/project.dto';
 import { useEffect, useState } from 'react';
-import { MEMBER_ROLE_HINTS, ROLE_MODAL_COPY } from './members.copy';
-import { MEMBER_ROLE_LABELS } from './projects.copy';
+import { roleHints } from './member-roles';
+import { useT } from '~/i18n';
 
 type Props = {
   /** The member whose role changes; null keeps the modal closed. */
@@ -15,6 +15,9 @@ type Props = {
 };
 
 export function ChangeRoleModal({ member, onClose, onSubmit }: Props) {
+  const { roleModal: ROLE_MODAL_COPY, members } = useT('projectMembers');
+  const MEMBER_ROLE_HINTS = roleHints(members.viewerHint);
+  const { memberRole: MEMBER_ROLE_LABELS } = useT('projects');
   const current = member?.role ?? null;
   const [picked, setPicked] = useState<ProjectMemberRole | null>(current);
   useEffect(() => setPicked(current), [current]);

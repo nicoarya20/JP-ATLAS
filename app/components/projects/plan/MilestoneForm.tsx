@@ -4,13 +4,13 @@ import { DateInput } from '@mantine/dates';
 import { useForm } from '@mantine/form';
 import { MILESTONE_TITLE_MAX } from '@server/project/project.limits';
 import type { MilestoneDto, PhaseDto } from '@server/project/project-plan.dto';
-import { MILESTONE_FORM_COPY as COPY } from './plan.copy';
 import {
   emptyMilestoneValues,
   type MilestoneFormValues,
   milestoneValues,
   validateMilestone,
 } from './plan-form';
+import { useT } from '~/i18n';
 
 const DATE_FORMAT = 'D MMMM YYYY';
 
@@ -32,6 +32,7 @@ export function MilestoneFormBody({
   onClose,
   onSubmit,
 }: Omit<Props, 'opened'>) {
+  const { milestoneForm: COPY } = useT('projectPlan');
   const form = useForm<MilestoneFormValues>({
     mode: 'uncontrolled',
     initialValues: milestone ? milestoneValues(milestone) : emptyMilestoneValues(),
@@ -86,6 +87,7 @@ export function MilestoneFormBody({
 }
 
 export function MilestoneForm({ opened, ...body }: Props) {
+  const { milestoneForm: COPY } = useT('projectPlan');
   return (
     <Modal
       opened={opened}

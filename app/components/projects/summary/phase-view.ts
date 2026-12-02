@@ -2,7 +2,6 @@
 import type { IsoDate } from '@server/metrics/types';
 import type { MilestoneDto, PhaseDto } from '@server/project/project-plan.dto';
 import { describeDue } from '~/components/ui/DateText';
-import { NEXT_PHASE_COPY } from './summary.copy';
 
 const PERCENT_FULL = 100;
 /** The highest share shown while a phase still has open tasks, as the project progress rule does. */

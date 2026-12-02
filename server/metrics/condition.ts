@@ -1,5 +1,7 @@
 /** Pure project condition: computed from tasks, due date and milestones, then optionally replaced by a manual override. */
 
+import { NAMESPACES } from '../../app/i18n/registry';
+import { DEFAULT_LOCALE, type Locale } from '../locale';
 import type { ProjectCondition, ProjectPriority, ProjectStatus } from '../pm/enums';
 import { METRICS } from './config';
 import { diffDays } from './dates';
@@ -96,16 +98,17 @@ export function computeCondition<O extends ConditionOverride = ConditionOverride
   };
 }
 
-/** One-line Indonesian text for a reason, e.g. "1 tugas penting terlambat". */
-export function formatConditionReason(r: ConditionReason): string {
+/** One-line text for a reason in `locale`, e.g. "1 tugas penting terlambat" or "1 important task overdue". */
+export function formatConditionReason(r: ConditionReason, locale: Locale = DEFAULT_LOCALE): string {
+  const t = NAMESPACES.projectParts[locale].conditionReason;
   switch (r.code) {
     case 'PAST_DUE':
-      return `tenggat lewat ${r.days} hari`;
+      return t.pastDue(r.days);
     case 'IMPORTANT_OVERDUE':
-      return `${r.count} tugas penting terlambat`;
+      return t.importantOverdue(r.count);
     case 'MILESTONE_OVERDUE':
-      return `${r.count} milestone terlewat`;
+      return t.milestoneOverdue(r.count);
     case 'OVERDUE_RATIO':
-      return `${r.late} dari ${r.active} tugas aktif terlambat`;
+      return t.overdueRatio(r.late, r.active);
   }
 }

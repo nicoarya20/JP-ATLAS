@@ -7,12 +7,12 @@ import { DateText } from '~/components/ui/DateText';
 import { EmptyState } from '~/components/ui/EmptyState';
 import { MemberAvatar } from '~/components/ui/MemberAvatar';
 import type { ActivityPage } from '~/lib/project-deadline-api';
-import { HISTORY_COPY } from '../history/history.copy';
 import { historyHref } from '../history/history-kind';
-import { ACTIVITY_COPY } from './summary.copy';
 import { useProjectActivity } from './useProjectActivity';
+import { useT } from '~/i18n';
 
 export function ActivityRow({ item }: { item: ActivityItemDto }) {
+  const { activity: ACTIVITY_COPY } = useT('projectSummary');
   return (
     <Group gap="sm" wrap="nowrap" align="flex-start" role="listitem" miw={0}>
       <MemberAvatar name={item.actorName ?? ACTIVITY_COPY.unknownActor} />
@@ -37,6 +37,7 @@ type ListProps = {
 
 /** The card body without the query, so tests can render every state. */
 export function ActivityList({ items, hasMore, loadingMore, failed, onMore }: ListProps) {
+  const { activity: ACTIVITY_COPY } = useT('projectSummary');
   if (items.length === 0) {
     return (
       <EmptyState
@@ -68,6 +69,8 @@ export function ActivityList({ items, hasMore, loadingMore, failed, onMore }: Li
 }
 
 export function ActivityCard({ projectId, first }: { projectId: string; first: ActivityPage }) {
+  const { history: HISTORY_COPY } = useT('projectParts');
+  const { activity: ACTIVITY_COPY } = useT('projectSummary');
   const feed = useProjectActivity(projectId, first);
   const items = feed.data.pages.flatMap((page) => page.items);
   return (

@@ -15,8 +15,8 @@ import {
 } from 'react-icons/fi';
 import { formatCalendarDate } from '~/components/ui/DateText';
 import { EmptyState } from '~/components/ui/EmptyState';
-import { PLAN_COPY } from './plan.copy';
 import { isMilestoneOverdue, type PlanBusy } from './plan-view';
+import { useT } from '~/i18n';
 
 export type MilestoneHandlers = {
   onEdit: (m: MilestoneDto) => void;
@@ -25,6 +25,7 @@ export type MilestoneHandlers = {
 };
 
 function ReachedBadge({ m, overdue }: { m: MilestoneDto; overdue: boolean }) {
+  const { plan: PLAN_COPY } = useT('projectPlan');
   if (m.reachedAt) {
     return (
       <Badge variant="light" color="ok" leftSection={<FiCheckCircle size="1.25em" aria-hidden />}>
@@ -53,6 +54,7 @@ type RowProps = MilestoneHandlers & {
 };
 
 function MilestoneRow({ milestone: m, phaseName, today, canManage, busy, ...on }: RowProps) {
+  const { plan: PLAN_COPY } = useT('projectPlan');
   const mine = busy?.id === m.id ? busy.action : null;
   return (
     <Paper component="li" withBorder p="md" data-milestone={m.id}>
@@ -128,6 +130,7 @@ type Props = MilestoneHandlers & {
 };
 
 export function MilestoneList({ milestones, phases, today, canManage, busy, onAdd, ...on }: Props) {
+  const { plan: PLAN_COPY } = useT('projectPlan');
   const full = milestones.length >= MILESTONES_PER_PROJECT;
   const phaseName = new Map(phases.map((p) => [p.id, p.name]));
   return (

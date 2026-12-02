@@ -5,7 +5,7 @@ import type { PhaseDto } from '@server/project/project-plan.dto';
 import type { IconType } from 'react-icons';
 import { FiCheck, FiCircle } from 'react-icons/fi';
 import { WRAP_ANYWHERE } from '~/components/pm/text-wrap';
-import { NEXT_PHASE_COPY, PHASE_STATUS_TEXT } from './summary.copy';
+import { useT } from '~/i18n';
 
 type StepLook = { icon: IconType | null; color: string; variant: 'filled' | 'default' | 'light' };
 
@@ -21,6 +21,7 @@ const STEP_MIN_WIDTH = 88;
 const STEP_MAX_WIDTH = 128;
 
 function Step({ phase }: { phase: PhaseDto }) {
+  const { phaseStatus: PHASE_STATUS_TEXT } = useT('projectSummary');
   const { icon: Icon, color, variant } = LOOK[phase.status];
   const current = phase.status === 'in_progress';
   return (
@@ -51,6 +52,7 @@ function Step({ phase }: { phase: PhaseDto }) {
 
 /** Scrolls sideways inside its card when there are more steps than fit, so a phone never overflows the page. */
 export function PhaseStepper({ phases }: { phases: readonly PhaseDto[] }) {
+  const { nextPhase: NEXT_PHASE_COPY } = useT('projectSummary');
   return (
     // Mantine has no `overflow` style prop: the steps scroll sideways rather than widening
     // the card (CLAUDE.md mobile §2).

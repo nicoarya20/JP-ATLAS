@@ -214,6 +214,7 @@ export const projectsId = {
     datePlaceholder: 'Pilih atau ketik tanggal',
     dueBeforeStart: 'Tenggat tidak boleh sebelum tanggal mulai.',
     quickLabel: 'Isi tenggat cepat dari tanggal mulai',
+    quick: { w1: '1 minggu', w2: '2 minggu', m1: '1 bulan', m3: '3 bulan' },
     submit: 'Buat proyek',
     cancel: 'Batal',
   },
@@ -229,5 +230,27 @@ export const projectsId = {
     roleOf: (name: string) => `Peran ${name}`,
     remove: (name: string) => `Hapus ${name} dari daftar`,
     you: '(Anda)',
+  },
+
+  statTiles: {
+    label: 'Ringkasan proyek',
+    total: 'Semua proyek',
+    attention: 'Perlu perhatian',
+    unknown: '—',
+    unknownHint: 'Angka belum bisa dimuat.',
+  },
+
+  tile: { tasksDone: 'Tugas selesai', progress: 'Progres' },
+
+  /** Browser-tab titles of the project routes (the brand suffix is added by each route). */
+  meta: {
+    list: 'Proyek',
+    create: 'Proyek Baru',
+    members: 'Anggota Proyek',
+    edit: 'Ubah Proyek',
+    fallback: 'Proyek',
+    tasksOf: (name: string) => `Tugas ${name}`,
+    phasesOf: (name: string) => `Tahapan ${name}`,
+    activityOf: (name: string) => `Aktivitas ${name}`,
   },
 } as const;

@@ -8,7 +8,7 @@ import { DraftPhaseCard, type PhaseEdit } from './DraftPhaseCard';
 import { DraftTaskRow } from './DraftTaskRow';
 import type { PhaseDateErrors } from './project-draft.dates';
 import type { EditableDraft } from './project-draft.flow';
-import { STORY_COPY as COPY } from './story-create.copy';
+import { useT } from '~/i18n';
 
 type Props = {
   draft: EditableDraft;
@@ -30,6 +30,7 @@ export function DraftReviewList({
   onRemovePhase,
   onRemoveTask,
 }: Props) {
+  const { story: COPY } = useT('projectCreate');
   return (
     <Stack gap="md">
       <Stack gap="xs">

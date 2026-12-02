@@ -3,7 +3,6 @@ import type { ExtensionReasonCategory } from '@server/pm/enums';
 import { EXTENSION_REASON_MAX } from '@server/project/project.limits';
 import type { ExtendDeadlineInput } from '~/lib/project-deadline-api';
 import type { QuickRange } from '../QuickDates';
-import { EXTEND_COPY } from './summary.copy';
 
 export type ExtendValues = {
   /** `YYYY-MM-DD` from the date field, null while empty. */

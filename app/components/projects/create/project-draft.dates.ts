@@ -6,7 +6,6 @@
  */
 import { formatCalendarDate } from '~/components/ui/DateText';
 import type { EditablePhase } from './project-draft.flow';
-import { STORY_COPY as COPY } from './story-create.copy';
 
 export type PhaseDateErrors = { startDate?: string; endDate?: string };
 export type ProjectRange = { startDate: string | null; dueDate: string | null };

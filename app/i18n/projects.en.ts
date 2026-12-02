@@ -201,6 +201,7 @@ export const projectsEn = {
     datePlaceholder: 'Pick or type a date',
     dueBeforeStart: 'The due date cannot be before the start date.',
     quickLabel: 'Quick-fill the due date from the start date',
+    quick: { w1: '1 week', w2: '2 weeks', m1: '1 month', m3: '3 months' },
     submit: 'Create project',
     cancel: 'Cancel',
   },
@@ -215,5 +216,26 @@ export const projectsEn = {
     roleOf: (name: string) => `${name}'s role`,
     remove: (name: string) => `Remove ${name} from the list`,
     you: '(You)',
+  },
+
+  statTiles: {
+    label: 'Project summary',
+    total: 'All projects',
+    attention: 'Needs attention',
+    unknown: '—',
+    unknownHint: 'The numbers could not be loaded.',
+  },
+
+  tile: { tasksDone: 'Tasks completed', progress: 'Progress' },
+
+  meta: {
+    list: 'Projects',
+    create: 'New project',
+    members: 'Project members',
+    edit: 'Edit project',
+    fallback: 'Project',
+    tasksOf: (name: string) => `Tasks of ${name}`,
+    phasesOf: (name: string) => `Phases of ${name}`,
+    activityOf: (name: string) => `Activity of ${name}`,
   },
 } as const satisfies Messages<typeof projectsId>;

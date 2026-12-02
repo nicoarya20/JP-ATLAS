@@ -11,7 +11,7 @@ import {
   MemberRole,
 } from './MemberCard';
 import { countManagers, type MemberContext, memberActions } from './member-actions';
-import { MEMBERS_COPY } from './members.copy';
+import { useT } from '~/i18n';
 
 type Props = MemberHandlers & {
   members: ProjectMemberItem[];
@@ -20,6 +20,7 @@ type Props = MemberHandlers & {
 };
 
 export function MemberTable({ members, canManage, meId, ...handlers }: Props) {
+  const { members: MEMBERS_COPY } = useT('projectMembers');
   const ctx: MemberContext = { canManage, meId, managerCount: countManagers(members) };
   const columns: ResponsiveColumn<ProjectMemberItem>[] = [
     {

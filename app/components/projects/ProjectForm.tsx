@@ -34,9 +34,8 @@ import type { ProjectCreateInput } from '~/lib/projects-api';
 import { useUnsavedGuard } from '~/lib/use-unsaved-guard';
 import { LockedDueDate } from './LockedDueDate';
 import { MemberPicker, type PickedMember } from './MemberPicker';
-import { EDIT_COPY } from './project-edit.copy';
-import { FORM_COPY } from './projects.copy';
 import { QuickDates, type QuickRange, quickRangeDates } from './QuickDates';
+import { useT } from '~/i18n';
 
 export type ProjectFormValues = {
   name: string;
@@ -135,6 +134,8 @@ const NEW_PROJECT = (leadId: string): ProjectFormValues => ({
 });
 
 export function ProjectForm(props: Props) {
+  const { edit: EDIT_COPY } = useT('projectParts');
+  const { form: FORM_COPY } = useT('projects');
   const { today, submitting, cancelTo } = props;
   const editing = props.mode === 'edit';
   // From the saved project (props), not the form state: a "Perpanjang tenggat" done meanwhile shows at once.

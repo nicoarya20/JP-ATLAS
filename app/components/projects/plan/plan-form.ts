@@ -10,7 +10,6 @@ import {
 } from '@server/project/project.limits';
 import type { MilestoneDto, PhaseDto } from '@server/project/project-plan.dto';
 import type { MilestoneInput, PhaseInput, PhasePatch } from '~/lib/project-plan-api';
-import { MILESTONE_FORM_COPY, PHASE_FORM_COPY } from './plan.copy';
 
 export type PhaseFormValues = {
   name: string;

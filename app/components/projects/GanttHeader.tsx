@@ -5,7 +5,7 @@ import { formatCalendarDate } from '~/components/ui/DateText';
 import { CONDITION_LABELS } from '~/lib/pm-labels';
 import { type GanttLayout, monthLabel } from './gantt-layout';
 import { filled, GRID_LINE, LABEL_WIDTH, light, scaledRem } from './gantt-style';
-import { GANTT_COPY } from './projects.copy';
+import { useT } from '~/i18n';
 
 /** Legend swatch and header sizes, in em/rem so they follow the user's text scale. */
 const SWATCH_WIDTH_EM = '1.5em';
@@ -24,6 +24,7 @@ const LEGEND = [
 
 /** Colour is explained with the same icon and word the condition badge uses, so it is never the only cue. */
 export function GanttLegend({ layout, today }: { layout: GanttLayout; today: IsoDate }) {
+  const { gantt: GANTT_COPY } = useT('projects');
   const date = formatCalendarDate(today);
   return (
     <Stack gap={4}>
@@ -57,6 +58,7 @@ export function GanttLegend({ layout, today }: { layout: GanttLayout; today: Iso
 }
 
 export function GanttHeader({ layout }: { layout: GanttLayout }) {
+  const { gantt: GANTT_COPY } = useT('projects');
   return (
     <Box
       display="flex"

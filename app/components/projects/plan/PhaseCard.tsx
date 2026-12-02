@@ -7,8 +7,8 @@ import type { PhaseDto } from '@server/project/project-plan.dto';
 import { FiArrowDown, FiArrowUp, FiCalendar, FiEdit2, FiTrash2 } from 'react-icons/fi';
 import { ProgressBar } from '~/components/pm/ProgressBar';
 import { PhaseStatusBadge } from './PhaseStatusBadge';
-import { PLAN_COPY } from './plan.copy';
 import { describeRange, type MoveDirection, type PlanBusy } from './plan-view';
+import { useT } from '~/i18n';
 
 export type PhaseHandlers = {
   onMove: (phase: PhaseDto, direction: MoveDirection) => void;
@@ -45,6 +45,7 @@ export function PhaseCard({
   onRemove,
   onAutoStatus,
 }: Props) {
+  const { plan: PLAN_COPY } = useT('projectPlan');
   const manual = phase.statusSource === 'manual';
   const mine = busy?.id === phase.id ? busy.action : null;
   // One reorder at a time: each one saves the whole order, so two in flight would overwrite each other.

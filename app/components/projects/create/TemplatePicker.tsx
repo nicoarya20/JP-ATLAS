@@ -14,8 +14,8 @@ import { useQuery } from '@tanstack/react-query';
 import { FiFileText, FiTrash2 } from 'react-icons/fi';
 import { EmptyState } from '~/components/ui/EmptyState';
 import { fetchTemplates, type TemplateListItem, templateKeys } from '~/lib/project-templates-api';
-import { TEMPLATE_COPY as COPY } from './template-create.copy';
 import { useProjectTemplates } from './useProjectTemplates';
+import { useT } from '~/i18n';
 
 type Props = {
   onPick: (template: TemplateListItem) => void;
@@ -40,6 +40,7 @@ function TemplateCard({
   onDelete: () => void;
   deleting: boolean;
 }) {
+  const { template: COPY } = useT('projectCreate');
   return (
     <Paper withBorder p="sm" radius="md">
       <Group justify="space-between" align="flex-start" wrap="nowrap" gap="xs">
@@ -78,6 +79,7 @@ function TemplateCard({
 }
 
 export function TemplatePicker({ onPick }: Props) {
+  const { template: COPY } = useT('projectCreate');
   const { data, isLoading } = useQuery({
     queryKey: templateKeys.list(''),
     queryFn: () => fetchTemplates(''),

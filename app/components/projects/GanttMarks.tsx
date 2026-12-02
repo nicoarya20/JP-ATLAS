@@ -3,7 +3,6 @@ import { Box } from '@mantine/core';
 import { Link } from 'react-router';
 import { formatCalendarDate } from '~/components/ui/DateText';
 import type { PlacedMilestone, PlacedSegment } from './gantt-layout';
-import { GANTT_PLAN_COPY } from './gantt-plan.copy';
 import {
   MILESTONE_SIZE_EM,
   milestoneStyle,
@@ -15,6 +14,7 @@ import {
   stageStyle,
   stageTop,
 } from './gantt-style';
+import { useT } from '~/i18n';
 
 /** A stage piece stays visible even when its phase is a single day. */
 const STAGE_MIN_WIDTH_REM = 0.5;
@@ -29,6 +29,7 @@ export function GanttSegments({
   href,
   timelineRem,
 }: Props & { segments: PlacedSegment[]; color: string; timelineRem: number }) {
+  const { ganttPlan: GANTT_PLAN_COPY } = useT('projectParts');
   return (
     <>
       {segments.map((g) => {
@@ -83,6 +84,7 @@ export function GanttMilestones({
   hasStages,
   href,
 }: Props & { milestones: PlacedMilestone[]; hasStages: boolean }) {
+  const { ganttPlan: GANTT_PLAN_COPY } = useT('projectParts');
   return (
     <>
       {milestones.map((m) => {

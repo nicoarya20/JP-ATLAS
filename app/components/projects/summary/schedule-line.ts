@@ -1,7 +1,6 @@
 /** The "Mulai 1 Sep 2026 · tenggat 31 Okt 2026 · sisa 24 hari" line under the progress bars. */
 import { diffDays, type IsoDate } from '@server/metrics/dates';
 import { formatCalendarDate } from '~/components/ui/DateText';
-import { SUMMARY_COPY } from '../projects.copy';
 
 type Span = { startDate: string | null; dueDate: string | null };
 

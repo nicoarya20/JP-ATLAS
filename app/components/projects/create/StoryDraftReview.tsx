@@ -27,7 +27,7 @@ import {
   toCreateProjectInput,
 } from './project-draft.flow';
 import { mergeMembers, pickSuggestion, setSuggestionRole } from './project-draft.members';
-import { STORY_COPY as COPY } from './story-create.copy';
+import { useT } from '~/i18n';
 
 type Person = { id: string; name: string };
 type Props = {
@@ -49,6 +49,7 @@ export function StoryDraftReview({
   onBack,
   cancelTo,
 }: Props) {
+  const { story: COPY } = useT('projectCreate');
   const [edited, setEdited] = useState(() => editableDraftOf(draft));
   const [range, setRange] = useState<ProjectRange>(() => ({
     startDate: draft.startDate,

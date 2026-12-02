@@ -8,9 +8,10 @@ import {
   type UseTemplateInput,
 } from '~/lib/project-templates-api';
 import { useApiMutation } from '~/lib/use-api-mutation';
-import { TEMPLATE_COPY } from './template-create.copy';
+import { useT } from '~/i18n';
 
 export function useProjectTemplates() {
+  const { template: TEMPLATE_COPY } = useT('projectCreate');
   const queryClient = useQueryClient();
   const refresh = () => queryClient.invalidateQueries({ queryKey: templateKeys.all });
 

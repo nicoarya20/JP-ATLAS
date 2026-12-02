@@ -26,8 +26,8 @@ import {
 } from '~/lib/projects-filters';
 import type { FilterPatch } from '~/lib/use-url-filters';
 import { AttentionChip } from './AttentionChip';
-import { LIST_COPY } from './projects.copy';
 import { ViewToggle } from './ViewToggle';
+import { useT } from '~/i18n';
 
 /** Typing pauses this long before the URL (and the query) changes. */
 const SEARCH_DEBOUNCE_MS = 350;
@@ -64,6 +64,7 @@ type Props = {
 const SORT_LABEL_ID = 'project-sort-label';
 
 export function ProjectFilters({ filters, canSeeAll, onChange }: Props) {
+  const { list: LIST_COPY } = useT('projects');
   const P = PROJECT_FILTER_PARAMS;
   const [search, setSearch] = useState(filters.q);
   const commitSearch = useDebouncedCallback(

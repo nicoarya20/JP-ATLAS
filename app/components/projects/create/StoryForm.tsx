@@ -2,7 +2,7 @@
 import { Button, Group, Stack, Text, Textarea } from '@mantine/core';
 import { PROJECT_DRAFT_TEXT_MAX } from '@server/ai/project-draft.limits';
 import { useState } from 'react';
-import { STORY_COPY as COPY } from './story-create.copy';
+import { useT } from '~/i18n';
 
 type Props = {
   /** The story to start from, e.g. after "Ubah cerita" on the review screen. */
@@ -24,6 +24,7 @@ export function StoryForm({
   onBack,
   onTextChange,
 }: Props) {
+  const { story: COPY } = useT('projectCreate');
   const [text, setText] = useState(initialText);
   const trimmed = text.trim();
   const disabledReason = !trimmed

@@ -4,7 +4,6 @@ import type { IsoDate } from '@server/metrics/types';
 import type { ProjectCondition } from '@server/pm/enums';
 import { OVERRIDE_REASON_MAX } from '@server/project/project.limits';
 import type { ConditionOverrideInput } from '~/lib/project-deadline-api';
-import { OVERRIDE_COPY } from './summary.copy';
 
 export type OverrideValues = {
   condition: ProjectCondition | null;

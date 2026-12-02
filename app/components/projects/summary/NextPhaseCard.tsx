@@ -8,7 +8,7 @@ import { WRAP_ANYWHERE } from '~/components/pm/text-wrap';
 import { EmptyState } from '~/components/ui/EmptyState';
 import { PhaseStepper } from './PhaseStepper';
 import { currentPhaseLine, milestoneWhen, phasePercent } from './phase-view';
-import { NEXT_PHASE_COPY } from './summary.copy';
+import { useT } from '~/i18n';
 
 type Props = {
   projectId: string;
@@ -21,6 +21,7 @@ type Props = {
 const phasesPath = (projectId: string) => `/app/projects/${encodeURIComponent(projectId)}/phases`;
 
 function Milestone({ plan, today }: Pick<Props, 'plan' | 'today'>) {
+  const { nextPhase: NEXT_PHASE_COPY } = useT('projectSummary');
   const { nextMilestone: m } = plan;
   if (!m) {
     return (
@@ -62,6 +63,7 @@ function Running({ plan }: Pick<Props, 'plan'>) {
 }
 
 export function NextPhaseCard({ projectId, plan, today, canPlan }: Props) {
+  const { nextPhase: NEXT_PHASE_COPY } = useT('projectSummary');
   const empty = plan.phases.length === 0;
   return (
     <Paper withBorder p="md">

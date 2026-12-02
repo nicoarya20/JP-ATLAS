@@ -12,7 +12,6 @@ import { Link, useLocation } from 'react-router';
 import { rememberProjectList } from '~/components/projects/list-return';
 import { ProjectListPanel } from '~/components/projects/ProjectListPanel';
 import { ProjectStatTiles } from '~/components/projects/ProjectStatTiles';
-import { LIST_COPY } from '~/components/projects/projects.copy';
 import { PageContainer } from '~/components/ui/PageContainer';
 import { PageHeader } from '~/components/ui/PageHeader';
 import { toJson } from '~/lib/loader-json';
@@ -26,11 +25,13 @@ import {
 import { useProjectPages, useProjectStats } from '~/lib/use-project-list';
 import { useUrlFilters } from '~/lib/use-url-filters';
 import type { Route } from './+types/projects';
+import { metaMessages, useT } from '~/i18n';
 
 const NEW_PROJECT_PATH = '/app/projects/new';
 
-export function meta() {
-  return [{ title: 'Proyek — Simple PM' }];
+export function meta({ matches }: Route.MetaArgs) {
+  const t = metaMessages('projects', matches).meta;
+  return [{ title: `${t.list} — Simple PM` }];
 }
 
 /** Always from the first page: "Tampilkan lebih banyak" appends later pages instead of jumping to one. */
@@ -75,6 +76,7 @@ export function shouldRevalidate({ currentUrl, nextUrl }: { currentUrl: URL; nex
 }
 
 export default function ProjectsPage({ loaderData }: Route.ComponentProps) {
+  const { list: LIST_COPY } = useT('projects');
   const { filters, setFilters } = useUrlFilters(parseProjectFilters);
   const { search } = useLocation();
   // "Kembali ke daftar proyek" on a project brings these filters and this view back (PD-04).

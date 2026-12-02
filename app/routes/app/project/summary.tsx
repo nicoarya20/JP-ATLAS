@@ -1,4 +1,6 @@
 import { requireUser } from '@server/guard';
+import { tServer } from '@server/i18n/translate';
+import { resolveLocale } from '@server/locale.loader';
 import { METRICS } from '@server/metrics/config';
 import { isoDateIn } from '@server/metrics/dates';
 import { elapsed } from '@server/metrics/project.metrics';
@@ -9,14 +11,15 @@ import { listProjectActivity } from '@server/project/project-activity.query';
 import { getProjectPlan, type ProjectPlan } from '@server/project/project-plan.query';
 import { data } from 'react-router';
 import { ProjectSummary } from '~/components/projects/ProjectSummary';
-import { NOT_FOUND_TEXT } from '~/components/projects/projects.copy';
 import { ACTIVITY_PAGE_SIZE } from '~/components/projects/summary/activity';
 import { toJson } from '~/lib/loader-json';
 import type { ActivityPage } from '~/lib/project-deadline-api';
+import { metaMessages } from '~/i18n';
 import type { Route } from './+types/summary';
 
-export function meta({ loaderData }: Route.MetaArgs) {
-  return [{ title: `${loaderData?.project.name ?? 'Proyek'} — Simple PM` }];
+export function meta({ loaderData, matches }: Route.MetaArgs) {
+  const t = metaMessages('projects', matches).meta;
+  return [{ title: `${loaderData?.project.name ?? t.fallback} — Simple PM` }];
 }
 
 const EMPTY_PLAN: ProjectPlan = {
@@ -33,7 +36,7 @@ export async function loader({ request, params }: Route.LoaderArgs) {
   const principal = toPrincipal(actor);
   const now = new Date();
   const project = await getProjectDetail(principal, params.projectId, now);
-  if (!project) throw data(NOT_FOUND_TEXT, { status: 404 });
+  if (!project) throw data(tServer(await resolveLocale(request), 'projects').notFound, { status: 404 });
   const today = isoDateIn(now, METRICS.TIME_ZONE);
   const [plan, activity] = await Promise.all([
     getProjectPlan(principal, project.id),

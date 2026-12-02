@@ -19,8 +19,8 @@ import {
   reasonLength,
   toExtendInput,
 } from './extend-deadline';
-import { EXTEND_CATEGORY_LABELS, EXTEND_COPY } from './summary.copy';
 import { useRefreshProject } from './useRefreshProject';
+import { useT } from '~/i18n';
 
 const DATE_FORMAT = 'D MMMM YYYY';
 const CATEGORY_OPTIONS = EXTENSION_REASON_CATEGORIES.map((value) => ({
@@ -43,6 +43,7 @@ type ViewProps = {
 
 /** The dialog body without state, so it renders the same in tests and in the app. */
 export function ExtendDeadlineView(p: ViewProps) {
+  const { extend: EXTEND_COPY } = useT('projectSummary');
   const { values, currentDue, blocker } = p;
   const used = reasonLength(values.reason);
   return (
@@ -128,6 +129,7 @@ export function ExtendDeadlineView(p: ViewProps) {
 type FormProps = { projectId: string; currentDue: IsoDate; onClose: () => void };
 
 function ExtendDeadlineForm({ projectId, currentDue, onClose }: FormProps) {
+  const { extend: EXTEND_COPY } = useT('projectSummary');
   const [values, setValues] = useState<ExtendValues>(EMPTY_EXTEND);
   const [error, setError] = useState<string | null>(null);
   const refresh = useRefreshProject();

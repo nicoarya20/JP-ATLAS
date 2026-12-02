@@ -8,12 +8,13 @@ import {
   deadlineKeys,
   fetchExtensions,
 } from '~/lib/project-deadline-api';
-import { BADGE_COPY, EXTEND_CATEGORY_LABELS } from './summary.copy';
+import { useT } from '~/i18n';
 
 type ListProps = { items: readonly DeadlineExtensionDto[]; total: number };
 
 /** The history rows, newest first as the server sends them. */
 export function ExtensionList({ items, total }: ListProps) {
+  const { badge: BADGE_COPY, extendCategory: EXTEND_CATEGORY_LABELS } = useT('projectSummary');
   if (items.length === 0) {
     return (
       <Text size="sm" c="dimmed">
@@ -46,6 +47,7 @@ export function ExtensionList({ items, total }: ListProps) {
 
 /** Fetched only while the popover is open, so a page full of projects never asks for it. */
 function History({ projectId }: { projectId: string }) {
+  const { badge: BADGE_COPY } = useT('projectSummary');
   const history = useQuery({
     queryKey: deadlineKeys.extensions(projectId),
     queryFn: () => fetchExtensions(projectId),
@@ -76,6 +78,7 @@ function History({ projectId }: { projectId: string }) {
 type Props = { projectId: string; count: number };
 
 export function DeadlineBadge({ projectId, count }: Props) {
+  const { badge: BADGE_COPY } = useT('projectSummary');
   if (count <= 0) return null;
   return (
     <Popover width={320} position="bottom-start" withArrow shadow="md" trapFocus withinPortal>

@@ -5,7 +5,6 @@
  */
 import type { ProjectMemberRole } from '@server/pm/enums';
 import type { ProjectMemberItem } from '@server/project/project.dto';
-import { MEMBER_BLOCK_COPY } from './members.copy';
 
 /** Roles that count toward "at least one manager"; a lookup on the row's data, not on the caller's role. */
 const COUNTS_AS_MANAGER: Record<ProjectMemberRole, boolean> = {

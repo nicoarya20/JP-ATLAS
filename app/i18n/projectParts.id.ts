@@ -113,4 +113,12 @@ export const projectPartsId = {
       'Proyek akan berstatus Selesai dan tidak lagi dinilai terlambat. Status bisa diubah lagi lewat Ubah proyek.',
     label: 'Siap ditutup',
   },
+
+  /** One line per reason a running project is not on track; the server joins them with ", ". */
+  conditionReason: {
+    pastDue: (days: number) => `tenggat lewat ${days} hari`,
+    importantOverdue: (count: number) => `${count} tugas penting terlambat`,
+    milestoneOverdue: (count: number) => `${count} milestone terlewat`,
+    overdueRatio: (late: number, active: number) => `${late} dari ${active} tugas aktif terlambat`,
+  },
 } as const;
