@@ -5,6 +5,7 @@
  */
 import type { IsoDate } from '@server/metrics/dates';
 import { dayNum, fromDayNum, isIso } from '~/components/projects/gantt-dates';
+import { DEFAULT_LOCALE, type Locale } from '~/i18n/types';
 import {
   rangeFor,
   scaleFor,
@@ -74,6 +75,7 @@ function daysOf(s: GanttTaskSource): { lo: number; hi: number } | null {
 export function layoutTaskGantt(
   sources: readonly GanttTaskSource[],
   today: string | null,
+  locale: Locale = DEFAULT_LOCALE,
 ): TaskGanttLayout {
   const spans = sources.map((s) => ({ s, days: daysOf(s) }));
   const unscheduled = spans.filter((x) => !x.days).map((x) => x.s.id);
@@ -127,7 +129,7 @@ export function layoutTaskGantt(
     range: { start: fromDayNum(first), end: fromDayNum(last), totalDays: total },
     scale,
     timelineRem: timelineRemFor(scale, total),
-    ticks: ticksFor(scale, first, last),
+    ticks: ticksFor(scale, first, last, locale),
     todayPct: t !== null && t >= first && t <= last ? mark(t) : null,
     rows,
     unscheduled,

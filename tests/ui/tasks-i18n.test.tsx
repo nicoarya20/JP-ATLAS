@@ -5,6 +5,7 @@ import type { ReactNode } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { MemoryRouter } from 'react-router';
 import { rowDateText } from '../../app/components/tasks/gantt/TaskGanttRow';
+import { ticksFor } from '../../app/components/tasks/gantt/task-gantt-scale';
 import { TaskEmpty } from '../../app/components/tasks/TaskEmpty';
 import { cancelNote, TaskStatusBanner } from '../../app/components/tasks/TaskStatusBanner';
 import { taskColumns } from '../../app/components/tasks/TaskTable';
@@ -91,6 +92,15 @@ describe('task components', () => {
 });
 
 describe('task wording helpers', () => {
+  it('Gantt columns are named in the language of the page', () => {
+    const first = 20_000; // test-only: a Monday-aligned day number is not needed here
+    const id = ticksFor('month', first, first + 90).map((t) => t.label);
+    const en = ticksFor('month', first, first + 90, 'en').map((t) => t.label);
+    expect(id[0]).toMatch(/^[A-Z][a-z]{2} \d{4}$/);
+    expect(id).not.toEqual(en);
+    expect(en.join(' ')).toMatch(/Oct|Nov|Dec|Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep/);
+  });
+
   it('table columns are headed in the language asked for, Indonesian by default', () => {
     expect(taskColumns(true).map((c) => c.header)).toEqual([
       'Tugas',
@@ -124,7 +134,7 @@ describe('task wording helpers', () => {
   });
 
   it('Gantt row dates use the language', () => {
-    const row = { kind: 'range', startDate: '2026-10-08', dueDate: '2026-10-09' } as Parameters<
+    const row = { kind: 'bar', startDate: '2026-10-08', dueDate: '2026-10-09' } as Parameters<
       typeof rowDateText
     >[0];
     expect(rowDateText(row)).toBe('8 Okt 2026 – 9 Okt 2026');

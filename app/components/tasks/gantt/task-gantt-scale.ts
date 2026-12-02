@@ -1,14 +1,17 @@
 /**
  * Time scale of the task timeline: weeks for a short range, whole months for a long one, with
- * Indonesian tick labels. Pure day arithmetic on `YYYY-MM-DD` day numbers; nothing reads the clock.
+ * tick labels in the page language. Pure day arithmetic on `YYYY-MM-DD` day numbers; nothing reads the clock.
  */
 import {
   buildMonths,
   fromDayNum,
+  type MonthTick,
   monthLabel,
   monthStart,
   yearMonthOf,
 } from '~/components/projects/gantt-dates';
+import { localeTag } from '~/i18n/format';
+import { DEFAULT_LOCALE, type Locale } from '~/i18n/types';
 import { FIRST_DAY_OF_WEEK } from '~/lib/date-config';
 
 export type TaskGanttScale = 'week' | 'month';
@@ -46,18 +49,33 @@ export const weekdayOf = (n: number) =>
 export const weekStartOf = (n: number, firstDay: number = FIRST_DAY_OF_WEEK) =>
   n - ((weekdayOf(n) - firstDay + DAYS_PER_WEEK) % DAYS_PER_WEEK);
 
-/** "5 Okt", "5 Okt 2026" with the year: the team's Indonesian month names, fixed on UTC days. */
-const dayMonth = new Intl.DateTimeFormat('id-ID', {
-  day: 'numeric',
-  month: 'short',
-  timeZone: 'UTC',
-});
-const dayMonthYear = new Intl.DateTimeFormat('id-ID', {
-  day: 'numeric',
-  month: 'short',
-  year: 'numeric',
-  timeZone: 'UTC',
-});
+/** "5 Okt", "5 Okt 2026" with the year (English: "5 Oct"): month names of the page language, fixed on UTC days. */
+const FORMATS = new Map<string, Intl.DateTimeFormat>();
+function dayFormat(locale: Locale, withYear: boolean): Intl.DateTimeFormat {
+  const key = `${locale}:${withYear}`;
+  let fmt = FORMATS.get(key);
+  if (!fmt) {
+    fmt = new Intl.DateTimeFormat(localeTag(locale), {
+      day: 'numeric',
+      month: 'short',
+      ...(withYear ? { year: 'numeric' } : {}),
+      timeZone: 'UTC',
+    });
+    FORMATS.set(key, fmt);
+  }
+  return fmt;
+}
+
+/** "Okt 2026" / "Oct 2026" for a month column. */
+function monthColumnLabel(m: Pick<MonthTick, 'year' | 'month'>, locale: Locale): string {
+  if (locale === 'id') return monthLabel(m);
+  const d = new Date(Date.UTC(m.year, m.month - 1, 1));
+  return new Intl.DateTimeFormat(localeTag(locale), {
+    month: 'short',
+    year: 'numeric',
+    timeZone: 'UTC',
+  }).format(d);
+}
 const dateOfDay = (n: number) => new Date(`${fromDayNum(n)}T00:00:00Z`);
 
 /** The scale a range of `spanDays` days (first to last dated day, inclusive) is drawn on. */
@@ -77,13 +95,13 @@ export function rangeFor(scale: TaskGanttScale, lo: number, hi: number) {
  * Week columns from `first` (a week start) to `last`. The first column and every column that
  * starts a new year carry the year, so a range across New Year still reads unambiguously.
  */
-function weekTicks(first: number, total: number): TimeTick[] {
+function weekTicks(first: number, total: number, locale: Locale): TimeTick[] {
   const ticks: TimeTick[] = [];
   let prevYear: number | null = null;
   for (let n = first; n < first + total; n += DAYS_PER_WEEK) {
     const date = dateOfDay(n);
     const year = date.getUTCFullYear();
-    const fmt = prevYear === year ? dayMonth : dayMonthYear;
+    const fmt = dayFormat(locale, prevYear !== year);
     ticks.push({
       key: fromDayNum(n),
       label: fmt.format(date),
@@ -96,16 +114,26 @@ function weekTicks(first: number, total: number): TimeTick[] {
 }
 
 /** The header columns of a range `first..last` (day numbers, inclusive) on `scale`. */
-export function ticksFor(scale: TaskGanttScale, first: number, last: number): TimeTick[] {
+export function ticksFor(
+  scale: TaskGanttScale,
+  first: number,
+  last: number,
+  locale: Locale = DEFAULT_LOCALE,
+): TimeTick[] {
   const total = last - first + 1;
-  if (scale === 'week') return weekTicks(first, total);
+  if (scale === 'week') return weekTicks(first, total, locale);
   return buildMonths(
     first,
     total,
     yearMonthOf(first),
     yearMonthOf(last),
     TASK_GANTT.MAX_MONTH_TICKS,
-  ).map((m) => ({ key: m.key, label: monthLabel(m), leftPct: m.leftPct, widthPct: m.widthPct }));
+  ).map((m) => ({
+    key: m.key,
+    label: monthColumnLabel(m, locale),
+    leftPct: m.leftPct,
+    widthPct: m.widthPct,
+  }));
 }
 
 /** Width of the timeline in rem for `total` days on `scale`, kept readable and bounded. */
