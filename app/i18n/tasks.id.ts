@@ -203,6 +203,14 @@ export const tasksId = {
     reopenDescription: 'Tugas kembali ke Sedang dikerjakan. Tim akan membaca alasan Anda.',
     reopenConfirm: 'Buka lagi',
   },
+  /** Inline refusals of the task read routes (`/api/app/tasks`), with the step that fixes them. */
+  api: {
+    pickProject: 'Pilih proyeknya dulu.',
+    badCursor: 'Halaman daftar tidak dikenali. Muat ulang daftar dari awal.',
+    pageWithCursor:
+      'Pakai nomor halaman atau kursor, jangan keduanya. Muat ulang daftar dari awal.',
+    badTimelineCursor: 'Halaman riwayat tidak dikenali. Muat ulang dari awal.',
+  },
   /** Browser-tab titles of the task pages (the brand is added by the route). */
   meta: {
     list: 'Tugas',

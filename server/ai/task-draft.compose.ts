@@ -3,9 +3,10 @@
  * due-date tokens become dates (by code, against `today`), kind names become kind ids, and an
  * ambiguous name becomes the one question. Pure: no database, no clock, no network.
  */
+import type { Locale } from '../locale';
 import type { IsoDate } from '../metrics/dates';
 import { resolveDue } from './task-draft.dates';
-import { TASK_DRAFT_MESSAGES, TASK_DRAFT_NAME_MAX } from './task-draft.limits';
+import { draftMessages, TASK_DRAFT_NAME_MAX } from './task-draft.limits';
 import { type DraftMember, matchMember, normalizeName } from './task-draft.members';
 import { ME_MARKER, type ModelOutput, type RawDraft } from './task-draft.schema';
 import type { TaskDraft, TaskDraftQuestion, TaskDraftResponse } from './task-draft.types';
@@ -19,6 +20,8 @@ export type ComposeContext = {
   actorId: string;
   /** "Today" in the app time zone. */
   today: IsoDate;
+  /** Language of the notes and the question; Indonesian when omitted. */
+  locale?: Locale;
 };
 
 /** A name that fits several members, with the drafts that wrote it. */
@@ -31,6 +34,7 @@ type Assignee = {
 };
 
 function resolveAssignee(written: string | null, ctx: ComposeContext): Assignee {
+  const TASK_DRAFT_MESSAGES = draftMessages(ctx.locale);
   if (written === null) return { id: null, note: null };
   if (written === ME_MARKER) {
     const me = ctx.members.find((m) => m.id === ctx.actorId);
@@ -54,11 +58,15 @@ function kindIdOf(name: string | null, kinds: ComposeContext['kinds']): string |
 }
 
 /** Groups ambiguous names; only the first group is asked about (one question at a time). */
-function questionOf(found: Map<string, Ambiguity>, open: string | null): TaskDraftQuestion | null {
+function questionOf(
+  found: Map<string, Ambiguity>,
+  open: string | null,
+  locale: Locale | undefined,
+): TaskDraftQuestion | null {
   const first = found.values().next().value as Ambiguity | undefined;
   if (first) {
     return {
-      text: TASK_DRAFT_MESSAGES.whichOne(first.name),
+      text: draftMessages(locale).whichOne(first.name),
       options: first.members.map((m) => ({ id: m.id, label: m.name })),
       draftIndexes: first.draftIndexes,
     };
@@ -87,5 +95,5 @@ export function composeDrafts(out: ModelOutput, ctx: ComposeContext): TaskDraftR
       description: raw.description,
     };
   });
-  return { drafts, question: questionOf(ambiguities, out.question) };
+  return { drafts, question: questionOf(ambiguities, out.question, ctx.locale) };
 }

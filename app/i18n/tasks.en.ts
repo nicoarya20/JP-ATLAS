@@ -173,6 +173,13 @@ export const tasksEn = {
     reopenDescription: 'The task goes back to In progress. Your team will read your reason.',
     reopenConfirm: 'Reopen',
   },
+  api: {
+    pickProject: 'Select a project first.',
+    badCursor: "That page of the list isn't recognized. Reload the list from the start.",
+    pageWithCursor:
+      'Use either a page number or a cursor, not both. Reload the list from the start.',
+    badTimelineCursor: "That page of the history isn't recognized. Reload it from the start.",
+  },
   meta: {
     list: 'Tasks',
     create: 'New task',

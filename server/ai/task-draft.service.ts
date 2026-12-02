@@ -4,7 +4,9 @@
  * the code (not the model) match names and compute dates. Logs carry ids, latency and an outcome
  * word only: never the story, the answer or a provider message.
  */
+
 import type { Principal } from '../access/types';
+import { DEFAULT_LOCALE, type Locale } from '../locale';
 import { logger } from '../logger';
 import type { PmCode } from '../pm/errors';
 import { RateLimiter } from '../rate-limit';
@@ -47,6 +49,7 @@ export async function draftTasks(
   principal: Principal,
   input: { projectId: string; text: string },
   clock: TaskClock,
+  locale: Locale = DEFAULT_LOCALE,
 ): Promise<DraftResult> {
   const text = input.text.trim();
   if (!text) return refused(TASK_DRAFT_CODES.textEmpty);
@@ -68,6 +71,7 @@ export async function draftTasks(
     text,
     memberNames: ctx.members.map((m) => m.name),
     kindNames: ctx.kinds.map((k) => k.name),
+    locale,
   });
   const started = performance.now();
   const log = { userId: principal.id, projectId: input.projectId };
@@ -89,6 +93,7 @@ export async function draftTasks(
     const body = composeDrafts(parsed, {
       members: ctx.members,
       kinds: ctx.kinds,
+      locale,
       actorId: principal.id,
       today: clock.today,
     });

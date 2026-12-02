@@ -4,6 +4,7 @@
  * the detail page redraws without a reload. Both DELETE routes are session-only (`PM_KEY_DENY`).
  */
 import { Elysia, t } from 'elysia';
+import { tServer } from '../i18n/translate';
 import { fail } from '../pm/respond';
 import { toPrincipal } from '../project/membership.query';
 import { requestClock } from '../task/task.clock';
@@ -116,12 +117,12 @@ export const taskDetailApi = new Elysia({ prefix: '/tasks' })
   /** Comments and activity as one stream, newest first: `{ items, nextCursor }`. */
   .get(
     '/:ref/timeline',
-    async ({ actor, params, query, status }) => {
+    async ({ actor, params, query, status, getLocale }) => {
       const r = await getTaskTimeline(toPrincipal(actor), params.ref, query);
       if (r.ok) return { items: r.items, nextCursor: r.nextCursor };
       if (r.code === 'NOT_FOUND') return fail(status, 'NOT_FOUND');
       return status(400, {
-        error: 'Halaman riwayat tidak dikenali. Muat ulang dari awal.',
+        error: tServer(await getLocale(), 'tasks').api.badTimelineCursor,
         code: 'BAD_CURSOR',
       });
     },

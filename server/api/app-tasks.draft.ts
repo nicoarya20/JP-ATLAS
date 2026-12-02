@@ -7,7 +7,7 @@
 import { Elysia, t } from 'elysia';
 import { AiQuotaError } from '../ai/ai.quota';
 import { aiQuotaResponse } from '../ai/ai.respond';
-import { TASK_DRAFT_CODES, TASK_DRAFT_MESSAGES } from '../ai/task-draft.limits';
+import { draftMessages, TASK_DRAFT_CODES } from '../ai/task-draft.limits';
 import { draftTasks } from '../ai/task-draft.service';
 import { fail } from '../pm/respond';
 import { toPrincipal } from '../project/membership.query';
@@ -22,10 +22,12 @@ const HTTP_UNAVAILABLE = 503;
 
 export const taskDraftApi = new Elysia().use(appContext).post(
   '/draft',
-  async ({ actor, body, set, status }) => {
+  async ({ actor, body, set, status, getLocale }) => {
+    const locale = await getLocale();
+    const messages = draftMessages(locale);
     let r: Awaited<ReturnType<typeof draftTasks>>;
     try {
-      r = await draftTasks(toPrincipal(actor), body, requestClock());
+      r = await draftTasks(toPrincipal(actor), body, requestClock(), locale);
     } catch (e) {
       if (!(e instanceof AiQuotaError)) throw e;
       const q = aiQuotaResponse(e);
@@ -34,18 +36,18 @@ export const taskDraftApi = new Elysia().use(appContext).post(
     if (r.ok) return r.body;
     switch (r.code) {
       case TASK_DRAFT_CODES.textEmpty:
-        return status(HTTP_BAD_REQUEST, { error: TASK_DRAFT_MESSAGES.textEmpty, code: r.code });
+        return status(HTTP_BAD_REQUEST, { error: messages.textEmpty, code: r.code });
       case TASK_DRAFT_CODES.textTooLong:
-        return status(HTTP_BAD_REQUEST, { error: TASK_DRAFT_MESSAGES.textTooLong, code: r.code });
+        return status(HTTP_BAD_REQUEST, { error: messages.textTooLong, code: r.code });
       case TASK_DRAFT_CODES.disabled:
-        return status(HTTP_UNAVAILABLE, { error: TASK_DRAFT_MESSAGES.disabled, code: r.code });
+        return status(HTTP_UNAVAILABLE, { error: messages.disabled, code: r.code });
       case TASK_DRAFT_CODES.unavailable:
-        return status(HTTP_BAD_GATEWAY, { error: TASK_DRAFT_MESSAGES.unavailable, code: r.code });
+        return status(HTTP_BAD_GATEWAY, { error: messages.unavailable, code: r.code });
       case 'RATE_LIMITED': {
         const seconds = r.retryAfterSeconds ?? 1;
         set.headers['retry-after'] = String(seconds);
         return status(HTTP_RATE_LIMITED, {
-          error: TASK_DRAFT_MESSAGES.rateLimited(seconds),
+          error: messages.rateLimited(seconds),
           code: r.code,
           retryAfterSeconds: seconds,
         });
