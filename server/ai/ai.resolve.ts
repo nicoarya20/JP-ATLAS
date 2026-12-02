@@ -1,7 +1,9 @@
 /**
  * Picks the AI settings one feature runs with: its own DB slot, else the `default` slot, else the
- * `SIMPLE_PM_AI*` env config, else nothing. `meeting_audio` is the exception: a chat model cannot
- * transcribe, so it never uses the `default` slot or the chat env; only its own slots, else Groq from `GROQ_API_KEY`. Slots are loaded and decrypted once and cached 60 s.
+ * `SIMPLE_PM_AI*` env config, else nothing. The speech features (`meeting_audio`, `meeting_speakers`)
+ * are the exception: a chat model cannot transcribe, so they never use the `default` slot or the chat
+ * env; only their own slots, plus Groq from `GROQ_API_KEY` for an empty `meeting_audio` (there is no
+ * env fallback for `meeting_speakers`). Slots are loaded and decrypted once and cached 60 s.
  *
  * Base URL safety (SSRF) is enforced when a slot is saved; the resolver does not re-resolve DNS.
  */
@@ -17,7 +19,12 @@ import {
   MAX_AUDIO_TIMEOUT_MS,
 } from './ai.config';
 import { decryptKey, masterKeyReady } from './ai.crypto';
-import { AI_FEATURES, type AiFeature, type ResolvableFeature } from './ai.features';
+import {
+  AI_FEATURES,
+  type AiFeature,
+  isDedicatedFeature,
+  type ResolvableFeature,
+} from './ai.features';
 import { authHeaderFor, isKeylessAllowed } from './ai.key-policy';
 import { listSlots } from './ai.slots.repo';
 import type { ResolvedAi } from './ai.types';
@@ -82,11 +89,16 @@ function toResolved(l: Loaded, source: 'db' | 'default'): ResolvedAi {
     baseUrl: row.baseUrl.replace(/\/+$/, ''),
     model: row.model,
     timeoutMs:
-      row.adapter === 'openai_transcription'
+      row.adapter === 'openai_transcription' || row.adapter === 'assemblyai_transcription'
         ? Math.min(row.timeoutMs ?? DEFAULT_AUDIO_TIMEOUT_MS, MAX_AUDIO_TIMEOUT_MS)
         : Math.min(row.timeoutMs ?? DEFAULT_AI_TIMEOUT_MS, MAX_AI_TIMEOUT_MS),
     maxTokens: Math.min(row.maxTokens ?? DEFAULT_AI_MAX_TOKENS, MAX_AI_MAX_TOKENS),
   };
+}
+
+/** The env fallback of a speech feature: Groq for `meeting_audio`, nothing for `meeting_speakers`. */
+function speechEnvConfig(feature: AiFeature): ResolvedAi | null {
+  return feature === 'meeting_audio' ? groqEnvConfig() : null;
 }
 
 /** The usable slots by feature, empty when the master key is not ready or the database is down. */
@@ -113,10 +125,10 @@ export async function resolveCandidates(
     out.push({ cfg: toResolved(l, source), slotRole });
   };
   add(slots.get(feature), 'db', 'primary');
-  if (feature === 'meeting_audio') {
+  if (isDedicatedFeature(feature)) {
     add(backups.get(feature), 'db', 'backup');
-    const groq = out.length === 0 ? groqEnvConfig() : null;
-    if (groq) out.push({ cfg: groq, slotRole: 'env' });
+    const env = out.length === 0 ? speechEnvConfig(feature) : null;
+    if (env) out.push({ cfg: env, slotRole: 'env' });
     return out;
   }
   const dflt = slots.get('default');
@@ -135,7 +147,7 @@ export async function resolveAi(feature: ResolvableFeature): Promise<ResolvedAi 
   const slots = await usableSlots();
   const own = slots.get(feature);
   if (own && !problemOf(own)) return toResolved(own, 'db');
-  if (feature === 'meeting_audio') return groqEnvConfig();
+  if (isDedicatedFeature(feature)) return speechEnvConfig(feature);
   const dflt = slots.get('default');
   if (dflt && !problemOf(dflt)) return toResolved(dflt, 'default');
   return envAiConfig();
@@ -179,7 +191,7 @@ export async function describeSources(): Promise<{
     const problem = own ? problemOf(own) : null;
     let active: ActiveSource;
     if (own && !problem) active = 'db';
-    else if (feature === 'meeting_audio') active = groqEnvConfig() ? 'env' : 'none';
+    else if (isDedicatedFeature(feature)) active = speechEnvConfig(feature) ? 'env' : 'none';
     else if (feature !== 'default' && dfltOk) active = 'default';
     else active = fallback;
     return { feature, active, usable: active !== 'none', problem };

@@ -55,6 +55,13 @@ export const PRESET_DEFAULTS: Record<AiPreset, PresetDefaults> = {
     baseUrl: 'https://api.groq.com/openai/v1',
     model: 'whisper-large-v3-turbo',
   },
+  // Speaker separation only (`meeting_speakers`); the model goes into `speech_models`.
+  assemblyai: {
+    label: 'AssemblyAI',
+    adapter: 'assemblyai_transcription',
+    baseUrl: 'https://api.assemblyai.com',
+    model: 'assemblyai-stt-3-7',
+  },
   custom: { label: 'Kustom', adapter: 'openai_chat', baseUrl: '', model: '', keyOptional: true },
 };
 
@@ -81,6 +88,12 @@ export function presetDefaultsFor(preset: AiPreset, feature: AiFeature): PresetD
 /** Provider choices of a speech-to-text slot, Groq first (the default). */
 export const AUDIO_PRESETS: AiPreset[] = ['groq', 'openai', 'custom'];
 
+/** Provider choices of the speaker-separation slot (`meeting_speakers`). */
+export const SPEAKER_PRESETS: AiPreset[] = ['assemblyai'];
+
+/** Presets that only a speech feature may offer; chat slots never list them. */
+const SPEECH_ONLY_PRESETS: ReadonlySet<AiPreset> = new Set(SPEAKER_PRESETS);
+
 /** Longest timeout (ms) a speech-to-text slot accepts; other slots stop at 60 s. */
 export const AUDIO_TIMEOUT_MAX_MS = 300_000;
 export const CHAT_TIMEOUT_MAX_MS = 60_000;
@@ -93,12 +106,15 @@ export const AUDIO_PRESET_HINT: Partial<Record<AiPreset, string>> = {
 
 /** Presets the picker offers for `feature`. */
 export function presetsFor(feature: AiFeature): AiPreset[] {
-  return feature === 'meeting_audio' ? AUDIO_PRESETS : [...AI_PRESETS];
+  if (feature === 'meeting_audio') return AUDIO_PRESETS;
+  if (feature === 'meeting_speakers') return SPEAKER_PRESETS;
+  return AI_PRESETS.filter((p) => !SPEECH_ONLY_PRESETS.has(p));
 }
 
 /** First preset a new slot of `feature` starts with. */
 export function defaultPresetFor(feature: AiFeature): AiPreset {
-  return feature === 'meeting_audio' ? 'groq' : 'anthropic';
+  if (feature === 'meeting_audio') return 'groq';
+  return feature === 'meeting_speakers' ? 'assemblyai' : 'anthropic';
 }
 
 /** Extra line under the preset picker; only the custom (gateway/proxy) preset has one. */
@@ -117,4 +133,5 @@ export const ADAPTER_LABEL: Record<AiAdapter, string> = {
   anthropic_messages: 'Anthropic Messages',
   openai_chat: 'OpenAI Chat Completions',
   openai_transcription: 'OpenAI Transcriptions (suara ke teks)',
+  assemblyai_transcription: 'AssemblyAI (pemisah pembicara)',
 };

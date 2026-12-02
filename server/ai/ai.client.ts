@@ -25,7 +25,7 @@ export type {
 } from './ai.types';
 export { AiUnavailableError };
 
-/** A transcription slot cannot force a tool call; it is driven by `ai.run.transcribe.ts` instead. */
+/** A speech slot cannot force a tool call; it is driven by its own adapter (transcribe, diarize) instead. */
 const transcriptionAdapter: AiAdapter = {
   callTool: () => Promise.reject(new AiUnavailableError('unsupported')),
 };
@@ -34,6 +34,7 @@ const ADAPTERS: Record<AiAdapterKind, AiAdapter> = {
   anthropic_messages: anthropicAdapter,
   openai_chat: openAiAdapter,
   openai_transcription: transcriptionAdapter,
+  assemblyai_transcription: transcriptionAdapter,
 };
 
 /** Forces one tool call through the configured adapter; throws `AiUnavailableError` on failure. */

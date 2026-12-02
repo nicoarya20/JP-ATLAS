@@ -4,7 +4,11 @@
  */
 import type { AiConfig } from './ai.config';
 
-export type AiAdapterKind = 'anthropic_messages' | 'openai_chat' | 'openai_transcription';
+export type AiAdapterKind =
+  | 'anthropic_messages'
+  | 'openai_chat'
+  | 'openai_transcription'
+  | 'assemblyai_transcription';
 
 export type AiFailure =
   | 'timeout'

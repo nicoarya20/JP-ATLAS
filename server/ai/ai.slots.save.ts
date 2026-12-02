@@ -5,7 +5,16 @@ import { allowPrivateUrls, checkBaseUrl } from './ai.base-url';
 import { clearBreaker } from './ai.breaker';
 import { MAX_AI_TIMEOUT_MS } from './ai.config';
 import { masterKeyReady } from './ai.crypto';
-import type { AiAdapter, AiFeature, AiPreset, AiSlotRole } from './ai.features';
+import {
+  AI_FEATURE_LABEL,
+  type AiAdapter,
+  type AiFeature,
+  type AiPreset,
+  type AiSlotRole,
+  DEDICATED_ADAPTER,
+  type DedicatedFeature,
+  isDedicatedFeature,
+} from './ai.features';
 import { isKeylessAllowed, KEY_REQUIRED_MESSAGE, sameOrigin } from './ai.key-policy';
 import { invalidateAiSlots } from './ai.resolve';
 import { deleteSlot, getSlot, upsertSlot } from './ai.slots.repo';
@@ -27,21 +36,30 @@ export type SaveSlotResult =
   | { ok: true; row: AiProviderSlot; keyChanged: boolean; baseUrl: string }
   | { ok: false; httpStatus: 400 | 422 | 503; error: string; code: string };
 
+/** Indonesian name of each dedicated adapter, as the settings form shows it. */
+const DEDICATED_ADAPTER_LABEL: Record<DedicatedFeature, string> = {
+  meeting_audio: 'OpenAI Transcriptions (suara ke teks)',
+  meeting_speakers: 'AssemblyAI (pemisah pembicara)',
+};
+
 /** The Indonesian reason this feature/adapter/timeout pairing is refused, or null when it is allowed. */
 export function slotRuleError(
   feature: AiFeature,
   adapter: AiAdapter,
   timeoutMs?: number | null,
 ): string | null {
-  const speech = adapter === 'openai_transcription';
-  if (feature === 'meeting_audio' && !speech) {
-    return 'Slot Suara rapat hanya bisa memakai adapter OpenAI Transcriptions (suara ke teks).';
+  if (isDedicatedFeature(feature) && adapter !== DEDICATED_ADAPTER[feature]) {
+    return `Slot ${AI_FEATURE_LABEL[feature]} hanya bisa memakai adapter ${DEDICATED_ADAPTER_LABEL[feature]}.`;
   }
-  if (feature !== 'meeting_audio' && speech) {
-    return 'Adapter OpenAI Transcriptions hanya bisa dipakai oleh fitur Suara rapat.';
+  const owner = (Object.keys(DEDICATED_ADAPTER) as DedicatedFeature[]).find(
+    (f) => DEDICATED_ADAPTER[f] === adapter,
+  );
+  if (owner && owner !== feature) {
+    const name = DEDICATED_ADAPTER_LABEL[owner].replace(/ \(.*\)$/, '');
+    return `Adapter ${name} hanya bisa dipakai oleh fitur ${AI_FEATURE_LABEL[owner]}.`;
   }
-  if (!speech && timeoutMs != null && timeoutMs > MAX_AI_TIMEOUT_MS) {
-    return `Batas waktu maksimal ${MAX_AI_TIMEOUT_MS / 1000} detik; lebih lama hanya untuk Suara rapat.`;
+  if (!owner && timeoutMs != null && timeoutMs > MAX_AI_TIMEOUT_MS) {
+    return `Batas waktu maksimal ${MAX_AI_TIMEOUT_MS / 1000} detik; lebih lama hanya untuk fitur suara.`;
   }
   return null;
 }
