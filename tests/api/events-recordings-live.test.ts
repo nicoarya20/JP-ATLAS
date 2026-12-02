@@ -2,17 +2,10 @@
  * Live meeting recording (`/api/app/events/:id/note/recordings/live*`): start and resume, pieces
  * and parts (idempotent per seq), finish with missing chunks and gaps, the joined text and file.
  */
-import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, spyOn } from 'bun:test';
-import { and, eq } from 'drizzle-orm';
-import { Elysia } from 'elysia';
-import * as aiResolve from '../../server/ai/ai.resolve';
-import * as diarizeMod from '../../server/ai/ai.run.diarize';
-import * as transcribeMod from '../../server/ai/ai.run.transcribe';
-import { meetingAiLimiter } from '../../server/ai/meeting-photo.service';
-import { eventRecordingsApi } from '../../server/api/app-events.recordings';
-import { eventRecordingsLiveApi } from '../../server/api/app-events.recordings.live';
+import { describe, expect, it, spyOn } from 'bun:test';
+import { eq } from 'drizzle-orm';
 import { db } from '../../server/db';
-import { eventNoteLiveChunk, eventNoteSource } from '../../server/db/schema';
+import { eventNoteSource } from '../../server/db/schema';
 import {
   LIVE_MAX_DURATION_MS,
   LIVE_PART_MAX_BYTES,
@@ -22,124 +15,27 @@ import { settleRecordings } from '../../server/event/note-recordings.jobs';
 import { NOTE_AUDIO_MAX_PER_EVENT } from '../../server/event/note-recordings.storage';
 import * as repo from '../../server/event/note-sources.repo';
 import { logger } from '../../server/logger';
-import { createEventFactory } from '../event/factory.event';
-import { concat, installLiveStorage, webm } from '../event/support.note-live';
+import { concat, webm } from '../event/support.note-live';
 import { PNG } from '../event/support.note-sources';
-import { type Json, resetApiLimiters } from '../support/api';
-import { installAuthSpies } from '../support/auth';
-import { createCleaner } from '../support/cleanup';
-import type { TestProject } from '../support/factory.project';
-import { createFactory } from '../support/factory.task';
-import type { TestUser } from '../support/factory.user';
+import type { Json } from '../support/api';
+import { liveHarness, TEXTS } from './support.recordings-live';
 
-const auth = installAuthSpies();
-const cleaner = createCleaner();
-const f = createFactory(cleaner, { tag: 'evlv' });
-const events = createEventFactory({ tag: 'evlv-t', now: () => new Date() });
-const fake = installLiveStorage();
-const router = new Elysia({ prefix: '/api/app/events' })
-  .use(eventRecordingsApi)
-  .use(eventRecordingsLiveApi);
-const run = spyOn(transcribeMod, 'transcribeAudio');
-const audioOn = spyOn(aiResolve, 'isMeetingAudioAvailable');
-const speakersOn = spyOn(diarizeMod, 'isSpeakerSeparationAvailable');
-const diarize = spyOn(diarizeMod, 'diarizeAudio');
-
-// test-only: piece n (WebM bytes ending in n) is heard as TEXTS[n]; pieces 0/1 overlap by 3 words.
-const TEXTS = ['Selamat pagi, kita bahas anggaran', 'kita bahas anggaran tahun depan.', 'Setuju.'];
-const textOf = async (audio: Blob) => {
-  const b = new Uint8Array(await audio.arrayBuffer());
-  return TEXTS[b[b.length - 1] ?? 0] ?? '';
-};
-
-type Out = { status: number; body: Json };
-async function send(method: string, path: string, body?: BodyInit, type?: string): Promise<Out> {
-  const headers = type ? { 'content-type': type } : undefined;
-  const res = await router.handle(
-    new Request(`http://localhost/api/app/events${path}`, { method, body, headers }),
-  );
-  const text = await res.text();
-  return { status: res.status, body: text ? (JSON.parse(text) as Json) : {} };
-}
-const start = (eventId: string, body: Json = { consent: true, mime: 'audio/webm;codecs=opus' }) =>
-  send('POST', `/${eventId}/note/recordings/live`, JSON.stringify(body), 'application/json');
-function piece(
-  eventId: string,
-  sid: string,
-  seq: number,
-  bytes = webm(seq),
-  startMs = seq * 30_000,
-) {
-  const form = new FormData();
-  form.append('file', new Blob([bytes as BlobPart]), 'p.webm');
-  form.append('startMs', String(startMs));
-  return send('PUT', `/${eventId}/note/recordings/${sid}/live/pieces/${seq}`, form);
-}
-const part = (eventId: string, sid: string, seq: number, bytes: Uint8Array) =>
-  send(
-    'PUT',
-    `/${eventId}/note/recordings/${sid}/live/parts/${seq}`,
-    bytes as BodyInit,
-    'audio/webm',
-  );
-const finish = (eventId: string, sid: string, body: Json) =>
-  send(
-    'POST',
-    `/${eventId}/note/recordings/${sid}/live/finish`,
-    JSON.stringify(body),
-    'application/json',
-  );
-const one = async (eventId: string, sid: string) =>
-  (await send('GET', `/${eventId}/note/recordings/${sid}`)).body.source as Json;
-const chunksOf = (sid: string, kind: 'piece' | 'part') =>
-  db
-    .select()
-    .from(eventNoteLiveChunk)
-    .where(and(eq(eventNoteLiveChunk.sourceId, sid), eq(eventNoteLiveChunk.kind, kind)));
-const sidOf = (r: Out) => (r.body.source as Json).id as string;
-
-let host: TestUser;
-let guest: TestUser;
-let project: TestProject;
-
-beforeAll(async () => {
-  await cleaner.shared(async () => {
-    host = await f.user();
-    guest = await f.user();
-    project = await f.project({ lead: host, members: [[guest, 'member']] });
-  });
-});
-beforeEach(() => {
-  auth.as(host);
-  resetApiLimiters();
-  meetingAiLimiter.reset();
-  fake.enabled = true;
-  fake.failDelete = false;
-  fake.objects.clear();
-  audioOn.mockReset();
-  audioOn.mockImplementation(async () => true);
-  speakersOn.mockReset();
-  speakersOn.mockImplementation(async () => false);
-  diarize.mockReset();
-  run.mockReset();
-  run.mockImplementation(async (_ctx, req) => ({
-    text: await textOf(req.audio),
-    durationSeconds: 30,
-    cfg: {} as never,
-  }));
-});
-afterEach(async () => {
-  await settleRecordings();
-  await events.flush();
-});
-afterAll(async () => {
-  for (const s of [run, audioOn, speakersOn, diarize]) s.mockRestore();
-  fake.restore();
-  await events.flush();
-  await cleaner.flushAll();
-});
-
-const newEvent = () => events.event({ creator: host, project, guests: [guest] });
+const h = liveHarness('evlv');
+const {
+  auth,
+  fake,
+  run,
+  audioOn,
+  users,
+  newEvent,
+  start,
+  piece,
+  part,
+  finish,
+  one,
+  chunksOf,
+  sidOf,
+} = h;
 
 describe('POST /live', () => {
   it('starts a recording row (201) and resumes the open one of the same user (200)', async () => {
@@ -151,7 +47,7 @@ describe('POST /live', () => {
     const again = await start(e.id);
     expect([again.status, sidOf(again)]).toEqual([200, sidOf(r)]);
     // Another participant gets a session of their own.
-    auth.as(guest);
+    auth.as(users.guest);
     const theirs = await start(e.id);
     expect(theirs.status).toBe(201);
     expect(sidOf(theirs)).not.toBe(sidOf(r));
@@ -180,7 +76,7 @@ describe('POST /live', () => {
         storageKey: `events/${e.id}/x/${i}.mp3`,
         mime: 'audio/mpeg',
         byteSize: 1,
-        uploadedBy: host.id,
+        uploadedBy: users.host.id,
         deleteRawAfter: new Date(Date.now() + 86_400_000),
         consentConfirmedAt: new Date(),
       });
@@ -214,7 +110,7 @@ describe('pieces and parts', () => {
     expect((await piece(e.id, sid, 0, big)).status).toBe(413);
     const late = await piece(e.id, sid, 0, webm(0), LIVE_MAX_DURATION_MS + 1);
     expect([late.status, late.body.code]).toEqual([409, 'LIVE_TOO_LONG']);
-    auth.as(guest);
+    auth.as(users.guest);
     expect((await piece(e.id, sid, 0)).status).toBe(404);
     expect((await part(e.id, sid, 0, webm(1))).status).toBe(404);
     expect(await chunksOf(sid, 'piece')).toHaveLength(0);
@@ -230,31 +126,6 @@ describe('pieces and parts', () => {
     const big = await part(e.id, sid, 2, new Uint8Array(LIVE_PART_MAX_BYTES + 1));
     expect([big.status, big.body.code]).toEqual([413, 'FILE_TOO_LARGE']);
     expect(await chunksOf(sid, 'part')).toHaveLength(2);
-  });
-});
-
-describe('last activity of an open session', () => {
-  const backdate = (sid: string, at: Date) =>
-    db.update(eventNoteSource).set({ updatedAt: at }).where(eq(eventNoteSource.id, sid));
-  const lastChunkAt = async (eventId: string, sid: string) =>
-    Date.parse(((await one(eventId, sid)).live as Json).lastChunkAt as string);
-
-  it('a new chunk moves live.lastChunkAt, a resend does not, a finished row has none', async () => {
-    const e = await newEvent();
-    const sid = sidOf(await start(e.id));
-    const old = new Date(Date.now() - 60 * 60_000);
-    await backdate(sid, old);
-    expect(await lastChunkAt(e.id, sid)).toBe(old.getTime());
-    await part(e.id, sid, 0, webm(1));
-    const moved = await lastChunkAt(e.id, sid);
-    expect(moved).toBeGreaterThan(old.getTime());
-    await backdate(sid, old);
-    expect((await part(e.id, sid, 0, webm(1))).status).toBe(204);
-    expect(await lastChunkAt(e.id, sid)).toBe(old.getTime());
-    expect((await piece(e.id, sid, 0, webm(0), 0)).status).toBe(202);
-    expect(await lastChunkAt(e.id, sid)).toBeGreaterThan(old.getTime());
-    await finish(e.id, sid, { pieces: 1, parts: 1, durationSeconds: 30 });
-    expect((await one(e.id, sid)).live).toBeNull();
   });
 });
 
@@ -340,61 +211,5 @@ describe('POST /:sid/live/finish', () => {
       durationSeconds: LIVE_MAX_DURATION_MS / 1000 + 3600,
     });
     expect([r.status, r.body.code]).toEqual([400, 'LIVE_TOO_LONG']);
-  });
-});
-
-describe('finish with speaker separation', () => {
-  const said = [
-    { speaker: 1, startMs: 0, endMs: 900, text: 'Selamat pagi.' },
-    { speaker: 2, startMs: 1000, endMs: 2000, text: 'Kita mulai.' },
-  ];
-
-  it('every piece failed but separation worked: the transcript comes from the speakers', async () => {
-    speakersOn.mockImplementation(async () => true);
-    diarize.mockImplementation(async () => ({
-      utterances: said,
-      speakerCount: 2,
-      durationSeconds: 2,
-      language: 'id',
-      cfg: {} as never,
-    }));
-    run.mockImplementation(async () => {
-      throw new Error('groq down');
-    });
-    const e = await newEvent();
-    const sid = sidOf(await start(e.id));
-    await piece(e.id, sid, 0);
-    await part(e.id, sid, 0, webm(1, 2));
-    await finish(e.id, sid, { pieces: 1, parts: 1, durationSeconds: 30 });
-    await settleRecordings();
-    expect(run).toHaveBeenCalledTimes(2); // the failed piece was retried once at finish
-    const v = await one(e.id, sid);
-    expect(v).toMatchObject({ status: 'done', transcript: 'Selamat pagi. Kita mulai.' });
-    expect(v.speakers).toMatchObject({ status: 'done', count: 2 });
-    const sent = diarize.mock.calls[0]?.[1].audio as Blob;
-    expect(new Uint8Array(await sent.arrayBuffer())).toEqual(webm(1, 2));
-  });
-
-  it('both failed: the row is failed and the joined file is kept for a retry', async () => {
-    speakersOn.mockImplementation(async () => true);
-    diarize.mockImplementation(async () => {
-      throw new Error('aai down');
-    });
-    run.mockImplementation(async () => {
-      throw new Error('groq down');
-    });
-    const e = await newEvent();
-    const sid = sidOf(await start(e.id));
-    await piece(e.id, sid, 0);
-    await part(e.id, sid, 0, webm(1));
-    await finish(e.id, sid, { pieces: 1, parts: 1, durationSeconds: 30 });
-    await settleRecordings();
-    const v = await one(e.id, sid);
-    expect(v).toMatchObject({
-      status: 'failed',
-      errorCode: 'TRANSCRIBE_FAILED',
-      rawAvailable: true,
-    });
-    expect(v.playable).toBe(true);
   });
 });
