@@ -37,8 +37,7 @@ export async function loader({ request, params }: Route.LoaderArgs) {
     undefined,
     locale,
   );
-  if (!project)
-    throw data(tServer(locale, 'projects').notFound, { status: 404 });
+  if (!project) throw data(tServer(locale, 'projects').notFound, { status: 404 });
   const slug = parseHistorySlug(new URL(request.url).searchParams);
   const page = await listProjectActivity(principal, project.id, {
     locale,
@@ -46,8 +45,7 @@ export async function loader({ request, params }: Route.LoaderArgs) {
     kind: kindOf(slug),
   });
   // The project loaded a moment ago, so a miss here is a race with a delete: same 404 as the layout.
-  if (!page.ok)
-    throw data(tServer(locale, 'projects').notFound, { status: 404 });
+  if (!page.ok) throw data(tServer(locale, 'projects').notFound, { status: 404 });
   return {
     projectId: project.id,
     projectName: project.name,

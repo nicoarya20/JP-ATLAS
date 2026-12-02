@@ -36,9 +36,15 @@ export async function loader({ request, params }: Route.LoaderArgs) {
   const principal = toPrincipal(actor);
   const now = new Date();
   const locale = await resolveLocale(request);
-  const project = await getProjectDetail(principal, params.projectId, now, undefined, undefined, locale);
-  if (!project)
-    throw data(tServer(locale, 'projects').notFound, { status: 404 });
+  const project = await getProjectDetail(
+    principal,
+    params.projectId,
+    now,
+    undefined,
+    undefined,
+    locale,
+  );
+  if (!project) throw data(tServer(locale, 'projects').notFound, { status: 404 });
   const today = isoDateIn(now, METRICS.TIME_ZONE);
   const [plan, activity] = await Promise.all([
     getProjectPlan(principal, project.id),

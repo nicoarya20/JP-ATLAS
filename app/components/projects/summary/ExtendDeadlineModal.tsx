@@ -130,12 +130,8 @@ export function ExtendDeadlineView(p: ViewProps) {
 type FormProps = { projectId: string; currentDue: IsoDate; onClose: () => void };
 
 function ExtendDeadlineForm({ projectId, currentDue, onClose }: FormProps) {
-  const { extend: EXTEND_COPY, extendCategory: EXTEND_CATEGORY_LABELS } = useT('projectSummary');
+  const { extend: EXTEND_COPY } = useT('projectSummary');
   const locale = useLocale();
-  const CATEGORY_OPTIONS = EXTENSION_REASON_CATEGORIES.map((value) => ({
-    value,
-    label: EXTEND_CATEGORY_LABELS[value],
-  }));
   const [values, setValues] = useState<ExtendValues>(EMPTY_EXTEND);
   const [error, setError] = useState<string | null>(null);
   const refresh = useRefreshProject();

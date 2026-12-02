@@ -33,8 +33,7 @@ export async function loader({ request, params }: Route.LoaderArgs) {
     locale,
   );
   // Missing, trashed and hidden projects answer the same 404 (D8), like the API does.
-  if (!project)
-    throw data(tServer(locale, 'projects').notFound, { status: 404 });
+  if (!project) throw data(tServer(locale, 'projects').notFound, { status: 404 });
   return {
     project: toJson<ProjectDetail>(project),
     // "Today" is decided on the server so the due note matches the server's condition.
