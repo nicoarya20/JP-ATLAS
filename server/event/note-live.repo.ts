@@ -200,11 +200,6 @@ export async function setJoined(
   return rows.length === 1;
 }
 
-/** Replaces the transcript (built from the speakers when every piece failed). */
-export async function setTranscript(id: string, transcript: string): Promise<void> {
-  await db.update(eventNoteSource).set({ transcript }).where(eq(eventNoteSource.id, id));
-}
-
 /** Chunks of one recording whose object still exists. */
 export const chunkKeys = (sourceId: string): Promise<Array<{ id: string; storageKey: string }>> =>
   db

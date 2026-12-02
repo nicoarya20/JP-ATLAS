@@ -26,6 +26,7 @@ import {
 import type { Access } from './note-sources.access';
 import * as repo from './note-sources.repo';
 import { dropRaw, readRaw } from './note-sources.storage';
+import { settleFromSpeakers, startSpeakersOnly } from './note-speakers.repo';
 import { runSpeakerSeparation, safeErrFields } from './note-speakers.service';
 
 /** Overlap of a forced cut (~1 s of speech) is searched within this many words... */
@@ -224,6 +225,28 @@ async function finishLive(a: Access, sourceId: string, claim: Date): Promise<voi
       if (!(await repo.setAudioFailed(sourceId, pieceCode, claim))) throw new ClaimLost();
       return;
     }
+    const separate = async (at: Date) => {
+      const bytes = file ? await readRaw(file.storageKey) : null;
+      if (!file || !bytes) {
+        throw new Error(`Joined live recording ${sourceId} vanished before separation`);
+      }
+      const job = { eventId, sourceId, userId: a.principal.id, startedAt: at };
+      await runSpeakerSeparation(job, { bytes, mime: file.mime, language: RECORDING_LANGUAGE });
+    };
+    if (!text && startedAt) {
+      // No piece text: the row stays `pending` until the speakers give the transcript (or fail).
+      if (!(await startSpeakersOnly(sourceId, claim, startedAt))) throw new ClaimLost();
+      await separate(startedAt);
+      const after = await repo.getSource(eventId, sourceId, 'audio');
+      const said = after?.speakersStatus === 'done' ? (after.utterances ?? []) : [];
+      await settleFromSpeakers(sourceId, startedAt, {
+        said: said.map((u) => u.text.trim()).join(' '),
+        durationSeconds: row.durationSeconds,
+        language: RECORDING_LANGUAGE,
+        failCode: pieceCode,
+      });
+      return;
+    }
     const done = {
       transcript: text,
       durationSeconds: row.durationSeconds,
@@ -234,17 +257,7 @@ async function finishLive(a: Access, sourceId: string, claim: Date): Promise<voi
       { eventId, sourceId, pieces: pieces.length, length: text.length },
       'live recording finished',
     );
-    if (!file || !startedAt) return;
-    const bytes = await readRaw(file.storageKey);
-    if (!bytes) throw new Error(`Joined live recording ${sourceId} vanished before separation`);
-    const job = { eventId, sourceId, userId: a.principal.id, startedAt };
-    await runSpeakerSeparation(job, { bytes, mime: file.mime, language: RECORDING_LANGUAGE });
-    if (text) return;
-    const after = await repo.getSource(eventId, sourceId, 'audio');
-    const said = after?.speakersStatus === 'done' ? (after.utterances ?? []) : [];
-    if (said.length)
-      await liveRepo.setTranscript(sourceId, said.map((u) => u.text.trim()).join(' '));
-    else await repo.setAudioFailed(sourceId, pieceCode);
+    if (startedAt) await separate(startedAt);
   } catch (err) {
     if (err instanceof ClaimLost) {
       logger.warn({ eventId, sourceId }, 'live recording finish taken over, result dropped');

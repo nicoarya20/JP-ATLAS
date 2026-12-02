@@ -99,3 +99,65 @@ export async function setSpeakerNames(
     .returning({ id: eventNoteSource.id });
   return rows.length === 1;
 }
+
+/**
+ * A live recording without any piece text: its speaker separation starts while the row stays
+ * `pending` (the transcript can only come from the speakers). Only while the finish job claimed at
+ * `claim` owns the row; `updated_at` keeps the claim.
+ */
+export async function startSpeakersOnly(
+  id: string,
+  claim: Date,
+  startedAt: Date,
+): Promise<boolean> {
+  const rows = await db
+    .update(eventNoteSource)
+    .set({
+      speakersStatus: 'pending',
+      speakersStartedAt: startedAt,
+      speakersErrorCode: null,
+      utterances: null,
+      speakerCount: null,
+      speakerNames: {},
+      updatedAt: claim,
+    })
+    .where(
+      and(
+        eq(eventNoteSource.id, id),
+        eq(eventNoteSource.status, 'pending'),
+        eq(eventNoteSource.updatedAt, claim),
+      ),
+    )
+    .returning({ id: eventNoteSource.id });
+  return rows.length === 1;
+}
+
+/**
+ * Settles a `startSpeakersOnly` row in one write: `done` with the speakers' words as transcript, or
+ * `failed` with `failCode` when no words came back. Only while that separation still owns the row.
+ */
+export async function settleFromSpeakers(
+  id: string,
+  startedAt: Date,
+  v: { said: string; durationSeconds: number | null; language: string; failCode: string },
+): Promise<boolean> {
+  const done = v.said.length > 0;
+  const rows = await db
+    .update(eventNoteSource)
+    .set({
+      status: done ? 'done' : 'failed',
+      errorCode: done ? null : v.failCode,
+      transcript: done ? v.said : null,
+      durationSeconds: v.durationSeconds,
+      language: v.language,
+    })
+    .where(
+      and(
+        eq(eventNoteSource.id, id),
+        eq(eventNoteSource.status, 'pending'),
+        eq(eventNoteSource.speakersStartedAt, startedAt),
+      ),
+    )
+    .returning({ id: eventNoteSource.id });
+  return rows.length === 1;
+}
