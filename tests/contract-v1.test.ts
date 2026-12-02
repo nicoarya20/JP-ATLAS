@@ -113,7 +113,7 @@ const APP_URLS = words(`
   /app/projects/:projectId/activity /app/tasks /app/tasks/new
   /app/tasks/:number /app/tasks/:number/edit /app/settings /app/settings/profile /app/trash
   /app/inbox /app/events /app/events/new /app/events/:id /app/events/:id/edit /app/team /app/team/:userId
-  /app/events/:id/notes
+  /app/events/:id/notes /app/events/:id/minutes/print
 `);
 
 const DECLARATION =
@@ -185,8 +185,9 @@ describe('contract-v1 routes and menu', () => {
 
   // The project's full activity history joined as its own tab (H-B12).
   // The meeting notes steps (05-events #17) joined as their own page, outside the menu.
-  it('registers exactly twenty-four /app URLs', () => {
-    expect(appUrls).toHaveLength(24);
+  // The minutes print page (PDF export, 2 Dec 2026) joined outside the menu and the app shell.
+  it('registers exactly twenty-five /app URLs', () => {
+    expect(appUrls).toHaveLength(25);
     expect(appUrls.sort()).toEqual([...APP_URLS].sort());
   });
 
