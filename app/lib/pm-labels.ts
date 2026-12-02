@@ -10,6 +10,7 @@ import type {
   ProjectStatus,
   TaskStatus,
 } from '@server/pm/enums';
+import { useMemo } from 'react';
 import type { IconType } from 'react-icons';
 import {
   FiAlertOctagon,
@@ -32,6 +33,9 @@ import {
   FiUserCheck,
   FiXCircle,
 } from 'react-icons/fi';
+import { useLocale } from '~/i18n/locale.context';
+import { NAMESPACES } from '~/i18n/registry';
+import type { Locale } from '~/i18n/types';
 
 /** What a badge needs: words, a shape and a colour token (`ok`/`warn`/`danger` come from the theme palette). */
 export type PmLabel = { label: string; icon: IconType; color: string };
@@ -86,3 +90,38 @@ export const TASK_LABEL_PRIORITY: readonly TaskLabel[] = [
   'stale',
   'reopened',
 ];
+
+type Texts = Record<string, string>;
+/** Same keys, icons and colours as `base`, with the label text taken from `texts`. */
+function localised<T extends Record<string, PmLabel>>(
+  base: T,
+  texts: Texts,
+): Record<keyof T, PmLabel> {
+  return Object.fromEntries(
+    Object.entries(base).map(([key, value]) => [
+      key,
+      { ...value, label: texts[key] ?? value.label },
+    ]),
+  ) as Record<keyof T, PmLabel>;
+}
+
+/**
+ * The label maps above in one language. Components call `usePmLabels()`; the constants stay as the
+ * Indonesian source for code without a hook. SSR-safe: the language comes from the render context.
+ */
+export function pmLabels(locale: Locale) {
+  const t = NAMESPACES.common[locale];
+  return {
+    taskStatus: localised(TASK_STATUS_LABELS, t.taskStatus),
+    projectStatus: localised(PROJECT_STATUS_LABELS, t.projectStatus),
+    priority: localised(PRIORITY_LABELS, t.priority),
+    condition: localised(CONDITION_LABELS, t.condition),
+    taskLabel: localised(TASK_LABEL_LABELS, t.taskLabel),
+  };
+}
+
+/** Status, priority, condition and task-label badges in the language of the page. */
+export function usePmLabels() {
+  const locale = useLocale();
+  return useMemo(() => pmLabels(locale), [locale]);
+}

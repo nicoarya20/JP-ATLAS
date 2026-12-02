@@ -137,8 +137,9 @@ export function ApiKeyUsagePanel({
           icon={<FiAlertTriangle size={16} />}
           title="Negara baru"
         >
-          24 jam terakhir ada request dari {anomalies.newCountries.map(countryName).join(', ')},
-          yang belum pernah terlihat 30 hari sebelumnya. Pastikan ini memang integrasi Anda.
+          24 jam terakhir ada request dari{' '}
+          {anomalies.newCountries.map((c) => countryName(c)).join(', ')}, yang belum pernah terlihat
+          30 hari sebelumnya. Pastikan ini memang integrasi Anda.
         </Alert>
       )}
       {anomalies.errorSpike && (

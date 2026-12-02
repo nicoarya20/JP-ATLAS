@@ -2,8 +2,8 @@ import { Divider, Drawer, Stack, useMantineTheme } from '@mantine/core';
 import { useMediaQuery } from '@mantine/hooks';
 import { useQuery } from '@tanstack/react-query';
 import { useCallback, useState } from 'react';
+import { useT } from '~/i18n';
 import { assistantKeys, getAssistantStatus } from '~/lib/assistant-api';
-import { ASSISTANT_LABELS as L } from './assistant-labels';
 import { Composer } from './Composer';
 import { ConversationList } from './ConversationList';
 import { MessageList } from './MessageList';
@@ -14,6 +14,7 @@ type Props = { opened: boolean; onClose: () => void };
 
 /** Right-side assistant panel (full screen on phones): conversations, messages, quota and composer. */
 export function AssistantDrawer({ opened, onClose }: Props) {
+  const L = useT('assistant');
   const theme = useMantineTheme();
   const isMobile = useMediaQuery(`(max-width: ${theme.breakpoints.sm})`) ?? false;
   const [conversationId, setConversationId] = useState<string | null>(null);

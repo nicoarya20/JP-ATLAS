@@ -25,6 +25,7 @@ import {
   FiRefreshCw,
 } from 'react-icons/fi';
 import { Link, useLocation } from 'react-router';
+import { useT } from '~/i18n';
 import { type ErrorInfo, type ErrorKind, errorReference } from '~/lib/error-page';
 import { useTimeFormat } from '~/lib/time-format';
 
@@ -54,12 +55,8 @@ type Props = {
 /** Stack-trace size in px: below the 12px `xs` token, so a long trace fits without scrolling. */
 const STACK_FONT_SIZE = 11;
 
-export function ErrorPanel({
-  info,
-  homePath = '/',
-  homeLabel = 'Ke beranda',
-  embedded = false,
-}: Props) {
+export function ErrorPanel({ info, homePath = '/', homeLabel, embedded = false }: Props) {
+  const t = useT('common').errorPage;
   const { pathname } = useLocation();
   const [open, setOpen] = useState(false);
   const { icon: Icon, color } = ICON[info.kind];
@@ -114,7 +111,7 @@ export function ErrorPanel({
               leftSection={<FiArrowLeft size={14} />}
               onClick={() => window.history.back()}
             >
-              Kembali
+              {t.back}
             </Button>
           )}
           {isServer && (
@@ -124,16 +121,16 @@ export function ErrorPanel({
               leftSection={<FiRefreshCw size={14} />}
               onClick={() => window.location.reload()}
             >
-              Muat ulang
+              {t.reload}
             </Button>
           )}
           {info.kind === 'unauthorized' ? (
             <Button size="sm" component={Link} to="/login" leftSection={<FiLogIn size={14} />}>
-              Masuk
+              {t.signIn}
             </Button>
           ) : (
             <Button size="sm" component={Link} to={homePath} leftSection={<FiHome size={14} />}>
-              {homeLabel}
+              {homeLabel ?? t.home}
             </Button>
           )}
         </Group>
@@ -148,7 +145,7 @@ export function ErrorPanel({
             >
               <Group gap={4} component="span">
                 {open ? <FiChevronUp size={12} /> : <FiChevronDown size={12} />}
-                Detail teknis (hanya di development)
+                {t.techDetail}
               </Group>
             </Anchor>
             <Collapse expanded={open}>

@@ -1,10 +1,9 @@
 import { Button, Group, Popover, Stack, Text } from '@mantine/core';
 import type { ReactNode } from 'react';
 import { FiChevronDown, FiFilter } from 'react-icons/fi';
-import { RESET_FILTER_LABEL } from './EmptyState';
+import { useT } from '~/i18n';
 
 export const FILTER_LABEL = 'Filter';
-const NO_ACTIVE_HINT = 'Belum ada filter aktif';
 
 type Props = {
   /** Number of filters that differ from their default; drives the count on the button. */
@@ -16,6 +15,7 @@ type Props = {
 
 /** "Filter ▾" button that opens the filter fields in a panel, with a count and a reset (R05 §3.4 #10). */
 export function FilterPopover({ activeCount, onReset, children }: Props) {
+  const t = useT('common');
   const active = activeCount > 0;
   return (
     <Popover position="bottom-start" shadow="md" trapFocus withArrow>
@@ -35,10 +35,10 @@ export function FilterPopover({ activeCount, onReset, children }: Props) {
           {children}
           <Group justify="space-between" wrap="wrap" gap="xs">
             <Text size="xs" c="dimmed">
-              {active ? `${activeCount} filter aktif` : NO_ACTIVE_HINT}
+              {active ? t.filter.active(activeCount) : t.filter.none}
             </Text>
             <Button variant="subtle" size="sm" disabled={!active} onClick={onReset}>
-              {RESET_FILTER_LABEL}
+              {t.emptyFiltered.reset}
             </Button>
           </Group>
         </Stack>

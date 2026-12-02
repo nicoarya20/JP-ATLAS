@@ -116,6 +116,7 @@ export function AppFrame(props: Props) {
     initialCollapsed = false,
   } = props;
   const t = useT('shell');
+  const common = useT('common');
   const frameCopy = t.frame;
   const appName = branding?.appName ?? 'Simple PM';
   const [mobileOpened, { toggle: toggleMobile, close: closeMobile }] = useDisclosure();
@@ -140,7 +141,7 @@ export function AppFrame(props: Props) {
   }
 
   const roleBadge = (
-    <Tooltip label={`Role: ${role}`} withArrow>
+    <Tooltip label={common.frame.roleTooltip(role)} withArrow>
       <Badge size="xs" variant="light" color={badgeColor} style={{ flexShrink: 0 }}>
         {role === 'member' ? frameCopy.roleMember : (ROLE_SHORT[role] ?? role)}
       </Badge>
@@ -306,11 +307,11 @@ export function AppFrame(props: Props) {
             variant="filled"
             icon={<FiTool size="1.25em" />}
             mb="md"
-            title="Mode maintenance aktif"
+            title={common.frame.maintenanceTitle}
           >
-            Pengunjung biasa melihat halaman pemeliharaan. Anda tetap bisa memakai konsol.{' '}
+            {common.frame.maintenanceBody}{' '}
             <Anchor c="white" underline="always" component={Link} to="/dev/settings">
-              Matikan di Settings
+              {common.frame.maintenanceLink}
             </Anchor>
           </Alert>
         )}

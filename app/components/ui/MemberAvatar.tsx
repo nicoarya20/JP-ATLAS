@@ -1,6 +1,7 @@
 import { Avatar, Group, Text, Tooltip } from '@mantine/core';
 import type { ComponentProps } from 'react';
 import { FiUsers } from 'react-icons/fi';
+import { useT } from '~/i18n';
 
 export type AvatarMember = { id: string; name: string; image?: string | null };
 
@@ -41,11 +42,12 @@ export function AvatarStack({
   max?: number;
   size?: AvatarSize;
 }) {
+  const t = useT('common');
   if (members.length === 0) {
     return (
       <Group gap={4} wrap="nowrap" c="dimmed">
         <FiUsers size="1.25em" aria-hidden />
-        <Text size="xs">Belum ada anggota</Text>
+        <Text size="xs">{t.members.none}</Text>
       </Group>
     );
   }
@@ -66,7 +68,7 @@ export function AvatarStack({
             .join(', ')}
           withArrow
         >
-          <Avatar radius="xl" size={size} aria-label={`${rest} anggota lainnya`}>
+          <Avatar radius="xl" size={size} aria-label={t.members.others(rest)}>
             {`+${rest}`}
           </Avatar>
         </Tooltip>

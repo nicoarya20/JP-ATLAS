@@ -2,15 +2,17 @@
 import { modals } from '@mantine/modals';
 import { useEffect } from 'react';
 import { useBlocker } from 'react-router';
+import { getActiveLocale, NAMESPACES } from '~/i18n';
 
-export const DISCARD_TITLE = 'Buang perubahan?';
-export const DISCARD_BODY =
-  'Perubahan yang belum disimpan akan hilang dan tidak bisa dikembalikan.';
-export const DISCARD_LABEL = 'Buang perubahan';
-export const STAY_LABEL = 'Lanjut mengisi';
+// Indonesian source text for callers and tests; the dialog itself shows the active language.
+export const DISCARD_TITLE = NAMESPACES.common.id.unsaved.title;
+export const DISCARD_BODY = NAMESPACES.common.id.unsaved.body;
+export const DISCARD_LABEL = NAMESPACES.common.id.unsaved.discard;
+export const STAY_LABEL = NAMESPACES.common.id.unsaved.stay;
 
 /** Opens the discard dialog; exactly one of `onDiscard`/`onStay` runs, whichever way the dialog closes. */
 export function openDiscardConfirm(handlers: { onDiscard: () => void; onStay: () => void }) {
+  const t = NAMESPACES.common[getActiveLocale()].unsaved;
   let decided = false;
   const decide = (discard: boolean) => {
     if (decided) return;
@@ -19,9 +21,9 @@ export function openDiscardConfirm(handlers: { onDiscard: () => void; onStay: ()
     else handlers.onStay();
   };
   modals.openConfirmModal({
-    title: DISCARD_TITLE,
-    children: DISCARD_BODY,
-    labels: { confirm: DISCARD_LABEL, cancel: STAY_LABEL },
+    title: t.title,
+    children: t.body,
+    labels: { confirm: t.discard, cancel: t.stay },
     confirmProps: { color: 'danger' },
     onConfirm: () => decide(true),
     onCancel: () => decide(false),

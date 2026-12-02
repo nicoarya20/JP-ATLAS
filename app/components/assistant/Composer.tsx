@@ -2,7 +2,7 @@ import { Alert, Button, Group, Stack, Text, Textarea, Tooltip } from '@mantine/c
 import { ASSISTANT_MAX_TEXT } from '@server/assistant/assistant.dto';
 import { useState } from 'react';
 import { FiSend, FiSquare } from 'react-icons/fi';
-import { ASSISTANT_LABELS as L } from './assistant-labels';
+import { useT } from '~/i18n';
 import type { ChatError } from './use-assistant-chat';
 
 type Props = {
@@ -17,6 +17,7 @@ type Props = {
 
 /** Message input with counter, Enter-to-send, stop button while streaming, and a retryable error. */
 export function Composer({ streaming, blockedReason, error, onSend, onStop, onRetry }: Props) {
+  const L = useT('assistant');
   const [text, setText] = useState('');
   const trimmed = text.trim();
   const reason = blockedReason ?? (streaming ? L.reasonStreaming : trimmed ? null : L.reasonEmpty);

@@ -4,24 +4,11 @@
  * keeps a clean bottom edge.
  */
 import { Box, Group, Pagination, Text, useMatches } from '@mantine/core';
+import { useT } from '~/i18n';
+import { NAMESPACES } from '~/i18n/registry';
 
-export const PAGINATION_COPY = {
-  label: 'Halaman daftar',
-  range: (first: number, last: number, total: number, noun: string) =>
-    `${first}–${last} dari ${total} ${noun}`,
-  page: (n: number) => `Halaman ${n}`,
-  first: 'Halaman pertama',
-  previous: 'Halaman sebelumnya',
-  next: 'Halaman berikutnya',
-  last: 'Halaman terakhir',
-} as const;
-
-const CONTROL_LABELS = {
-  first: PAGINATION_COPY.first,
-  previous: PAGINATION_COPY.previous,
-  next: PAGINATION_COPY.next,
-  last: PAGINATION_COPY.last,
-} as const;
+/** Indonesian source text for callers and tests; the component shows the active language. */
+export const PAGINATION_COPY = NAMESPACES.common.id.pagination;
 
 /**
  * Page buttons on each side of the current one. On a phone none, so first · current · last plus the
@@ -48,32 +35,25 @@ type Props = {
   label?: string;
 };
 
-export function ListPagination({
-  page,
-  pageSize,
-  total,
-  shown,
-  noun,
-  onChange,
-  label = PAGINATION_COPY.label,
-}: Props) {
+export function ListPagination({ page, pageSize, total, shown, noun, onChange, label }: Props) {
+  const t = useT('common').pagination;
   const siblings = useMatches(SIBLINGS);
   if (total <= pageSize) return null;
   const first = (page - 1) * pageSize + 1;
   const last = Math.min(first + Math.max(shown, 1) - 1, total);
   return (
-    <Box component="nav" aria-label={label}>
+    <Box component="nav" aria-label={label ?? t.label}>
       <Group justify="space-between" align="center" wrap="wrap" gap="xs">
         <Text size="sm" c="dimmed" aria-live="polite">
-          {PAGINATION_COPY.range(first, last, total, noun)}
+          {t.range(first, last, total, noun)}
         </Text>
         <Pagination
           value={page}
           total={lastPageOf(total, pageSize)}
           onChange={onChange}
           siblings={siblings}
-          getItemProps={(n) => ({ 'aria-label': PAGINATION_COPY.page(n) })}
-          getControlProps={(control) => ({ 'aria-label': CONTROL_LABELS[control] })}
+          getItemProps={(n) => ({ 'aria-label': t.page(n) })}
+          getControlProps={(control) => ({ 'aria-label': t[control] })}
         />
       </Group>
     </Box>

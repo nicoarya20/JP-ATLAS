@@ -105,8 +105,9 @@ export default function AppLayout({ loaderData }: Route.ComponentProps) {
 }
 
 export function ErrorBoundary({ error, loaderData }: Route.ErrorBoundaryProps) {
+  const t = useT('common');
   return (
-    <AreaErrorBoundary error={error} homePath="/app" homeLabel="Ke app">
+    <AreaErrorBoundary error={error} homePath="/app" homeLabel={t.errorPage.toApp}>
       {loaderData ? (node) => <Frame data={loaderData}>{node}</Frame> : undefined}
     </AreaErrorBoundary>
   );

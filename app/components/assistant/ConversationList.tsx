@@ -3,8 +3,8 @@ import { modals } from '@mantine/modals';
 import { notifications } from '@mantine/notifications';
 import { useInfiniteQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { FiPlus, FiTrash2 } from 'react-icons/fi';
+import { useT } from '~/i18n';
 import { assistantKeys, deleteConversation, listConversations } from '~/lib/assistant-api';
-import { ASSISTANT_LABELS as L } from './assistant-labels';
 
 type Props = {
   enabled: boolean;
@@ -14,6 +14,7 @@ type Props = {
 
 /** Lists the user's conversations with "new" and delete (T2 confirm) actions. */
 export function ConversationList({ enabled, selectedId, onSelect }: Props) {
+  const L = useT('assistant');
   const qc = useQueryClient();
   const q = useInfiniteQuery({
     queryKey: assistantKeys.conversations(),

@@ -47,7 +47,7 @@ const pm: Record<PmCode, string> = {
   ROLE_CANNOT_PURGE: 'Only admins can delete permanently. Ask an admin to do it.',
   NOT_IN_TRASH: 'This item is not in Trash. Reload the page, then try again.',
   OUTCOMES_CHANGED:
-    'Someone else just changed these meeting outcomes. Reload the list, then review again.',
+    'Someone else just changed these event outcomes. Reload the list, then review again.',
   PHOTO_UNREADABLE: 'The text in this photo cannot be read. Take a clearer photo, then try again.',
   PHOTO_LIMIT: 'This event has reached its limit of minutes photos. Delete one first.',
   RAW_DELETED:

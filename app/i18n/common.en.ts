@@ -97,6 +97,7 @@ export const commonEn = {
     reload: 'Reload',
     signIn: 'Sign in',
     home: 'Go to Home',
+    toApp: 'Go to the app',
     techDetail: 'Technical details (development only)',
     help: 'Need help? Sign in to your account, then contact an admin from the profile page.',
     kinds: {

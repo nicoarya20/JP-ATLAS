@@ -1,8 +1,8 @@
 import { Alert, Button, Loader, Stack, Text } from '@mantine/core';
 import { useInfiniteQuery } from '@tanstack/react-query';
 import { useEffect, useRef } from 'react';
+import { useT } from '~/i18n';
 import { assistantKeys, listMessages } from '~/lib/assistant-api';
-import { ASSISTANT_LABELS as L } from './assistant-labels';
 import { MessageBubble } from './MessageBubble';
 import type { ChatState } from './use-assistant-chat';
 
@@ -15,6 +15,7 @@ type Props = {
 
 /** Saved messages of the open conversation plus the live (streaming) turn; intro text when new. */
 export function MessageList({ conversationId, enabled, chat, onNavigate }: Props) {
+  const L = useT('assistant');
   const q = useInfiniteQuery({
     queryKey: assistantKeys.messages(conversationId ?? ''),
     queryFn: ({ pageParam }) => listMessages(conversationId as string, pageParam),

@@ -1,31 +1,4 @@
-/** Indonesian UI strings of the assistant, kept in one place so wording can change without touching components. */
-export const ASSISTANT_LABELS = {
-  title: 'Asisten',
-  open: 'Buka Asisten',
-  newConversation: 'Percakapan baru',
-  loadMoreConversations: 'Muat lagi',
-  loadOlderMessages: 'Muat pesan sebelumnya',
-  noConversations: 'Belum ada percakapan. Mulai dengan menulis pertanyaan di bawah.',
-  intro:
-    'Tanyakan apa saja tentang proyek dan tugas Anda. Asisten menjawab dari data proyek yang bisa Anda akses.',
-  placeholder: 'Tulis pertanyaan…',
-  send: 'Kirim',
-  stop: 'Hentikan',
-  stopped: 'Dihentikan',
-  retry: 'Coba lagi',
-  offTitle: 'Asisten sedang nonaktif',
-  offBody: 'Fitur asisten dimatikan oleh admin. Hubungi admin bila Anda membutuhkannya.',
-  quotaTitle: 'Batas pesan harian tercapai',
-  loadFailed: 'Gagal memuat data asisten. Coba lagi.',
-  deleteConversation: 'Hapus percakapan',
-  deleteTitle: 'Hapus percakapan?',
-  deleteBody: 'Percakapan ini akan dihapus permanen',
-  deleted: 'Percakapan dihapus.',
-  deleteFailed: 'Gagal menghapus percakapan. Coba lagi.',
-  cancel: 'Batal',
-  reasonOff: 'Asisten sedang nonaktif.',
-  reasonQuota: 'Batas pesan harian sudah tercapai.',
-  reasonEmpty: 'Tulis pesan dulu.',
-  reasonStreaming: 'Menunggu jawaban selesai.',
-  untitled: 'Percakapan tanpa judul',
-} as const;
+/** Indonesian source of the assistant UI strings (kept for callers and tests); components read `useT('assistant')`. */
+import { NAMESPACES } from '~/i18n/registry';
+
+export const ASSISTANT_LABELS = NAMESPACES.assistant.id;

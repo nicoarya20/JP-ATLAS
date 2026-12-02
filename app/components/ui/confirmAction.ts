@@ -1,6 +1,7 @@
 import { Text } from '@mantine/core';
 import { modals } from '@mantine/modals';
 import { createElement, type ReactElement, type ReactNode } from 'react';
+import { getActiveLocale, NAMESPACES } from '~/i18n';
 
 // Mantine's polymorphic components reject plain props in a typed `createElement`; this file is .ts, not JSX.
 const h = createElement as (
@@ -9,7 +10,8 @@ const h = createElement as (
   ...kids: ReactNode[]
 ) => ReactElement;
 
-export const CANCEL_LABEL = 'Batal';
+/** Indonesian source label for callers and tests; the dialog itself shows the active language. */
+export const CANCEL_LABEL = NAMESPACES.common.id.cancel;
 
 type ConfirmOptions = {
   /** A question that names the object, e.g. "Hapus tugas 'Desain logo'?". */
@@ -27,7 +29,7 @@ export function confirmAction({ title, body, confirmLabel, danger, onConfirm }: 
   modals.openConfirmModal({
     title,
     children: typeof body === 'string' ? h(Text, { size: 'sm' }, body) : body,
-    labels: { confirm: confirmLabel, cancel: CANCEL_LABEL },
+    labels: { confirm: confirmLabel, cancel: NAMESPACES.common[getActiveLocale()].cancel },
     confirmProps: danger ? { color: 'danger' } : undefined,
     onConfirm,
   });

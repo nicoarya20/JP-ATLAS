@@ -1,5 +1,6 @@
 import { Group, SegmentedControl } from '@mantine/core';
 import type { IconType } from 'react-icons';
+import { useT } from '~/i18n';
 
 export type ViewOption<V extends string> = { value: V; label: string; icon: IconType };
 
@@ -12,17 +13,13 @@ type Props<V extends string> = {
 };
 
 /** Switch between views of the same data (List / Papan); every option has a text label, not an icon only. */
-export function ViewToggle<V extends string>({
-  value,
-  onChange,
-  options,
-  ariaLabel = 'Pilih tampilan',
-}: Props<V>) {
+export function ViewToggle<V extends string>({ value, onChange, options, ariaLabel }: Props<V>) {
+  const t = useT('common');
   return (
     <SegmentedControl
       value={value}
       onChange={(v) => onChange(v as V)}
-      aria-label={ariaLabel}
+      aria-label={ariaLabel ?? t.viewToggle}
       size="sm"
       data={options.map(({ value: v, label, icon: Icon }) => ({
         value: v,

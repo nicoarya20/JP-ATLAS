@@ -94,6 +94,7 @@ export const commonId = {
     reload: 'Muat ulang',
     signIn: 'Masuk',
     home: 'Ke beranda',
+    toApp: 'Ke app',
     techDetail: 'Detail teknis (hanya di development)',
     help: 'Butuh bantuan? Masuk ke akun Anda lalu hubungi admin lewat halaman profil.',
     kinds: {

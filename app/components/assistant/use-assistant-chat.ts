@@ -1,6 +1,7 @@
 import type { AssistantLink } from '@server/assistant/assistant.dto';
 import { useQueryClient } from '@tanstack/react-query';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { getActiveLocale, NAMESPACES } from '~/i18n';
 import { assistantKeys } from '~/lib/assistant-api';
 import { AssistantRequestError, streamAssistantMessage } from '~/lib/assistant-stream';
 
@@ -78,7 +79,10 @@ export function useAssistantChat(
           const err =
             e instanceof AssistantRequestError
               ? { message: e.message, code: e.code, resetAt: e.resetAt }
-              : { message: 'Koneksi terputus. Coba lagi.', code: 'NETWORK' };
+              : {
+                  message: NAMESPACES.assistant[getActiveLocale()].connectionLost,
+                  code: 'NETWORK',
+                };
           setState((s) => ({ ...s, error: err }));
         }
       }

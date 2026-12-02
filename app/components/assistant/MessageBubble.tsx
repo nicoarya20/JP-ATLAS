@@ -1,7 +1,7 @@
 import { Anchor, Group, Paper, Stack, Text } from '@mantine/core';
 import type { AssistantLink } from '@server/assistant/assistant.dto';
 import { Link } from 'react-router';
-import { ASSISTANT_LABELS as L } from './assistant-labels';
+import { useT } from '~/i18n';
 
 type Props = {
   author: 'user' | 'assistant';
@@ -14,6 +14,7 @@ type Props = {
 
 /** One chat bubble; content is plain text (no HTML) and links render after the answer. */
 export function MessageBubble({ author, text, links = [], stopped, onNavigate }: Props) {
+  const L = useT('assistant');
   const mine = author === 'user';
   return (
     <Group justify={mine ? 'flex-end' : 'flex-start'} wrap="nowrap" miw={0}>

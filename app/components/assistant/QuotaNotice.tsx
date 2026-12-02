@@ -1,8 +1,8 @@
 import { Alert, Text } from '@mantine/core';
 import type { AssistantStatus } from '@server/assistant/assistant.dto';
 import { FiInfo, FiSlash } from 'react-icons/fi';
+import { useLocale, useT } from '~/i18n';
 import { quotaMessage, usageText } from './assistant-format';
-import { ASSISTANT_LABELS } from './assistant-labels';
 
 type Props = {
   status: AssistantStatus | undefined;
@@ -19,24 +19,26 @@ export function isQuotaUsedUp(status: AssistantStatus | undefined, exceeded?: st
 
 /** Shows the assistant-off alert, the quota-reached alert, or the quiet "x/limit" usage line. */
 export function QuotaNotice({ status, exceededResetAt }: Props) {
+  const L = useT('assistant');
+  const locale = useLocale();
   if (status && !status.enabled) {
     return (
-      <Alert color="gray" icon={<FiSlash size="1.25em" />} title={ASSISTANT_LABELS.offTitle}>
-        {ASSISTANT_LABELS.offBody}
+      <Alert color="gray" icon={<FiSlash size="1.25em" />} title={L.offTitle}>
+        {L.offBody}
       </Alert>
     );
   }
   if (isQuotaUsedUp(status, exceededResetAt)) {
     return (
       <Alert color="orange" icon={<FiInfo size="1.25em" />}>
-        {quotaMessage(exceededResetAt ?? status?.resetAt)}
+        {quotaMessage(exceededResetAt ?? status?.resetAt, locale)}
       </Alert>
     );
   }
   if (!status) return null;
   return (
     <Text size="xs" c="dimmed">
-      {usageText(status.used, status.limit)}
+      {usageText(status.used, status.limit, locale)}
     </Text>
   );
 }

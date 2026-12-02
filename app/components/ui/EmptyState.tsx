@@ -2,10 +2,10 @@ import { Button, Stack, Text, ThemeIcon } from '@mantine/core';
 import type { IconType } from 'react-icons';
 import { FiFilter } from 'react-icons/fi';
 import { Link } from 'react-router';
+import { useT } from '~/i18n';
 
+/** Indonesian source label, kept for callers and tests; the component shows the active language. */
 export const RESET_FILTER_LABEL = 'Reset filter';
-const FILTERED_TITLE = 'Tidak ada hasil yang cocok';
-const FILTERED_HINT = 'Coba ubah atau hapus filter, lalu cari lagi.';
 
 type Props = {
   icon: IconType;
@@ -20,6 +20,7 @@ type Props = {
 
 /** Tells "no data yet" apart from "no match for the filters" and offers the next step (R05 §3.4 #3). */
 export function EmptyState({ icon: Icon, title, description, action, filtered, onReset }: Props) {
+  const t = useT('common').emptyFiltered;
   const ShownIcon = filtered ? FiFilter : Icon;
   return (
     <Stack align="center" gap="xs" py="xl">
@@ -27,14 +28,14 @@ export function EmptyState({ icon: Icon, title, description, action, filtered, o
         <ShownIcon size="1.25em" aria-hidden />
       </ThemeIcon>
       <Text fw={600} ta="center">
-        {filtered ? FILTERED_TITLE : title}
+        {filtered ? t.title : title}
       </Text>
       <Text size="sm" c="dimmed" ta="center" maw={360}>
-        {filtered ? FILTERED_HINT : description}
+        {filtered ? t.hint : description}
       </Text>
       {filtered && onReset && (
         <Button variant="light" size="sm" mt="xs" onClick={onReset}>
-          {RESET_FILTER_LABEL}
+          {t.reset}
         </Button>
       )}
       {!filtered && action?.to && (

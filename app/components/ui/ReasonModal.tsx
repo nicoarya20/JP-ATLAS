@@ -1,8 +1,10 @@
 import { Alert, Button, Group, Radio, Stack, Text, Textarea } from '@mantine/core';
 import { modals } from '@mantine/modals';
 import { useState } from 'react';
+import { useLocale, useT } from '~/i18n';
+import { NAMESPACES } from '~/i18n/registry';
+import { DEFAULT_LOCALE, type Locale } from '~/i18n/types';
 import { describeApiError } from '../../lib/http';
-import { CANCEL_LABEL } from './confirmAction';
 
 /** Upper bound for the free-text note; the server stays the authority on the real limit. */
 export const REASON_MAX_LENGTH = 500;
@@ -46,25 +48,38 @@ type RuleOptions = Pick<
 >;
 
 /** Problem of the category choice, or null. */
-export function categoryProblem({ category }: FormState, opts: RuleOptions): string | null {
+export function categoryProblem(
+  { category }: FormState,
+  opts: RuleOptions,
+  locale: Locale = DEFAULT_LOCALE,
+): string | null {
   const chosen = opts.categories?.find((c) => c.value === category);
-  return opts.categories?.length && !chosen ? 'Pilih salah satu alasan.' : null;
+  return opts.categories?.length && !chosen ? NAMESPACES.common[locale].reason.pickOne : null;
 }
 
 /** Problem of the note (missing or too short where one is required), or null. */
-export function noteProblem({ category, reason }: FormState, opts: RuleOptions): string | null {
+export function noteProblem(
+  { category, reason }: FormState,
+  opts: RuleOptions,
+  locale: Locale = DEFAULT_LOCALE,
+): string | null {
+  const t = NAMESPACES.common[locale].reason;
   const chosen = opts.categories?.find((c) => c.value === category);
   if (!chosen?.requireNote && !opts.requireNote) return null;
   // Code points, like the server, so an emoji counts as one character.
   const length = [...reason.trim()].length;
   if (length >= Math.max(1, opts.noteMinLength ?? 1)) return null;
   if (opts.noteRequiredMessage) return opts.noteRequiredMessage;
-  return chosen?.requireNote ? `Tulis catatan untuk "${chosen.label}".` : 'Tulis alasannya dulu.';
+  return chosen?.requireNote ? t.noteFor(chosen.label) : t.writeReason;
 }
 
 /** Returns the message to show when the form cannot be submitted yet, or null when it can. */
-export function validateReason(state: FormState, opts: RuleOptions): string | null {
-  return categoryProblem(state, opts) ?? noteProblem(state, opts);
+export function validateReason(
+  state: FormState,
+  opts: RuleOptions,
+  locale: Locale = DEFAULT_LOCALE,
+): string | null {
+  return categoryProblem(state, opts, locale) ?? noteProblem(state, opts, locale);
 }
 
 type FormProps = ReasonModalOptions & { onClose: () => void };
@@ -75,14 +90,17 @@ const NO_PROBLEMS: Problems = { category: null, note: null, submit: null };
 export function ReasonForm(props: FormProps) {
   const { description, quick, categories, requireNote, confirmLabel, danger, onSubmit, onClose } =
     props;
+  const tc = useT('common');
+  const t = tc.reason;
+  const locale = useLocale();
   const [state, setState] = useState<FormState>({ category: null, reason: '' });
   const [problems, setProblems] = useState<Problems>(NO_PROBLEMS);
   const [loading, setLoading] = useState(false);
 
   const submit = async () => {
     const found = {
-      category: categoryProblem(state, props),
-      note: noteProblem(state, props),
+      category: categoryProblem(state, props, locale),
+      note: noteProblem(state, props, locale),
       submit: null,
     };
     setProblems(found);
@@ -105,7 +123,7 @@ export function ReasonForm(props: FormProps) {
       {description && <Text size="sm">{description}</Text>}
       {categories && categories.length > 0 && (
         <Radio.Group
-          label="Alasan"
+          label={t.reasonLabel}
           value={state.category}
           onChange={(category) => setState((s) => ({ ...s, category }))}
           error={problems.category}
@@ -118,7 +136,7 @@ export function ReasonForm(props: FormProps) {
         </Radio.Group>
       )}
       {quick && quick.length > 0 && (
-        <Group gap="xs" wrap="wrap" aria-label="Alasan cepat">
+        <Group gap="xs" wrap="wrap" aria-label={t.quickLabel}>
           {quick.map((q) => (
             <Button
               key={q}
@@ -132,7 +150,7 @@ export function ReasonForm(props: FormProps) {
         </Group>
       )}
       <Textarea
-        label={requireNote ? 'Catatan' : 'Catatan (boleh dikosongkan)'}
+        label={requireNote ? t.note : t.noteOptional}
         autosize
         minRows={3}
         maxLength={props.noteMaxLength ?? REASON_MAX_LENGTH}
@@ -147,7 +165,7 @@ export function ReasonForm(props: FormProps) {
       )}
       <Group justify="flex-end" wrap="wrap" gap="xs">
         <Button variant="default" onClick={onClose} disabled={loading}>
-          {CANCEL_LABEL}
+          {tc.cancel}
         </Button>
         <Button color={danger ? 'danger' : undefined} loading={loading} onClick={submit}>
           {confirmLabel}
