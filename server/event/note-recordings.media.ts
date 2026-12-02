@@ -10,9 +10,8 @@ import { type RecordingView, toRecordingView } from './note-recordings.dto';
 import { parseRange } from './note-recordings.range';
 import { forView, ok, pmFail, type Result, raw, subject } from './note-sources.access';
 import * as repo from './note-sources.repo';
+import { SPEAKER_NAME_MAX } from './note-speakers.format';
 import { setSpeakerNames } from './note-speakers.repo';
-
-export const SPEAKER_NAME_MAX = 60;
 
 const MESSAGES = {
   names: 'Nama pembicara harus berupa teks.',

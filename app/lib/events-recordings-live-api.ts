@@ -2,30 +2,31 @@
  * Client of the live recording and media endpoints (`/api/app/events/:id/note/recordings/...`),
  * items 1–7 of the speaker-separation live contract: start (201 new, 200 resumed), pieces (multipart, 202 new or
  * 200 repeated), parts (raw body, 204), finish (202 or 409 CHUNKS_MISSING with the missing lists),
- * audio (Range-served) and speaker names.
- * TODO(speakers-T2): the request types mirror the contract; import them from
- * server/event/note-live.dto.ts once T2 lands there.
+ * audio (Range-served) and speaker names. Request and response shapes come from
+ * server/event/note-live.dto.ts (type-only, no server code in the bundle).
  */
 
+import type {
+  LiveChunksMissingError,
+  LiveFinishRequest,
+  LiveFinishResponse,
+  LiveMissing,
+  LiveStartRequest,
+  LiveStartResponse,
+} from '@server/event/note-live.dto';
 import type { RecordingView } from '@server/event/note-recordings.dto';
 import { apiRequest, jsonRequest, parseApiError, redirectToSession } from './http';
 import type { ChunkSender } from './live-recording/upload-queue';
 
-export type LiveStartRequest = { consent: true; mime: string };
-export type LiveFinishRequest = {
-  pieces: number;
-  parts: number;
-  durationSeconds: number;
-  acceptGaps?: boolean;
-};
+export type { LiveFinishRequest, LiveStartRequest };
 /** Sequence numbers the server has not received, per kind. */
-export type MissingChunks = { pieces: number[]; parts: number[] };
+export type MissingChunks = LiveMissing;
 export type LiveFinishResult =
   | { ok: true; source: RecordingView }
   | { ok: false; missing: MissingChunks };
 
 /** Code of the 409 that finish answers when chunks have not all arrived. */
-export const CHUNKS_MISSING_CODE = 'CHUNKS_MISSING';
+export const CHUNKS_MISSING_CODE: LiveChunksMissingError['code'] = 'CHUNKS_MISSING';
 const HTTP_OK = 200;
 const HTTP_CONFLICT = 409;
 
@@ -62,7 +63,7 @@ export async function startLiveRecording(
   body: LiveStartRequest,
 ): Promise<{ source: RecordingView; resumed: boolean }> {
   const res = await send(`${base(eventId)}/live`, jsonRequest('POST', body));
-  const { source } = (await res.json()) as { source: RecordingView };
+  const { source } = (await res.json()) as LiveStartResponse;
   return { source, resumed: res.status === HTTP_OK };
 }
 
@@ -102,7 +103,7 @@ export async function finishLiveRecording(
 ): Promise<LiveFinishResult> {
   try {
     const res = await send(`${live(eventId, sid)}/finish`, jsonRequest('POST', body));
-    return { ok: true, source: ((await res.json()) as { source: RecordingView }).source };
+    return { ok: true, source: ((await res.json()) as LiveFinishResponse).source };
   } catch (err) {
     if (isChunksMissing(err))
       return { ok: false, missing: (err as { missing: MissingChunks }).missing };
@@ -126,9 +127,6 @@ export function liveChunkSender(eventId: string, sid: string): ChunkSender {
     }
   };
 }
-
-/** Longest speaker name the server accepts (contract item 7); the input stops there. */
-export const SPEAKER_NAME_MAX = 60;
 
 /** Where `<audio>` streams the stored recording from (Range requests, same session cookie). */
 export const recordingAudioUrl = (eventId: string, sid: string) => `${one(eventId, sid)}/audio`;

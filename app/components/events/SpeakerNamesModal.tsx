@@ -14,17 +14,13 @@ import {
   Tooltip,
 } from '@mantine/core';
 import { useMediaQuery } from '@mantine/hooks';
-import { speakerLabel } from '@server/event/note-speakers.format';
+import { SPEAKER_NAME_MAX, speakerLabel } from '@server/event/note-speakers.format';
 import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { FiPlay, FiSave } from 'react-icons/fi';
 import { useT } from '~/i18n';
 import { type RecordingView, recordingKeys } from '~/lib/events-recordings-api';
-import {
-  recordingAudioUrl,
-  SPEAKER_NAME_MAX,
-  saveSpeakerNames,
-} from '~/lib/events-recordings-live-api';
+import { recordingAudioUrl, saveSpeakerNames } from '~/lib/events-recordings-live-api';
 import { useApiMutation } from '~/lib/use-api-mutation';
 import { speakerSamples } from './event-recordings.logic';
 

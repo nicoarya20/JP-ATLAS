@@ -18,6 +18,9 @@ export const SPEAKER_DEFAULT_LABEL = 'Pembicara';
  */
 export const NOTE_SPEAKERS_STUCK_MS = 12 * 60_000;
 
+/** Longest name a speaker may be given (server refuses longer, the input stops there). */
+export const SPEAKER_NAME_MAX = 60;
+
 /** The name shown for speaker `n`: the name the user gave, else `defaultLabel n`. */
 export function speakerLabel(
   n: number,
