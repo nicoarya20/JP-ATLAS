@@ -6,8 +6,8 @@
 import { and, desc, eq, notInArray, sql } from 'drizzle-orm';
 import type { Principal } from '../access/types';
 import { db } from '../db';
-import { DEFAULT_LOCALE, type Locale } from '../locale';
 import { profile, project, task, taskActivity, taskComment, user } from '../db/schema';
+import { DEFAULT_LOCALE, type Locale } from '../locale';
 import type { Executor } from '../pm/tx';
 import { displayNameSql } from '../profile/profile.name';
 import { liveTask, visibleTo } from '../task/task.sql';

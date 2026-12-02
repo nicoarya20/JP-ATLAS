@@ -1,17 +1,19 @@
 import { Anchor, Box, Divider, Group, Stack, Text } from '@mantine/core';
 import type { HomeDone as Done, Widget } from '@server/home/home.dto';
 import { Link } from 'react-router';
+import { useT } from '~/i18n';
 import { HomeSection, type Retry } from './HomeSection';
-import { HOME_COPY, HOME_LINKS } from './home.copy';
+import { HOME_LINKS } from './home.copy';
 
 /** "Tasks Completed This Week": what the team finished since Monday, who did it and which day. */
 export function HomeDone({ widget, retry }: { widget: Widget<Done>; retry: Retry }) {
+  const t = useT('home');
   return (
-    <HomeSection title={HOME_COPY.done.title} widget={widget} retry={retry}>
+    <HomeSection title={t.done.title} widget={widget} retry={retry}>
       {({ items, total }) =>
         items.length === 0 ? (
           <Text size="sm" c="dimmed">
-            {HOME_COPY.done.empty}
+            {t.done.empty}
           </Text>
         ) : (
           <>
@@ -36,7 +38,7 @@ export function HomeDone({ widget, retry }: { widget: Widget<Done>; retry: Retry
               ))}
             </Stack>
             <Anchor component={Link} to={HOME_LINKS.doneTasks} fw={600} size="sm">
-              {HOME_COPY.done.more(total)}
+              {t.done.more(total)}
             </Anchor>
           </>
         )

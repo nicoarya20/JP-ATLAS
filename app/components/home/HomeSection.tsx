@@ -4,17 +4,18 @@ import type { Widget } from '@server/home/home.dto';
 import type { ReactNode } from 'react';
 import { FiRefreshCw } from 'react-icons/fi';
 import { type AccentColor, SectionCard } from '~/components/ui/SectionCard';
-import { HOME_COPY } from './home.copy';
+import { useT } from '~/i18n';
 
 /** One refetch for the whole page; every failed card shares it and shows the same spinner. */
 export type Retry = { onRetry: () => void; retrying: boolean };
 
 /** "Bagian ini belum bisa dimuat." with a button that reloads the page data. */
 export function WidgetError({ onRetry, retrying }: Retry) {
+  const t = useT('home');
   return (
     <Stack gap="xs" align="flex-start" role="alert">
       <Text size="sm" c="dimmed">
-        {HOME_COPY.error}
+        {t.error}
       </Text>
       <Button
         variant="light"
@@ -22,7 +23,7 @@ export function WidgetError({ onRetry, retrying }: Retry) {
         loading={retrying}
         onClick={onRetry}
       >
-        {HOME_COPY.retry}
+        {t.retry}
       </Button>
     </Stack>
   );

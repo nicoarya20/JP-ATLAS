@@ -1,6 +1,7 @@
 import { Alert, Button, SimpleGrid, Stack } from '@mantine/core';
 import { requireUser } from '@server/guard';
 import { getHome } from '@server/home/home.service';
+import { tServer } from '@server/i18n/translate';
 import { resolveLocale } from '@server/locale.loader';
 import { greetingName } from '@server/profile/profile.greeting';
 import { getProfile } from '@server/profile/profile.service';
@@ -13,29 +14,34 @@ import { HomeBriefing } from '~/components/home/HomeBriefing';
 import { HomeCounters } from '~/components/home/HomeCounters';
 import { HomeDone } from '~/components/home/HomeDone';
 import { HomeFocus } from '~/components/home/HomeFocus';
-import { HOME_COPY } from '~/components/home/home.copy';
 import { WelcomeBanner } from '~/components/home/WelcomeBanner';
 import { PageContainer } from '~/components/ui/PageContainer';
+import { metaMessages, useT } from '~/i18n';
 import { type HomeData, type HomeSeed, useHome } from '~/lib/home-api';
 import { toJson } from '~/lib/loader-json';
 import type { Route } from './+types/home';
 
-export function meta() {
-  return [{ title: 'Beranda — Simple PM' }];
+export function meta({ matches }: Route.MetaArgs) {
+  return [{ title: `${metaMessages('home', matches).title} — Simple PM` }];
 }
 
 export async function loader({ request }: Route.LoaderArgs) {
   const actor = await requireUser(request);
+  const locale = await resolveLocale(request);
   const [profile, home] = await Promise.all([
     getProfile(actor.user.id),
-    getHome(toPrincipal(actor), new Date(), undefined, await resolveLocale(request)),
+    getHome(toPrincipal(actor), new Date(), undefined, locale),
   ]);
   const seed: HomeSeed = { data: toJson<HomeData>(home), loadedAt: Date.now() };
-  return { seed, name: profile ? greetingName(profile) : 'pengguna' };
+  return {
+    seed,
+    name: profile ? greetingName(profile) : tServer(locale, 'home').welcome.fallbackName,
+  };
 }
 
 /** Beranda: greeting, briefing, counters, focus, Ask Data, agenda, projects and activity, all from `GET /api/app/home`. */
 export default function AppHome({ loaderData }: Route.ComponentProps) {
+  const t = useT('home');
   const home = useHome(loaderData.seed);
   const data = home.data;
   const retry = { onRetry: () => void home.refetch(), retrying: home.isFetching };
@@ -47,14 +53,14 @@ export default function AppHome({ loaderData }: Route.ComponentProps) {
         name={loaderData.name}
       />
       {home.isError && (
-        <Alert color="warn" role="alert" title={HOME_COPY.staleTitle}>
+        <Alert color="warn" role="alert" title={t.staleTitle}>
           <Button
             variant="light"
             leftSection={<FiRefreshCw size="1.25em" aria-hidden />}
             loading={home.isFetching}
             onClick={retry.onRetry}
           >
-            {HOME_COPY.retry}
+            {t.retry}
           </Button>
         </Alert>
       )}

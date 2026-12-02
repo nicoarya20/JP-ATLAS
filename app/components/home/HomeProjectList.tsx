@@ -6,17 +6,20 @@ import { ConditionPill } from '~/components/pm/ConditionPill';
 import { ProgressBar } from '~/components/pm/ProgressBar';
 import { formatCalendarDate } from '~/components/ui/DateText';
 import { EmptyState } from '~/components/ui/EmptyState';
-import { HOME_COPY, HOME_LINKS } from './home.copy';
+import { useLocale, useT } from '~/i18n';
+import { HOME_LINKS } from './home.copy';
 
 /** My running projects, the ones that need a look first: condition, progress and what makes it so. */
 export function HomeProjectList({ items }: { items: HomeProject[] }) {
+  const t = useT('home');
+  const locale = useLocale();
   if (items.length === 0) {
     return (
       <EmptyState
         icon={FiFolder}
-        title={HOME_COPY.agenda.noProjects}
-        description={HOME_COPY.agenda.noProjectsHint}
-        action={{ label: HOME_COPY.more, to: HOME_LINKS.projects }}
+        title={t.agenda.noProjects}
+        description={t.agenda.noProjectsHint}
+        action={{ label: t.more, to: HOME_LINKS.projects }}
       />
     );
   }
@@ -25,7 +28,7 @@ export function HomeProjectList({ items }: { items: HomeProject[] }) {
       {items.map((p) => {
         const note = [
           p.condition && p.condition !== 'on_track' ? p.reason : null,
-          p.dueDate ? HOME_COPY.agenda.due(formatCalendarDate(p.dueDate)) : null,
+          p.dueDate ? t.agenda.due(formatCalendarDate(p.dueDate, locale)) : null,
         ].filter(Boolean);
         return (
           <Stack key={p.id} gap="xs">

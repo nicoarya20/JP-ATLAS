@@ -7,8 +7,8 @@
  * placeholders are filled by `cardSentence`, so a card never renders a raw template.
  */
 
-import { DEFAULT_LOCALE, type Locale } from '../locale';
 import { tServer } from '../i18n/translate';
+import { DEFAULT_LOCALE, type Locale } from '../locale';
 import { NOTIFICATION_LANES, type NotificationPrefCategory, RESOLVE_REASONS } from '../pm/enums';
 import type { CopyVars, NotificationKind, NotificationLane } from './notification.types';
 
