@@ -33,7 +33,7 @@ export async function loader({ request, params }: Route.LoaderArgs) {
   // The viewer can open the event (a hidden one was a 404 above), so a refusal gets its reason.
   if (event.can.update !== true) {
     const reason = event.can.update
-      ? capMessage(event.can.update)
+      ? capMessage(event.can.update, locale)
       : NAMESPACES.eventForm[locale].form.editForbidden;
     return data({ allowed: false as const, reason, detail }, { status: 403 });
   }

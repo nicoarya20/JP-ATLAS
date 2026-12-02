@@ -30,7 +30,8 @@ export function meta({ matches }: Route.MetaArgs) {
 
 export async function loader({ request, params }: Route.LoaderArgs) {
   const actor = await requireUser(request);
-  const copy = taskCopy(await resolveLocale(request));
+  const locale = await resolveLocale(request);
+  const copy = taskCopy(locale);
   const { NOT_FOUND_TEXT, TASK_FORM_COPY } = copy;
   if (!TASK_NUMBER.test(params.number)) throw data(NOT_FOUND_TEXT, { status: 404 });
   const principal = toPrincipal(actor);
@@ -41,7 +42,9 @@ export async function loader({ request, params }: Route.LoaderArgs) {
   const detail = `/app/tasks/${task.number}`;
   // The viewer can open the task (a hidden one was a 404 above), so a refusal gets its reason, not a 404.
   if (task.can.update !== true) {
-    const reason = task.can.update ? capMessage(task.can.update) : TASK_FORM_COPY.editForbidden;
+    const reason = task.can.update
+      ? capMessage(task.can.update, locale)
+      : TASK_FORM_COPY.editForbidden;
     return data({ allowed: false as const, reason, detail }, { status: 403 });
   }
   const [members, kinds, phases] = await Promise.all([

@@ -118,6 +118,14 @@ describe('capOf / buildCaps', () => {
       expect(capMessage(code).length).toBeGreaterThan(10);
     }
   });
+
+  it('words every disabled code in English from the errors dictionary', () => {
+    const disabled = DENY_CODES.filter((c) => DENY_UI[c].ui === 'disable');
+    for (const code of [...disabled, 'NO_ELIGIBLE_REVIEWER' as const]) {
+      expect(capMessage(code, 'en').length).toBeGreaterThan(10);
+      expect(capMessage(code, 'en')).not.toBe(capMessage(code));
+    }
+  });
 });
 
 describe('taskCaps: named cases', () => {

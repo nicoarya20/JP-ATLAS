@@ -11,6 +11,8 @@
  * policies (review) answer `NOT_MEMBER` (403) to a non-member, so skipping the view check
  * would leak that a hidden record exists. Capabilities of a hidden record are all absent.
  */
+import { NAMESPACES } from '../../app/i18n/registry';
+import { DEFAULT_LOCALE, type Locale } from '../locale';
 import { canAccessDev } from '../permissions';
 import { isDenyCode, PM_ERRORS } from '../pm/errors';
 import { DENY_UI, type DenyCode } from './decision';
@@ -141,8 +143,9 @@ export function buildCaps<K extends string>(results: Record<K, Verdict>): Caps<K
   return out;
 }
 
-/** The tooltip for a disabled capability, in Indonesian. */
-export function capMessage(code: Exclude<CapValue, true>): string {
+/** The tooltip for a disabled capability; Indonesian unless `locale` says otherwise (English comes from the `errors` dictionary). */
+export function capMessage(code: Exclude<CapValue, true>, locale: Locale = DEFAULT_LOCALE): string {
+  if (locale !== DEFAULT_LOCALE) return NAMESPACES.errors[locale].pm[code];
   return code === NO_ELIGIBLE_REVIEWER ? PM_ERRORS[code].message : DENY_UI[code].message;
 }
 
