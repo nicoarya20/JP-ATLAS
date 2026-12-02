@@ -54,6 +54,7 @@ function Chip({ event, timeZone }: { event: EventListItem; timeZone: string }) {
 
 function DayCell(p: { day: IsoDate; events: EventListItem[]; props: Props }) {
   const C = useT('events').calendar;
+  const locale = useLocale();
   const { day, events, props } = p;
   const isToday = day === props.today;
   const isSelected = day === props.selected;
@@ -74,7 +75,7 @@ function DayCell(p: { day: IsoDate; events: EventListItem[]; props: Props }) {
       <UnstyledButton
         onClick={() => props.onSelect(day)}
         aria-pressed={isSelected}
-        aria-label={C.dayLabel(dayName(day), events.length)}
+        aria-label={C.dayLabel(dayName(day, locale), events.length)}
         aria-current={isToday ? 'date' : undefined}
         ta="center"
       >
@@ -104,10 +105,11 @@ function DayCell(p: { day: IsoDate; events: EventListItem[]; props: Props }) {
 }
 
 export function CalendarMonth(props: Props) {
+  const locale = useLocale();
   return (
     <Stack gap={4}>
       <SimpleGrid cols={7} spacing={4} aria-hidden>
-        {weekdayHeads(props.firstDay).map((name) => (
+        {weekdayHeads(props.firstDay, locale).map((name) => (
           <Text key={name} size="xs" c="dimmed" ta="center" fw={700}>
             {name}
           </Text>

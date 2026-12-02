@@ -54,6 +54,7 @@ export const commonId = {
   },
   time: {
     justNow: 'baru saja',
+    relativeDay: { '-2': 'kemarin lusa', '-1': 'kemarin', '1': 'besok', '2': 'lusa' },
     unknown: 'Tidak diketahui',
     local: 'Lokal',
     unrecognized: 'Tidak dikenali',
@@ -75,6 +76,7 @@ export const commonId = {
   },
   priority: { low: 'Rendah', medium: 'Sedang', high: 'Tinggi', critical: 'Kritis' },
   condition: { on_track: 'Lancar', at_risk: 'Perlu perhatian', off_track: 'Terlambat' },
+  taskKind: { task: 'Tugas', issue: 'Bug', idea: 'Ide' },
   taskLabel: {
     overdue: 'Terlambat',
     awaiting_my_review: 'Menunggu diperiksa saya',

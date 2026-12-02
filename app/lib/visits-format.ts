@@ -27,7 +27,7 @@ const relativeFmts = new Map<Locale, Intl.RelativeTimeFormat>();
 function relativeFmt(locale: Locale): Intl.RelativeTimeFormat {
   let fmt = relativeFmts.get(locale);
   if (!fmt) {
-    fmt = new Intl.RelativeTimeFormat(localeTag(locale), { numeric: 'auto' });
+    fmt = new Intl.RelativeTimeFormat(localeTag(locale), { numeric: 'always' });
     relativeFmts.set(locale, fmt);
   }
   return fmt;
@@ -65,7 +65,12 @@ export function formatRelative(
   if (abs < 45) return NAMESPACES.common[locale].time.justNow;
   if (abs < 3600) return relativeFmt(locale).format(Math.round(diffSec / 60), 'minute');
   if (abs < 86_400) return relativeFmt(locale).format(Math.round(diffSec / 3600), 'hour');
-  if (abs < 30 * 86_400) return relativeFmt(locale).format(Math.round(diffSec / 86_400), 'day');
+  if (abs < 30 * 86_400) {
+    const days = Math.round(diffSec / 86_400);
+    // Day words come from our dictionary: ICU versions word "-2 days" differently (kemarin lusa vs kemarin dulu).
+    const phrase = (NAMESPACES.common[locale].time.relativeDay as Record<string, string>)[days];
+    return phrase ?? relativeFmt(locale).format(days, 'day');
+  }
   return formatDateTime(iso, timeZone, locale);
 }
 

@@ -30,6 +30,7 @@ const SAME_IN_BOTH = new Set([
   'common.device.mobile',
   'common.device.tablet',
   'common.device.bot',
+  'common.taskKind.issue',
   'tasks.list.colStatus',
   'tasks.list.groupCount',
   'tasks.list.taskNumber',

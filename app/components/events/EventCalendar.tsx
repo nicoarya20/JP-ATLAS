@@ -8,7 +8,7 @@ import { ActionIcon, Alert, Button, Group, SegmentedControl, Stack, Title } from
 import type { IsoDate } from '@server/metrics/dates';
 import { useEffect } from 'react';
 import { FiChevronLeft, FiChevronRight, FiInfo } from 'react-icons/fi';
-import { useT } from '~/i18n';
+import { useLocale, useT } from '~/i18n';
 import { FIRST_DAY_OF_WEEK } from '~/lib/date-config';
 import { type EventsSeed, uniqueEvents, useEventPages } from '~/lib/events-api';
 import {
@@ -50,6 +50,7 @@ type Props = {
 
 export function EventCalendar({ filters, seed, clock, onChange }: Props) {
   const C = useT('events').calendar;
+  const locale = useLocale();
   const scale = filters.skala;
   const anchor: IsoDate = filters.tanggal || clock.today;
   const span = calendarWindow(anchor, scale, FIRST_DAY);
@@ -86,7 +87,7 @@ export function EventCalendar({ filters, seed, clock, onChange }: Props) {
             <FiChevronRight size="1.25em" aria-hidden />
           </ActionIcon>
           <Title order={2} size="h3" aria-live="polite">
-            {calendarTitle(anchor, scale, FIRST_DAY)}
+            {calendarTitle(anchor, scale, FIRST_DAY, locale)}
           </Title>
         </Group>
         <Group gap="xs" wrap="wrap">

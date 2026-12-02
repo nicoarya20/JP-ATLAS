@@ -6,6 +6,7 @@
  */
 import { EVENT_TAB_DEFAULT } from '@server/event/events.dto';
 import { diffDays, type IsoDate, shiftDate } from '@server/metrics/dates';
+import { DEFAULT_LOCALE, type Locale, localeTag, longDayText } from '~/i18n';
 import type { EventListItem } from './events-api';
 import type { EventFilters, EventListQuery } from './events-filters';
 import { dayKeyOf } from './events-format';
@@ -115,41 +116,50 @@ export function eventsByDay(
 
 // Labels are formatted on the UTC midnight of a `YYYY-MM-DD`, so no zone can move them a day.
 const labelFormats = new Map<string, Intl.DateTimeFormat>();
-function label(day: IsoDate, options: Intl.DateTimeFormatOptions): string {
-  const key = JSON.stringify(options);
+function label(
+  day: IsoDate,
+  options: Intl.DateTimeFormatOptions,
+  locale: Locale = DEFAULT_LOCALE,
+): string {
+  const key = `${locale}|${JSON.stringify(options)}`;
   let f = labelFormats.get(key);
   if (!f) {
-    f = new Intl.DateTimeFormat('id-ID', { ...options, timeZone: 'UTC' });
+    f = new Intl.DateTimeFormat(localeTag(locale), { ...options, timeZone: 'UTC' });
     labelFormats.set(key, f);
   }
   return f.format(new Date(`${day}T00:00:00Z`));
 }
 
 /** Column heads of a grid starting on `first`: `Sen … Min` for a Monday-first week. */
-export function weekdayHeads(first: WeekStart): string[] {
+export function weekdayHeads(first: WeekStart, locale: Locale = DEFAULT_LOCALE): string[] {
   // 2026-11-01 is a Sunday (weekday 0); the week from it, rotated, gives every short name once.
   const sunday = '2026-11-01' as IsoDate;
   return Array.from({ length: DAYS_PER_WEEK }, (_, i) =>
-    label(shiftDate(sunday, (first + i) % DAYS_PER_WEEK), { weekday: 'short' }),
+    label(shiftDate(sunday, (first + i) % DAYS_PER_WEEK), { weekday: 'short' }, locale),
   );
 }
 
 /** `November 2026` for a month; `23–29 Nov 2026`, or `30 Nov – 6 Des 2026` across months, for a week. */
-export function calendarTitle(anchor: IsoDate, scale: CalendarScale, first: WeekStart): string {
-  if (scale === 'bulan') return label(anchor, { month: 'long', year: 'numeric' });
+export function calendarTitle(
+  anchor: IsoDate,
+  scale: CalendarScale,
+  first: WeekStart,
+  locale: Locale = DEFAULT_LOCALE,
+): string {
+  if (scale === 'bulan') return label(anchor, { month: 'long', year: 'numeric' }, locale);
   const w = calendarWindow(anchor, scale, first);
   const year = w.to.slice(0, 4);
-  const end = label(w.to, { day: 'numeric', month: 'short' });
+  const end = label(w.to, { day: 'numeric', month: 'short' }, locale);
   if (w.from.slice(0, 7) === w.to.slice(0, 7)) return `${Number(w.from.slice(8))}–${end} ${year}`;
   const sameYear = w.from.slice(0, 4) === year;
-  const start = label(w.from, {
-    day: 'numeric',
-    month: 'short',
-    ...(sameYear ? {} : { year: 'numeric' }),
-  });
+  const start = label(
+    w.from,
+    { day: 'numeric', month: 'short', ...(sameYear ? {} : { year: 'numeric' }) },
+    locale,
+  );
   return `${start} – ${end} ${year}`;
 }
 
 /** `Rabu, 25 November 2026`: the full name of a day, for the day buttons of the grid. */
-export const dayName = (day: IsoDate): string =>
-  label(day, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+export const dayName = (day: IsoDate, locale: Locale = DEFAULT_LOCALE): string =>
+  longDayText(new Date(`${day}T00:00:00Z`), locale, { timeZone: 'UTC', year: true });

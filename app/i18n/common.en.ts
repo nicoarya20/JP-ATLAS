@@ -58,6 +58,7 @@ export const commonEn = {
   },
   time: {
     justNow: 'just now',
+    relativeDay: { '-2': '2 days ago', '-1': 'yesterday', '1': 'tomorrow', '2': 'in 2 days' },
     unknown: 'Unknown',
     local: 'Local',
     unrecognized: 'Not recognised',
@@ -79,6 +80,7 @@ export const commonEn = {
   },
   priority: { low: 'Low', medium: 'Medium', high: 'High', critical: 'Critical' },
   condition: { on_track: 'On track', at_risk: 'At risk', off_track: 'Off track' },
+  taskKind: { task: 'Task', issue: 'Bug', idea: 'Idea' },
   taskLabel: {
     overdue: 'Overdue',
     awaiting_my_review: 'Awaiting my review',

@@ -5,7 +5,7 @@
  */
 import { diffDays, type IsoDate, isoDateIn } from '@server/metrics/dates';
 import type { EventKind } from '@server/pm/enums';
-import { DEFAULT_LOCALE, type Locale, localeTag, NAMESPACES } from '~/i18n';
+import { DEFAULT_LOCALE, type Locale, localeTag, longDayText, NAMESPACES } from '~/i18n';
 import type { EventListItem } from './events-api';
 
 /** "Now" as the loader saw it, and the team zone (`APP_TIME_ZONE`) every event time is shown in. */
@@ -72,13 +72,7 @@ export const formatEventDay = (
   iso: string,
   timeZone: string,
   locale: Locale = DEFAULT_LOCALE,
-): string =>
-  formatter(
-    'day',
-    timeZone,
-    { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' },
-    locale,
-  ).format(new Date(iso));
+): string => longDayText(new Date(iso), locale, { timeZone, year: true });
 
 /** `09.00–10.00`; an event that ends on another day names that day: `23.00–21 Okt 01.00`. */
 export function formatTimeRange(
@@ -130,17 +124,7 @@ export function dayHeading(
 ): string {
   const date = new Date(`${dayKey}T00:00:00Z`);
   const sameYear = dayKey.slice(0, 4) === today.slice(0, 4);
-  const full = formatter(
-    sameYear ? 'heading' : 'heading-year',
-    'UTC',
-    {
-      weekday: 'long',
-      day: 'numeric',
-      month: 'long',
-      ...(sameYear ? {} : { year: 'numeric' }),
-    },
-    locale,
-  ).format(date);
+  const full = longDayText(date, locale, { timeZone: 'UTC', year: !sameYear });
   const relative = relativeDays(locale)[diffDays(today, dayKey)];
   return relative ? `${relative} · ${full}` : full;
 }
