@@ -4,12 +4,14 @@
  * memberships, milestones, overrides and plans are fetched for the whole page at once, never per project.
  * Pages by keyset (H-I4, `project-list.keyset.ts`); `offset` stays for the old `page` parameter.
  */
+
 import { and, count, eq, ilike, inArray, notInArray, type SQL } from 'drizzle-orm';
 import type { RequestedListScope } from '../access/project.policy';
 import { clampListScope, projectListScope } from '../access/project.policy';
 import type { Principal } from '../access/types';
 import { db } from '../db';
 import { profile, project, projectMember, user } from '../db/schema';
+import type { Locale } from '../locale';
 import { METRICS } from '../metrics/config';
 import type { MetricsConfig } from '../metrics/types';
 import type { ProjectCondition, ProjectStatus } from '../pm/enums';
@@ -64,6 +66,8 @@ export type ListProjectsInput = {
   /** Injected so "today" is testable; the handler passes `new Date()`. */
   now: Date;
   metrics?: MetricsConfig;
+  /** Language of the condition reasons; Indonesian when absent. */
+  locale?: Locale;
 };
 
 // Escape LIKE wildcards so a search for "100%" matches the text, not everything.
@@ -108,6 +112,7 @@ async function toItems(
       input.now,
       cfg,
       planOf(plans, r.id),
+      input.locale,
     ),
   );
 }

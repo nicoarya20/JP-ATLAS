@@ -11,7 +11,8 @@ import type {
 } from '@server/project/project.dto';
 import type { ProjectInitialStatus } from '@server/project/project.limits';
 import type { ProjectStats } from '@server/project/project-stats.query';
-import { PROJECT_ERROR_MESSAGES } from '../components/projects/projects.copy';
+import { getActiveLocale } from '~/i18n/active';
+import { NAMESPACES } from '~/i18n/registry';
 import { client } from './eden';
 import { ApiError, type ApiIssue, describeApiError, redirectToSession } from './http';
 import type { ProjectListQuery } from './projects-filters';
@@ -38,7 +39,9 @@ export const projectKeys = {
 /** Replaces the message of a known project error code; anything else passes through untouched. */
 export function withProjectMessage(err: unknown): unknown {
   if (!(err instanceof ApiError)) return err;
-  const message = PROJECT_ERROR_MESSAGES[err.code as PmCode];
+  const message = (
+    NAMESPACES.projects[getActiveLocale()].errors as Partial<Record<PmCode, string>>
+  )[err.code as PmCode];
   if (!message) return err;
   return new ApiError({
     message,
@@ -49,7 +52,7 @@ export function withProjectMessage(err: unknown): unknown {
   });
 }
 
-/** One Indonesian sentence for a failed project call. */
+/** One sentence, in the language of the tab, for a failed project call. */
 export function projectErrorMessage(err: unknown): string {
   return describeApiError(withProjectMessage(err));
 }

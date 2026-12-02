@@ -2,8 +2,8 @@
 import { Box } from '@mantine/core';
 import { Link } from 'react-router';
 import { formatCalendarDate } from '~/components/ui/DateText';
+import { useLocale, useT } from '~/i18n';
 import type { PlacedMilestone, PlacedSegment } from './gantt-layout';
-import { GANTT_PLAN_COPY } from './gantt-plan.copy';
 import {
   MILESTONE_SIZE_EM,
   milestoneStyle,
@@ -29,13 +29,15 @@ export function GanttSegments({
   href,
   timelineRem,
 }: Props & { segments: PlacedSegment[]; color: string; timelineRem: number }) {
+  const locale = useLocale();
+  const { ganttPlan: GANTT_PLAN_COPY } = useT('projectParts');
   return (
     <>
       {segments.map((g) => {
         const label = GANTT_PLAN_COPY.stage(
           g.label,
-          formatCalendarDate(g.startDate),
-          formatCalendarDate(g.dueDate),
+          formatCalendarDate(g.startDate, locale),
+          formatCalendarDate(g.dueDate, locale),
           GANTT_PLAN_COPY.status[g.status],
         );
         return (
@@ -83,10 +85,12 @@ export function GanttMilestones({
   hasStages,
   href,
 }: Props & { milestones: PlacedMilestone[]; hasStages: boolean }) {
+  const locale = useLocale();
+  const { ganttPlan: GANTT_PLAN_COPY } = useT('projectParts');
   return (
     <>
       {milestones.map((m) => {
-        const date = formatCalendarDate(m.date);
+        const date = formatCalendarDate(m.date, locale);
         const label = m.reached
           ? GANTT_PLAN_COPY.milestoneReached(m.label, date)
           : GANTT_PLAN_COPY.milestoneOpen(m.label, date);

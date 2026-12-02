@@ -6,6 +6,8 @@ import type { ExtensionReasonCategory, ProjectCondition } from '@server/pm/enums
 import type { ActivityItemDto } from '@server/project/project-activity.dto';
 import type { ActivityKind } from '@server/project/project-activity.query';
 import type { ConditionOverrideDto, DeadlineExtensionDto } from '@server/project/project-plan.dto';
+import { getActiveLocale } from '~/i18n/active';
+import { NAMESPACES } from '~/i18n/registry';
 import { client } from './eden';
 import { ApiError } from './http';
 import { unwrap } from './projects-api';
@@ -21,23 +23,17 @@ export const deadlineKeys = {
     ['projects', 'detail', id, 'activity', 'history', kind] as const,
 };
 
-/** Plain wording per refusal code of these routes; the server texts are longer and mention other screens. */
-export const DEADLINE_ERROR_MESSAGES: Record<string, string> = {
-  NOT_LATER: 'Tenggat baru harus lebih lambat dari tenggat sekarang.',
-  NO_DEADLINE: 'Proyek ini belum punya tenggat. Isi tenggatnya lewat "Ubah proyek" dulu.',
-  PROJECT_CLOSED: 'Proyek yang sudah selesai atau dibatalkan tidak bisa diperpanjang.',
-  NOT_ACTIVE: 'Kondisi manual hanya bisa dipasang pada proyek yang sedang berjalan.',
-  REASON_REQUIRED: 'Tuliskan alasannya agar tim paham.',
-};
-/** Anyone who is not a manager of the project gets 403, whatever code the policy used. */
-export const NOT_ALLOWED_MESSAGE = 'Hanya pengelola proyek ini yang boleh melakukan ini.';
+/** Plain wording per refusal code of these routes, in the language of the tab (the server texts mention other screens). */
+const deadlineMessages = () => NAMESPACES.projectSummary[getActiveLocale()].deadlineError;
+
 const HTTP_FORBIDDEN = 403;
 
 /** Replaces the message of a known code; anything else passes through untouched. */
 export function withDeadlineMessage(err: unknown): unknown {
   if (!(err instanceof ApiError)) return err;
-  const message =
-    err.status === HTTP_FORBIDDEN ? NOT_ALLOWED_MESSAGE : DEADLINE_ERROR_MESSAGES[err.code];
+  const messages = deadlineMessages() as Record<string, string>;
+  // Anyone who is not a manager of the project gets 403, whatever code the policy used.
+  const message = err.status === HTTP_FORBIDDEN ? messages.notAllowed : messages[err.code];
   if (!message) return err;
   return new ApiError({
     message,

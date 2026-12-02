@@ -4,14 +4,12 @@
  * role chosen beside it (Anggota by default). Names that fit no account are listed as notes.
  */
 import { Box, Checkbox, Group, Paper, Select, Stack, Text } from '@mantine/core';
-import { PROJECT_MEMBER_ROLES, type ProjectMemberRole } from '@server/pm/enums';
+import type { ProjectMemberRole } from '@server/pm/enums';
 import { FiAlertCircle } from 'react-icons/fi';
 import { MemberAvatar } from '~/components/ui/MemberAvatar';
-import { MEMBER_ROLE_LABELS } from '../projects.copy';
+import { useT } from '~/i18n';
+import { memberRoleOptions } from '../member-roles';
 import type { DraftSuggestion } from './project-draft.members';
-import { STORY_COPY as COPY } from './story-create.copy';
-
-const ROLE_OPTIONS = PROJECT_MEMBER_ROLES.map((r) => ({ value: r, label: MEMBER_ROLE_LABELS[r] }));
 
 type Props = {
   suggestions: DraftSuggestion[];
@@ -25,6 +23,9 @@ function SuggestionRow({
   onPick,
   onRole,
 }: { s: DraftSuggestion } & Omit<Props, 'suggestions' | 'unmatchedNames'>) {
+  const { story: COPY } = useT('projectCreate');
+  const { memberRole } = useT('projects');
+  const ROLE_OPTIONS = memberRoleOptions(memberRole);
   return (
     <Paper withBorder p="sm">
       <Group justify="space-between" gap="xs" wrap="wrap">
@@ -59,6 +60,7 @@ function SuggestionRow({
 }
 
 export function DraftMemberSuggestions({ suggestions, unmatchedNames, onPick, onRole }: Props) {
+  const { story: COPY } = useT('projectCreate');
   if (suggestions.length === 0 && unmatchedNames.length === 0) return null;
   return (
     <Stack gap="xs">

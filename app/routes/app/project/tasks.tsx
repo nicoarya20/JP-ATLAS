@@ -1,24 +1,27 @@
 import { Button, Group, Stack, Title } from '@mantine/core';
 import { requireUser } from '@server/guard';
+import { tServer } from '@server/i18n/translate';
+import { resolveLocale } from '@server/locale.loader';
 import { toPrincipal } from '@server/project/membership.query';
 import { getProjectDetail, listProjectMembers } from '@server/project/project.query';
 import { requestClock } from '@server/task/task.clock';
 import { listTasks } from '@server/task/task.query';
 import { FiPlus } from 'react-icons/fi';
 import { data, Link } from 'react-router';
-import { NOT_FOUND_TEXT } from '~/components/projects/projects.copy';
 import { newTaskInProject } from '~/components/tasks/CreateTaskButton';
 import { TaskFilters } from '~/components/tasks/TaskFilters';
 import { type TaskListSeed, TaskListView } from '~/components/tasks/TaskListView';
 import { PROJECT_TAB_COPY } from '~/components/tasks/tasks.copy';
+import { metaMessages } from '~/i18n';
 import { toJson } from '~/lib/loader-json';
 import type { TaskPage } from '~/lib/tasks-api';
 import { parseTaskFilters, TASK_NARROWING_PARAMS, toTaskQuery } from '~/lib/tasks-filters';
 import { useUrlFilters } from '~/lib/use-url-filters';
 import type { Route } from './+types/tasks';
 
-export function meta({ loaderData }: Route.MetaArgs) {
-  return [{ title: `Tugas ${loaderData?.projectName ?? 'Proyek'} — Simple PM` }];
+export function meta({ loaderData, matches }: Route.MetaArgs) {
+  const t = metaMessages('projects', matches).meta;
+  return [{ title: `${t.tasksOf(loaderData?.projectName ?? t.fallback)} — Simple PM` }];
 }
 
 // Loads and checks access itself: the layout loader runs in parallel and does not protect this one.
@@ -28,7 +31,8 @@ export async function loader({ request, params }: Route.LoaderArgs) {
   const clock = requestClock();
   const projectId = params.projectId;
   const project = await getProjectDetail(principal, projectId, clock.now);
-  if (!project) throw data(NOT_FOUND_TEXT, { status: 404 });
+  if (!project)
+    throw data(tServer(await resolveLocale(request), 'projects').notFound, { status: 404 });
   const filters = parseTaskFilters(new URL(request.url).searchParams);
   const query = toTaskQuery(filters, { viewerId: actor.user.id, lockedProjectId: projectId });
   const [page, members] = await Promise.all([

@@ -9,8 +9,9 @@ import {
   PHASE_NAME_MAX,
 } from '@server/project/project.limits';
 import type { MilestoneDto, PhaseDto } from '@server/project/project-plan.dto';
+import { NAMESPACES } from '~/i18n/registry';
+import { DEFAULT_LOCALE, type Locale } from '~/i18n/types';
 import type { MilestoneInput, PhaseInput, PhasePatch } from '~/lib/project-plan-api';
-import { MILESTONE_FORM_COPY, PHASE_FORM_COPY } from './plan.copy';
 
 export type PhaseFormValues = {
   name: string;
@@ -55,7 +56,11 @@ export const milestoneValues = (m: MilestoneDto): MilestoneFormValues => ({
 });
 
 /** Field messages of the phase form; empty when it may be sent. */
-export function validatePhase(v: PhaseFormValues): Partial<Record<keyof PhaseFormValues, string>> {
+export function validatePhase(
+  v: PhaseFormValues,
+  locale: Locale = DEFAULT_LOCALE,
+): Partial<Record<keyof PhaseFormValues, string>> {
+  const PHASE_FORM_COPY = NAMESPACES.projectPlan[locale].phaseForm;
   const errors: Partial<Record<keyof PhaseFormValues, string>> = {};
   const name = v.name.trim();
   if (!name) errors.name = PHASE_FORM_COPY.nameRequired;
@@ -71,7 +76,9 @@ export function validatePhase(v: PhaseFormValues): Partial<Record<keyof PhaseFor
 /** Field messages of the milestone form; empty when it may be sent. */
 export function validateMilestone(
   v: MilestoneFormValues,
+  locale: Locale = DEFAULT_LOCALE,
 ): Partial<Record<keyof MilestoneFormValues, string>> {
+  const MILESTONE_FORM_COPY = NAMESPACES.projectPlan[locale].milestoneForm;
   const errors: Partial<Record<keyof MilestoneFormValues, string>> = {};
   const title = v.title.trim();
   if (!title) errors.title = MILESTONE_FORM_COPY.titleRequired;

@@ -3,9 +3,9 @@ import { Badge, Button, Group, Stack, Text } from '@mantine/core';
 import type { ProjectMemberItem } from '@server/project/project.dto';
 import { FiStar, FiUserCheck, FiUserMinus } from 'react-icons/fi';
 import { MemberAvatar } from '~/components/ui/MemberAvatar';
+import { useT } from '~/i18n';
 import type { MemberRowActions } from './member-actions';
-import { MEMBER_ROLE_HINTS, MEMBERS_COPY } from './members.copy';
-import { MEMBER_ROLE_LABELS } from './projects.copy';
+import { roleHints } from './member-roles';
 
 export type MemberBusy = { userId: string; action: 'changeRole' | 'remove' } | null;
 
@@ -17,6 +17,7 @@ export type MemberHandlers = {
 };
 
 export function MemberIdentity({ member, isMe }: { member: ProjectMemberItem; isMe: boolean }) {
+  const { members: MEMBERS_COPY } = useT('projectMembers');
   return (
     <Group gap="sm" wrap="nowrap" miw={0}>
       <MemberAvatar name={member.name} image={member.image} />
@@ -43,7 +44,9 @@ export function MemberIdentity({ member, isMe }: { member: ProjectMemberItem; is
 
 /** Role label; a Pemantau gets the plain-language note of what that means (R10 F7). */
 export function MemberRole({ member }: { member: ProjectMemberItem }) {
-  const hint = MEMBER_ROLE_HINTS[member.role];
+  const { memberRole: MEMBER_ROLE_LABELS } = useT('projects');
+  const { members } = useT('projectMembers');
+  const hint = roleHints(members.viewerHint)[member.role];
   return (
     <Stack gap={4}>
       <Text>{MEMBER_ROLE_LABELS[member.role]}</Text>
@@ -66,6 +69,7 @@ export function MemberActionButtons({
   onRemove,
   busy,
 }: ActionsProps) {
+  const { members: MEMBERS_COPY } = useT('projectMembers');
   const { changeRole, remove } = actions;
   const spins = (action: NonNullable<MemberBusy>['action']) =>
     busy?.userId === member.userId && busy.action === action;

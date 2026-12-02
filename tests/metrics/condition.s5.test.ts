@@ -233,7 +233,7 @@ describe('formatConditionReason (L5-02)', () => {
         milestones: [milestone(PAST)],
       }),
     );
-    expect(r?.computed.reasons.map(formatConditionReason)).toEqual([
+    expect(r?.computed.reasons.map((r) => formatConditionReason(r))).toEqual([
       '1 tugas penting terlambat',
       '1 milestone terlewat',
     ]);

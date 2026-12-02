@@ -6,10 +6,8 @@ import { Button, Stack, TextInput } from '@mantine/core';
 import type { IsoDate } from '@server/metrics/types';
 import { FiClock } from 'react-icons/fi';
 import { formatCalendarDate } from '~/components/ui/DateText';
-import { EDIT_COPY } from './project-edit.copy';
-import { FORM_COPY } from './projects.copy';
+import { useLocale, useT } from '~/i18n';
 import { openExtendDeadlineModal } from './summary/ExtendDeadlineModal';
-import { EXTEND_COPY } from './summary/summary.copy';
 
 type Props = {
   projectId: string;
@@ -19,11 +17,15 @@ type Props = {
 };
 
 export function LockedDueDate({ projectId, dueDate, canExtend }: Props) {
+  const locale = useLocale();
+  const { edit: EDIT_COPY } = useT('projectParts');
+  const { form: FORM_COPY } = useT('projects');
+  const { extend: EXTEND_COPY } = useT('projectSummary');
   return (
     <Stack gap="xs">
       <TextInput
         label={FORM_COPY.dueDate}
-        value={formatCalendarDate(dueDate)}
+        value={formatCalendarDate(dueDate, locale)}
         readOnly
         description={canExtend ? EDIT_COPY.dueLocked : EDIT_COPY.dueLockedClosed}
       />

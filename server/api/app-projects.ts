@@ -40,7 +40,7 @@ export const projectsApi = new Elysia({ prefix: '/projects' })
    */
   .get(
     '/',
-    async ({ actor, query, status }) => {
+    async ({ actor, query, status, getLocale }) => {
       const limit = query.limit ?? PAGE_LIMIT_DEFAULT;
       const page = Math.floor(query.page ?? 1);
       const sort = query.sort ?? 'due';
@@ -59,6 +59,7 @@ export const projectsApi = new Elysia({ prefix: '/projects' })
         offset: Math.min((page - 1) * limit, Number.MAX_SAFE_INTEGER),
         after,
         now: new Date(),
+        locale: await getLocale(),
       });
       return { items, total, page, limit, nextCursor };
     },
@@ -73,8 +74,15 @@ export const projectsApi = new Elysia({ prefix: '/projects' })
   /** One project with `can{}`; a missing, trashed or hidden id all answer the same 404. */
   .get(
     '/:id',
-    async ({ actor, params, status }) => {
-      const detail = await getProjectDetail(toPrincipal(actor), params.id, new Date());
+    async ({ actor, params, status, getLocale }) => {
+      const detail = await getProjectDetail(
+        toPrincipal(actor),
+        params.id,
+        new Date(),
+        undefined,
+        undefined,
+        await getLocale(),
+      );
       return detail ?? fail(status, 'NOT_FOUND');
     },
     { params: IdParam },

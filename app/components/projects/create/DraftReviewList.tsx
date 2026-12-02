@@ -4,11 +4,11 @@
  * and description (QC-06); tasks are renamed or removed, their hints stay read-only.
  */
 import { Stack, Text } from '@mantine/core';
+import { useT } from '~/i18n';
 import { DraftPhaseCard, type PhaseEdit } from './DraftPhaseCard';
 import { DraftTaskRow } from './DraftTaskRow';
 import type { PhaseDateErrors } from './project-draft.dates';
 import type { EditableDraft } from './project-draft.flow';
-import { STORY_COPY as COPY } from './story-create.copy';
 
 type Props = {
   draft: EditableDraft;
@@ -30,6 +30,7 @@ export function DraftReviewList({
   onRemovePhase,
   onRemoveTask,
 }: Props) {
+  const { story: COPY } = useT('projectCreate');
   return (
     <Stack gap="md">
       <Stack gap="xs">

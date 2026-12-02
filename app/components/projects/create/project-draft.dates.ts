@@ -5,8 +5,9 @@
  * rules live here, before anything is saved. Pure; ISO dates compare correctly as strings.
  */
 import { formatCalendarDate } from '~/components/ui/DateText';
+import { NAMESPACES } from '~/i18n/registry';
+import { DEFAULT_LOCALE, type Locale } from '~/i18n/types';
 import type { EditablePhase } from './project-draft.flow';
-import { STORY_COPY as COPY } from './story-create.copy';
 
 export type PhaseDateErrors = { startDate?: string; endDate?: string };
 export type ProjectRange = { startDate: string | null; dueDate: string | null };
@@ -16,21 +17,24 @@ function problemsOf(
   p: Pick<EditablePhase, 'startDate' | 'endDate'>,
   previousStart: string | null,
   range: ProjectRange,
+  locale: Locale,
 ): PhaseDateErrors {
+  const COPY = NAMESPACES.projectCreate[locale].story;
+  const fmt = (d: string) => formatCalendarDate(d, locale);
   const e: PhaseDateErrors = {};
   const { startDate: start, endDate: end } = p;
   if (start && end && end < start) e.endDate = COPY.phaseEndBeforeStart;
   if (start && range.startDate && start < range.startDate) {
-    e.startDate = COPY.phaseBeforeProject(formatCalendarDate(range.startDate));
+    e.startDate = COPY.phaseBeforeProject(fmt(range.startDate));
   } else if (start && range.dueDate && start > range.dueDate) {
-    e.startDate = COPY.phaseAfterDue(formatCalendarDate(range.dueDate));
+    e.startDate = COPY.phaseAfterDue(fmt(range.dueDate));
   } else if (start && previousStart && start < previousStart) {
     e.startDate = COPY.phaseOutOfOrder;
   }
   if (!e.endDate && end && range.dueDate && end > range.dueDate) {
-    e.endDate = COPY.phaseAfterDue(formatCalendarDate(range.dueDate));
+    e.endDate = COPY.phaseAfterDue(fmt(range.dueDate));
   } else if (!e.endDate && end && range.startDate && end < range.startDate) {
-    e.endDate = COPY.phaseBeforeProject(formatCalendarDate(range.startDate));
+    e.endDate = COPY.phaseBeforeProject(fmt(range.startDate));
   }
   return e;
 }
@@ -39,11 +43,12 @@ function problemsOf(
 export function phaseDateProblems(
   phases: readonly EditablePhase[],
   range: ProjectRange,
+  locale: Locale = DEFAULT_LOCALE,
 ): Map<string, PhaseDateErrors> {
   const out = new Map<string, PhaseDateErrors>();
   let previousStart: string | null = null;
   for (const p of phases) {
-    const e = problemsOf(p, previousStart, range);
+    const e = problemsOf(p, previousStart, range, locale);
     if (e.startDate || e.endDate) out.set(p.key, e);
     if (p.startDate && (!previousStart || p.startDate > previousStart)) previousStart = p.startDate;
   }

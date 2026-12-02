@@ -2,6 +2,7 @@
 import { Alert, Box, Stack, Text } from '@mantine/core';
 import type { ComponentProps } from 'react';
 import { FiAlertCircle } from 'react-icons/fi';
+import { useT } from '~/i18n';
 import { projectErrorMessage } from '~/lib/projects-api';
 import {
   type ProjectFilters as Filters,
@@ -13,7 +14,6 @@ import { allProjectsHref, clearFiltersHref, emptyKind, ProjectEmpty } from './Pr
 import { ProjectFilters } from './ProjectFilters';
 import { ProjectResults } from './ProjectResults';
 import { mergeProjectPages } from './project-pages';
-import { GANTT_COPY, LIST_COPY } from './projects.copy';
 
 type Props = {
   filters: Filters;
@@ -35,6 +35,7 @@ export function ProjectListPanel({
   today,
   createTo,
 }: Props) {
+  const { gantt: GANTT_COPY, list: LIST_COPY } = useT('projects');
   const list = pages.data?.pages ?? [];
   const items = mergeProjectPages(list);
   const total = list.at(-1)?.total ?? 0;

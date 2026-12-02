@@ -1,20 +1,15 @@
 /** "Tambah anggota": search approved people (name + job title only, Q8), pick a role, add. */
 import { Button, Group, Modal, Select, Stack } from '@mantine/core';
 import { useDebouncedValue } from '@mantine/hooks';
-import { PROJECT_MEMBER_ROLES, type ProjectMemberRole } from '@server/pm/enums';
+import type { ProjectMemberRole } from '@server/pm/enums';
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { FiSearch } from 'react-icons/fi';
+import { useT } from '~/i18n';
 import { type PickerPerson, searchPeople } from '~/lib/projects-api';
-import { ADD_MODAL_COPY, MEMBER_ROLE_HINTS } from './members.copy';
-import { MEMBER_ROLE_LABELS } from './projects.copy';
+import { memberRoleOptions, roleHints } from './member-roles';
 
 const SEARCH_DEBOUNCE_MS = 300;
-const ROLE_OPTIONS = PROJECT_MEMBER_ROLES.map((r) => {
-  const hint = MEMBER_ROLE_HINTS[r];
-  return { value: r, label: hint ? `${MEMBER_ROLE_LABELS[r]} (${hint})` : MEMBER_ROLE_LABELS[r] };
-});
-
 const labelOf = (p: PickerPerson) => (p.jobTitle ? `${p.name} · ${p.jobTitle}` : p.name);
 
 /**
@@ -36,6 +31,9 @@ type Props = {
 };
 
 export function AddMemberModal({ projectId, opened, loading, onClose, onAdd }: Props) {
+  const { addModal: ADD_MODAL_COPY, members } = useT('projectMembers');
+  const { memberRole: MEMBER_ROLE_LABELS } = useT('projects');
+  const ROLE_OPTIONS = memberRoleOptions(MEMBER_ROLE_LABELS, roleHints(members.viewerHint));
   // `search` is what the box shows, `typed` what the user typed: only the latter is sent as `q`.
   const [search, setSearch] = useState('');
   const [typed, setTyped] = useState('');

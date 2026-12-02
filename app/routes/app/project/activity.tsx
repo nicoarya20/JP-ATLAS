@@ -1,4 +1,6 @@
 import { requireUser } from '@server/guard';
+import { tServer } from '@server/i18n/translate';
+import { resolveLocale } from '@server/locale.loader';
 import { toPrincipal } from '@server/project/membership.query';
 import { getProjectDetail } from '@server/project/project.query';
 import { listProjectActivity } from '@server/project/project-activity.query';
@@ -12,28 +14,38 @@ import {
   parseHistorySlug,
 } from '~/components/projects/history/history-kind';
 import { useActivityHistory } from '~/components/projects/history/useActivityHistory';
-import { NOT_FOUND_TEXT } from '~/components/projects/projects.copy';
+import { metaMessages } from '~/i18n';
 import { toJson } from '~/lib/loader-json';
 import type { ActivityPage } from '~/lib/project-deadline-api';
 import type { Route } from './+types/activity';
 
-export function meta({ loaderData }: Route.MetaArgs) {
-  return [{ title: `Aktivitas ${loaderData?.projectName ?? 'Proyek'} — Simple PM` }];
+export function meta({ loaderData, matches }: Route.MetaArgs) {
+  const t = metaMessages('projects', matches).meta;
+  return [{ title: `${t.activityOf(loaderData?.projectName ?? t.fallback)} — Simple PM` }];
 }
 
 // Loads and checks access itself: the layout loader runs in parallel and does not protect this one.
 export async function loader({ request, params }: Route.LoaderArgs) {
   const actor = await requireUser(request);
   const principal = toPrincipal(actor);
-  const project = await getProjectDetail(principal, params.projectId, new Date());
-  if (!project) throw data(NOT_FOUND_TEXT, { status: 404 });
+  const locale = await resolveLocale(request);
+  const project = await getProjectDetail(
+    principal,
+    params.projectId,
+    new Date(),
+    undefined,
+    undefined,
+    locale,
+  );
+  if (!project) throw data(tServer(locale, 'projects').notFound, { status: 404 });
   const slug = parseHistorySlug(new URL(request.url).searchParams);
   const page = await listProjectActivity(principal, project.id, {
+    locale,
     limit: HISTORY_PAGE_SIZE,
     kind: kindOf(slug),
   });
   // The project loaded a moment ago, so a miss here is a race with a delete: same 404 as the layout.
-  if (!page.ok) throw data(NOT_FOUND_TEXT, { status: 404 });
+  if (!page.ok) throw data(tServer(locale, 'projects').notFound, { status: 404 });
   return {
     projectId: project.id,
     projectName: project.name,

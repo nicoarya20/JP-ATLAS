@@ -1,6 +1,9 @@
 /** Wire shapes for project reads (R04 §3.4): every field is listed, so a new column never leaks by accident. */
+
+import { NAMESPACES } from '../../app/i18n/registry';
 import type { ProjectCaps } from '../access/capabilities';
 import type { Membership } from '../access/types';
+import { DEFAULT_LOCALE, type Locale } from '../locale';
 import { type ConditionTask, computeCondition, formatConditionReason } from '../metrics/condition';
 import { isoDateIn } from '../metrics/dates';
 import { progress } from '../metrics/project.metrics';
@@ -23,7 +26,7 @@ import {
 /** Id and name only: no email or phone leaves through the project API (Q8). */
 export type ProjectLead = { id: string; name: string };
 export type ProjectProgress = { done: number; total: number; percent: number | null };
-/** `reason` is Indonesian text such as "1 tugas penting terlambat"; null when nothing is wrong. */
+/** `reason` is text in the request language, such as "1 tugas penting terlambat"; null when nothing is wrong. */
 export type ProjectConditionDto = { level: ProjectCondition; reason: string | null };
 
 export type ProjectListItem = {
@@ -102,6 +105,7 @@ export function toListItem(
   now: Date,
   cfg: MetricsConfig,
   plan: ConditionPlanInput = NO_CONDITION_PLAN,
+  locale: Locale = DEFAULT_LOCALE,
 ): ProjectListItem {
   const { done, total, percent } = progress(tasks);
   const cond = computeCondition(
@@ -118,7 +122,10 @@ export function toListItem(
   );
   // A manual condition is the manager's own explanation; the computed reasons would contradict it.
   const reason =
-    cond?.override?.reason ?? cond?.computed.reasons.map(formatConditionReason).join(', ');
+    cond?.override?.reason ??
+    cond?.computed.reasons
+      .map((r) => formatConditionReason(r, NAMESPACES.projectParts[locale].conditionReason))
+      .join(', ');
   return {
     id: row.id,
     name: row.name,
@@ -144,10 +151,11 @@ export function toDetail(
   liveTasks = 0,
   plan: ConditionPlanInput = NO_CONDITION_PLAN,
   history: ProjectHistory = NO_HISTORY,
+  locale: Locale = DEFAULT_LOCALE,
 ): ProjectDetail {
   const today = isoDateIn(now, cfg.TIME_ZONE);
   return {
-    ...toListItem(row, tasks, membership, now, cfg, plan),
+    ...toListItem(row, tasks, membership, now, cfg, plan, locale),
     description: row.description,
     startDate: row.startDate,
     originalDueDate: row.originalDueDate,

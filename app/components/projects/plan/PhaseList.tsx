@@ -4,8 +4,8 @@ import { PHASES_PER_PROJECT } from '@server/project/project.limits';
 import type { PhaseDto } from '@server/project/project-plan.dto';
 import { FiLayers, FiPlus } from 'react-icons/fi';
 import { EmptyState } from '~/components/ui/EmptyState';
+import { useT } from '~/i18n';
 import { PhaseCard, type PhaseHandlers } from './PhaseCard';
-import { PLAN_COPY } from './plan.copy';
 import type { PlanBusy } from './plan-view';
 
 type Props = PhaseHandlers & {
@@ -16,6 +16,7 @@ type Props = PhaseHandlers & {
 };
 
 export function PhaseList({ phases, canManage, busy, onAdd, ...handlers }: Props) {
+  const { plan: PLAN_COPY } = useT('projectPlan');
   const full = phases.length >= PHASES_PER_PROJECT;
   return (
     <Stack gap="sm" component="section" aria-labelledby="plan-phases-title">

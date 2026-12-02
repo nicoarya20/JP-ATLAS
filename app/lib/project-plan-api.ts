@@ -6,7 +6,8 @@ import type { PmCode } from '@server/pm/errors';
 import { MILESTONES_PER_PROJECT, PHASES_PER_PROJECT } from '@server/project/project.limits';
 import type { MilestoneDto, PhaseDto } from '@server/project/project-plan.dto';
 import type { ProjectPlan } from '@server/project/project-plan.query';
-import { PLAN_ERROR_COPY } from '../components/projects/plan/plan.copy';
+import { getActiveLocale } from '~/i18n/active';
+import { NAMESPACES } from '~/i18n/registry';
 import { client } from './eden';
 import { ApiError } from './http';
 import { projectKeys, unwrap } from './projects-api';
@@ -20,26 +21,29 @@ export const planKey = (id: string) => [...projectKeys.detail(id), 'plan'] as co
 type PlanCode = PmCode | 'PHASE_LIMIT' | 'MILESTONE_LIMIT';
 
 /**
- * Plan wording for a known code. `VALIDATION` keeps the server sentence: it already names the exact
- * problem (empty name, end before start, phase not found) in Indonesian and says what to do next.
+ * Plan wording for a known code, in the language of the tab. `VALIDATION` keeps the server sentence: it
+ * already names the exact problem (empty name, end before start, phase not found) and says what to do next.
  */
-const PLAN_MESSAGES: Partial<Record<PlanCode, string>> = {
-  PHASE_LIMIT: PLAN_ERROR_COPY.phaseLimit(PHASES_PER_PROJECT),
-  MILESTONE_LIMIT: PLAN_ERROR_COPY.milestoneLimit(MILESTONES_PER_PROJECT),
-  NOT_FOUND: PLAN_ERROR_COPY.notFound,
-  NOT_MANAGER: PLAN_ERROR_COPY.notAllowed,
-  PROJECT_IN_TRASH: PLAN_ERROR_COPY.inTrash,
-};
-
-/** Fallback for a `VALIDATION` answer that carried no sentence of its own (a schema issue, say). */
-const VALIDATION_FALLBACK = PLAN_ERROR_COPY.invalid;
+function planMessages(): Partial<Record<PlanCode, string>> {
+  const copy = NAMESPACES.projectPlan[getActiveLocale()].error;
+  return {
+    PHASE_LIMIT: copy.phaseLimit(PHASES_PER_PROJECT),
+    MILESTONE_LIMIT: copy.milestoneLimit(MILESTONES_PER_PROJECT),
+    NOT_FOUND: copy.notFound,
+    NOT_MANAGER: copy.notAllowed,
+    PROJECT_IN_TRASH: copy.inTrash,
+  };
+}
 
 /** Replaces the message of a known plan error code; anything else passes through untouched. */
 export function withPlanMessage(err: unknown): unknown {
   if (!(err instanceof ApiError)) return err;
-  const known = PLAN_MESSAGES[err.code as PlanCode];
+  const known = planMessages()[err.code as PlanCode];
   const message =
-    known ?? (err.code === 'VALIDATION' && !err.hasServerMessage ? VALIDATION_FALLBACK : null);
+    known ??
+    (err.code === 'VALIDATION' && !err.hasServerMessage
+      ? NAMESPACES.projectPlan[getActiveLocale()].error.invalid
+      : null);
   if (!message) return err;
   return new ApiError({
     message,

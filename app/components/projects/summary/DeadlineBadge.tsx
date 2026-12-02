@@ -3,17 +3,19 @@ import { Badge, Button, Loader, Popover, Stack, Text, UnstyledButton } from '@ma
 import { useQuery } from '@tanstack/react-query';
 import { FiClock } from 'react-icons/fi';
 import { DateText, formatCalendarDate } from '~/components/ui/DateText';
+import { useLocale, useT } from '~/i18n';
 import {
   type DeadlineExtensionDto,
   deadlineKeys,
   fetchExtensions,
 } from '~/lib/project-deadline-api';
-import { BADGE_COPY, EXTEND_CATEGORY_LABELS } from './summary.copy';
 
 type ListProps = { items: readonly DeadlineExtensionDto[]; total: number };
 
 /** The history rows, newest first as the server sends them. */
 export function ExtensionList({ items, total }: ListProps) {
+  const locale = useLocale();
+  const { badge: BADGE_COPY, extendCategory: EXTEND_CATEGORY_LABELS } = useT('projectSummary');
   if (items.length === 0) {
     return (
       <Text size="sm" c="dimmed">
@@ -26,7 +28,10 @@ export function ExtensionList({ items, total }: ListProps) {
       {items.map((e) => (
         <Stack key={e.id} gap={4} role="listitem">
           <Text size="sm" fw={600}>
-            {BADGE_COPY.move(formatCalendarDate(e.oldDueDate), formatCalendarDate(e.newDueDate))}
+            {BADGE_COPY.move(
+              formatCalendarDate(e.oldDueDate, locale),
+              formatCalendarDate(e.newDueDate, locale),
+            )}
           </Text>
           <Text size="sm">{`${EXTEND_CATEGORY_LABELS[e.reasonCategory]}: ${e.reason}`}</Text>
           <Text size="xs" c="dimmed" component="div">
@@ -46,6 +51,7 @@ export function ExtensionList({ items, total }: ListProps) {
 
 /** Fetched only while the popover is open, so a page full of projects never asks for it. */
 function History({ projectId }: { projectId: string }) {
+  const { badge: BADGE_COPY } = useT('projectSummary');
   const history = useQuery({
     queryKey: deadlineKeys.extensions(projectId),
     queryFn: () => fetchExtensions(projectId),
@@ -76,6 +82,7 @@ function History({ projectId }: { projectId: string }) {
 type Props = { projectId: string; count: number };
 
 export function DeadlineBadge({ projectId, count }: Props) {
+  const { badge: BADGE_COPY } = useT('projectSummary');
   if (count <= 0) return null;
   return (
     <Popover width={320} position="bottom-start" withArrow shadow="md" trapFocus withinPortal>

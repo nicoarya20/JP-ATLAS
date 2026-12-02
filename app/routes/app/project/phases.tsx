@@ -1,5 +1,7 @@
 import { Alert, Stack, Text, Title } from '@mantine/core';
 import { requireUser } from '@server/guard';
+import { tServer } from '@server/i18n/translate';
+import { resolveLocale } from '@server/locale.loader';
 import { METRICS } from '@server/metrics/config';
 import { isoDateIn } from '@server/metrics/dates';
 import { toPrincipal } from '@server/project/membership.query';
@@ -13,9 +15,8 @@ import { MilestoneForm } from '~/components/projects/plan/MilestoneForm';
 import { MilestoneList } from '~/components/projects/plan/MilestoneList';
 import { PhaseForm } from '~/components/projects/plan/PhaseForm';
 import { PhaseList } from '~/components/projects/plan/PhaseList';
-import { PLAN_COPY } from '~/components/projects/plan/plan.copy';
 import { usePlanActions } from '~/components/projects/plan/usePlanActions';
-import { NOT_FOUND_TEXT } from '~/components/projects/projects.copy';
+import { metaMessages, useT } from '~/i18n';
 import { toJson } from '~/lib/loader-json';
 import {
   fetchProjectPlan,
@@ -26,8 +27,9 @@ import {
 } from '~/lib/project-plan-api';
 import type { Route } from './+types/phases';
 
-export function meta({ loaderData }: Route.MetaArgs) {
-  return [{ title: `Tahapan ${loaderData?.projectName ?? 'Proyek'} — Simple PM` }];
+export function meta({ loaderData, matches }: Route.MetaArgs) {
+  const t = metaMessages('projects', matches).meta;
+  return [{ title: `${t.phasesOf(loaderData?.projectName ?? t.fallback)} — Simple PM` }];
 }
 
 // Loads and checks access itself: the layout loader runs in parallel and does not protect this one.
@@ -40,7 +42,8 @@ export async function loader({ request, params }: Route.LoaderArgs) {
     getProjectPlan(principal, params.projectId),
   ]);
   // Missing, trashed and hidden projects answer the same 404 (D8), like the API does.
-  if (!project || !plan) throw data(NOT_FOUND_TEXT, { status: 404 });
+  if (!project || !plan)
+    throw data(tServer(await resolveLocale(request), 'projects').notFound, { status: 404 });
   return {
     projectId: project.id,
     projectName: project.name,
@@ -62,6 +65,7 @@ const CLOSED = { open: false, item: null };
 
 /** "Tahapan" tab: ordered phases with task progress, and the milestones between them. */
 export default function ProjectPhasesPage({ loaderData }: Route.ComponentProps) {
+  const { plan: PLAN_COPY } = useT('projectPlan');
   const { projectId, canManage, today } = loaderData;
   const plan = useQuery({
     queryKey: planKey(projectId),

@@ -11,8 +11,8 @@ import { StatusBadge } from '~/components/pm/StatusBadge';
 import { DateText } from '~/components/ui/DateText';
 import { AvatarStack } from '~/components/ui/MemberAvatar';
 import './project-click.css';
-import { HEADER_COPY, LABEL_LEAD, LIST_COPY } from './projects.copy';
-import { isReadyToClose, READY_COPY, READY_LABEL } from './ready-to-close';
+import { useLocale, useT } from '~/i18n';
+import { isReadyToClose, readyLabel } from './ready-to-close';
 
 /** Class names of `project-click.css`: the row/card is the click area, the name link stretches over it. */
 export const CLICK_ROW = 'mk-click-row';
@@ -29,6 +29,9 @@ type ConditionInput = Pick<ProjectListItem, 'condition' | 'status' | 'progress'>
  * project whose every task is done reads "Siap ditutup" with the hint to mark it Selesai (H-I5).
  */
 export function ConditionCell({ project }: { project: ConditionInput }) {
+  const { list: LIST_COPY } = useT('projects');
+  const { ready: READY_COPY } = useT('projectParts');
+  const READY_LABEL = readyLabel(useLocale());
   if (isReadyToClose(project)) {
     return (
       <Stack gap={4} align="flex-start">
@@ -61,6 +64,7 @@ export function ConditionCell({ project }: { project: ConditionInput }) {
 
 /** Due date with "n hari lagi" / "terlambat n hari"; finished projects are never late. */
 export function DueCell({ project, today }: { project: ProjectListItem; today: IsoDate }) {
+  const { header: HEADER_COPY } = useT('projects');
   if (!project.dueDate) return <Text size="sm">{HEADER_COPY.noDue}</Text>;
   const settled = project.status === 'completed' || project.status === 'canceled';
   return <DateText value={project.dueDate} mode="due" today={today} settled={settled} />;
@@ -68,6 +72,7 @@ export function DueCell({ project, today }: { project: ProjectListItem; today: I
 
 /** The list DTO carries the Lead only (no member list), so the avatar column shows that person. */
 export function LeadCell({ project }: { project: ProjectListItem }) {
+  const { header: HEADER_COPY } = useT('projects');
   if (!project.lead) {
     return (
       <Text size="sm" c="dimmed">
@@ -104,6 +109,7 @@ type Props = { project: ProjectListItem; today: IsoDate };
 
 /** Card body: name and status first, then condition, progress and dates, the action last. */
 export function ProjectCard({ project, today }: Props) {
+  const { header: HEADER_COPY, lead: LABEL_LEAD, list: LIST_COPY } = useT('projects');
   return (
     <Stack gap="sm">
       <Stack gap="xs" miw={0}>

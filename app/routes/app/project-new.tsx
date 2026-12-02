@@ -15,16 +15,16 @@ import { useProjectListHref } from '~/components/projects/list-return';
 import { projectHref } from '~/components/projects/ProjectCard';
 import { ProjectCreateChooser } from '~/components/projects/ProjectCreateChooser';
 import { fieldErrors, ProjectForm } from '~/components/projects/ProjectForm';
-import { CHOOSER_COPY } from '~/components/projects/project-chooser.copy';
-import { FORM_COPY } from '~/components/projects/projects.copy';
 import { useProjectActions } from '~/components/projects/useProjectActions';
 import { PageContainer } from '~/components/ui/PageContainer';
 import { PageHeader } from '~/components/ui/PageHeader';
+import { metaMessages, useT } from '~/i18n';
 import { createModeOf, PROJECT_CHOOSER_PATH } from '~/lib/project-create-mode';
 import type { Route } from './+types/project-new';
 
-export function meta() {
-  return [{ title: 'Proyek Baru — Simple PM' }];
+export function meta({ matches }: Route.MetaArgs) {
+  const t = metaMessages('projects', matches).meta;
+  return [{ title: `${t.create} — Simple PM` }];
 }
 
 export async function loader({ request }: Route.LoaderArgs) {
@@ -42,6 +42,8 @@ export async function loader({ request }: Route.LoaderArgs) {
 }
 
 export default function ProjectNewPage({ loaderData }: Route.ComponentProps) {
+  const { chooser: CHOOSER_COPY } = useT('projectParts');
+  const { form: FORM_COPY } = useT('projects');
   const { create } = useProjectActions();
   const navigate = useNavigate();
   const [search] = useSearchParams();

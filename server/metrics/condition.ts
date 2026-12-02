@@ -96,16 +96,35 @@ export function computeCondition<O extends ConditionOverride = ConditionOverride
   };
 }
 
-/** One-line Indonesian text for a reason, e.g. "1 tugas penting terlambat". */
-export function formatConditionReason(r: ConditionReason): string {
+/** Wording of the four reasons in one language; this file stays pure, so the caller passes another language in. */
+interface ConditionReasonTexts {
+  readonly pastDue: (days: number) => string;
+  readonly importantOverdue: (count: number) => string;
+  readonly milestoneOverdue: (count: number) => string;
+  readonly overdueRatio: (late: number, active: number) => string;
+}
+
+/** Indonesian wording, the default; `projectParts.conditionReason` holds the same lines and the English ones. */
+const CONDITION_REASON_TEXTS: ConditionReasonTexts = {
+  pastDue: (days) => `tenggat lewat ${days} hari`,
+  importantOverdue: (count) => `${count} tugas penting terlambat`,
+  milestoneOverdue: (count) => `${count} milestone terlewat`,
+  overdueRatio: (late, active) => `${late} dari ${active} tugas aktif terlambat`,
+};
+
+/** One-line text for a reason, e.g. "1 tugas penting terlambat" (Indonesian unless `texts` says otherwise). */
+export function formatConditionReason(
+  r: ConditionReason,
+  texts: ConditionReasonTexts = CONDITION_REASON_TEXTS,
+): string {
   switch (r.code) {
     case 'PAST_DUE':
-      return `tenggat lewat ${r.days} hari`;
+      return texts.pastDue(r.days);
     case 'IMPORTANT_OVERDUE':
-      return `${r.count} tugas penting terlambat`;
+      return texts.importantOverdue(r.count);
     case 'MILESTONE_OVERDUE':
-      return `${r.count} milestone terlewat`;
+      return texts.milestoneOverdue(r.count);
     case 'OVERDUE_RATIO':
-      return `${r.late} dari ${r.active} tugas aktif terlambat`;
+      return texts.overdueRatio(r.late, r.active);
   }
 }

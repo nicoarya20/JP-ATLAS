@@ -1,9 +1,11 @@
 /**
  * Wire shape and sentences of the project activity feed (S5a-03). Pure and browser-safe (no DB
- * import). The sentence is built here, in Indonesian, so the Summary card, the API and a future
+ * import). The sentence is built here, in the request language (Indonesian by default), so the Summary card, the API and a future
  * mobile client all read the same words. An action nobody taught this file about still gets a safe
  * generic sentence: history written by a newer version must never break an older reader.
  */
+import { NAMESPACES } from '../../app/i18n/registry';
+import { DEFAULT_LOCALE, type Locale } from '../locale';
 import type { ProjectCondition, ProjectMemberRole, ProjectStatus } from '../pm/enums';
 
 export type ActivityItemDto = {
@@ -15,7 +17,7 @@ export type ActivityItemDto = {
   /** Ready-to-show sentence, e.g. "Nico memperpanjang tenggat 15 Okt → 31 Okt". */
   text: string;
   actorId: string | null;
-  /** Name as shown; "<name> (akun dihapus)" once the account is gone, null when no name was ever kept. */
+  /** Name as shown; "<name> (akun dihapus)" / "(deleted account)" once the account is gone, null when no name was ever kept. */
   actorName: string | null;
   /** The task a `task` row is about, for a link; null on a `project` row. */
   taskNumber: number | null;
@@ -31,29 +33,19 @@ export type ActivityRow = {
   createdAt: Date;
 };
 
-// Same words as `app/lib/pm-labels.ts` and `projects.copy.ts`; copied because those files import icons.
-const STATUS_LABEL: Record<ProjectStatus, string> = {
-  draft: 'Draf',
-  active: 'Berjalan',
-  on_hold: 'Ditunda',
-  completed: 'Selesai',
-  canceled: 'Dibatalkan',
-};
-const CONDITION_LABEL: Record<ProjectCondition, string> = {
-  on_track: 'Lancar',
-  at_risk: 'Perlu perhatian',
-  off_track: 'Terlambat',
-};
-const ROLE_LABEL: Record<ProjectMemberRole, string> = {
-  manager: 'Pengelola',
-  member: 'Anggota',
-  viewer: 'Pemantau',
-};
-const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+/** The sentence vocabulary of one language: the project dictionaries, the same words the screens use. */
+function words(locale: Locale) {
+  const common = NAMESPACES.common[locale];
+  return {
+    t: NAMESPACES.projectParts[locale].activityText,
+    status: common.projectStatus as Record<ProjectStatus, string>,
+    condition: common.condition as Record<ProjectCondition, string>,
+    role: NAMESPACES.projects[locale].memberRole as Record<ProjectMemberRole, string>,
+  };
+}
 
-export const SOMEONE = 'Seseorang';
-const SOMEONE_ELSE = 'seorang anggota';
-const DELETED_SUFFIX = '(akun dihapus)';
+/** The actor's name when none was kept, in Indonesian, for callers that do not know the language. */
+export const SOMEONE = NAMESPACES.projectParts.id.activityText.someone;
 
 const text = (payload: unknown, key: string): string | undefined => {
   const v =
@@ -63,18 +55,28 @@ const text = (payload: unknown, key: string): string | undefined => {
 const pick = <T extends string>(map: Record<T, string>, v: string | undefined) =>
   v && v in map ? map[v as T] : undefined;
 
-/** `2026-10-15` to `15 Okt`, with the year only when `withYear` says the two dates differ in year. */
-function shortDate(iso: string | undefined, withYear: boolean): string {
+/** `2026-10-15` to `15 Okt` / `15 Oct`, with the year only when `withYear` says the two dates differ in year. */
+function shortDate(iso: string | undefined, withYear: boolean, locale: Locale): string {
   const m = iso ? /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso) : null;
-  const month = m ? MONTHS[Number(m[2]) - 1] : undefined;
-  if (!m || !month) return iso ?? '?';
-  return `${Number(m[3])} ${month}${withYear ? ` ${m[1]}` : ''}`;
+  const month = m ? Number(m[2]) : 0;
+  if (!m || month < 1 || month > 12) return iso ?? '?';
+  return NAMESPACES.projectParts[locale].activityText.shortDate(
+    Number(m[3]),
+    month - 1,
+    withYear ? (m[1] ?? null) : null,
+  );
 }
 
 /** Display name of whoever acted; keeps the stored name once the account is deleted. */
-export function actorLabel(actorId: string | null, actorName: string | null): string | null {
+export function actorLabel(
+  actorId: string | null,
+  actorName: string | null,
+  locale: Locale = DEFAULT_LOCALE,
+): string | null {
   if (!actorName) return null;
-  return actorId ? actorName : `${actorName} ${DELETED_SUFFIX}`;
+  return actorId
+    ? actorName
+    : `${actorName} ${NAMESPACES.projectParts[locale].activityText.deletedSuffix}`;
 }
 
 /** Account ids a sentence of this activity names besides the actor; the query resolves them in one lookup. */
@@ -84,75 +86,70 @@ export function mentionedUserIds(action: string, payload: unknown): string[] {
   return id ? [id] : [];
 }
 
-// What the plan actions do to "fase X" / "milestone X"; the suffix after the dot picks the sentence.
-const PLAN_SENTENCES: Record<string, (what: string) => string> = {
-  created: (w) => `menambahkan ${w}`,
-  added: (w) => `menambahkan ${w}`,
-  updated: (w) => `mengubah ${w}`,
-  moved: (w) => `memindahkan ${w}`,
-  reordered: (w) => `mengurutkan ulang ${w}`,
-  deleted: (w) => `menghapus ${w}`,
-  removed: (w) => `menghapus ${w}`,
-  started: (w) => `memulai ${w}`,
-  finished: (w) => `menyelesaikan ${w}`,
-  reached: (w) => `menandai ${w} sudah tercapai`,
-  unreached: (w) => `membatalkan tanda tercapai pada ${w}`,
-};
-
 /** `phase.*` and `milestone.*`: the sentence comes from the suffix, the noun from the prefix. */
-function describePlan(kind: 'phase' | 'milestone', op: string, payload: unknown): string {
+function describePlan(
+  kind: 'phase' | 'milestone',
+  op: string,
+  payload: unknown,
+  locale: Locale,
+): string {
+  const t = NAMESPACES.projectParts[locale].activityText;
   const name = text(payload, 'name') ?? text(payload, 'title');
-  const what = `${kind === 'phase' ? 'fase' : 'milestone'}${name ? ` ${name}` : ''}`;
-  const say = PLAN_SENTENCES[op] ?? ((w: string) => `mengubah ${w}`);
+  const what = `${t[kind]}${name ? ` ${name}` : ''}`;
+  const say = (t.plan as Record<string, (w: string) => string>)[op] ?? t.plan.updated;
   return say(what);
 }
 
 /** The part of the sentence after the actor's name. */
-function predicate(action: string, payload: unknown, names: ReadonlyMap<string, string>): string {
-  const who = (key: string) => names.get(text(payload, key) ?? '') ?? SOMEONE_ELSE;
+function predicate(
+  action: string,
+  payload: unknown,
+  names: ReadonlyMap<string, string>,
+  locale: Locale,
+): string {
+  const { t, status, condition, role: roles } = words(locale);
+  const who = (key: string) => names.get(text(payload, key) ?? '') ?? t.someoneElse;
   switch (action) {
     case 'created':
-      return 'membuat proyek ini';
+      return t.created;
     case 'updated':
-      return 'mengubah keterangan proyek';
+      return t.updated;
     case 'status_changed': {
-      const next = pick(STATUS_LABEL, text(payload, 'to'));
-      return next ? `mengubah status proyek menjadi ${next}` : 'mengubah status proyek';
+      const next = pick(status, text(payload, 'to'));
+      return next ? t.statusChangedTo(next) : t.statusChanged;
     }
     case 'lead_changed':
-      return `menjadikan ${who('to')} sebagai Pengelola utama`;
+      return t.leadChanged(who('to'));
     case 'trashed':
-      return 'memindahkan proyek ke Sampah';
+      return t.trashed;
     case 'restored':
-      return 'memulihkan proyek dari Sampah';
+      return t.restored;
     case 'member_added': {
-      const role = pick(ROLE_LABEL, text(payload, 'role'));
-      return `menambahkan ${who('userId')} ke proyek${role ? ` sebagai ${role}` : ''}`;
+      const role = pick(roles, text(payload, 'role'));
+      return role ? t.memberAddedAs(who('userId'), role) : t.memberAdded(who('userId'));
     }
     case 'member_role_changed': {
-      const role = pick(ROLE_LABEL, text(payload, 'to'));
-      return `mengubah peran ${who('userId')}${role ? ` menjadi ${role}` : ''}`;
+      const role = pick(roles, text(payload, 'to'));
+      return role ? t.memberRoleChangedTo(who('userId'), role) : t.memberRoleChanged(who('userId'));
     }
     case 'member_removed':
-      return `mengeluarkan ${who('userId')} dari proyek`;
+      return t.memberRemoved(who('userId'));
     case 'deadline.extended': {
       const [from, to] = [text(payload, 'from'), text(payload, 'to')];
       const withYear = from?.slice(0, 4) !== to?.slice(0, 4);
-      return `memperpanjang tenggat ${shortDate(from, withYear)} → ${shortDate(to, withYear)}`;
+      return t.deadlineExtended(shortDate(from, withYear, locale), shortDate(to, withYear, locale));
     }
     case 'condition.overridden': {
-      const level = pick(CONDITION_LABEL, text(payload, 'condition'));
-      return level
-        ? `mengatur kondisi proyek secara manual menjadi ${level}`
-        : 'mengatur kondisi proyek secara manual';
+      const level = pick(condition, text(payload, 'condition'));
+      return level ? t.conditionOverriddenTo(level) : t.conditionOverridden;
     }
     case 'condition.override_cleared':
-      return 'menghapus kondisi manual proyek';
+      return t.conditionCleared;
     default: {
       const [kind, ...rest] = action.split('.');
       if (kind === 'phase' || kind === 'milestone')
-        return describePlan(kind, rest.join('.'), payload);
-      return 'mengubah proyek';
+        return describePlan(kind, rest.join('.'), payload, locale);
+      return t.changedProject;
     }
   }
 }
@@ -163,20 +160,23 @@ export function describeActivity(
   payload: unknown,
   actor: string | null,
   names: ReadonlyMap<string, string> = new Map(),
+  locale: Locale = DEFAULT_LOCALE,
 ): string {
-  return `${actor ?? SOMEONE} ${predicate(action, payload, names)}`;
+  const someone = NAMESPACES.projectParts[locale].activityText.someone;
+  return `${actor ?? someone} ${predicate(action, payload, names, locale)}`;
 }
 
 export function toActivityItem(
   row: ActivityRow,
   names: ReadonlyMap<string, string>,
+  locale: Locale = DEFAULT_LOCALE,
 ): ActivityItemDto {
-  const actorName = actorLabel(row.actorId, row.actorName);
+  const actorName = actorLabel(row.actorId, row.actorName, locale);
   return {
     id: row.id,
     source: 'project',
     action: row.action,
-    text: describeActivity(row.action, row.payload, actorName, names),
+    text: describeActivity(row.action, row.payload, actorName, names, locale),
     actorId: row.actorId,
     actorName,
     taskNumber: null,

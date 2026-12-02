@@ -2,7 +2,7 @@
 import { Alert, Button, Group, Stack, Text } from '@mantine/core';
 import { FiHelpCircle } from 'react-icons/fi';
 import { WRAP_ANYWHERE } from '~/components/pm/text-wrap';
-import { STORY_COPY as COPY } from './story-create.copy';
+import { useT } from '~/i18n';
 
 type Props = {
   question: string;
@@ -12,6 +12,7 @@ type Props = {
 
 /** Alert above the story box with the question, a hint to add detail, and the plain-form way out. */
 export function StoryQuestion({ question, onFallback }: Props) {
+  const { story: COPY } = useT('projectCreate');
   return (
     <Alert
       color="atlas"

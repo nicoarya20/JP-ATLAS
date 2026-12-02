@@ -1,16 +1,13 @@
 /**
  * Error codes of the deadline and condition-override writes (S5a-03). They live here, not in
  * `pm/errors.ts`, so this slice adds no lines to the shared catalog other S5a slices also edit.
- * Pure and browser-safe; every message is Indonesian and says what to do next.
+ * Pure and browser-safe; every message says what to do next, in the language of the request.
  */
+import { NAMESPACES } from '../../app/i18n/registry';
+import { DEFAULT_LOCALE, type Locale } from '../locale';
 
-export const DEADLINE_ERRORS = {
-  NOT_LATER: 'Tenggat baru harus lebih lambat dari tenggat sekarang. Pilih tanggal setelahnya.',
-  NO_DEADLINE: 'Proyek ini belum punya tenggat. Isi tenggatnya lewat ubah proyek dulu.',
-  PROJECT_CLOSED:
-    'Proyek yang sudah selesai atau dibatalkan tidak bisa diperpanjang. Ubah statusnya dulu.',
-  NOT_ACTIVE: 'Kondisi manual hanya bisa dipasang pada proyek yang sedang berjalan.',
-} as const;
+/** The Indonesian texts; the same dictionary holds the English ones (see `deadlineError`). */
+export const DEADLINE_ERRORS = NAMESPACES.projectParts.id.deadlineServer;
 
 export type DeadlineCode = keyof typeof DEADLINE_ERRORS;
 
@@ -19,4 +16,9 @@ export const DEADLINE_HTTP = 422;
 
 export function isDeadlineCode(code: string): code is DeadlineCode {
   return code in DEADLINE_ERRORS;
+}
+
+/** The message of a deadline code in `locale`. */
+export function deadlineError(code: DeadlineCode, locale: Locale = DEFAULT_LOCALE): string {
+  return NAMESPACES.projectParts[locale].deadlineServer[code];
 }

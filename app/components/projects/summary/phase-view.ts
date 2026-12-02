@@ -2,7 +2,8 @@
 import type { IsoDate } from '@server/metrics/types';
 import type { MilestoneDto, PhaseDto } from '@server/project/project-plan.dto';
 import { describeDue } from '~/components/ui/DateText';
-import { NEXT_PHASE_COPY } from './summary.copy';
+import { NAMESPACES } from '~/i18n/registry';
+import { DEFAULT_LOCALE, type Locale } from '~/i18n/types';
 
 const PERCENT_FULL = 100;
 /** The highest share shown while a phase still has open tasks, as the project progress rule does. */
@@ -17,12 +18,21 @@ export function phasePercent(phase: Pick<PhaseDto, 'taskCount' | 'doneCount'>): 
 }
 
 /** "20 Okt 2026 · 13 hari lagi" and whether it is already late, for the next milestone. */
-export function milestoneWhen(milestone: Pick<MilestoneDto, 'dueDate'>, today: IsoDate) {
-  return describeDue(milestone.dueDate as IsoDate, today);
+export function milestoneWhen(
+  milestone: Pick<MilestoneDto, 'dueDate'>,
+  today: IsoDate,
+  locale: Locale = DEFAULT_LOCALE,
+) {
+  return describeDue(milestone.dueDate as IsoDate, today, locale);
 }
 
 /** What the card says about the running phase: its name and progress, or why there is none. */
-export function currentPhaseLine(phases: readonly PhaseDto[], current: PhaseDto | null): string {
+export function currentPhaseLine(
+  phases: readonly PhaseDto[],
+  current: PhaseDto | null,
+  locale: Locale = DEFAULT_LOCALE,
+): string {
+  const NEXT_PHASE_COPY = NAMESPACES.projectSummary[locale].nextPhase;
   if (current) return NEXT_PHASE_COPY.now(current.name, phasePercent(current));
   return phases.every((p) => p.status === 'done')
     ? NEXT_PHASE_COPY.allDone

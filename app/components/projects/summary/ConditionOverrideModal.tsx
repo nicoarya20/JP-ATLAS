@@ -6,18 +6,20 @@ import type { IsoDate } from '@server/metrics/types';
 import type { ProjectCondition } from '@server/pm/enums';
 import { OVERRIDE_REASON_MAX } from '@server/project/project.limits';
 import { useState } from 'react';
+import { getActiveLocale, useLocale, useT } from '~/i18n';
+import { NAMESPACES } from '~/i18n/registry';
 import { describeApiError } from '~/lib/http';
-import { CONDITION_LABELS } from '~/lib/pm-labels';
+import { usePmLabels } from '~/lib/pm-labels';
 import { setConditionOverride } from '~/lib/project-deadline-api';
 import { useApiMutation } from '~/lib/use-api-mutation';
 import {
   EMPTY_OVERRIDE,
+  OVERRIDE_CONDITIONS,
   type OverrideValues,
   overrideBlocker,
   overrideReasonLength,
   toOverrideInput,
 } from './condition-override';
-import { OVERRIDE_CONDITIONS, OVERRIDE_COPY } from './summary.copy';
 import { useRefreshProject } from './useRefreshProject';
 
 const DATE_FORMAT = 'D MMMM YYYY';
@@ -34,7 +36,7 @@ type ViewProps = {
 };
 
 function ConditionChoice({ condition }: { condition: ProjectCondition }) {
-  const { label, icon: Icon } = CONDITION_LABELS[condition];
+  const { label, icon: Icon } = usePmLabels().condition[condition];
   return (
     <Group gap="xs" wrap="nowrap" component="span" miw={0}>
       <Icon size="1.25em" aria-hidden />
@@ -45,6 +47,7 @@ function ConditionChoice({ condition }: { condition: ProjectCondition }) {
 
 /** The dialog body without state, so it renders the same in tests and in the app. */
 export function ConditionOverrideView(p: ViewProps) {
+  const { override: OVERRIDE_COPY } = useT('projectSummary');
   const { values, blocker } = p;
   const used = overrideReasonLength(values.reason);
   return (
@@ -112,6 +115,8 @@ export function ConditionOverrideView(p: ViewProps) {
 type FormProps = { projectId: string; today: IsoDate; onClose: () => void };
 
 function ConditionOverrideForm({ projectId, today, onClose }: FormProps) {
+  const { override: OVERRIDE_COPY } = useT('projectSummary');
+  const locale = useLocale();
   const [values, setValues] = useState<OverrideValues>(EMPTY_OVERRIDE);
   const [error, setError] = useState<string | null>(null);
   const refresh = useRefreshProject();
@@ -126,7 +131,7 @@ function ConditionOverrideForm({ projectId, today, onClose }: FormProps) {
     },
     onError: (err) => setError(describeApiError(err)),
   });
-  const input = toOverrideInput(values, today);
+  const input = toOverrideInput(values, today, locale);
   return (
     <ConditionOverrideView
       today={today}
@@ -135,7 +140,7 @@ function ConditionOverrideForm({ projectId, today, onClose }: FormProps) {
         setError(null);
         setValues((v) => ({ ...v, ...patch }));
       }}
-      blocker={overrideBlocker(values, today)}
+      blocker={overrideBlocker(values, today, locale)}
       error={error}
       loading={save.loading}
       onSubmit={() => input && void save.run(input)}
@@ -147,7 +152,7 @@ function ConditionOverrideForm({ projectId, today, onClose }: FormProps) {
 /** Opens the dialog for one project; `today` is the server's day, so the end-day picker never starts in the past. */
 export function openConditionOverrideModal(target: { projectId: string; today: IsoDate }) {
   const id = modals.open({
-    title: OVERRIDE_COPY.title,
+    title: NAMESPACES.projectSummary[getActiveLocale()].override.title,
     children: <ConditionOverrideForm {...target} onClose={() => modals.close(id)} />,
   });
   return id;

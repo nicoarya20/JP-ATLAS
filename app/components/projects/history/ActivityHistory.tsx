@@ -7,13 +7,17 @@ import { DateText } from '~/components/ui/DateText';
 import { EmptyState } from '~/components/ui/EmptyState';
 import { MemberAvatar } from '~/components/ui/MemberAvatar';
 import { type ResponsiveColumn, ResponsiveTable } from '~/components/ui/ResponsiveTable';
-import { HISTORY_COPY } from './history.copy';
+import { type NamespaceMessages, useT } from '~/i18n';
+
+type HistoryCopy = NamespaceMessages<'projectParts'>['history'];
+
 import { HISTORY_SLUGS, type HistorySlug, historyHref } from './history-kind';
 
-const actorOf = (item: ActivityItemDto) => item.actorName ?? HISTORY_COPY.unknownActor;
+const actorOf = (item: ActivityItemDto, unknown: string) => item.actorName ?? unknown;
 
 /** The sentence; a task row (H-I3) links to its task, which re-checks access on open. */
 function What({ item }: { item: ActivityItemDto }) {
+  const { history: HISTORY_COPY } = useT('projectParts');
   if (item.source !== 'task' || item.taskNumber === null) return <Text size="sm">{item.text}</Text>;
   return (
     <Anchor
@@ -28,32 +32,35 @@ function What({ item }: { item: ActivityItemDto }) {
   );
 }
 
-const COLUMNS: ResponsiveColumn<ActivityItemDto>[] = [
-  { key: 'what', header: HISTORY_COPY.colWhat, cell: (item) => <What item={item} /> },
-  {
-    key: 'who',
-    header: HISTORY_COPY.colWho,
-    cell: (item) => (
-      <Group gap="xs" wrap="nowrap" miw={0}>
-        <MemberAvatar name={actorOf(item)} />
-        <Text size="sm" truncate miw={0}>
-          {actorOf(item)}
-        </Text>
-      </Group>
-    ),
-  },
-  {
-    key: 'when',
-    header: HISTORY_COPY.colWhen,
-    cell: (item) => <DateText value={item.createdAt} mode="datetime" />,
-  },
-];
+function columnsOf(HISTORY_COPY: HistoryCopy): ResponsiveColumn<ActivityItemDto>[] {
+  return [
+    { key: 'what', header: HISTORY_COPY.colWhat, cell: (item) => <What item={item} /> },
+    {
+      key: 'who',
+      header: HISTORY_COPY.colWho,
+      cell: (item) => (
+        <Group gap="xs" wrap="nowrap" miw={0}>
+          <MemberAvatar name={actorOf(item, HISTORY_COPY.unknownActor)} />
+          <Text size="sm" truncate miw={0}>
+            {actorOf(item, HISTORY_COPY.unknownActor)}
+          </Text>
+        </Group>
+      ),
+    },
+    {
+      key: 'when',
+      header: HISTORY_COPY.colWhen,
+      cell: (item) => <DateText value={item.createdAt} mode="datetime" />,
+    },
+  ];
+}
 
 /** Phone layout of one row: who, what, then when. */
 function HistoryCard({ item }: { item: ActivityItemDto }) {
+  const { history: HISTORY_COPY } = useT('projectParts');
   return (
     <Group gap="sm" wrap="nowrap" align="flex-start">
-      <MemberAvatar name={actorOf(item)} />
+      <MemberAvatar name={actorOf(item, HISTORY_COPY.unknownActor)} />
       <Stack gap={4} miw={0} flex={1}>
         <What item={item} />
         <DateText value={item.createdAt} mode="datetime" />
@@ -75,6 +82,7 @@ type Props = {
 
 /** The page body without the query, so tests can render every state. */
 export function ActivityHistory(props: Props) {
+  const { history: HISTORY_COPY } = useT('projectParts');
   const { projectId, slug, onSlug, items, hasMore, loadingMore, failed, onMore } = props;
   const filtered = slug !== 'semua';
   return (
@@ -99,7 +107,7 @@ export function ActivityHistory(props: Props) {
         </Chip.Group>
       </Group>
       <ResponsiveTable
-        columns={COLUMNS}
+        columns={columnsOf(HISTORY_COPY)}
         rows={[...items]}
         getRowKey={(item) => item.id}
         renderCard={(item) => <HistoryCard item={item} />}

@@ -3,7 +3,7 @@ import { Button, Stack, Text } from '@mantine/core';
 import type { IsoDate } from '@server/metrics/types';
 import type { ProjectListItem } from '@server/project/project.dto';
 import type { ReactNode } from 'react';
-import { LIST_COPY } from './projects.copy';
+import { useT } from '~/i18n';
 
 /** Props every view of the project list takes: the loaded items plus the paging state. */
 export type ProjectViewProps = {
@@ -22,6 +22,7 @@ type Props = Pick<ProjectViewProps, 'total' | 'hasMore' | 'loadingMore' | 'onMor
 };
 
 export function ProjectMore({ shown, total, hasMore, loadingMore, onMore }: Props) {
+  const { list: LIST_COPY } = useT('projects');
   if (shown === 0) return null;
   return (
     <Stack gap="xs" align="center">

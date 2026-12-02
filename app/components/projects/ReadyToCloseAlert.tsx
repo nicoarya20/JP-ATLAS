@@ -3,12 +3,13 @@ import { Alert, Button, Group, Text } from '@mantine/core';
 import type { ProjectDetail } from '@server/project/project.dto';
 import { FiCheckCircle } from 'react-icons/fi';
 import { confirmAction } from '~/components/ui/confirmAction';
-import { READY_COPY } from './ready-to-close';
+import { useT } from '~/i18n';
 import { useProjectActions } from './useProjectActions';
 
 type Props = { project: Pick<ProjectDetail, 'id' | 'name' | 'can'> };
 
 export function ReadyToCloseAlert({ project }: Props) {
+  const { ready: READY_COPY } = useT('projectParts');
   const { setStatus } = useProjectActions();
   // T2: a status change is reversible but moves the project out of every "Berjalan" view.
   const ask = () =>

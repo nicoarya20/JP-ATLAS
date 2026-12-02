@@ -1,8 +1,9 @@
 /** TD-01 wording: the T2 dialogs state how many open tasks a change releases, and the task history says why. */
 import { describe, expect, it } from 'bun:test';
-import { releaseNote, withReleaseNote } from '../../app/components/projects/members.copy';
+import { withReleaseNote } from '../../app/components/projects/member-roles';
 import { CONFIRM_COPY } from '../../app/components/projects/projects.copy';
 import { activityDetail } from '../../app/components/tasks/task-timeline';
+import { projectMembersId } from '../../app/i18n/projectMembers.id';
 import type { TimelineEntry } from '../../app/lib/tasks-api';
 import { releasesTasks } from '../../server/project/member-release.rules';
 
@@ -30,22 +31,26 @@ describe('releasesTasks', () => {
   });
 });
 
+const RELEASE = projectMembersId.release;
+
 describe('T2 dialog bodies', () => {
   it('states the number of open tasks the removal releases', () => {
-    expect(withReleaseNote(CONFIRM_COPY.removeBody, 3)).toBe(
+    expect(withReleaseNote(RELEASE, CONFIRM_COPY.removeBody, 3)).toBe(
       'Ia tidak bisa lagi melihat proyek ini. 3 tugas terbuka akan dilepas dari pengerjanya.',
     );
   });
 
   it('says nothing extra for zero tasks or a change that releases none', () => {
-    expect(withReleaseNote(CONFIRM_COPY.removeBody, 0)).toBe(CONFIRM_COPY.removeBody);
+    expect(withReleaseNote(RELEASE, CONFIRM_COPY.removeBody, 0)).toBe(CONFIRM_COPY.removeBody);
     const body = CONFIRM_COPY.roleBody('Anggota');
-    expect(withReleaseNote(body, undefined)).toBe(body);
+    expect(withReleaseNote(RELEASE, body, undefined)).toBe(body);
   });
 
   it('still warns without a number when the count could not be loaded', () => {
-    expect(releaseNote(null)).toBe('Tugas terbukanya di proyek ini akan dilepas dari pengerjanya.');
-    expect(withReleaseNote(CONFIRM_COPY.roleBody('Pemantau'), null)).toContain(
+    expect(withReleaseNote(RELEASE, '', null)).toBe(
+      'Tugas terbukanya di proyek ini akan dilepas dari pengerjanya.',
+    );
+    expect(withReleaseNote(RELEASE, CONFIRM_COPY.roleBody('Pemantau'), null)).toContain(
       'akan dilepas dari pengerjanya',
     );
   });

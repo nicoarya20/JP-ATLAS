@@ -7,27 +7,23 @@ import { EXTENSION_REASON_CATEGORIES, type ExtensionReasonCategory } from '@serv
 import { EXTENSION_REASON_MAX } from '@server/project/project.limits';
 import { useState } from 'react';
 import { formatCalendarDate } from '~/components/ui/DateText';
+import { getActiveLocale, useLocale, useT } from '~/i18n';
+import { NAMESPACES } from '~/i18n/registry';
 import { describeApiError } from '~/lib/http';
 import { extendProjectDeadline } from '~/lib/project-deadline-api';
 import { useApiMutation } from '~/lib/use-api-mutation';
 import { quickDueDate } from '../QuickDates';
 import {
   EMPTY_EXTEND,
-  EXTEND_QUICK,
   type ExtendValues,
   extendBlocker,
+  extendQuick,
   reasonLength,
   toExtendInput,
 } from './extend-deadline';
-import { EXTEND_CATEGORY_LABELS, EXTEND_COPY } from './summary.copy';
 import { useRefreshProject } from './useRefreshProject';
 
 const DATE_FORMAT = 'D MMMM YYYY';
-const CATEGORY_OPTIONS = EXTENSION_REASON_CATEGORIES.map((value) => ({
-  value,
-  label: EXTEND_CATEGORY_LABELS[value],
-}));
-
 type ViewProps = {
   currentDue: IsoDate;
   values: ExtendValues;
@@ -43,6 +39,12 @@ type ViewProps = {
 
 /** The dialog body without state, so it renders the same in tests and in the app. */
 export function ExtendDeadlineView(p: ViewProps) {
+  const { extend: EXTEND_COPY, extendCategory: EXTEND_CATEGORY_LABELS } = useT('projectSummary');
+  const locale = useLocale();
+  const CATEGORY_OPTIONS = EXTENSION_REASON_CATEGORIES.map((value) => ({
+    value,
+    label: EXTEND_CATEGORY_LABELS[value],
+  }));
   const { values, currentDue, blocker } = p;
   const used = reasonLength(values.reason);
   return (
@@ -50,7 +52,7 @@ export function ExtendDeadlineView(p: ViewProps) {
       <Text size="sm">
         {`${EXTEND_COPY.current}: `}
         <Text span fw={600}>
-          {formatCalendarDate(currentDue)}
+          {formatCalendarDate(currentDue, locale)}
         </Text>
       </Text>
       <DateInput
@@ -67,7 +69,7 @@ export function ExtendDeadlineView(p: ViewProps) {
           {EXTEND_COPY.quickLabel}
         </Text>
         <Group gap="xs" wrap="wrap" role="group" aria-labelledby="extend-quick-label">
-          {EXTEND_QUICK.map(({ range, label }) => (
+          {extendQuick(locale).map(({ range, label }) => (
             <Button
               key={range}
               variant="default"
@@ -128,13 +130,15 @@ export function ExtendDeadlineView(p: ViewProps) {
 type FormProps = { projectId: string; currentDue: IsoDate; onClose: () => void };
 
 function ExtendDeadlineForm({ projectId, currentDue, onClose }: FormProps) {
+  const { extend: EXTEND_COPY } = useT('projectSummary');
+  const locale = useLocale();
   const [values, setValues] = useState<ExtendValues>(EMPTY_EXTEND);
   const [error, setError] = useState<string | null>(null);
   const refresh = useRefreshProject();
   const extend = useApiMutation({
     mutationFn: (input: NonNullable<ReturnType<typeof toExtendInput>>) =>
       extendProjectDeadline(projectId, input),
-    successMessage: (_d, input) => EXTEND_COPY.saved(formatCalendarDate(input.newDueDate)),
+    successMessage: (_d, input) => EXTEND_COPY.saved(formatCalendarDate(input.newDueDate, locale)),
     errorTitle: EXTEND_COPY.failed,
     onSuccess: async () => {
       await refresh();
@@ -142,8 +146,8 @@ function ExtendDeadlineForm({ projectId, currentDue, onClose }: FormProps) {
     },
     onError: (err) => setError(describeApiError(err)),
   });
-  const blocker = extendBlocker(values, currentDue);
-  const input = toExtendInput(values, currentDue);
+  const blocker = extendBlocker(values, currentDue, locale);
+  const input = toExtendInput(values, currentDue, locale);
   return (
     <ExtendDeadlineView
       currentDue={currentDue}
@@ -164,7 +168,7 @@ function ExtendDeadlineForm({ projectId, currentDue, onClose }: FormProps) {
 /** Opens the dialog for one project; `currentDue` is the due date the page shows now. */
 export function openExtendDeadlineModal(target: { projectId: string; currentDue: IsoDate }) {
   const id = modals.open({
-    title: EXTEND_COPY.title,
+    title: NAMESPACES.projectSummary[getActiveLocale()].extend.title,
     children: <ExtendDeadlineForm {...target} onClose={() => modals.close(id)} />,
   });
   return id;

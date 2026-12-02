@@ -6,9 +6,9 @@ import { FiFlag, FiLayers } from 'react-icons/fi';
 import { Link } from 'react-router';
 import { WRAP_ANYWHERE } from '~/components/pm/text-wrap';
 import { EmptyState } from '~/components/ui/EmptyState';
+import { useLocale, useT } from '~/i18n';
 import { PhaseStepper } from './PhaseStepper';
 import { currentPhaseLine, milestoneWhen, phasePercent } from './phase-view';
-import { NEXT_PHASE_COPY } from './summary.copy';
 
 type Props = {
   projectId: string;
@@ -21,6 +21,8 @@ type Props = {
 const phasesPath = (projectId: string) => `/app/projects/${encodeURIComponent(projectId)}/phases`;
 
 function Milestone({ plan, today }: Pick<Props, 'plan' | 'today'>) {
+  const locale = useLocale();
+  const { nextPhase: NEXT_PHASE_COPY } = useT('projectSummary');
   const { nextMilestone: m } = plan;
   if (!m) {
     return (
@@ -29,7 +31,7 @@ function Milestone({ plan, today }: Pick<Props, 'plan' | 'today'>) {
       </Text>
     );
   }
-  const when = milestoneWhen(m, today);
+  const when = milestoneWhen(m, today, locale);
   return (
     <Group gap="xs" wrap="nowrap" align="flex-start" miw={0}>
       <Text c={when.late ? 'danger' : undefined} lh={1.4}>
@@ -48,11 +50,12 @@ function Milestone({ plan, today }: Pick<Props, 'plan' | 'today'>) {
 }
 
 function Running({ plan }: Pick<Props, 'plan'>) {
+  const locale = useLocale();
   const percent = plan.currentPhase ? phasePercent(plan.currentPhase) : null;
   return (
     <Stack gap={4}>
       <Text size="sm" fw={600}>
-        {currentPhaseLine(plan.phases, plan.currentPhase)}
+        {currentPhaseLine(plan.phases, plan.currentPhase, locale)}
       </Text>
       {percent !== null && (
         <Progress value={percent} color="blue" aria-label={`Kemajuan tahapan ${percent}%`} />
@@ -62,6 +65,7 @@ function Running({ plan }: Pick<Props, 'plan'>) {
 }
 
 export function NextPhaseCard({ projectId, plan, today, canPlan }: Props) {
+  const { nextPhase: NEXT_PHASE_COPY } = useT('projectSummary');
   const empty = plan.phases.length === 0;
   return (
     <Paper withBorder p="md">

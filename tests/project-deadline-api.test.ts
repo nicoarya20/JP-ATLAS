@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'bun:test';
+import { projectSummaryId } from '../app/i18n/projectSummary.id';
 import { ApiError } from '../app/lib/http';
-import {
-  DEADLINE_ERROR_MESSAGES,
-  NOT_ALLOWED_MESSAGE,
-  withDeadlineMessage,
-} from '../app/lib/project-deadline-api';
+import { withDeadlineMessage } from '../app/lib/project-deadline-api';
+
+const DEADLINE_ERROR_MESSAGES: Record<string, string> = projectSummaryId.deadlineError;
+const NOT_ALLOWED_MESSAGE = projectSummaryId.deadlineError.notAllowed;
 
 const refusal = (code: string, status = 422, message = 'server text') =>
   new ApiError({ message, status, code, requestId: 'req-1' });

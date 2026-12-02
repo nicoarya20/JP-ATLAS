@@ -10,6 +10,7 @@ import { PROJECT_NAME_MAX } from '@server/project/project.limits';
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { MemberPicker, type PickedMember } from '~/components/projects/MemberPicker';
+import { useT } from '~/i18n';
 import { PRIORITY_LABELS } from '~/lib/pm-labels';
 import {
   fetchTemplate,
@@ -17,7 +18,6 @@ import {
   templateKeys,
   type UseTemplateInput,
 } from '~/lib/project-templates-api';
-import { TEMPLATE_COPY as COPY } from './template-create.copy';
 import { dueBeforeStart, suggestedDue, templateSpanDays } from './template-due';
 
 const DATE_FORMAT = 'D MMMM YYYY';
@@ -45,6 +45,7 @@ export function TemplateUseForm({
   onSubmit,
   onCancel,
 }: Props) {
+  const { template: COPY } = useT('projectCreate');
   const [name, setName] = useState('');
   const [startDate, setStartDate] = useState<string | null>(today);
   // Until the user edits Tenggat it follows the start date and the template's plan.

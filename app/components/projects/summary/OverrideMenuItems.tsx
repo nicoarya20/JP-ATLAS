@@ -4,11 +4,11 @@ import type { IsoDate } from '@server/metrics/types';
 import type { ProjectDetail } from '@server/project/project.dto';
 import { FiSliders, FiXCircle } from 'react-icons/fi';
 import { confirmAction } from '~/components/ui/confirmAction';
+import { useT } from '~/i18n';
 import { clearConditionOverride } from '~/lib/project-deadline-api';
 import { useApiMutation } from '~/lib/use-api-mutation';
 import { openConditionOverrideModal } from './ConditionOverrideModal';
 import { canClearCondition, canSetCondition } from './header-caps';
-import { OVERRIDE_COPY } from './summary.copy';
 import { useRefreshProject } from './useRefreshProject';
 
 type OverrideMenuData = Pick<ProjectDetail, 'id' | 'can' | 'status' | 'conditionOverride'>;
@@ -24,6 +24,7 @@ export function OverrideMenuItems({
   project: OverrideMenuData;
   today: IsoDate;
 }) {
+  const { override: OVERRIDE_COPY } = useT('projectSummary');
   const refresh = useRefreshProject();
   const clear = useApiMutation({
     mutationFn: () => clearConditionOverride(project.id),

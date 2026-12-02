@@ -6,6 +6,7 @@ import { FiCalendar } from 'react-icons/fi';
 import { Link } from 'react-router';
 import { formatCalendarDate } from '~/components/ui/DateText';
 import { EmptyState } from '~/components/ui/EmptyState';
+import { useLocale, useT } from '~/i18n';
 import { GanttHeader, GanttLegend } from './GanttHeader';
 import { GanttPlanLegend } from './GanttPlanLegend';
 import { GanttRow } from './GanttRow';
@@ -14,9 +15,10 @@ import { ganttPlanOf } from './gantt-plan';
 import { GRID_LINE } from './gantt-style';
 import { projectHref } from './ProjectCard';
 import { ProjectMore, type ProjectViewProps } from './ProjectMore';
-import { GANTT_COPY, LIST_COPY } from './projects.copy';
 
 function Unscheduled({ projects }: { projects: ProjectListItem[] }) {
+  const locale = useLocale();
+  const { gantt: GANTT_COPY } = useT('projects');
   if (projects.length === 0) return null;
   return (
     <Paper withBorder p="sm">
@@ -42,7 +44,7 @@ function Unscheduled({ projects }: { projects: ProjectListItem[] }) {
               </Anchor>
               {p.startDate && (
                 <Text size="xs" c="dimmed">
-                  {GANTT_COPY.onlyStart(formatCalendarDate(p.startDate))}
+                  {GANTT_COPY.onlyStart(formatCalendarDate(p.startDate, locale))}
                 </Text>
               )}
             </li>
@@ -63,6 +65,7 @@ export function ProjectGantt({
   loadingMore,
   onMore,
 }: ProjectViewProps) {
+  const { gantt: GANTT_COPY, list: LIST_COPY } = useT('projects');
   const layout = useMemo(
     () =>
       layoutGantt(

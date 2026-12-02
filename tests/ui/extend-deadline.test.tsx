@@ -5,9 +5,9 @@ import { quickDueDate } from '../../app/components/projects/QuickDates';
 import { ExtendDeadlineView } from '../../app/components/projects/summary/ExtendDeadlineModal';
 import {
   EMPTY_EXTEND,
-  EXTEND_QUICK,
   type ExtendValues,
   extendBlocker,
+  extendQuick,
   isLater,
   toExtendInput,
 } from '../../app/components/projects/summary/extend-deadline';
@@ -62,13 +62,13 @@ describe('toExtendInput', () => {
 
 describe('quick buttons', () => {
   it('count from the current due date and always land after it', () => {
-    expect(EXTEND_QUICK.map((q) => q.label)).toEqual(['+1 minggu', '+2 minggu', '+1 bulan']);
-    expect(EXTEND_QUICK.map((q) => quickDueDate(DUE, q.range))).toEqual([
+    expect(extendQuick().map((q) => q.label)).toEqual(['+1 minggu', '+2 minggu', '+1 bulan']);
+    expect(extendQuick().map((q) => quickDueDate(DUE, q.range))).toEqual([
       '2026-11-07',
       '2026-11-14',
       '2026-11-30', // 31 Oct + 1 month clamps to the last day of November
     ]);
-    for (const q of EXTEND_QUICK) expect(isLater(quickDueDate(DUE, q.range), DUE)).toBe(true);
+    for (const q of extendQuick()) expect(isLater(quickDueDate(DUE, q.range), DUE)).toBe(true);
   });
 });
 
@@ -112,7 +112,7 @@ describe('ExtendDeadlineView', () => {
     const html = await view();
     expect(html).toContain(`${EXTEND_COPY.current}: `);
     expect(html).toContain('31 Okt 2026');
-    for (const q of EXTEND_QUICK) expect(html).toContain(q.label);
+    for (const q of extendQuick()) expect(html).toContain(q.label);
   });
 
   it('keeps the submit button off, with the reason beside it, until the form is valid', async () => {

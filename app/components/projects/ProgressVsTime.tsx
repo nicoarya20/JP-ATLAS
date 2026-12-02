@@ -4,7 +4,7 @@ import type { IsoDate } from '@server/metrics/dates';
 import type { ElapsedResult, ProgressResult } from '@server/metrics/project.metrics';
 import { FiTrendingUp } from 'react-icons/fi';
 import { ProgressBar } from '~/components/pm/ProgressBar';
-import { SUMMARY_COPY } from './projects.copy';
+import { useLocale, useT } from '~/i18n';
 import { scheduleLine } from './summary/schedule-line';
 
 type Props = {
@@ -18,6 +18,7 @@ type Props = {
 };
 
 function TimeBody({ elapsed }: { elapsed: ElapsedResult | null }) {
+  const { summary: SUMMARY_COPY } = useT('projects');
   if (!elapsed) {
     return (
       <Stack gap={4}>
@@ -56,7 +57,9 @@ function TimeBody({ elapsed }: { elapsed: ElapsedResult | null }) {
 }
 
 export function ProgressVsTime({ progress, elapsed, startDate, dueDate, today }: Props) {
-  const dates = scheduleLine({ startDate, dueDate }, today);
+  const locale = useLocale();
+  const { summary: SUMMARY_COPY } = useT('projects');
+  const dates = scheduleLine({ startDate, dueDate }, today, locale);
   return (
     <Paper withBorder p="md">
       <Stack gap="md">

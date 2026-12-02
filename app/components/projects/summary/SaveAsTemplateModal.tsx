@@ -4,13 +4,15 @@ import { modals } from '@mantine/modals';
 import { PROJECT_NAME_MAX } from '@server/project/project.limits';
 import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
+import { getActiveLocale, useT } from '~/i18n';
+import { NAMESPACES } from '~/i18n/registry';
 import { saveProjectAsTemplate, templateKeys } from '~/lib/project-templates-api';
 import { useApiMutation } from '~/lib/use-api-mutation';
-import { TEMPLATE_COPY as COPY } from '../create/template-create.copy';
 
 type Target = { projectId: string; projectName: string };
 
 function SaveAsTemplateForm({ projectId, projectName, onClose }: Target & { onClose: () => void }) {
+  const { template: COPY } = useT('projectCreate');
   const [name, setName] = useState(projectName);
   const queryClient = useQueryClient();
   const save = useApiMutation({
@@ -57,7 +59,7 @@ function SaveAsTemplateForm({ projectId, projectName, onClose }: Target & { onCl
 /** Opens the dialog for one project; the name starts as the project's own. */
 export function openSaveAsTemplateModal(target: Target) {
   const id = modals.open({
-    title: COPY.saveDialogTitle,
+    title: NAMESPACES.projectCreate[getActiveLocale()].template.saveDialogTitle,
     children: <SaveAsTemplateForm {...target} onClose={() => modals.close(id)} />,
   });
   return id;

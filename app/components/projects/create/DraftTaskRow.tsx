@@ -4,8 +4,8 @@
  */
 import { ActionIcon, Badge, Group, Stack, TextInput } from '@mantine/core';
 import { FiX } from 'react-icons/fi';
+import { useT } from '~/i18n';
 import type { EditableTask } from './project-draft.flow';
-import { STORY_COPY as COPY } from './story-create.copy';
 
 function TaskHints({ task }: { task: EditableTask }) {
   if (!task.dueDate && !task.priority && !task.kindName) return null;
@@ -23,6 +23,7 @@ function TaskHints({ task }: { task: EditableTask }) {
 type Props = { task: EditableTask; onRename: (title: string) => void; onRemove: () => void };
 
 export function DraftTaskRow({ task, onRename, onRemove }: Props) {
+  const { story: COPY } = useT('projectCreate');
   return (
     <Group gap="xs" wrap="nowrap" align="flex-start">
       <Stack gap={4} style={{ minWidth: 0, flex: 1 }}>

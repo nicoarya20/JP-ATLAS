@@ -3,10 +3,10 @@
  * with its "Buka proyek" button. Either way the whole card is clickable through the name link.
  */
 import { Paper, SimpleGrid, Stack } from '@mantine/core';
+import { useT } from '~/i18n';
 import { CLICK_CARD, ProjectCard } from './ProjectCard';
 import { ProjectMore, type ProjectViewProps } from './ProjectMore';
 import { ProjectTile } from './ProjectTile';
-import { LIST_COPY } from './projects.copy';
 
 export function ProjectGrid({
   items,
@@ -17,6 +17,7 @@ export function ProjectGrid({
   loadingMore,
   onMore,
 }: ProjectViewProps) {
+  const { list: LIST_COPY } = useT('projects');
   if (items.length === 0) return <>{empty}</>;
   return (
     <Stack gap="md">

@@ -1,6 +1,7 @@
 import { Button } from '@mantine/core';
 import { canCreateProject, projectListScope } from '@server/access/project.policy';
 import { requireUser } from '@server/guard';
+import { resolveLocale } from '@server/locale.loader';
 import { METRICS } from '@server/metrics/config';
 import { isoDateIn } from '@server/metrics/dates';
 import { toPrincipal } from '@server/project/membership.query';
@@ -12,9 +13,9 @@ import { Link, useLocation } from 'react-router';
 import { rememberProjectList } from '~/components/projects/list-return';
 import { ProjectListPanel } from '~/components/projects/ProjectListPanel';
 import { ProjectStatTiles } from '~/components/projects/ProjectStatTiles';
-import { LIST_COPY } from '~/components/projects/projects.copy';
 import { PageContainer } from '~/components/ui/PageContainer';
 import { PageHeader } from '~/components/ui/PageHeader';
+import { metaMessages, useT } from '~/i18n';
 import { toJson } from '~/lib/loader-json';
 import type { ProjectPage } from '~/lib/projects-api';
 import {
@@ -29,8 +30,9 @@ import type { Route } from './+types/projects';
 
 const NEW_PROJECT_PATH = '/app/projects/new';
 
-export function meta() {
-  return [{ title: 'Proyek — Simple PM' }];
+export function meta({ matches }: Route.MetaArgs) {
+  const t = metaMessages('projects', matches).meta;
+  return [{ title: `${t.list} — Simple PM` }];
 }
 
 /** Always from the first page: "Tampilkan lebih banyak" appends later pages instead of jumping to one. */
@@ -40,6 +42,7 @@ export async function loader({ request }: Route.LoaderArgs) {
   const actor = await requireUser(request);
   const principal = toPrincipal(actor);
   const now = new Date();
+  const locale = await resolveLocale(request);
   const query = firstPageQuery(parseProjectFilters(new URL(request.url).searchParams));
   const [{ items, total, nextCursor }, stats] = await Promise.all([
     listProjects(principal, {
@@ -53,6 +56,7 @@ export async function loader({ request }: Route.LoaderArgs) {
       limit: query.limit,
       offset: 0,
       now,
+      locale,
     }),
     projectStats(principal, query.scope, now),
   ]);
@@ -75,6 +79,7 @@ export function shouldRevalidate({ currentUrl, nextUrl }: { currentUrl: URL; nex
 }
 
 export default function ProjectsPage({ loaderData }: Route.ComponentProps) {
+  const { list: LIST_COPY } = useT('projects');
   const { filters, setFilters } = useUrlFilters(parseProjectFilters);
   const { search } = useLocation();
   // "Kembali ke daftar proyek" on a project brings these filters and this view back (PD-04).

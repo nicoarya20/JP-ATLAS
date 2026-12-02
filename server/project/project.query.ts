@@ -2,12 +2,14 @@
  * Read side of projects: one project's detail and its member list. The list lives in
  * `project-list.query.ts` and is re-exported here, so callers keep one import path (S1-02).
  */
+
 import { and, count, eq } from 'drizzle-orm';
 import { projectCaps } from '../access/capabilities';
 import { canViewProject } from '../access/project.policy';
 import type { Principal } from '../access/types';
 import { db } from '../db';
 import { profile, projectMember, task, user } from '../db/schema';
+import { DEFAULT_LOCALE, type Locale } from '../locale';
 import { METRICS } from '../metrics/config';
 import type { MetricsConfig } from '../metrics/types';
 import { PROJECT_MEMBER_ROLES } from '../pm/enums';
@@ -36,6 +38,7 @@ export async function getProjectDetail(
   now: Date,
   exec: Executor = db,
   cfg: MetricsConfig = METRICS,
+  locale: Locale = DEFAULT_LOCALE,
 ): Promise<ProjectDetail | null> {
   const row = await loadProject(exec, projectId);
   if (!row) return null;
@@ -63,6 +66,7 @@ export async function getProjectDetail(
     live?.n ?? 0,
     planOf(plans, projectId),
     history,
+    locale,
   );
 }
 
