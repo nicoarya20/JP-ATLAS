@@ -213,31 +213,3 @@ export async function deleteSource(id: string): Promise<void> {
 export async function clearStorageKey(id: string): Promise<void> {
   await db.update(eventNoteSource).set({ storageKey: null }).where(eq(eventNoteSource.id, id));
 }
-
-type KeyRow = { id: string; storageKey: string | null };
-
-/** Rows whose raw photo is past its retention, oldest first. */
-export const expiredRaw = (now: Date, limit: number): Promise<KeyRow[]> =>
-  db
-    .select({ id: eventNoteSource.id, storageKey: eventNoteSource.storageKey })
-    .from(eventNoteSource)
-    .where(and(isNotNull(eventNoteSource.storageKey), lte(eventNoteSource.deleteRawAfter, now)))
-    .orderBy(eventNoteSource.deleteRawAfter, eventNoteSource.id)
-    .limit(limit);
-
-/**
- * Rows left behind by a purged event (`event_id` SET NULL), by `delete_raw_after` so a row whose
- * object delete failed (and was postponed) goes behind the others.
- */
-export const orphans = (limit: number): Promise<KeyRow[]> =>
-  db
-    .select({ id: eventNoteSource.id, storageKey: eventNoteSource.storageKey })
-    .from(eventNoteSource)
-    .where(isNull(eventNoteSource.eventId))
-    .orderBy(eventNoteSource.deleteRawAfter, eventNoteSource.id)
-    .limit(limit);
-
-/** Moves a row whose object delete failed behind the queue until `until`, so it cannot block newer rows. */
-export async function postponeSweep(id: string, until: Date): Promise<void> {
-  await db.update(eventNoteSource).set({ deleteRawAfter: until }).where(eq(eventNoteSource.id, id));
-}

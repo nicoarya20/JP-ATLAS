@@ -5,14 +5,9 @@
 import { logger } from '../logger';
 import { clearChunkKey, sweepableChunks } from './note-live.repo';
 import { dropChunkObjects } from './note-live.service';
-import {
-  clearStorageKey,
-  deleteSource,
-  expiredRaw,
-  orphans,
-  postponeSweep,
-} from './note-sources.repo';
+import { clearStorageKey, deleteSource } from './note-sources.repo';
 import { dropRaw } from './note-sources.storage';
+import { expiredRaw, orphans, postponeSweep } from './note-sources.sweep.repo';
 
 /** Rows handled per step and run; a backlog drains over the next runs. */
 export const SWEEP_BATCH = 100;

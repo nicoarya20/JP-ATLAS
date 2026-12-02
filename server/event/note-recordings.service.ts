@@ -42,6 +42,7 @@ import {
 } from './note-sources.access';
 import * as repo from './note-sources.repo';
 import { deleteRawAfterFor, dropRaw, readRaw, writeRaw } from './note-sources.storage';
+import { detachForSweep } from './note-sources.sweep.repo';
 import { NOTE_SPEAKERS_STUCK_MS, SPEAKER_ERRORS } from './note-speakers.format';
 import { claimSpeakers, setSpeakersFailed } from './note-speakers.repo';
 
@@ -215,7 +216,10 @@ export async function getRecording(
   return src ? ok({ source: toRecordingView(src) }) : pmFail('NOT_FOUND');
 }
 
-/** Delete by the uploader or a manager of the event: objects first (fail-soft), then the row. */
+/**
+ * Delete by the uploader or a manager of the event: objects first, then the row. When an object
+ * cannot be deleted the row leaves the event and the sweep finishes it, so no object is orphaned.
+ */
 export async function removeRecording(
   p: Principal,
   eventId: string,
@@ -229,12 +233,14 @@ export async function removeRecording(
     const d = canManageEvent(p, subject(access.value), access.value.membership);
     if (!d.ok) return pmFail(refuse(d.code).code);
   }
+  let gone = true;
   if (storageEnabled()) {
-    if (src.storageKey) await dropRaw(src.storageKey, sourceId);
+    if (src.storageKey) gone = await dropRaw(src.storageKey, sourceId);
     // Chunks of a live recording (pieces not yet turned into text, parts not yet joined).
-    if (src.origin === 'live') await dropChunkObjects(sourceId);
+    if (src.origin === 'live') gone = (await dropChunkObjects(sourceId)) && gone;
   }
-  await repo.deleteSource(sourceId);
-  logger.info({ eventId, sourceId, actorId: p.id }, 'meeting recording deleted');
+  if (gone) await repo.deleteSource(sourceId);
+  else await detachForSweep(sourceId);
+  logger.info({ eventId, sourceId, actorId: p.id, swept: !gone }, 'meeting recording deleted');
   return ok(null);
 }

@@ -250,6 +250,22 @@ describe('delete and sweep of live chunks', () => {
     expect(await db.select().from(eventNoteSource).where(eq(eventNoteSource.id, sid))).toEqual([]);
   });
 
+  it('a delete whose objects cannot all go leaves the event; the sweep finishes it', async () => {
+    groqFails();
+    const e = await newEvent();
+    const sid = await recorded(e.id);
+    fake.failDelete = true;
+    expect((await send('DELETE', `/${e.id}/note/recordings/${sid}`)).status).toBe(204);
+    expect(fake.objects.size).toBe(2);
+    expect(await rowOf(sid)).toMatchObject({ eventId: null });
+    const list = await send('GET', `/${e.id}/note/recordings`);
+    expect((list.body.items as Json[]).map((i) => i.id)).not.toContain(sid);
+    fake.failDelete = false;
+    await sweepNoteSources(new Date());
+    expect(fake.objects.size).toBe(0);
+    expect(await rowOf(sid)).toBeUndefined();
+  });
+
   it('sweeps chunk objects of an expired session and of an orphan', async () => {
     groqFails();
     const e = await newEvent();
