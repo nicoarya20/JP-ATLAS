@@ -14,6 +14,7 @@ import {
 import type { Result } from '../event/note-sources.access';
 import { toPrincipal } from '../project/membership.query';
 import { appContext } from './app-context';
+import { eventRecordingsMediaApi } from './app-events.recordings.media';
 
 const Params = t.Object({ id: t.String({ minLength: 1 }) });
 const SourceParams = t.Object({
@@ -34,6 +35,7 @@ function answer<T>(r: Result<T>, status: StatusFn, set: Set, ok: (v: T) => unkno
 
 export const eventRecordingsApi = new Elysia()
   .use(appContext)
+  .use(eventRecordingsMediaApi)
   /** Upload a recording (multipart `file`, MP3/M4A/WAV/WebM/OGG/FLAC up to 25 MB, and `consent=true`). */
   .post(
     '/:id/note/recordings',
