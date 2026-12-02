@@ -155,7 +155,7 @@ export async function putPiece(
 
   const key = audioKey(eventId, p.id, ext);
   await writeRaw(key, bytes, NOTE_AUDIO_TYPES[ext]);
-  const id = await liveRepo.insertChunk({
+  const id = await recordChunk({
     sourceId,
     kind: 'piece',
     seq,
@@ -170,6 +170,23 @@ export async function putPiece(
   }
   startPiece(access, { id, sourceId, storageKey: key, mime: NOTE_AUDIO_TYPES[ext] }, bytes);
   return ok({ seq, created: true });
+}
+
+/**
+ * Records a stored chunk (null when a parallel resend was first). When the row cannot be written,
+ * its object is deleted (best effort, `dropRaw` logs a failure) so no object is left without a row.
+ */
+async function recordChunk(v: Parameters<typeof liveRepo.insertChunk>[0]): Promise<string | null> {
+  try {
+    return await liveRepo.insertChunk(v);
+  } catch (err) {
+    const { sourceId, kind, seq } = v;
+    logger.warn({ sourceId, kind, seq }, 'live chunk row not stored, deleting its object');
+    await dropRaw(v.storageKey, sourceId);
+    throw new Error(
+      `Failed to record live ${kind} ${seq} of ${sourceId}: ${(err as Error).message}`,
+    );
+  }
 }
 
 /** One part of the continuous recording (raw body); only part 0 is type-checked. */
@@ -201,7 +218,7 @@ export async function putPart(
   }
   const key = audioKey(eventId, p.id, owned.value.row.mime === 'audio/mp4' ? 'm4a' : 'webm');
   await writeRaw(key, bytes, owned.value.row.mime);
-  const id = await liveRepo.insertChunk({
+  const id = await recordChunk({
     sourceId,
     kind: 'part',
     seq,
