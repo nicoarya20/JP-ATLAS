@@ -5,6 +5,7 @@
  */
 import { Stack, Title } from '@mantine/core';
 import { useQuery } from '@tanstack/react-query';
+import { useEffect, useState } from 'react';
 import { useT } from '~/i18n';
 import { type EventDetail, eventKeys } from '~/lib/events-api';
 import {
@@ -27,6 +28,25 @@ type Props = {
 };
 
 const NO_PEOPLE: string[] = [];
+/** How often an open live row is re-checked for "Terputus" (its threshold is minutes). */
+export const LIVE_BADGE_TICK_MS = 30_000;
+
+/**
+ * Server time now, ticking every `LIVE_BADGE_TICK_MS` while `active`: the page's server time plus
+ * what passed here since, so a wrong device clock does not matter.
+ */
+function useServerNow(loadedAt: number, active: boolean): number {
+  const [mountedAt] = useState(() => Date.now());
+  const [now, setNow] = useState(loadedAt);
+  useEffect(() => {
+    if (!active) return;
+    const tick = () => setNow(loadedAt + (Date.now() - mountedAt));
+    tick();
+    const id = setInterval(tick, LIVE_BADGE_TICK_MS);
+    return () => clearInterval(id);
+  }, [active, loadedAt, mountedAt]);
+  return now;
+}
 
 export function NoteRecordingList({ initial, loadedAt, viewerId, canManage, ...rest }: Props) {
   const C = useT('eventOutcomes').recordings;
@@ -44,6 +64,10 @@ export function NoteRecordingList({ initial, loadedAt, viewerId, canManage, ...r
     enabled: false,
   });
   const participants = event?.participants.map((p) => p.name) ?? NO_PEOPLE;
+  const nowMs = useServerNow(
+    loadedAt,
+    items.some((i) => i.status === 'recording'),
+  );
   if (items.length === 0) return null;
   return (
     <Stack gap="xs">
@@ -58,7 +82,7 @@ export function NoteRecordingList({ initial, loadedAt, viewerId, canManage, ...r
             canDelete={canManage || mine}
             canRename={rest.canWrite || mine}
             participants={participants}
-            nowMs={loadedAt}
+            nowMs={nowMs}
           />
         );
       })}

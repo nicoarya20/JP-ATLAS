@@ -41,7 +41,7 @@ export type NoteRecordingItemProps = {
   canRename: boolean;
   /** Names of the event's participants, suggested when renaming speakers. */
   participants: string[];
-  /** Server time the page was loaded; an open live row older than the cap counts as interrupted. */
+  /** Server time now (ticking); an open live row without chunks for a while counts as interrupted. */
   nowMs: number;
   onInsert: (block: string) => boolean;
 };
