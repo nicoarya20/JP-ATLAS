@@ -9,6 +9,18 @@ import { errorsEn } from './errors.en';
 import { errorsId } from './errors.id';
 import { leaveEn } from './leave.en';
 import { leaveId } from './leave.id';
+import { projectCreateEn } from './projectCreate.en';
+import { projectCreateId } from './projectCreate.id';
+import { projectMembersEn } from './projectMembers.en';
+import { projectMembersId } from './projectMembers.id';
+import { projectPartsEn } from './projectParts.en';
+import { projectPartsId } from './projectParts.id';
+import { projectPlanEn } from './projectPlan.en';
+import { projectPlanId } from './projectPlan.id';
+import { projectSummaryEn } from './projectSummary.en';
+import { projectSummaryId } from './projectSummary.id';
+import { projectsEn } from './projects.en';
+import { projectsId } from './projects.id';
 import { shellEn } from './shell.en';
 import { shellId } from './shell.id';
 import type { Locale, Messages } from './types';
@@ -20,6 +32,12 @@ export const NAMESPACES = {
   errors: { id: errorsId, en: errorsEn },
   common: { id: commonId, en: commonEn },
   assistant: { id: assistantId, en: assistantEn },
+  projects: { id: projectsId, en: projectsEn },
+  projectParts: { id: projectPartsId, en: projectPartsEn },
+  projectMembers: { id: projectMembersId, en: projectMembersEn },
+  projectPlan: { id: projectPlanId, en: projectPlanEn },
+  projectSummary: { id: projectSummaryId, en: projectSummaryEn },
+  projectCreate: { id: projectCreateId, en: projectCreateEn },
 } as const satisfies Record<string, Record<Locale, unknown>>;
 
 export type NamespaceName = keyof typeof NAMESPACES;
