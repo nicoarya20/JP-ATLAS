@@ -2,7 +2,7 @@
  * Queries of a live meeting recording: its `event_note_source` row (origin `live`) and the chunks
  * in `event_note_live_chunk`. One chunk per (source, kind, seq): a resent chunk finds the stored one.
  */
-import { and, asc, eq, isNotNull, isNull, lte, or, sum } from 'drizzle-orm';
+import { and, asc, eq, isNotNull, isNull, lte, or, sql, sum } from 'drizzle-orm';
 import { db } from '../db';
 import { eventNoteLiveChunk, eventNoteSource } from '../db/schema';
 import type { EventNoteLiveChunkKind, EventNoteLiveChunkStatus } from '../pm/enums';
@@ -20,14 +20,17 @@ export type LiveChunkRow = {
   errorCode: string | null;
 };
 
-/** A live row, `recording` until finished; no file yet (the parts are joined at the end). */
+/**
+ * A live row, `recording` until finished; no file yet (the parts are joined at the end). Null when
+ * the person already has an open session of this event (a parallel start won the unique index).
+ */
 export async function insertLive(v: {
   eventId: string;
   mime: string;
   uploadedBy: string;
   deleteRawAfter: Date;
   consentConfirmedAt: Date;
-}): Promise<string> {
+}): Promise<string | null> {
   const [row] = await db
     .insert(eventNoteSource)
     .values({
@@ -39,9 +42,12 @@ export async function insertLive(v: {
       byteSize: 0,
       consentConfirmedBy: v.uploadedBy,
     })
+    .onConflictDoNothing({
+      target: [eventNoteSource.eventId, eventNoteSource.uploadedBy],
+      where: sql`${eventNoteSource.status} = 'recording'`,
+    })
     .returning({ id: eventNoteSource.id });
-  if (!row) throw new Error(`Failed to insert live recording row for event ${v.eventId}`);
-  return row.id;
+  return row?.id ?? null;
 }
 
 /** The caller's open (`recording`) live session of this event, if any. */

@@ -147,5 +147,9 @@ export const eventNoteSource = pgTable(
       .where(sql`${t.storageKey} IS NOT NULL`),
     // Orphans left by a purged event, swept by age.
     index('event_note_source_orphan_idx').on(t.createdAt).where(sql`${t.eventId} IS NULL`),
+    // One open live session per person and event (migration 0044): a second "Rekam rapat" resumes it.
+    uniqueIndex('event_note_source_one_live_idx')
+      .on(t.eventId, t.uploadedBy)
+      .where(sql`${t.status} = 'recording'`),
   ],
 );

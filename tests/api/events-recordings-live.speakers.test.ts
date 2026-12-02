@@ -1,6 +1,6 @@
 /**
- * Live meeting recording around the edges: last activity of an open session, a chunk row that
- * cannot be written, and the finish job with speaker separation (no piece text, stale retry).
+ * Live meeting recording around the edges: last activity of an open session, one open session
+ * per person and event, a chunk row that cannot be written, and the finish job with speaker separation (no piece text, stale retry).
  */
 import { describe, expect, it, spyOn } from 'bun:test';
 import { eq } from 'drizzle-orm';
@@ -39,6 +39,28 @@ describe('last activity of an open session', () => {
     expect(await lastChunkAt(e.id, sid)).toBeGreaterThan(old.getTime());
     await finish(e.id, sid, { pieces: 1, parts: 1, durationSeconds: 30 });
     expect((await one(e.id, sid)).live).toBeNull();
+  });
+});
+
+describe('one open session per person and event', () => {
+  it('two parallel starts open one row: one 201, one 200 with the same id', async () => {
+    const e = await newEvent();
+    const both = await Promise.all([start(e.id), start(e.id)]);
+    expect(both.map((r) => r.status).sort()).toEqual([200, 201]);
+    expect(sidOf(both[0])).toBe(sidOf(both[1]));
+  });
+
+  it('the database refuses a second open row for the same person and event', async () => {
+    const e = await newEvent();
+    const sid = sidOf(await start(e.id));
+    const again = await liveRepo.insertLive({
+      eventId: e.id,
+      mime: 'audio/webm',
+      uploadedBy: (await rowOf(sid)).uploadedBy as string,
+      deleteRawAfter: new Date(),
+      consentConfirmedAt: new Date(),
+    });
+    expect(again).toBeNull();
   });
 });
 

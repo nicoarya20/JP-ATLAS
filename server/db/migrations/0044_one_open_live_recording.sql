@@ -1,0 +1,4 @@
+-- Why: Two tabs or two quick taps on Rekam rapat could open two live sessions for the same person and event; the second POST /live must resume the first
+-- Older duplicate open sessions (made before this index) are closed as failed so the index can be built; the newest stays open.
+UPDATE "event_note_source" AS s SET "status" = 'failed', "error_code" = 'TRANSCRIBE_FAILED' WHERE s."status" = 'recording' AND EXISTS (SELECT 1 FROM "event_note_source" AS n WHERE n."status" = 'recording' AND n."event_id" = s."event_id" AND n."uploaded_by" = s."uploaded_by" AND (n."created_at", n."id") > (s."created_at", s."id"));--> statement-breakpoint
+CREATE UNIQUE INDEX IF NOT EXISTS "event_note_source_one_live_idx" ON "event_note_source" USING btree ("event_id","uploaded_by") WHERE "event_note_source"."status" = 'recording';

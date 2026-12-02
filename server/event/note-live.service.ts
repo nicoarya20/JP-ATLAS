@@ -105,6 +105,12 @@ export async function startLive(
     deleteRawAfter: deleteRawAfterFor(now),
     consentConfirmedAt: now,
   });
+  if (!sourceId) {
+    // A parallel start (second tab, double tap) opened it first: resume that one.
+    const winner = await liveRepo.openLiveFor(eventId, p.id);
+    if (!winner) throw new Error(`Live recording of event ${eventId} neither inserted nor open`);
+    return ok({ source: await view(eventId, winner), resumed: true });
+  }
   logger.info({ eventId, sourceId }, 'live meeting recording started');
   return ok({ source: await view(eventId, sourceId), resumed: false });
 }
