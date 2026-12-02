@@ -6,15 +6,18 @@
  * status only; neither the key nor the transcript is ever logged or put in an error.
  */
 
+import { logger } from '../../logger';
 import { MAX_AUDIO_TIMEOUT_MS } from '../ai.config';
 import { assemblyAiTranscriptUrl } from '../ai.endpoint';
 import { AiUnavailableError, type CallConfig } from '../ai.types';
-import { readJson, throwIfNotOk } from './http';
+import { HTTP_OK_MAX, readJson, throwIfNotOk } from './http';
 
 /** Pause between two status polls. */
 export const DIARIZE_POLL_INTERVAL_MS = 3_000;
 /** Longest total wait for one transcript (upload, create and every poll together). */
 export const DIARIZE_MAX_WAIT_MS = 8 * 60_000;
+/** Longest wait for the clean-up DELETE of a transcript. */
+const DELETE_TIMEOUT_MS = 10_000;
 /** Longest provider error text kept on `AssemblyAiTranscriptError` (it is shown to the super-admin). */
 const PROVIDER_ERROR_MAX_CHARS = 200;
 const UPLOAD_PATH = '/v2/upload';
@@ -171,9 +174,25 @@ export async function diarizeAssemblyAi(
   const job = await readJson<TranscriptResponse>(created);
   if (typeof job?.id !== 'string' || !job.id) throw new AiUnavailableError('bad_response');
 
-  const pollUrl = `${transcriptUrl}/${encodeURIComponent(job.id)}`;
+  const jobUrl = `${transcriptUrl}/${encodeURIComponent(job.id)}`;
+  try {
+    return await pollUntilDone(jobUrl, headers, interval, deadline, perCall);
+  } finally {
+    // Our data should not outlive the answer: this also removes the uploaded file at AssemblyAI.
+    await deleteTranscript(jobUrl, headers);
+  }
+}
+
+/** Polls `jobUrl` until the transcript is completed (result) or failed (throws), within `deadline`. */
+async function pollUntilDone(
+  jobUrl: string,
+  headers: Record<string, string>,
+  interval: number,
+  deadline: number,
+  perCall: () => number,
+): Promise<DiarizeResult> {
   for (;;) {
-    const res = await send(pollUrl, { method: 'GET', headers }, perCall());
+    const res = await send(jobUrl, { method: 'GET', headers }, perCall());
     await throwIfNotOk(res);
     const data = await readJson<TranscriptResponse>(res);
     if (data?.status === 'completed') return toResult(data);
@@ -186,6 +205,21 @@ export async function diarizeAssemblyAi(
     }
     if (deadline - Date.now() <= interval) throw new AiUnavailableError('timeout');
     await sleep(interval);
+  }
+}
+
+/** Best-effort `DELETE` of a transcript (and its uploaded file); a failure is logged with its status only. */
+async function deleteTranscript(jobUrl: string, headers: Record<string, string>): Promise<void> {
+  try {
+    const res = await send(jobUrl, { method: 'DELETE', headers }, DELETE_TIMEOUT_MS);
+    if (res.status > HTTP_OK_MAX) {
+      logger.warn({ httpStatus: res.status }, 'assemblyai transcript could not be deleted');
+    }
+  } catch (err) {
+    logger.warn(
+      { reason: err instanceof AiUnavailableError ? err.reason : 'unknown' },
+      'assemblyai transcript could not be deleted',
+    );
   }
 }
 

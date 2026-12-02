@@ -1,5 +1,5 @@
 /** AssemblyAI speaker separation: upload, create, poll, speaker mapping, failures and the connection ping. */
-import { describe, expect, it } from 'bun:test';
+import { describe, expect, it, spyOn } from 'bun:test';
 import {
   AssemblyAiTranscriptError,
   diarizeAssemblyAi,
@@ -8,6 +8,7 @@ import {
 } from '../../server/ai/adapters/assemblyai.adapter';
 import { endpointUrl } from '../../server/ai/ai.endpoint';
 import { AiUnavailableError, type CallConfig } from '../../server/ai/ai.types';
+import { logger } from '../../server/logger';
 import { installProviderStub, jsonResponse, type ProviderCall } from '../support/ai';
 
 const KEY = 'aai-test-key-not-real'; // test-only
@@ -42,10 +43,11 @@ const done = {
 
 const provider = installProviderStub();
 
-/** Scripts upload -> create -> `polls` answers in order (the last one repeats). */
-function script(polls: unknown[]) {
+/** Scripts upload -> create -> `polls` (last repeats); DELETE answers `deleteStatus`. */
+function script(polls: unknown[], deleteStatus = 200) {
   let poll = 0;
   provider.on((call: ProviderCall) => {
+    if (call.init.method === 'DELETE') return jsonResponse({ id: 'tr_1' }, deleteStatus);
     if (call.url.endsWith('/v2/upload'))
       return jsonResponse({ upload_url: 'https://cdn.test/u/1' });
     if (call.init.method === 'POST') return jsonResponse({ id: 'tr_1', status: 'queued' });
@@ -70,7 +72,8 @@ describe('diarizeAssemblyAi', () => {
     script([{ status: 'queued' }, { status: 'processing' }, done]);
     const r = await diarizeAssemblyAi(cfg(), { audio }, fast);
 
-    const [up, create, ...polls] = provider.calls;
+    const [up, create, ...rest] = provider.calls;
+    const polls = rest.filter((c) => c.init.method === 'GET');
     expect(up?.url).toBe('https://aai.example.test/v2/upload');
     expect(up?.init.method).toBe('POST');
     expect(up?.init.headers).toEqual({
@@ -145,6 +148,48 @@ describe('diarizeAssemblyAi', () => {
       throw new TypeError('fetch failed');
     });
     expect((await failureOf(diarizeAssemblyAi(cfg(), { audio }, fast))).reason).toBe('network');
+  });
+});
+
+describe('clean-up at AssemblyAI', () => {
+  const deletes = () => provider.calls.filter((c) => c.init.method === 'DELETE');
+
+  it('deletes the transcript (and so the upload) after reading the result', async () => {
+    script([done]);
+    await diarizeAssemblyAi(cfg(), { audio }, fast);
+    expect(deletes().map((c) => c.url)).toEqual(['https://aai.example.test/v2/transcript/tr_1']);
+    expect(deletes()[0]?.init.headers).toEqual({ authorization: KEY });
+    expect(provider.calls.at(-1)?.init.method).toBe('DELETE');
+  });
+
+  it('deletes on give-up and on a failed job too', async () => {
+    script([{ status: 'processing' }]);
+    await failureOf(diarizeAssemblyAi(cfg(), { audio }, { pollIntervalMs: 5, maxWaitMs: 40 }));
+    expect(deletes()).toHaveLength(1);
+    provider.calls.length = 0;
+    script([{ status: 'error', error: 'bad audio' }]);
+    await failureOf(diarizeAssemblyAi(cfg(), { audio }, fast));
+    expect(deletes()).toHaveLength(1);
+  });
+
+  it('sends no DELETE when no transcript was created', async () => {
+    provider.http(401);
+    await failureOf(diarizeAssemblyAi(cfg(), { audio }, fast));
+    expect(deletes()).toHaveLength(0);
+  });
+
+  it('a refused DELETE is logged with its status only and the result still comes back', async () => {
+    const warn = spyOn(logger, 'warn').mockImplementation((() => {}) as never);
+    try {
+      script([done], 500);
+      const r = await diarizeAssemblyAi(cfg(), { audio }, fast);
+      expect(r.speakerCount).toBe(2);
+      expect(warn).toHaveBeenCalledTimes(1);
+      expect(warn.mock.calls[0]?.[0]).toEqual({ httpStatus: 500 });
+      expect(JSON.stringify(warn.mock.calls)).not.toContain(KEY);
+    } finally {
+      warn.mockRestore();
+    }
   });
 });
 
