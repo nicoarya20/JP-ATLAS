@@ -4,15 +4,18 @@
  * order (overlap trimmed), the parts are joined byte-wise into one playable file, and speaker
  * separation runs on it when it is set up. Logs carry ids, sizes and codes, never text or keys.
  */
-import { AiQuotaError } from '../ai/ai.quota';
-import { AI_QUOTA_CODE } from '../ai/ai.respond';
 import { isSpeakerSeparationAvailable } from '../ai/ai.run.diarize';
 import { transcribeAudio } from '../ai/ai.run.transcribe';
 import { logger } from '../logger';
 import { storage } from '../storage';
-import { loadParticipants } from './events.participants';
 import * as liveRepo from './note-live.repo';
-import { RECORDING_ERRORS, RECORDING_LANGUAGE, track } from './note-recordings.jobs';
+import {
+  codeOf,
+  promptFor,
+  RECORDING_ERRORS,
+  RECORDING_LANGUAGE,
+  track,
+} from './note-recordings.jobs';
 import {
   audioKey,
   NOTE_AUDIO_TIMEOUT_MS,
@@ -33,7 +36,6 @@ const MIN_OVERLAP_WORDS = 2;
 const SNIFF_BYTES = 64;
 /** Upload part size of the joined file (S3 minimum for every part but the last). */
 const JOIN_PART_SIZE = 5 * 1024 * 1024;
-const PROMPT_MAX = 800;
 
 const normWord = (w: string) => w.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '');
 const words = (s: string) => s.trim().split(/\s+/).filter(Boolean);
@@ -78,13 +80,6 @@ export function unbrokenRun<T extends { seq: number }>(sorted: readonly T[]): T[
 /** Piece jobs still running per recording; finish waits for them. */
 const pieceJobs = new Map<string, Set<Promise<void>>>();
 
-/** Spelling hint for speech-to-text: event title and guest names (as for an uploaded file). */
-async function promptFor(a: Access): Promise<string> {
-  const names = (await loadParticipants(a.row.id)).map((p) => p.name).filter(Boolean);
-  const text = names.length ? `${a.row.title}. Peserta: ${names.join(', ')}` : a.row.title;
-  return text.slice(0, PROMPT_MAX);
-}
-
 type Piece = { id: string; sourceId: string; storageKey: string; mime: string };
 
 /** Turns one piece into text and deletes its object; never throws. */
@@ -105,7 +100,7 @@ async function transcribePiece(a: Access, piece: Piece, bytes: Uint8Array): Prom
     const kept = await liveRepo.setPieceDone(id, r.text);
     if ((await dropRaw(storageKey, sourceId)) && kept) await liveRepo.clearChunkKey(id);
   } catch (err) {
-    const code = err instanceof AiQuotaError ? AI_QUOTA_CODE : RECORDING_ERRORS.failed;
+    const code = codeOf(err);
     logger.warn(
       { ...safeErrFields(err), sourceId, chunkId: id, code },
       'live piece not transcribed',

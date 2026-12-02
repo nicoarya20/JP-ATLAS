@@ -46,15 +46,15 @@ export async function settleRecordings(): Promise<void> {
 }
 
 /** The spelling hint for the model: event title and the guests' names, cut to `PROMPT_MAX`. */
-async function promptFor(a: Access): Promise<string> {
+export async function promptFor(a: Access): Promise<string> {
   const names = (await loadParticipants(a.row.id)).map((p) => p.name).filter(Boolean);
   const title = a.row.title.slice(0, MEETING_TITLE_MAX);
   const text = names.length ? `${title}. Peserta: ${names.join(', ')}` : title;
   return text.slice(0, PROMPT_MAX);
 }
 
-/** The error code a failed transcription is shown with. */
-function codeOf(err: unknown): string {
+/** The error code a failed transcription (whole file or live piece) is shown with. */
+export function codeOf(err: unknown): string {
   if (err instanceof AiQuotaError) return AI_QUOTA_CODE;
   if (err instanceof AiNotConfiguredError) return MEETING_AI_CODES.disabled;
   if (err instanceof AiUnavailableError) {
