@@ -8,7 +8,7 @@ import type { PrimaryAction } from '@server/access/task-flow.policy';
 import type { MouseEvent } from 'react';
 import { FiCheck, FiPlay } from 'react-icons/fi';
 import { isNextStep } from '~/lib/tasks-api';
-import { NEXT_STEP_LABELS } from './tasks.copy';
+import { useTaskCopy } from './task-copy';
 import { useNextStep } from './useTaskActions';
 
 const ICONS = { start: FiPlay, complete: FiCheck } as const;
@@ -24,6 +24,8 @@ type Props = {
 };
 
 export function NextStepButton({ taskRef, primary, fullWidth, unassigned }: Props) {
+  const { NEXT_STEP_LABELS } = useTaskCopy();
+
   const step = useNextStep();
   if (!isNextStep(primary)) return null;
   const Icon = ICONS[primary];

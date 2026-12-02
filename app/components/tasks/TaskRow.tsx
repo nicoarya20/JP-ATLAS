@@ -14,7 +14,7 @@ import { TASK_LABEL_PRIORITY } from '~/lib/pm-labels';
 import type { TaskListItem } from '~/lib/tasks-api';
 import { NextStepButton } from './NextStepButton';
 import { TaskRowMenu } from './TaskRowMenu';
-import { LIST_COPY } from './tasks.copy';
+import { useTaskCopy } from './task-copy';
 
 /** Detail page of a task; the number is the handle people read aloud (M16). */
 export const taskPath = (task: Pick<TaskListItem, 'number'>) => `/app/tasks/${task.number}`;
@@ -70,6 +70,8 @@ const PHASE_MAX_WIDTH = 160;
  * A task without a phase shows the number alone, never a placeholder.
  */
 export function TaskMeta({ task }: { task: TaskListItem }) {
+  const { LIST_COPY } = useTaskCopy();
+
   return (
     <Group gap="xs" wrap="wrap" miw={0}>
       <Text size="xs" c="dimmed">
@@ -105,6 +107,8 @@ export function TaskBadges({
   /** "Tugas saya" rows show no assignee, so an unassigned task says so with a chip (QC-10). */
   withUnassigned?: boolean;
 }) {
+  const { LIST_COPY } = useTaskCopy();
+
   const label = TASK_LABEL_PRIORITY.find((l) => ROW_LABELS.includes(l) && task.labels.includes(l));
   return (
     <Group gap="xs" wrap="wrap">
@@ -132,6 +136,8 @@ export function TaskFacts({
   task: TaskListItem;
   withAssignee?: boolean;
 }) {
+  const { LIST_COPY } = useTaskCopy();
+
   return (
     <Group gap="xs" wrap="wrap" c="dimmed" miw={0}>
       <Text size="sm" truncate miw={0}>

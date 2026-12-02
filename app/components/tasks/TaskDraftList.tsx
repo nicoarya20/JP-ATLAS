@@ -2,7 +2,7 @@
 import { Alert, Button, Group, Progress, Stack, Text } from '@mantine/core';
 import { FiInfo } from 'react-icons/fi';
 import { TaskDraftCard } from './TaskDraftCard';
-import { WRITE_COPY as COPY } from './task-draft.copy';
+import { useTaskCopy } from './task-copy';
 import { type DraftItem, isPending, type WriteState } from './task-draft.state';
 
 const HINT_ID = 'task-draft-hint';
@@ -20,6 +20,8 @@ type Props = {
 };
 
 export function TaskDraftList(props: Props) {
+  const { WRITE_COPY: COPY } = useTaskCopy();
+
   const { items, batch, assigneeName, kindName, onToggle, onEdit, onSave, onBack } = props;
   const pending = items.filter(isPending).length;
   const anySaved = items.some((i) => i.status === 'saved');

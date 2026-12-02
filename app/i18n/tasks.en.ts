@@ -165,12 +165,20 @@ export const tasksEn = {
   reason: {
     noteRequired: 'Write a reason so the team understands.',
     cancelTitle: 'Cancel task',
-    cancelDescription: "The task isn't deleted. It stays on record as Canceled and can be restored.",
+    cancelDescription:
+      "The task isn't deleted. It stays on record as Canceled and can be restored.",
     cancelConfirm: 'Cancel task',
     reopenTitle: 'Reopen task',
     reopenDescription: 'The task goes back to In progress. Your team will read your reason.',
     reopenConfirm: 'Reopen',
   },
+  meta: {
+    list: 'Tasks',
+    create: 'New task',
+    edit: 'Edit task',
+  },
+  closedProject: (statusLabel) =>
+    `This project is ${statusLabel.toLowerCase()}. You can still add new tasks.`,
   cancelCategory: {
     duplicate: 'Duplicate task',
     not_needed: 'No longer needed',

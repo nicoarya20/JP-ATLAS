@@ -1,9 +1,9 @@
 /** Pure side of the task timeline (S2-13): safe links in plain text, activity sentences, draft keeping. */
 import { formatCalendarDate } from '~/components/ui/DateText';
-import { PRIORITY_LABELS } from '~/lib/pm-labels';
+import { DEFAULT_LOCALE, type Locale } from '~/i18n';
+import { pmLabels } from '~/lib/pm-labels';
 import type { TimelineEntry } from '~/lib/tasks-api';
-import { ACTIVITY_COPY } from './task-body.copy';
-import { CANCEL_CATEGORY_LABELS } from './tasks.copy';
+import { taskCopy } from './task-copy';
 
 /** `at` is the offset in the source text, which is also a stable React key. */
 export type TextPart = { kind: 'text' | 'link'; value: string; at: number };
@@ -39,25 +39,30 @@ export function splitLinks(text: string): TextPart[] {
 }
 
 const str = (v: unknown): string | null => (typeof v === 'string' ? v : null);
-const priorityLabel = (v: unknown) => {
-  const key = str(v) as keyof typeof PRIORITY_LABELS | null;
-  return key && key in PRIORITY_LABELS ? PRIORITY_LABELS[key].label : null;
+const priorityLabel = (v: unknown, locale: Locale) => {
+  const labels = pmLabels(locale).priority;
+  const key = str(v) as keyof typeof labels | null;
+  return key && key in labels ? labels[key].label : null;
 };
-const dateLabel = (v: unknown) => {
+const dateLabel = (v: unknown, locale: Locale) => {
   const s = str(v);
-  return s ? formatCalendarDate(s) : null;
+  return s ? formatCalendarDate(s, locale) : null;
 };
 
 type Activity = Extract<TimelineEntry, { kind: 'activity' }>;
 
 /** One sentence for an activity row, e.g. "mengubah prioritas dari Sedang ke Tinggi". */
-export function activityText(entry: Activity): string {
+export function activityText(entry: Activity, locale: Locale = DEFAULT_LOCALE): string {
+  const { ACTIVITY_COPY } = taskCopy(locale);
   const p = (entry.payload ?? {}) as Record<string, unknown>;
   switch (entry.action) {
     case 'due_date_changed':
-      return ACTIVITY_COPY.due_date_changed(dateLabel(p.from), dateLabel(p.to));
+      return ACTIVITY_COPY.due_date_changed(dateLabel(p.from, locale), dateLabel(p.to, locale));
     case 'priority_changed':
-      return ACTIVITY_COPY.priority_changed(priorityLabel(p.from), priorityLabel(p.to));
+      return ACTIVITY_COPY.priority_changed(
+        priorityLabel(p.from, locale),
+        priorityLabel(p.to, locale),
+      );
     case 'phase_changed':
       return ACTIVITY_COPY.phase_changed(str(p.from), str(p.to));
     case 'created': {
@@ -83,7 +88,8 @@ export function activityText(entry: Activity): string {
 }
 
 /** Extra line under a reopen, cancel or release row (the reason or category plus note), plain text. */
-export function activityDetail(entry: Activity): string | null {
+export function activityDetail(entry: Activity, locale: Locale = DEFAULT_LOCALE): string | null {
+  const { ACTIVITY_COPY, CANCEL_CATEGORY_LABELS } = taskCopy(locale);
   const p = (entry.payload ?? {}) as Record<string, unknown>;
   if (entry.action === 'assignee_changed') {
     const reason = str(p.reason);

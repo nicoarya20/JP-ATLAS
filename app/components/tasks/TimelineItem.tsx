@@ -10,7 +10,7 @@ import { confirmAction } from '~/components/ui/confirmAction';
 import { DateText } from '~/components/ui/DateText';
 import type { TimelineEntry } from '~/lib/tasks-api';
 import { TimelineText } from './TimelineText';
-import { COMMENT_COPY, TIMELINE_COPY as COPY } from './task-body.copy';
+import { useTaskCopy } from './task-copy';
 import { activityDetail, activityText } from './task-timeline';
 import { useCommentActions } from './useTaskBodyActions';
 
@@ -56,6 +56,8 @@ function CommentView({
   taskRef: string;
   actions: CommentAction[];
 }) {
+  const { TIMELINE_COPY: COPY, COMMENT_COPY } = useTaskCopy();
+
   const ownComment = actions.includes('edit');
   const { edit, remove } = useCommentActions(taskRef);
   const [editing, setEditing] = useState(false);

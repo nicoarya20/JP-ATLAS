@@ -14,7 +14,7 @@ import { ScheduleHeader, scheduleHeadingId } from './ScheduleHeader';
 import { TaskListSkeleton } from './TaskListSkeleton';
 import { TaskLoadError } from './TaskLoadError';
 import { TaskRow } from './TaskRow';
-import { LIST_COPY } from './tasks.copy';
+import { useTaskCopy } from './task-copy';
 
 type SectionProps = {
   group: ScheduleGroup;
@@ -25,6 +25,8 @@ type SectionProps = {
 };
 
 function GroupSection({ group, query, count, onLoaded }: SectionProps) {
+  const { LIST_COPY } = useTaskCopy();
+
   // The grouped view has no `due` filter (a due filter shows a flat list), so the query is shared
   // by every group and their first pages batch together.
   const list = useTaskGroup(query, group);

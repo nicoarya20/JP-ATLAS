@@ -5,7 +5,7 @@ import type { TaskFormProject } from '@server/task/task-form.query';
 import { useCallback } from 'react';
 import type { ProjectMemberItem } from '~/lib/projects-api';
 import { type SavedTask, TaskCreateForm } from './TaskCreateForm';
-import { WRITE_COPY as COPY } from './task-draft.copy';
+import { useTaskCopy } from './task-copy';
 import type { DraftItem } from './task-draft.state';
 
 type Props = {
@@ -21,6 +21,8 @@ type Props = {
 };
 
 export function TaskDraftEditModal({ item, onClose, onSaved, ...form }: Props) {
+  const { WRITE_COPY: COPY } = useTaskCopy();
+
   const itemId = item?.id ?? null;
   // Stable, because the form reports from an effect keyed on this function.
   const submitted = useCallback(

@@ -11,10 +11,10 @@ import { FiInfo } from 'react-icons/fi';
 import { useTaskPage } from '~/lib/tasks-api';
 import type { TaskViewProps } from '~/lib/tasks-view';
 import { TaskGanttChart } from './gantt/TaskGanttChart';
-import { TASK_GANTT_COPY } from './gantt/task-gantt.copy';
 import { useServerToday } from './gantt/useServerToday';
 import { TaskListSkeleton } from './TaskListSkeleton';
 import { TaskLoadError } from './TaskLoadError';
+import { useTaskCopy } from './task-copy';
 
 /** Most tasks one timeline draws: the API's page maximum, so one request fills it. */
 export const TASK_GANTT_LIMIT = PAGE_LIMIT_MAX;
@@ -22,6 +22,8 @@ export const TASK_GANTT_LIMIT = PAGE_LIMIT_MAX;
 const LOADING_OPACITY = 0.6;
 
 export function TaskGanttView({ query, empty }: TaskViewProps) {
+  const { TASK_GANTT_COPY } = useTaskCopy();
+
   const today = useServerToday();
   const list = useTaskPage({ ...query, limit: TASK_GANTT_LIMIT }, 1);
   const data = list.data;

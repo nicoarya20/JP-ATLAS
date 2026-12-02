@@ -6,7 +6,7 @@ import { Select } from '@mantine/core';
 import { useDebouncedValue } from '@mantine/hooks';
 import { useState } from 'react';
 import { type PersonOption, personOptions, useTaskPeople } from '~/lib/tasks-people';
-import { FILTER_COPY } from './tasks.copy';
+import { useTaskCopy } from './task-copy';
 
 /** Wait this long after the last keystroke before asking the server (one request per pause). */
 const SEARCH_DEBOUNCE_MS = 300;
@@ -21,6 +21,8 @@ type Props = {
 };
 
 export function TaskPersonSelect({ value, onChange, fixed, initial }: Props) {
+  const { FILTER_COPY } = useTaskCopy();
+
   const known = [...fixed, ...initial];
   const [chosen, setChosen] = useState<PersonOption | null>(
     () => known.find((o) => o.value === value) ?? null,

@@ -11,7 +11,8 @@ import type { TaskStatus } from '@server/pm/enums';
 import { useCallback, useState } from 'react';
 import type { TaskViewProps } from '~/lib/tasks-view';
 import { KanbanColumn } from './kanban/KanbanColumn';
-import { KANBAN_COPY, kanbanStatuses } from './kanban/kanban';
+import { kanbanStatuses } from './kanban/kanban';
+import { useTaskCopy } from './task-copy';
 
 // Mantine has no scroll-snap or overscroll style props: the board scrolls sideways one column at a time.
 const SCROLLER_STYLE = { scrollSnapType: 'x proximity', overscrollBehaviorX: 'contain' } as const;
@@ -21,6 +22,8 @@ export function TaskKanbanView(props: TaskViewProps) {
 }
 
 function KanbanBoard({ query, lockedProjectId, empty }: TaskViewProps) {
+  const { KANBAN_COPY } = useTaskCopy();
+
   const statuses = kanbanStatuses();
   const [totals, setTotals] = useState<Partial<Record<TaskStatus, number | null>>>({});
   const onTotal = useCallback((status: TaskStatus, total: number | null) => {

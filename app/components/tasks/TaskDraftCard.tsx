@@ -10,9 +10,10 @@ import {
 } from 'react-icons/fi';
 import { Link } from 'react-router';
 import { WRAP_ANYWHERE } from '~/components/pm/text-wrap';
-import { PRIORITY_LABELS } from '~/lib/pm-labels';
+import { useLocale } from '~/i18n';
+import { usePmLabels } from '~/lib/pm-labels';
+import { useTaskCopy } from './task-copy';
 import { longDate } from './task-draft';
-import { WRITE_COPY as COPY } from './task-draft.copy';
 import type { DraftItem } from './task-draft.state';
 
 type Props = {
@@ -27,10 +28,13 @@ type Props = {
 };
 
 export function TaskDraftCard({ item, assigneeName, kindName, busy, onToggle, onEdit }: Props) {
+  const { WRITE_COPY: COPY } = useTaskCopy();
+
   const { values, status } = item;
   const saved = status === 'saved';
   const locked = busy || saved || status === 'saving';
-  const priority = PRIORITY_LABELS[values.priority];
+  const priority = usePmLabels().priority[values.priority];
+  const locale = useLocale();
   const PriorityIcon = priority.icon;
   return (
     <Paper withBorder p="sm" data-draft-status={status}>
@@ -61,7 +65,9 @@ export function TaskDraftCard({ item, assigneeName, kindName, busy, onToggle, on
             </Group>
             <Group gap={4} wrap="nowrap" miw={0}>
               <FiCalendar size="1.25em" aria-hidden />
-              <Text size="sm">{values.dueDate ? longDate(values.dueDate) : COPY.dueNone}</Text>
+              <Text size="sm">
+                {values.dueDate ? longDate(values.dueDate, locale) : COPY.dueNone}
+              </Text>
             </Group>
             <Badge
               variant="light"
@@ -91,6 +97,8 @@ export function TaskDraftCard({ item, assigneeName, kindName, busy, onToggle, on
 
 /** Saving, saved (with a link to the task) or the reason it failed; nothing while the draft is untouched. */
 function CardStatus({ item }: { item: DraftItem }) {
+  const { WRITE_COPY: COPY } = useTaskCopy();
+
   if (item.status === 'saving') {
     return (
       <Group gap={4} wrap="nowrap" role="status" miw={0}>

@@ -3,7 +3,7 @@ import { Alert, Button, Group, Stack, Text } from '@mantine/core';
 import type { TaskDraftQuestion as Question } from '@server/ai/task-draft.types';
 import { FiHelpCircle } from 'react-icons/fi';
 import { WRAP_ANYWHERE } from '~/components/pm/text-wrap';
-import { WRITE_COPY as COPY } from './task-draft.copy';
+import { useTaskCopy } from './task-copy';
 
 type Props = {
   question: Question;
@@ -13,6 +13,8 @@ type Props = {
 };
 
 export function TaskDraftQuestion({ question, onAnswer, onEditText }: Props) {
+  const { WRITE_COPY: COPY } = useTaskCopy();
+
   const options = question.options ?? [];
   return (
     <Alert

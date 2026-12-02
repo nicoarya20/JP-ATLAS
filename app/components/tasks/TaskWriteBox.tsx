@@ -4,8 +4,8 @@
  */
 import { Button, Group, Stack, Text, Textarea } from '@mantine/core';
 import { TASK_DRAFT_TEXT_MAX } from '@server/ai/task-draft.limits';
+import { useTaskCopy } from './task-copy';
 import { storyLength } from './task-draft';
-import { WRITE_COPY as COPY } from './task-draft.copy';
 
 const REASON_ID = 'task-write-reason';
 const COUNTER_ID = 'task-write-counter';
@@ -22,6 +22,8 @@ type Props = {
 };
 
 export function TaskWriteBox({ text, onText, blocked, loading, again, onCompose }: Props) {
+  const { WRITE_COPY: COPY } = useTaskCopy();
+
   const used = storyLength(text);
   const over = used > TASK_DRAFT_TEXT_MAX;
   return (

@@ -4,7 +4,7 @@ import { FiMessageSquare } from 'react-icons/fi';
 import { useTimeline } from '~/lib/tasks-api';
 import { CommentBox } from './CommentBox';
 import { TimelineItem } from './TimelineItem';
-import { TIMELINE_COPY as COPY } from './task-body.copy';
+import { useTaskCopy } from './task-copy';
 
 type Props = {
   taskRef: string;
@@ -16,6 +16,8 @@ type Props = {
 };
 
 export function TaskTimeline({ taskRef, viewerId, canComment, canModerate }: Props) {
+  const { TIMELINE_COPY: COPY } = useTaskCopy();
+
   const q = useTimeline(taskRef);
   const entries = q.data?.pages.flatMap((p) => p.items) ?? [];
   return (

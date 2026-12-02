@@ -5,8 +5,7 @@ import { WRAP_ANYWHERE } from '~/components/pm/text-wrap';
 import { TaskDraftList } from './TaskDraftList';
 import { TaskDraftQuestion } from './TaskDraftQuestion';
 import { TaskWriteBox } from './TaskWriteBox';
-import { WRITE_COPY as COPY } from './task-draft.copy';
-import { TASK_FORM_COPY } from './task-form.copy';
+import { useTaskCopy } from './task-copy';
 import type { TaskWrite } from './useTaskWrite';
 
 type Props = {
@@ -20,6 +19,8 @@ type Props = {
 };
 
 export function TaskWriteSection({ write, projects, projectId, onProject, ...lookup }: Props) {
+  const { WRITE_COPY: COPY, TASK_FORM_COPY } = useTaskCopy();
+
   const { state } = write;
   const showResult = state.stage === 'result';
   const locked = write.composing || showResult;

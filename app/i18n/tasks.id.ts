@@ -201,6 +201,15 @@ export const tasksId = {
     reopenDescription: 'Tugas kembali ke Sedang dikerjakan. Tim akan membaca alasan Anda.',
     reopenConfirm: 'Buka lagi',
   },
+  /** Browser-tab titles of the task pages (the brand is added by the route). */
+  meta: {
+    list: 'Tugas',
+    create: 'Tugas Baru',
+    edit: 'Ubah Tugas',
+  },
+  /** Note under a task whose project is finished, canceled or on hold (Q12); the status label is lower-cased by the caller. */
+  closedProject: (statusLabel: string) =>
+    `Proyek ini sudah ${statusLabel.toLowerCase()}. Tugas baru tetap boleh ditambahkan.`,
   /** The five cancel reasons; "Lainnya" needs a note (server `CANCEL_NOTE_REQUIRED`). */
   cancelCategory: {
     duplicate: 'Tugas dobel',

@@ -8,7 +8,7 @@ import { FiMoreHorizontal } from 'react-icons/fi';
 import type { TaskListItem } from '~/lib/tasks-api';
 import { TaskDeleteItem } from './TaskDeleteItem';
 import { isShown } from './task-caps';
-import { DELETE_COPY } from './tasks.copy';
+import { useTaskCopy } from './task-copy';
 import { useTaskDelete } from './useTaskDelete';
 
 export type TaskRowMenuTask = Pick<TaskListItem, 'number' | 'can'>;
@@ -17,6 +17,8 @@ export type TaskRowMenuTask = Pick<TaskListItem, 'number' | 'can'>;
 export const hasRowMenu = (task: Pick<TaskListItem, 'can'>) => isShown(task.can.trash);
 
 export function TaskRowMenu({ task }: { task: TaskRowMenuTask }) {
+  const { DELETE_COPY } = useTaskCopy();
+
   const remove = useTaskDelete();
   if (!hasRowMenu(task)) return null;
   return (

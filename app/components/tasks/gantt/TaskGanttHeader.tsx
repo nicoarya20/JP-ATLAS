@@ -3,8 +3,9 @@ import { Box, Group, Stack, Text } from '@mantine/core';
 import type { IsoDate } from '@server/metrics/dates';
 import { filled, GRID_LINE, LABEL_WIDTH, scaledRem } from '~/components/projects/gantt-style';
 import { formatCalendarDate } from '~/components/ui/DateText';
-import { TASK_STATUS_LABELS } from '~/lib/pm-labels';
-import { TASK_GANTT_COPY as COPY } from './task-gantt.copy';
+import { useLocale } from '~/i18n';
+import { usePmLabels } from '~/lib/pm-labels';
+import { useTaskCopy } from '../task-copy';
 import type { TaskGanttLayout } from './task-gantt-layout';
 import { BAR_RADIUS_EM, barStyle } from './task-gantt-style';
 
@@ -24,11 +25,15 @@ export function TaskGanttLegend({
   layout: TaskGanttLayout;
   today: IsoDate | null;
 }) {
+  const { TASK_GANTT_COPY: COPY } = useTaskCopy();
+  const { taskStatus } = usePmLabels();
+  const locale = useLocale();
+
   return (
     <Stack gap={4}>
       <Group gap="md" wrap="wrap" role="group" aria-label={COPY.legendTitle}>
         {LEGEND_STATUSES.map((s) => {
-          const { label, icon: Icon } = TASK_STATUS_LABELS[s];
+          const { label, icon: Icon } = taskStatus[s];
           return (
             <Group key={s} gap="xs" wrap="wrap">
               <Box
@@ -51,8 +56,8 @@ export function TaskGanttLegend({
       {today && (
         <Text size="xs" c="dimmed" data-gantt-today-note>
           {layout.todayPct === null
-            ? COPY.todayOut(formatCalendarDate(today))
-            : COPY.todayIn(formatCalendarDate(today))}
+            ? COPY.todayOut(formatCalendarDate(today, locale))
+            : COPY.todayIn(formatCalendarDate(today, locale))}
         </Text>
       )}
     </Stack>
@@ -60,6 +65,8 @@ export function TaskGanttLegend({
 }
 
 export function TaskGanttHeader({ layout }: { layout: TaskGanttLayout }) {
+  const { TASK_GANTT_COPY: COPY } = useTaskCopy();
+
   return (
     <Box display="flex" style={{ borderBottom: GRID_LINE }}>
       <Box

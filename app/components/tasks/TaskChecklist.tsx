@@ -20,7 +20,7 @@ import { FiCheck, FiEdit2, FiTrash2 } from 'react-icons/fi';
 import { WRAP_PRE_ANYWHERE } from '~/components/pm/text-wrap';
 import { confirmAction } from '~/components/ui/confirmAction';
 import type { TaskChecklist as Checklist, ChecklistItem } from '~/lib/tasks-api';
-import { CHECKLIST_COPY as COPY } from './task-body.copy';
+import { useTaskCopy } from './task-copy';
 import { useChecklistActions } from './useTaskBodyActions';
 
 type Props = { taskRef: string; checklist: Checklist; canEdit: boolean };
@@ -34,6 +34,8 @@ function StepRow({
   taskRef: string;
   canEdit: boolean;
 }) {
+  const { CHECKLIST_COPY: COPY } = useTaskCopy();
+
   const { change, remove } = useChecklistActions(taskRef);
   const [editing, setEditing] = useState(false);
   const [text, setText] = useState(item.text);
@@ -119,6 +121,8 @@ function StepRow({
 }
 
 function AddStep({ taskRef, full }: { taskRef: string; full: boolean }) {
+  const { CHECKLIST_COPY: COPY } = useTaskCopy();
+
   const { add } = useChecklistActions(taskRef);
   const [text, setText] = useState('');
   const submit = async () => {
@@ -153,6 +157,8 @@ function AddStep({ taskRef, full }: { taskRef: string; full: boolean }) {
 }
 
 export function TaskChecklist({ taskRef, checklist, canEdit }: Props) {
+  const { CHECKLIST_COPY: COPY } = useTaskCopy();
+
   const { done, total, items } = checklist;
   return (
     <Paper withBorder p={{ base: 'sm', md: 'md' }}>

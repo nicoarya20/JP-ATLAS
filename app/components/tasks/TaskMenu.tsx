@@ -10,8 +10,8 @@ import { Link } from 'react-router';
 import { FROM_TASK_STATE } from '~/lib/tasks-return';
 import { TaskDeleteItem } from './TaskDeleteItem';
 import { capReason, isShown } from './task-caps';
+import { useTaskCopy } from './task-copy';
 import { openCancelTaskModal } from './task-reason';
-import { DETAIL_COPY } from './tasks.copy';
 import { useTaskActions } from './useTaskActions';
 import { useTaskDelete } from './useTaskDelete';
 
@@ -28,6 +28,8 @@ export const hasTaskMenu = (task: TaskMenuTask) => menuItemsOf(task).length > 0;
 
 /** `afterDelete` runs once the task is in the Trash, so the page can leave a task that no longer exists. */
 export function TaskMenu({ task, afterDelete }: { task: TaskMenuTask; afterDelete?: () => void }) {
+  const { DETAIL_COPY } = useTaskCopy();
+
   const { cancel } = useTaskActions();
   const remove = useTaskDelete(afterDelete);
   if (!hasTaskMenu(task)) return null;

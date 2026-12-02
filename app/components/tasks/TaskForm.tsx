@@ -28,6 +28,7 @@ import { fetchProjectMembers, type ProjectMemberItem, projectKeys } from '~/lib/
 import { useLeaveClick } from '~/lib/tasks-return';
 import { useUnsavedGuard } from '~/lib/use-unsaved-guard';
 import { TASK_DATE_FORMAT, TaskFormMore } from './TaskFormMore';
+import { useTaskCopy } from './task-copy';
 import {
   hasFoldedValues,
   QUICK_DUE_LABELS,
@@ -37,7 +38,6 @@ import {
   type TaskFormValues,
   validateTask,
 } from './task-form';
-import { TASK_FORM_COPY as COPY } from './task-form.copy';
 
 const PRIORITY_OPTIONS = PROJECT_PRIORITIES.map((p) => ({
   value: p,
@@ -81,6 +81,8 @@ type EditProps = Common & {
 export type TaskFormProps = CreateProps | EditProps;
 
 export function TaskForm(props: TaskFormProps) {
+  const { TASK_FORM_COPY: COPY } = useTaskCopy();
+
   const { today, viewer, submitting, cancelTo, initial } = props;
   // Batal goes back to where the form was opened from, so the form is not left in the history (T-05).
   const leaveOnCancel = useLeaveClick(cancelTo);

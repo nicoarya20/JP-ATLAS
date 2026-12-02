@@ -12,7 +12,7 @@ import { type DeletedTask, deleteTask, restoreTrashedTask } from '~/lib/task-tra
 import { taskKeys } from '~/lib/tasks-api';
 import { trashKeys } from '~/lib/trash-api';
 import { type MutationOptions, useApiMutation } from '~/lib/use-api-mutation';
-import { DELETE_COPY } from './tasks.copy';
+import { type TaskCopy, taskCopy, useTaskCopy } from './task-copy';
 
 /** The task a delete or restore is about: `ref` is its number (the URL handle), `id` its row id. */
 export type TaskTrashTarget = { id: string; number: number };
@@ -28,6 +28,7 @@ export type TrashFlow = {
 /** Options of "Pulihkan"/"Urungkan": the task comes back, then every cache it shows in reloads. */
 export function restoreOptions(
   flow: Pick<TrashFlow, 'restore' | 'refresh'>,
+  DELETE_COPY: TaskCopy['DELETE_COPY'] = taskCopy('id').DELETE_COPY,
 ): MutationOptions<TaskTrashTarget, { id: string; number: number }> {
   return {
     mutationFn: ({ id }) => flow.restore(id),
@@ -50,6 +51,7 @@ export function deleteOptions(
   flow: TrashFlow,
   undoRun: (target: TaskTrashTarget) => void,
   afterDelete?: () => void,
+  DELETE_COPY: TaskCopy['DELETE_COPY'] = taskCopy('id').DELETE_COPY,
 ): MutationOptions<{ ref: string }, DeletedTask> {
   return {
     mutationFn: ({ ref }) => flow.remove(ref),
@@ -83,7 +85,8 @@ function useFlow(): TrashFlow {
 /** Restores a trashed task by id; `restoringId` is the row whose button spins. */
 export function useTaskRestore() {
   const [restoringId, setRestoringId] = useState<string | null>(null);
-  const mutation = useApiMutation(restoreOptions(useFlow()));
+  const { DELETE_COPY } = useTaskCopy();
+  const mutation = useApiMutation(restoreOptions(useFlow(), DELETE_COPY));
   return {
     loading: mutation.loading,
     restoringId,
@@ -99,7 +102,8 @@ export function useTaskRestore() {
 /** Deletes the task `ref` names; `loading` is for the menu button, `run({ ref })` for its click. */
 export function useTaskDelete(afterDelete?: () => void) {
   const restore = useTaskRestore();
+  const { DELETE_COPY } = useTaskCopy();
   return useApiMutation(
-    deleteOptions(useFlow(), (target) => void restore.run(target), afterDelete),
+    deleteOptions(useFlow(), (target) => void restore.run(target), afterDelete, DELETE_COPY),
   );
 }

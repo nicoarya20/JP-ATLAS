@@ -22,11 +22,11 @@ import {
   updateTask,
 } from '~/lib/tasks-api';
 import { useApiMutation } from '~/lib/use-api-mutation';
-import { ACTION_COPY } from './tasks.copy';
+import { useTaskCopy } from './task-copy';
 
 const STEPS = {
-  start: { run: startTask, done: ACTION_COPY.started },
-  complete: { run: completeTask, done: ACTION_COPY.completed },
+  start: { run: startTask, done: 'started' },
+  complete: { run: completeTask, done: 'completed' },
 } as const satisfies Record<NextStepAction, unknown>;
 
 /** Refresh of every task key, plus the error hook that reloads a task someone else changed first. */
@@ -44,13 +44,15 @@ function useTaskRefresh() {
 
 /** The one next step of a row (start/complete); one hook per button so only that button spins. */
 export function useNextStep() {
+  const { ACTION_COPY } = useTaskCopy();
+
   const { refresh, onError } = useTaskRefresh();
   return useApiMutation({
     // `claims`: the task has no assignee, so starting it assigns the viewer (QC-10).
     mutationFn: ({ ref, action }: { ref: string; action: NextStepAction; claims?: boolean }) =>
       STEPS[action].run(ref),
     successMessage: (_d, { action, claims }) =>
-      action === 'start' && claims ? ACTION_COPY.startedClaimed : STEPS[action].done,
+      action === 'start' && claims ? ACTION_COPY.startedClaimed : ACTION_COPY[STEPS[action].done],
     errorTitle: ACTION_COPY.stepFailed,
     onSuccess: refresh,
     onError,
@@ -58,6 +60,8 @@ export function useNextStep() {
 }
 
 export function useTaskActions() {
+  const { ACTION_COPY } = useTaskCopy();
+
   const { refresh, onError } = useTaskRefresh();
 
   const create = useApiMutation({

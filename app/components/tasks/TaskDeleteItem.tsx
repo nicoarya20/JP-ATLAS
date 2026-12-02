@@ -7,11 +7,13 @@ import { Menu, Stack, Text } from '@mantine/core';
 import type { CapValue } from '@server/access/capabilities';
 import { FiTrash2 } from 'react-icons/fi';
 import { capReason } from './task-caps';
-import { DELETE_COPY } from './tasks.copy';
+import { useTaskCopy } from './task-copy';
 
 type Props = { cap: CapValue | undefined; onDelete: () => void };
 
 export function TaskDeleteItem({ cap, onDelete }: Props) {
+  const { DELETE_COPY } = useTaskCopy();
+
   return (
     <Menu.Item
       color="danger"
