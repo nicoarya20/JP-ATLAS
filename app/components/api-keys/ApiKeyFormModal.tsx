@@ -18,21 +18,17 @@ import { notifications } from '@mantine/notifications';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 import { FiAlertCircle } from 'react-icons/fi';
+import { useT } from '~/i18n';
 import { DEFAULT_USER_FILTERS, fetchUsers } from '~/lib/admin-users-api';
-import {
-  type ApiKeyInput,
-  type ApiKeyPatch,
-  EXPIRY_OPTIONS,
-  type KeyClient,
-  type ScopeDef,
-} from '~/lib/api-keys-api';
+import type { ApiKeyInput, ApiKeyPatch, KeyClient, ScopeDef } from '~/lib/api-keys-api';
 import {
   DEFAULT_EXPIRY,
   DEFAULT_WINDOW,
   type Draft,
   draftFromRow,
   EMPTY_DRAFT,
-  WINDOWS,
+  EXPIRY_VALUES,
+  WINDOW_VALUES,
 } from './api-key-form.model';
 import { ScopePicker } from './ScopePicker';
 import type { FormState, Reveal } from './useApiKeyActions';
@@ -58,6 +54,7 @@ export function ApiKeyFormModal({
   onCreated,
   onSaved,
 }: Props) {
+  const t = useT('apiKeys').form;
   const [d, setD] = useState<Draft>(EMPTY_DRAFT);
   const [ownerSearch, setOwnerSearch] = useState('');
   const [debounced] = useDebouncedValue(ownerSearch, 250);
@@ -90,8 +87,12 @@ export function ApiKeyFormModal({
   const set = (patch: Partial<Draft>) => setD((x) => ({ ...x, ...patch }));
   const isSuper = d.ownerRole === 'super-admin';
   const expiryOptions = [
-    ...(edit ? [{ value: 'keep', label: 'Tidak diubah' }] : []),
-    ...EXPIRY_OPTIONS.map((o) => ({ ...o, disabled: o.value === 'never' && !isSuper })),
+    ...(edit ? [{ value: 'keep', label: t.expiryKeep }] : []),
+    ...EXPIRY_VALUES.map((value) => ({
+      value: value as string,
+      label: t.expiryOptions[value],
+      disabled: value === 'never' && !isSuper,
+    })),
   ];
   const expiresDays = d.expiry === 'never' ? null : Number(d.expiry);
   const common = {
@@ -103,7 +104,7 @@ export function ApiKeyFormModal({
     note: d.note.trim() || null,
   };
   const fail = (e: Error) =>
-    notifications.show({ color: 'red', title: 'Gagal menyimpan kunci', message: e.message });
+    notifications.show({ color: 'red', title: t.saveFailed, message: e.message });
   const create = useMutation({
     mutationFn: (input: ApiKeyInput) => client.create(input),
     onSuccess: async (r) => {
@@ -118,7 +119,7 @@ export function ApiKeyFormModal({
     onSuccess: async () => {
       await onSaved();
       onClose();
-      notifications.show({ color: 'teal', message: 'Kunci diperbarui.' });
+      notifications.show({ color: 'teal', message: t.saved });
     },
     onError: fail,
   });
@@ -138,15 +139,15 @@ export function ApiKeyFormModal({
     <Modal
       opened={state !== null}
       onClose={onClose}
-      title={edit ? `Edit kunci "${edit.name}"` : 'Buat API key'}
+      title={edit ? t.editTitle(edit.name ?? '') : t.createTitle}
       size="lg"
       padding="md"
     >
       <Stack gap="md">
         <TextInput
-          label="Nama"
-          placeholder="mis. CI deploy, Zapier, dashboard-eksternal"
-          description="Untuk mengenali kunci ini di daftar dan audit log"
+          label={t.name}
+          placeholder={t.namePlaceholder}
+          description={t.nameHint}
           value={d.name}
           onChange={(e) => set({ name: e.currentTarget.value })}
           maxLength={60}
@@ -155,21 +156,20 @@ export function ApiKeyFormModal({
         />
         {edit ? (
           <Text size="sm" c="dimmed">
-            Pemilik: <strong>{edit.ownerEmail ?? edit.ownerId}</strong> (
-            {edit.ownerRole ?? 'member'}) — tidak bisa diubah setelah dibuat.
+            {t.ownerFixed(edit.ownerEmail ?? edit.ownerId, edit.ownerRole ?? 'member')}
           </Text>
         ) : self ? (
           <Text size="sm" c="dimmed">
-            Kunci ini bertindak atas nama akun Anda (role {self.ownerRole ?? 'member'}).
+            {t.ownerSelf(self.ownerRole ?? 'member')}
           </Text>
         ) : (
           <Select
-            label="Pemilik"
-            description="Kunci bertindak atas nama user ini; scope dibatasi oleh role-nya"
-            placeholder="Cari nama atau email…"
+            label={t.owner}
+            description={t.ownerHint}
+            placeholder={t.ownerPlaceholder}
             searchable
             clearable
-            nothingFoundMessage={owners.isFetching ? 'Mencari…' : 'User tidak ditemukan'}
+            nothingFoundMessage={owners.isFetching ? t.searching : t.userNotFound}
             searchValue={ownerSearch}
             onSearchChange={setOwnerSearch}
             data={ownerOptions}
@@ -195,12 +195,8 @@ export function ApiKeyFormModal({
         />
         <Divider />
         <Select
-          label="Kedaluwarsa"
-          description={
-            edit
-              ? 'Memilih durasi menghitung ulang tanggal berakhir dari sekarang'
-              : 'Kunci tanpa kedaluwarsa hanya untuk pemilik super-admin'
-          }
+          label={t.expiry}
+          description={edit ? t.expiryEditHint : t.expiryCreateHint}
           data={expiryOptions}
           value={d.expiry}
           onChange={(v) => set({ expiry: v ?? DEFAULT_EXPIRY })}
@@ -208,8 +204,8 @@ export function ApiKeyFormModal({
         />
         <Stack gap="xs">
           <Switch
-            label="Batas request khusus untuk kunci ini"
-            description="Selain rate limit global per IP. Lewat batas → 429."
+            label={t.rateSwitch}
+            description={t.rateSwitchHint}
             checked={d.rateLimited}
             onChange={(e) => set({ rateLimited: e.currentTarget.checked })}
           />
@@ -223,32 +219,35 @@ export function ApiKeyFormModal({
                 value={d.rateMax}
                 onChange={(v) => set({ rateMax: Number(v) || 1 })}
                 inputMode="numeric"
-                aria-label="Maksimum request"
-                suffix=" req"
+                aria-label={t.rateMaxAria}
+                suffix={t.rateSuffix}
               />
               <Select
                 w={{ base: '100%', sm: 160 }}
-                data={WINDOWS}
+                data={WINDOW_VALUES.map((value) => ({
+                  value: value as string,
+                  label: t.windows[value],
+                }))}
                 value={d.window}
                 onChange={(v) => set({ window: v ?? DEFAULT_WINDOW })}
                 allowDeselect={false}
-                aria-label="Jendela waktu"
+                aria-label={t.rateWindowAria}
               />
             </Group>
           )}
         </Stack>
         <TagsInput
-          label="IP yang diizinkan"
-          description="Kosongkan untuk semua IP. Akhiri dengan titik/titik dua untuk prefix, mis. 10.0. atau 2001:db8:"
-          placeholder="Ketik IP lalu Enter"
+          label={t.ips}
+          description={t.ipsHint}
+          placeholder={t.ipsPlaceholder}
           value={d.ips}
           onChange={(ips) => set({ ips })}
           maxTags={50}
           splitChars={[',', ' ']}
         />
         <Textarea
-          label="Catatan"
-          placeholder="Untuk apa kunci ini, siapa yang memegang, tiket terkait…"
+          label={t.note}
+          placeholder={t.notePlaceholder}
           value={d.note}
           onChange={(e) => set({ note: e.currentTarget.value })}
           maxLength={500}
@@ -257,15 +256,15 @@ export function ApiKeyFormModal({
         />
         {!edit && (
           <Alert color="blue" icon={<FiAlertCircle size={16} />} variant="light">
-            Kunci hanya ditampilkan sekali setelah dibuat. Siapkan tempat menyimpannya.
+            {t.onceNotice}
           </Alert>
         )}
         <Group justify="flex-end" gap="xs">
           <Button variant="default" onClick={onClose} disabled={pending}>
-            Batal
+            {t.cancel}
           </Button>
           <Button onClick={submit} loading={pending} disabled={!valid}>
-            {edit ? 'Simpan perubahan' : 'Buat kunci'}
+            {edit ? t.save : t.create}
           </Button>
         </Group>
       </Stack>

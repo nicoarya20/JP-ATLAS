@@ -3,6 +3,7 @@ import { modals } from '@mantine/modals';
 import { notifications } from '@mantine/notifications';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
+import { useT } from '~/i18n';
 import { type ApiKeyRow, adminKeyClient, type KeyClient } from '~/lib/api-keys-api';
 
 export type Reveal = { key: string; row: ApiKeyRow; rotatedFrom?: ApiKeyRow };
@@ -20,6 +21,7 @@ const ADMIN_QUERY_KEYS = ['api-keys', 'api-keys-stats', 'api-key-usage'];
  */
 export function useApiKeyActions(client: KeyClient = adminKeyClient, queryKeys = ADMIN_QUERY_KEYS) {
   const qc = useQueryClient();
+  const t = useT('apiKeys').actions;
   const [busyId, setBusyId] = useState<string | null>(null);
   const [form, setForm] = useState<FormState | null>(null);
   const [reveal, setReveal] = useState<Reveal | null>(null);
@@ -35,9 +37,9 @@ export function useApiKeyActions(client: KeyClient = adminKeyClient, queryKeys =
     onSettled: () => setBusyId(null),
     onSuccess: async (row) => {
       await invalidate();
-      ok(row.enabled ? `Kunci "${row.name}" diaktifkan.` : `Kunci "${row.name}" dinonaktifkan.`);
+      ok(row.enabled ? t.toggledOn(row.name ?? '') : t.toggledOff(row.name ?? ''));
     },
-    onError: fail('Gagal mengubah status kunci'),
+    onError: fail(t.toggleFailed),
   });
   const rotate = useMutation({
     mutationFn: (k: ApiKeyRow) => client.rotate(k.id),
@@ -47,7 +49,7 @@ export function useApiKeyActions(client: KeyClient = adminKeyClient, queryKeys =
       await invalidate();
       setReveal({ key: r.key, row: r.row, rotatedFrom: r.old });
     },
-    onError: fail('Gagal merotasi kunci'),
+    onError: fail(t.rotateFailed),
   });
   const revoke = useMutation({
     mutationFn: (k: ApiKeyRow) => client.revoke(k.id),
@@ -55,9 +57,9 @@ export function useApiKeyActions(client: KeyClient = adminKeyClient, queryKeys =
     onSettled: () => setBusyId(null),
     onSuccess: async (row) => {
       await invalidate();
-      ok(`Kunci "${row.name}" dicabut. Request berikutnya langsung ditolak.`);
+      ok(t.revoked(row.name ?? ''));
     },
-    onError: fail('Gagal mencabut kunci'),
+    onError: fail(t.revokeFailed),
   });
   const remove = useMutation({
     mutationFn: (k: ApiKeyRow) => client.remove(k.id),
@@ -65,62 +67,47 @@ export function useApiKeyActions(client: KeyClient = adminKeyClient, queryKeys =
     onSettled: () => setBusyId(null),
     onSuccess: async (_r, k) => {
       await invalidate();
-      ok(`Kunci "${k.name}" dan riwayat pemakaiannya dihapus.`);
+      ok(t.deleted(k.name ?? ''));
     },
-    onError: fail('Gagal menghapus kunci'),
+    onError: fail(t.deleteFailed),
   });
 
   const onToggle = (k: ApiKeyRow) => {
     if (!k.enabled) return toggle.mutate(k);
     modals.openConfirmModal({
-      title: `Nonaktifkan kunci "${k.name}"?`,
-      children: (
-        <Text size="sm">
-          Semua request dengan kunci ini akan ditolak (401) sampai diaktifkan lagi. Integrasi yang
-          memakainya akan gagal seketika.
-        </Text>
-      ),
-      labels: { confirm: 'Nonaktifkan kunci', cancel: 'Batal' },
+      title: t.disableTitle(k.name ?? ''),
+      children: <Text size="sm">{t.disableBody}</Text>,
+      labels: { confirm: t.disableConfirm, cancel: t.cancel },
       confirmProps: { color: 'orange' },
       onConfirm: () => toggle.mutate(k),
     });
   };
   const onRotate = (k: ApiKeyRow) =>
     modals.openConfirmModal({
-      title: `Rotasi kunci "${k.name}"?`,
-      children: (
-        <Text size="sm">
-          Kunci baru dengan pengaturan yang sama akan dibuat dan ditampilkan sekali. Kunci lama
-          tetap bekerja selama masa tenggang 24 jam, lalu kedaluwarsa. Perbarui integrasi Anda dalam
-          jendela itu.
-        </Text>
-      ),
-      labels: { confirm: 'Rotasi kunci', cancel: 'Batal' },
+      title: t.rotateTitle(k.name ?? ''),
+      children: <Text size="sm">{t.rotateBody}</Text>,
+      labels: { confirm: t.rotateConfirm, cancel: t.cancel },
       onConfirm: () => rotate.mutate(k),
     });
   const onRevoke = (k: ApiKeyRow) =>
     modals.openConfirmModal({
-      title: `Cabut kunci "${k.name}"?`,
-      children: (
-        <Text size="sm">
-          Pencabutan bersifat permanen dan berlaku seketika. Kunci tidak bisa diaktifkan lagi;
-          riwayat pemakaian tetap tersimpan.
-        </Text>
-      ),
-      labels: { confirm: 'Cabut kunci', cancel: 'Batal' },
+      title: t.revokeTitle(k.name ?? ''),
+      children: <Text size="sm">{t.revokeBody}</Text>,
+      labels: { confirm: t.revokeConfirm, cancel: t.cancel },
       confirmProps: { color: 'red' },
       onConfirm: () => revoke.mutate(k),
     });
   const onDelete = (k: ApiKeyRow) =>
     modals.openConfirmModal({
-      title: `Hapus kunci "${k.name}" permanen?`,
+      title: t.deleteTitle(k.name ?? ''),
       children: (
         <Text size="sm">
-          Baris kunci dan seluruh riwayat pemakaiannya dihapus. Untuk audit, lebih aman{' '}
-          <strong>mencabut</strong> saja; hapus hanya kalau memang tidak perlu jejaknya.
+          {t.deleteBodyBefore}
+          <strong>{t.deleteBodyEmphasis}</strong>
+          {t.deleteBodyAfter}
         </Text>
       ),
-      labels: { confirm: 'Hapus permanen', cancel: 'Batal' },
+      labels: { confirm: t.deleteConfirm, cancel: t.cancel },
       confirmProps: { color: 'red' },
       onConfirm: () => remove.mutate(k),
     });

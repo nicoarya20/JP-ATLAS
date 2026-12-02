@@ -20,6 +20,7 @@ import {
   FiSlash,
   FiTrash2,
 } from 'react-icons/fi';
+import { useT } from '~/i18n';
 import type { ApiKeyRow } from '~/lib/api-keys-api';
 import { useTimeFormat } from '~/lib/time-format';
 import { UserCell } from '../logs/LogCells';
@@ -46,35 +47,36 @@ const SKELETON_KEYS = ['s0', 's1', 's2', 's3', 's4', 's5'];
 
 /** Kebab menu; no Tooltip around Menu.Target (it swallows the click). */
 export function ApiKeyActionsMenu({ k, h }: { k: ApiKeyRow; h: ApiKeyHandlers }) {
+  const t = useT('apiKeys').menu;
   const gone = k.status === 'revoked';
   const busy = h.busyId === k.id;
   return (
     <Menu position="bottom-end" withinPortal shadow="md" width={210}>
       <Menu.Target>
-        <ActionIcon variant="subtle" color="gray" size="sm" loading={busy} aria-label="Aksi kunci">
+        <ActionIcon variant="subtle" color="gray" size="sm" loading={busy} aria-label={t.aria}>
           <FiMoreVertical size={15} />
         </ActionIcon>
       </Menu.Target>
       <Menu.Dropdown>
         <Menu.Item leftSection={<FiEye size={14} />} onClick={() => h.onOpen(k)}>
-          Detail & penggunaan
+          {t.detail}
         </Menu.Item>
         <Menu.Item leftSection={<FiEdit2 size={14} />} disabled={gone} onClick={() => h.onEdit(k)}>
-          Edit
+          {t.edit}
         </Menu.Item>
         <Menu.Item
           leftSection={k.enabled ? <FiPause size={14} /> : <FiPlay size={14} />}
           disabled={gone}
           onClick={() => h.onToggle(k)}
         >
-          {k.enabled ? 'Nonaktifkan' : 'Aktifkan'}
+          {k.enabled ? t.disable : t.enable}
         </Menu.Item>
         <Menu.Item
           leftSection={<FiRefreshCw size={14} />}
           disabled={gone}
           onClick={() => h.onRotate(k)}
         >
-          Rotasi kunci
+          {t.rotate}
         </Menu.Item>
         <Menu.Divider />
         <Menu.Item
@@ -83,10 +85,10 @@ export function ApiKeyActionsMenu({ k, h }: { k: ApiKeyRow; h: ApiKeyHandlers })
           disabled={gone}
           onClick={() => h.onRevoke(k)}
         >
-          Cabut
+          {t.revoke}
         </Menu.Item>
         <Menu.Item color="red" leftSection={<FiTrash2 size={14} />} onClick={() => h.onDelete(k)}>
-          Hapus permanen
+          {t.delete}
         </Menu.Item>
       </Menu.Dropdown>
     </Menu>
@@ -94,6 +96,7 @@ export function ApiKeyActionsMenu({ k, h }: { k: ApiKeyRow; h: ApiKeyHandlers })
 }
 
 export function ApiKeyTable({ rows, loading, fetching = false, empty, soonDays, ...h }: Props) {
+  const t = useT('apiKeys').table;
   return (
     <Box
       pos="relative"
@@ -107,12 +110,12 @@ export function ApiKeyTable({ rows, loading, fetching = false, empty, soonDays, 
       <Table highlightOnHover withTableBorder verticalSpacing="xs" fz="sm" miw={860}>
         <Table.Thead>
           <Table.Tr>
-            <Table.Th>Kunci</Table.Th>
-            <Table.Th>Pemilik</Table.Th>
-            <Table.Th>Scope</Table.Th>
-            <Table.Th>Status</Table.Th>
-            <Table.Th visibleFrom="md">Kedaluwarsa</Table.Th>
-            <Table.Th visibleFrom="lg">Pemakaian</Table.Th>
+            <Table.Th>{t.key}</Table.Th>
+            <Table.Th>{t.owner}</Table.Th>
+            <Table.Th>{t.scope}</Table.Th>
+            <Table.Th>{t.status}</Table.Th>
+            <Table.Th visibleFrom="md">{t.expiry}</Table.Th>
+            <Table.Th visibleFrom="lg">{t.usage}</Table.Th>
             <Table.Th w={48} />
           </Table.Tr>
         </Table.Thead>
@@ -181,6 +184,7 @@ export function ApiKeyTable({ rows, loading, fetching = false, empty, soonDays, 
 
 export function ApiKeyCardList({ rows, loading, empty, soonDays, ...h }: Props) {
   const { relative: formatRelative } = useTimeFormat();
+  const t = useT('apiKeys').cells;
   if (loading) {
     return (
       <Stack gap="xs">
@@ -217,8 +221,8 @@ export function ApiKeyCardList({ rows, loading, empty, soonDays, ...h }: Props) 
               />
               <ScopeChips scopes={k.scopes} max={4} />
               <Text size="xs" c="dimmed">
-                {k.expiresAt ? `berakhir ${formatRelative(k.expiresAt)}` : 'tanpa kedaluwarsa'} ·{' '}
-                {k.usage24h} req/24j
+                {k.expiresAt ? t.cardExpiry(formatRelative(k.expiresAt)) : t.cardNoExpiry} ·{' '}
+                {t.cardUsage(k.usage24h)}
               </Text>
             </Stack>
             <Box onClick={(e) => e.stopPropagation()} flex="0 0 auto">

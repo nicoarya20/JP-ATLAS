@@ -1,9 +1,8 @@
 import { Badge, Group, Stack, Text, Tooltip } from '@mantine/core';
-import { type ApiKeyRow, daysUntil, maskedKey, STATUS_META } from '~/lib/api-keys-api';
+import { localeTag, useLocale, useT } from '~/i18n';
+import { type ApiKeyRow, daysUntil, maskedKey, statusMeta } from '~/lib/api-keys-api';
 import { useTimeFormat } from '~/lib/time-format';
 import { TruncatedText } from '../logs/TruncatedText';
-
-const nf = new Intl.NumberFormat('id-ID');
 
 export function KeyStatusBadge({
   status,
@@ -12,7 +11,7 @@ export function KeyStatusBadge({
   status: ApiKeyRow['status'];
   size?: 'xs' | 'sm';
 }) {
-  const m = STATUS_META[status];
+  const m = statusMeta(useLocale())[status];
   return (
     <Tooltip label={m.hint} withArrow openDelay={300}>
       <Badge size={size} variant={status === 'revoked' ? 'filled' : 'light'} color={m.color}>
@@ -24,10 +23,11 @@ export function KeyStatusBadge({
 
 /** Name on top, masked prefix below — never the plain key. */
 export function KeyIdentityCell({ k }: { k: ApiKeyRow }) {
+  const t = useT('apiKeys').cells;
   return (
     <Stack gap={0} miw={0}>
       <TruncatedText size="sm" fw={500} lh={1.3} maw={220}>
-        {k.name ?? '(tanpa nama)'}
+        {k.name ?? t.unnamed}
       </TruncatedText>
       <Text size="xs" c="dimmed" ff="monospace" lh={1.3}>
         {maskedKey(k)}
@@ -38,10 +38,11 @@ export function KeyIdentityCell({ k }: { k: ApiKeyRow }) {
 
 /** Up to `max` scope chips, the rest folded into a "+n" tooltip. */
 export function ScopeChips({ scopes, max = 3 }: { scopes: string[]; max?: number }) {
+  const t = useT('apiKeys').cells;
   if (scopes.length === 0)
     return (
       <Text size="xs" c="dimmed">
-        Tanpa scope
+        {t.noScope}
       </Text>
     );
   const shown = scopes.slice(0, max);
@@ -67,10 +68,12 @@ export function ScopeChips({ scopes, max = 3 }: { scopes: string[]; max?: number
 /** "Berakhir dalam 12 hari" with a warning tint under 7 days; "Tanpa kedaluwarsa" when null. */
 export function ExpiryCell({ k, soonDays = 7 }: { k: ApiKeyRow; soonDays?: number }) {
   const { dateTime: formatDateTime, relative: formatRelative } = useTimeFormat();
+  const t = useT('apiKeys').cells;
+  const nf = new Intl.NumberFormat(localeTag(useLocale()));
   if (!k.expiresAt)
     return (
       <Text size="sm" c="dimmed">
-        Tanpa kedaluwarsa
+        {t.noExpiry}
       </Text>
     );
   const days = daysUntil(k.expiresAt) ?? 0;
@@ -86,10 +89,10 @@ export function ExpiryCell({ k, soonDays = 7 }: { k: ApiKeyRow; soonDays?: numbe
           fw={soon ? 600 : undefined}
         >
           {past
-            ? `Berakhir ${formatRelative(k.expiresAt)}`
+            ? t.endedAgo(formatRelative(k.expiresAt))
             : days === 1
-              ? 'Berakhir besok'
-              : `${nf.format(days)} hari lagi`}
+              ? t.endsTomorrow
+              : t.daysLeft(nf.format(days))}
         </Text>
         <Text size="xs" c="dimmed" lh={1.3}>
           {formatDateTime(k.expiresAt)}
@@ -101,13 +104,15 @@ export function ExpiryCell({ k, soonDays = 7 }: { k: ApiKeyRow; soonDays?: numbe
 
 export function UsageCell({ k }: { k: ApiKeyRow }) {
   const { relative: formatRelative } = useTimeFormat();
+  const t = useT('apiKeys').cells;
+  const nf = new Intl.NumberFormat(localeTag(useLocale()));
   return (
     <Stack gap={0}>
       <Text size="sm" lh={1.3}>
-        {nf.format(k.usage24h)} / 24 jam
+        {t.perDay(nf.format(k.usage24h))}
       </Text>
       <Text size="xs" c="dimmed" lh={1.3}>
-        {k.lastRequest ? `terakhir ${formatRelative(k.lastRequest)}` : 'belum pernah dipakai'}
+        {k.lastRequest ? t.lastUsed(formatRelative(k.lastRequest)) : t.neverUsed}
       </Text>
     </Stack>
   );

@@ -1,4 +1,6 @@
 /** Typed client for /api/api-keys (super-admin key management). The plain key is only ever in create/rotate responses. */
+import { NAMESPACES } from '~/i18n/registry';
+import { DEFAULT_LOCALE, type Locale } from '~/i18n/types';
 
 export type ApiKeyStatus = 'active' | 'disabled' | 'expired' | 'revoked' | 'rotating';
 
@@ -213,13 +215,29 @@ export const personalKeyClient: KeyClient = {
 
 // ── Presentation helpers ─────────────────────────────────────────────────────
 
-export const STATUS_META: Record<ApiKeyStatus, { label: string; color: string; hint: string }> = {
-  active: { label: 'Aktif', color: 'teal', hint: 'Bisa dipakai' },
-  rotating: { label: 'Rotasi', color: 'yellow', hint: 'Masa tenggang; sudah ada kunci pengganti' },
-  disabled: { label: 'Nonaktif', color: 'gray', hint: 'Ditolak sampai diaktifkan lagi' },
-  expired: { label: 'Kedaluwarsa', color: 'orange', hint: 'Lewat tanggal berakhir' },
-  revoked: { label: 'Dicabut', color: 'red', hint: 'Permanen; hanya riwayat' },
+const STATUS_COLORS: Record<ApiKeyStatus, string> = {
+  active: 'teal',
+  rotating: 'yellow',
+  disabled: 'gray',
+  expired: 'orange',
+  revoked: 'red',
 };
+
+/** Label, colour and hint of a status in one language (Indonesian unless `locale` says otherwise). */
+export function statusMeta(
+  locale: Locale = DEFAULT_LOCALE,
+): Record<ApiKeyStatus, { label: string; color: string; hint: string }> {
+  const t = NAMESPACES.apiKeys[locale].status;
+  return Object.fromEntries(
+    (Object.keys(STATUS_COLORS) as ApiKeyStatus[]).map((k) => [
+      k,
+      { ...t[k], color: STATUS_COLORS[k] },
+    ]),
+  ) as Record<ApiKeyStatus, { label: string; color: string; hint: string }>;
+}
+
+/** Indonesian status table, for code without a language hook (the admin filter bar and tests). */
+export const STATUS_META = statusMeta();
 
 /** Masked display form, e.g. `sp_live_ab12…` — the plain key is never available here. */
 export function maskedKey(k: Pick<ApiKeyRow, 'start' | 'prefix'>): string {
@@ -231,23 +249,18 @@ export function daysUntil(iso: string | null, now = Date.now()): number | null {
   return Math.ceil((new Date(iso).getTime() - now) / 86_400_000);
 }
 
-export function rateLimitLabel(k: Pick<ApiKeyRow, 'rateLimitMax' | 'rateLimitTimeWindow'>): string {
-  if (!k.rateLimitMax) return 'Tanpa batas khusus';
+export function rateLimitLabel(
+  k: Pick<ApiKeyRow, 'rateLimitMax' | 'rateLimitTimeWindow'>,
+  locale: Locale = DEFAULT_LOCALE,
+): string {
+  const t = NAMESPACES.apiKeys[locale].rateLimit;
+  if (!k.rateLimitMax) return t.none;
   const sec = Math.round((k.rateLimitTimeWindow ?? 0) / 1000);
   const win =
     sec >= 3600
-      ? `${Math.round(sec / 3600)} jam`
+      ? t.hours(Math.round(sec / 3600))
       : sec >= 60
-        ? `${Math.round(sec / 60)} mnt`
-        : `${sec} dtk`;
-  return `${k.rateLimitMax} req / ${win}`;
+        ? t.minutes(Math.round(sec / 60))
+        : t.seconds(sec);
+  return t.line(k.rateLimitMax, win);
 }
-
-export const EXPIRY_OPTIONS: Array<{ value: string; label: string }> = [
-  { value: '7', label: '7 hari' },
-  { value: '30', label: '30 hari' },
-  { value: '90', label: '90 hari (disarankan)' },
-  { value: '180', label: '180 hari' },
-  { value: '365', label: '1 tahun' },
-  { value: 'never', label: 'Tanpa kedaluwarsa (super-admin)' },
-];

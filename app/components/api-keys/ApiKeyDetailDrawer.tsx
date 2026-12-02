@@ -1,11 +1,12 @@
 import { Alert, Badge, Button, Divider, Drawer, Group, Stack, Tabs, Text } from '@mantine/core';
 import { FiActivity, FiEdit2, FiInfo, FiRefreshCw, FiSlash, FiTrash2 } from 'react-icons/fi';
+import { useLocale, useT } from '~/i18n';
 import {
   type ApiKeyRow,
   type ApiKeyUsage,
   maskedKey,
   rateLimitLabel,
-  STATUS_META,
+  statusMeta,
 } from '~/lib/api-keys-api';
 import { useTimeFormat } from '~/lib/time-format';
 import { countryFlag } from '~/lib/visits-format';
@@ -26,6 +27,8 @@ type Props = {
 /** Full metadata + usage for one key, with the same actions as the table menu. */
 export function ApiKeyDetailDrawer({ keyRow: k, onClose, soonDays, fetchUsage, h }: Props) {
   const { dateTime: formatDateTime, relative: formatRelative } = useTimeFormat();
+  const t = useT('apiKeys').drawer;
+  const locale = useLocale();
   const gone = k?.status === 'revoked';
   const busy = k ? h.busyId === k.id : false;
   return (
@@ -34,7 +37,7 @@ export function ApiKeyDetailDrawer({ keyRow: k, onClose, soonDays, fetchUsage, h
       onClose={onClose}
       position="right"
       size="lg"
-      title="Detail API key"
+      title={t.title}
       padding="md"
     >
       {k && (
@@ -60,15 +63,12 @@ export function ApiKeyDetailDrawer({ keyRow: k, onClose, soonDays, fetchUsage, h
           </Group>
           {k.status === 'rotating' && (
             <Alert color="yellow" variant="light" icon={<FiRefreshCw size={16} />}>
-              Kunci ini sudah dirotasi. Masih diterima sampai{' '}
-              {k.expiresAt ? formatDateTime(k.expiresAt) : 'masa tenggang berakhir'}; pindahkan
-              integrasi ke kunci penggantinya.
+              {t.rotatedNotice(k.expiresAt ? formatDateTime(k.expiresAt) : t.graceEnds)}
             </Alert>
           )}
           {k.status === 'revoked' && (
             <Alert color="red" variant="light" icon={<FiSlash size={16} />}>
-              Dicabut {k.revokedAt ? formatRelative(k.revokedAt) : ''}. Disimpan hanya sebagai
-              riwayat; tidak bisa diaktifkan lagi.
+              {t.revokedNotice(k.revokedAt ? formatRelative(k.revokedAt) : '')}
             </Alert>
           )}
           <Group gap="xs" wrap="wrap">
@@ -79,7 +79,7 @@ export function ApiKeyDetailDrawer({ keyRow: k, onClose, soonDays, fetchUsage, h
               disabled={gone}
               onClick={() => h.onEdit(k)}
             >
-              Edit
+              {t.edit}
             </Button>
             <Button
               size="xs"
@@ -89,7 +89,7 @@ export function ApiKeyDetailDrawer({ keyRow: k, onClose, soonDays, fetchUsage, h
               loading={busy}
               onClick={() => h.onToggle(k)}
             >
-              {k.enabled ? 'Nonaktifkan' : 'Aktifkan'}
+              {k.enabled ? t.disable : t.enable}
             </Button>
             <Button
               size="xs"
@@ -99,7 +99,7 @@ export function ApiKeyDetailDrawer({ keyRow: k, onClose, soonDays, fetchUsage, h
               loading={busy}
               onClick={() => h.onRotate(k)}
             >
-              Rotasi
+              {t.rotate}
             </Button>
             <Button
               size="xs"
@@ -110,7 +110,7 @@ export function ApiKeyDetailDrawer({ keyRow: k, onClose, soonDays, fetchUsage, h
               loading={busy}
               onClick={() => h.onRevoke(k)}
             >
-              Cabut
+              {t.revoke}
             </Button>
             <Button
               size="xs"
@@ -120,22 +120,22 @@ export function ApiKeyDetailDrawer({ keyRow: k, onClose, soonDays, fetchUsage, h
               loading={busy}
               onClick={() => h.onDelete(k)}
             >
-              Hapus
+              {t.delete}
             </Button>
           </Group>
           <Tabs defaultValue="detail" keepMounted={false}>
             <Tabs.List>
               <Tabs.Tab value="detail" leftSection={<FiInfo size={14} />}>
-                Detail
+                {t.tabDetail}
               </Tabs.Tab>
               <Tabs.Tab value="usage" leftSection={<FiActivity size={14} />}>
-                Penggunaan
+                {t.tabUsage}
               </Tabs.Tab>
             </Tabs.List>
             <Tabs.Panel value="detail" pt="md">
               <Stack gap="lg">
-                <Section title="Akses">
-                  <Field label="Pemilik">
+                <Section title={t.access}>
+                  <Field label={t.owner}>
                     <Group justify="flex-end">
                       <UserCell
                         row={{ userId: k.ownerId, userName: k.ownerName, userImage: k.ownerImage }}
@@ -143,68 +143,66 @@ export function ApiKeyDetailDrawer({ keyRow: k, onClose, soonDays, fetchUsage, h
                       />
                     </Group>
                   </Field>
-                  <Field label="Role pemilik">
+                  <Field label={t.ownerRole}>
                     <Badge size="sm" variant="light">
                       {k.ownerRole ?? 'member'}
                     </Badge>
                   </Field>
-                  <Field label="Scope">
+                  <Field label={t.scope}>
                     <Group justify="flex-end">
                       <ScopeChips scopes={k.scopes} max={20} />
                     </Group>
                   </Field>
-                  <Field label="IP diizinkan">
+                  <Field label={t.allowedIps}>
                     <Text size="sm" ff={k.allowedIps ? 'monospace' : undefined}>
-                      {k.allowedIps ? k.allowedIps.split('\n').join(', ') : 'Semua IP'}
+                      {k.allowedIps ? k.allowedIps.split('\n').join(', ') : t.allIps}
                     </Text>
                   </Field>
-                  <Field label="Rate limit">
-                    <Text size="sm">{rateLimitLabel(k)}</Text>
+                  <Field label={t.rateLimit}>
+                    <Text size="sm">{rateLimitLabel(k, locale)}</Text>
                   </Field>
                 </Section>
                 <Divider />
-                <Section title="Masa berlaku">
-                  <Field label="Status">
-                    <Text size="sm">{STATUS_META[k.status].hint}</Text>
+                <Section title={t.validity}>
+                  <Field label={t.statusField}>
+                    <Text size="sm">{statusMeta(locale)[k.status].hint}</Text>
                   </Field>
-                  <Field label="Kedaluwarsa">
+                  <Field label={t.expiry}>
                     <Group justify="flex-end">
                       <ExpiryCell k={k} soonDays={soonDays} />
                     </Group>
                   </Field>
-                  <Field label="Dibuat">
+                  <Field label={t.created}>
                     <Text size="sm">{formatDateTime(k.createdAt)}</Text>
                   </Field>
-                  <Field label="Diubah">
+                  <Field label={t.changed}>
                     <Text size="sm">{formatRelative(k.updatedAt)}</Text>
                   </Field>
                   {k.rotatedFromId && (
-                    <Field label="Rotasi dari">
+                    <Field label={t.rotatedFrom}>
                       <Copyable value={k.rotatedFromId} />
                     </Field>
                   )}
                 </Section>
                 <Divider />
-                <Section title="Aktivitas terakhir">
-                  <Field label="Request">
-                    <Text size="sm">
-                      {k.lastRequest ? formatDateTime(k.lastRequest) : 'Belum pernah'}
-                    </Text>
+                <Section title={t.lastActivity}>
+                  <Field label={t.request}>
+                    <Text size="sm">{k.lastRequest ? formatDateTime(k.lastRequest) : t.never}</Text>
                   </Field>
-                  <Field label="Dari IP">
+                  <Field label={t.fromIp}>
                     <Text size="sm" ff="monospace">
                       {k.lastIp ?? '—'}
                       {k.lastCountry ? ` ${countryFlag(k.lastCountry)}` : ''}
                     </Text>
                   </Field>
-                  <Field label="ID kunci">
+                  <Field label={t.keyId}>
                     <Copyable value={k.id} />
                   </Field>
                 </Section>
                 {k.note && (
                   <>
                     <Divider />
-                    <Section title="Catatan">
+                    <Section title={t.note}>
                       <Text
                         size="sm"
                         style={{

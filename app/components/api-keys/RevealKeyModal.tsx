@@ -14,6 +14,7 @@ import {
 } from '@mantine/core';
 import { useState } from 'react';
 import { FiAlertTriangle, FiCheck, FiCopy } from 'react-icons/fi';
+import { useT } from '~/i18n';
 import { useTimeFormat } from '~/lib/time-format';
 import type { Reveal } from './useApiKeyActions';
 
@@ -31,6 +32,7 @@ export function RevealKeyModal({
 
 function RevealBody({ reveal, onClose }: { reveal: Reveal; onClose: () => void }) {
   const { dateTime: formatDateTime } = useTimeFormat();
+  const t = useT('apiKeys').reveal;
   const [saved, setSaved] = useState(false);
   const origin = typeof window !== 'undefined' ? window.location.origin : '';
   const example = `curl -H "X-API-Key: ${reveal.key}" ${origin}/api/me/logins`;
@@ -38,16 +40,15 @@ function RevealBody({ reveal, onClose }: { reveal: Reveal; onClose: () => void }
     <Modal
       opened
       onClose={() => saved && onClose()}
-      title={reveal.rotatedFrom ? 'Kunci baru hasil rotasi' : 'API key berhasil dibuat'}
+      title={reveal.rotatedFrom ? t.rotatedTitle : t.createdTitle}
       size="lg"
       closeOnClickOutside={false}
       closeOnEscape={false}
       withCloseButton={false}
     >
       <Stack gap="md">
-        <Alert color="yellow" icon={<FiAlertTriangle size={16} />} title="Ditampilkan sekali saja">
-          Simpan kunci ini sekarang di secret manager atau env integrasi Anda. Setelah jendela ini
-          ditutup, kunci tidak bisa dilihat lagi — hanya bisa dirotasi.
+        <Alert color="yellow" icon={<FiAlertTriangle size={16} />} title={t.onceTitle}>
+          {t.onceBody}
         </Alert>
         <Paper withBorder p="sm" bg="var(--mantine-color-default-hover)">
           <Group justify="space-between" wrap="nowrap" gap="xs">
@@ -64,13 +65,13 @@ function RevealBody({ reveal, onClose }: { reveal: Reveal; onClose: () => void }
             </Text>
             <CopyButton value={reveal.key} timeout={1500}>
               {({ copied, copy }) => (
-                <Tooltip label={copied ? 'Tersalin' : 'Salin kunci'} withArrow>
+                <Tooltip label={copied ? t.copied : t.copy} withArrow>
                   <ActionIcon
                     variant="light"
                     color={copied ? 'teal' : 'blue'}
                     size="lg"
                     onClick={copy}
-                    aria-label="Salin kunci"
+                    aria-label={t.copy}
                     flex="0 0 auto"
                   >
                     {copied ? <FiCheck size={16} /> : <FiCopy size={16} />}
@@ -82,29 +83,28 @@ function RevealBody({ reveal, onClose }: { reveal: Reveal; onClose: () => void }
         </Paper>
         <Stack gap={4}>
           <Text size="sm">
-            <strong>{reveal.row.name}</strong> · pemilik{' '}
-            {reveal.row.ownerEmail ?? reveal.row.ownerId}
-            {' · '}
-            {reveal.row.expiresAt
-              ? `berakhir ${formatDateTime(reveal.row.expiresAt)}`
-              : 'tanpa kedaluwarsa'}
+            {t.owner(
+              reveal.row.name ?? '',
+              reveal.row.ownerEmail ?? reveal.row.ownerId,
+              reveal.row.expiresAt ? t.expiresAt(formatDateTime(reveal.row.expiresAt)) : t.noExpiry,
+            )}
           </Text>
           <Text size="xs" c="dimmed">
-            Scope: {reveal.row.scopes.join(', ') || 'tanpa scope'}
+            {t.scopes(reveal.row.scopes.join(', ') || t.noScopes)}
           </Text>
           {reveal.rotatedFrom && (
             <Text size="xs" c="dimmed">
-              Kunci lama masih diterima sampai{' '}
-              {reveal.rotatedFrom.expiresAt
-                ? formatDateTime(reveal.rotatedFrom.expiresAt)
-                : 'masa tenggang berakhir'}
-              .
+              {t.oldKeyUntil(
+                reveal.rotatedFrom.expiresAt
+                  ? formatDateTime(reveal.rotatedFrom.expiresAt)
+                  : t.graceEnds,
+              )}
             </Text>
           )}
         </Stack>
         <Stack gap={4}>
           <Text size="xs" c="dimmed" tt="uppercase" fw={600} lts={0.3}>
-            Contoh pemakaian
+            {t.exampleTitle}
           </Text>
           <Code
             block
@@ -118,17 +118,20 @@ function RevealBody({ reveal, onClose }: { reveal: Reveal; onClose: () => void }
             {example}
           </Code>
           <Text size="xs" c="dimmed">
-            Kirim lewat header <Code>X-API-Key</Code> atau <Code>Authorization: Bearer</Code>.
+            {t.headerBefore}
+            <Code>X-API-Key</Code>
+            {t.headerMiddle}
+            <Code>Authorization: Bearer</Code>.
           </Text>
         </Stack>
         <Checkbox
           checked={saved}
           onChange={(e) => setSaved(e.currentTarget.checked)}
-          label="Saya sudah menyimpan kunci ini di tempat yang aman"
+          label={t.saved}
         />
         <Group justify="flex-end">
           <Button disabled={!saved} onClick={onClose}>
-            Tutup
+            {t.close}
           </Button>
         </Group>
       </Stack>

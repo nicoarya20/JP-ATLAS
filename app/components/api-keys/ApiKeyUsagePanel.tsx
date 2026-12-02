@@ -13,13 +13,13 @@ import {
 } from '@mantine/core';
 import { useQuery } from '@tanstack/react-query';
 import { FiAlertCircle, FiAlertTriangle } from 'react-icons/fi';
+import { localeTag, useLocale, useT } from '~/i18n';
 import type { ApiKeyUsage, UsageBreakdown } from '~/lib/api-keys-api';
 import { useTimeFormat } from '~/lib/time-format';
 import { countryFlag, countryName } from '~/lib/visits-format';
 import { BreakdownPanel } from '../logs/BreakdownPanel';
 import { TruncatedText } from '../logs/TruncatedText';
 
-const nf = new Intl.NumberFormat('id-ID');
 const SKELETON_KEYS = ['s0', 's1', 's2', 's3'];
 const RECENT_LIMIT = 20;
 
@@ -52,10 +52,12 @@ function Tile({ label, value, hint }: { label: string; value: string; hint?: str
 
 /** Simple bar strip of daily request counts (last 30 days); errors tinted red. */
 function DailyBars({ daily }: { daily: UsageBreakdown['daily'] }) {
+  const t = useT('apiKeys').usage;
+  const nf = new Intl.NumberFormat(localeTag(useLocale()));
   if (daily.length === 0)
     return (
       <Text size="sm" c="dimmed">
-        Belum ada request 90 hari terakhir.
+        {t.noRequests90}
       </Text>
     );
   const max = Math.max(...daily.map((d) => d.count), 1);
@@ -74,7 +76,7 @@ function DailyBars({ daily }: { daily: UsageBreakdown['daily'] }) {
       {daily.map((d) => (
         <Tooltip
           key={d.day}
-          label={`${d.day}: ${nf.format(d.count)} request, ${nf.format(d.errors)} error`}
+          label={t.dayTooltip(d.day, nf.format(d.count), nf.format(d.errors))}
           withArrow
         >
           <Box
@@ -107,6 +109,8 @@ export function ApiKeyUsagePanel({
   fetchUsage: (id: string) => Promise<ApiKeyUsage>;
 }) {
   const { dateTime: formatDateTime, relative: formatRelative } = useTimeFormat();
+  const t = useT('apiKeys').usage;
+  const nf = new Intl.NumberFormat(localeTag(useLocale()));
   const q = useQuery({
     queryKey: ['api-key-usage', keyId],
     queryFn: () => fetchUsage(keyId),
@@ -122,7 +126,7 @@ export function ApiKeyUsagePanel({
     );
   if (q.isError)
     return (
-      <Alert color="red" icon={<FiAlertCircle size={16} />} title="Gagal memuat pemakaian">
+      <Alert color="red" icon={<FiAlertCircle size={16} />} title={t.loadFailed}>
         {(q.error as Error).message}
       </Alert>
     );
@@ -135,11 +139,9 @@ export function ApiKeyUsagePanel({
           color="yellow"
           variant="light"
           icon={<FiAlertTriangle size={16} />}
-          title="Negara baru"
+          title={t.newCountriesTitle}
         >
-          24 jam terakhir ada request dari{' '}
-          {anomalies.newCountries.map((c) => countryName(c)).join(', ')}, yang belum pernah terlihat
-          30 hari sebelumnya. Pastikan ini memang integrasi Anda.
+          {t.newCountries(anomalies.newCountries.map((c) => countryName(c)).join(', '))}
         </Alert>
       )}
       {anomalies.errorSpike && (
@@ -147,48 +149,46 @@ export function ApiKeyUsagePanel({
           color="orange"
           variant="light"
           icon={<FiAlertTriangle size={16} />}
-          title="Lonjakan error"
+          title={t.errorSpikeTitle}
         >
-          {pct(anomalies.errorSpike.rate24h)} request 24 jam terakhir gagal (4xx/5xx), dibanding{' '}
-          {pct(anomalies.errorSpike.rate7d)} pada hari-hari sebelumnya. Bisa jadi scope kurang,
-          kunci disalahgunakan, atau integrasi rusak.
+          {t.errorSpike(pct(anomalies.errorSpike.rate24h), pct(anomalies.errorSpike.rate7d))}
         </Alert>
       )}
       <SimpleGrid cols={2} spacing="sm">
-        <Tile label="Total" value={nf.format(summary.total)} hint="sepanjang umur kunci" />
+        <Tile label={t.total} value={nf.format(summary.total)} hint={t.totalHint} />
         <Tile
-          label="24 jam"
+          label={t.last24h}
           value={nf.format(summary.last24h)}
-          hint={`${nf.format(summary.last7d)} dalam 7 hari`}
+          hint={t.in7d(nf.format(summary.last7d))}
         />
-        <Tile label="Error 24 jam" value={nf.format(summary.errors24h)} hint="status ≥ 400" />
-        <Tile label="Rata-rata" value={`${nf.format(summary.avgMs)} ms`} hint="durasi 24 jam" />
+        <Tile label={t.errors24h} value={nf.format(summary.errors24h)} hint={t.errorsHint} />
+        <Tile label={t.average} value={`${nf.format(summary.avgMs)} ms`} hint={t.averageHint} />
       </SimpleGrid>
       <Paper withBorder p="md">
         <Text size="xs" c="dimmed" tt="uppercase" fw={600} lts={0.3} mb="sm">
-          Harian (90 hari)
+          {t.daily}
         </Text>
         <DailyBars daily={breakdown.daily} />
       </Paper>
       <BreakdownPanel
-        title="Endpoint tersering"
+        title={t.topEndpoints}
         items={breakdown.endpoints}
         total={total30d}
         render={(k) => k ?? '—'}
         mono
       />
       <BreakdownPanel
-        title="IP tersering"
+        title={t.topIps}
         items={breakdown.ips}
         total={total30d}
-        render={(k) => k ?? 'Tidak diketahui'}
+        render={(k) => k ?? t.unknown}
         mono
       />
       <BreakdownPanel
-        title="Negara"
+        title={t.countries}
         items={breakdown.countries}
         total={total30d}
-        render={(k) => (k ? `${countryFlag(k)} ${countryName(k)}` : 'Tidak diketahui')}
+        render={(k) => (k ? `${countryFlag(k)} ${countryName(k)}` : t.unknown)}
       />
       <Paper
         withBorder
@@ -198,11 +198,11 @@ export function ApiKeyUsagePanel({
         }}
       >
         <Text size="xs" c="dimmed" tt="uppercase" fw={600} lts={0.3} p="sm" pb={4}>
-          Request terakhir
+          {t.recent}
         </Text>
         {recent.length === 0 ? (
           <Text size="sm" c="dimmed" p="sm" pt={0}>
-            Belum ada request tercatat.
+            {t.noneRecorded}
           </Text>
         ) : (
           <Table fz="xs" verticalSpacing={6} highlightOnHover>

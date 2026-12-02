@@ -1,4 +1,5 @@
 import { Badge, Box, Checkbox, Group, Stack, Text, Tooltip } from '@mantine/core';
+import { useT } from '~/i18n';
 import type { ScopeDef } from '~/lib/api-keys-api';
 
 const ROLE_RANK: Record<string, number> = {
@@ -27,6 +28,7 @@ type Props = {
 
 /** Checkbox list of every scope; scopes above the owner's role are disabled with a reason. */
 export function ScopePicker({ scopes, value, onChange, ownerRole }: Props) {
+  const t = useT('apiKeys').scopePicker;
   const allowed = scopes.filter((s) => roleAllows(ownerRole, s.minRole)).map((s) => s.id);
   const allOn = allowed.length > 0 && allowed.every((id) => value.includes(id));
   const readOnly = scopes.filter((s) => s.id.endsWith(':read'));
@@ -53,7 +55,7 @@ export function ScopePicker({ scopes, value, onChange, ownerRole }: Props) {
                   {s.id}
                 </Text>
                 <Badge size="xs" variant="outline" color={ok ? 'gray' : 'red'}>
-                  min. {ROLE_LABEL[s.minRole] ?? s.minRole}
+                  {t.minRole(ROLE_LABEL[s.minRole] ?? s.minRole)}
                 </Badge>
               </Group>
             }
@@ -65,7 +67,7 @@ export function ScopePicker({ scopes, value, onChange, ownerRole }: Props) {
         ) : (
           <Tooltip
             key={s.id}
-            label={`Role pemilik (${ownerRole ?? 'member'}) tidak bisa memegang scope ini`}
+            label={t.roleCannot(ownerRole ?? 'member')}
             withArrow
             position="top-start"
           >
@@ -80,22 +82,21 @@ export function ScopePicker({ scopes, value, onChange, ownerRole }: Props) {
     <Stack gap="sm">
       <Group justify="space-between" wrap="wrap" gap="xs">
         <Text size="sm" fw={500}>
-          Scope ({value.length} dipilih)
+          {t.selected(value.length)}
         </Text>
         <Checkbox
           size="xs"
-          label="Semua yang diizinkan role pemilik"
+          label={t.all}
           checked={allOn}
           indeterminate={!allOn && value.length > 0}
           disabled={allowed.length === 0}
           onChange={(e) => onChange(e.currentTarget.checked ? allowed : [])}
         />
       </Group>
-      {renderGroup('Baca', readOnly)}
-      {renderGroup('Tulis / hapus', writes)}
+      {renderGroup(t.read, readOnly)}
+      {renderGroup(t.write, writes)}
       <Text size="xs" c="dimmed">
-        Kunci tidak pernah bisa melebihi hak role pemiliknya. Jika role pemilik diturunkan, scope di
-        atas role barunya otomatis ditolak (403).
+        {t.footnote}
       </Text>
     </Stack>
   );

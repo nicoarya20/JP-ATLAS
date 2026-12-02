@@ -1,12 +1,10 @@
 /** Form state for the API key create/edit modal, kept apart from the JSX. */
 import type { ApiKeyRow } from '~/lib/api-keys-api';
 
-export const WINDOWS = [
-  { value: '60000', label: 'per menit' },
-  { value: '600000', label: 'per 10 menit' },
-  { value: '3600000', label: 'per jam' },
-  { value: '86400000', label: 'per hari' },
-];
+/** Rate-limit windows in milliseconds; the labels live in the `apiKeys` dictionary under `form.windows`. */
+export const WINDOW_VALUES = ['60000', '600000', '3600000', '86400000'] as const;
+/** Expiry choices in days (or `never`); the labels live under `form.expiryOptions`. */
+export const EXPIRY_VALUES = ['7', '30', '90', '180', '365', 'never'] as const;
 export const DEFAULT_EXPIRY = '90';
 export const DEFAULT_RATE_MAX = 600;
 export const DEFAULT_WINDOW = '60000';
