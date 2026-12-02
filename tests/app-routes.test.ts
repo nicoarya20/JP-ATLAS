@@ -5,7 +5,7 @@
  * child's data).
  */
 import { describe, expect, test } from 'bun:test';
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import routes from '../app/routes';
 
@@ -50,6 +50,30 @@ describe('/app area', () => {
   test('every app page and nested layout loader calls a role guard', () => {
     expect(flatten(routes as Entry[]).some((e) => e.file === APP_LAYOUT)).toBe(true);
     expect(unguardedFiles(routes as Entry[])).toEqual([]);
+  });
+});
+
+/**
+ * Print pages (`routes/print/**`) sit outside the app layout so they render without the shell; no
+ * parent guard covers them at all, so every one must guard its own loader.
+ */
+describe('/app print pages outside the layout', () => {
+  const PRINT_DIR = 'routes/print';
+  const onDisk = readdirSync(path.join(APP_DIR, PRINT_DIR))
+    .filter((f) => f.endsWith('.tsx'))
+    .map((f) => `${PRINT_DIR}/${f}`);
+
+  test('every print page file is registered in routes.ts', () => {
+    const registered = flatten(routes as Entry[]).map((e) => e.file);
+    expect(onDisk.length).toBeGreaterThan(0);
+    expect(onDisk.filter((f) => !registered.includes(f))).toEqual([]);
+  });
+
+  test('every print page loader calls a role guard', () => {
+    const unguarded = onDisk.filter(
+      (f) => DEFAULT_EXPORT.test(readFromDisk(f)) && !GUARD_CALL.test(readFromDisk(f)),
+    );
+    expect(unguarded).toEqual([]);
   });
 });
 
