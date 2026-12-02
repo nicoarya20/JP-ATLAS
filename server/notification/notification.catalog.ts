@@ -3,10 +3,12 @@
  * category that may silence it, an optional time-to-live and whether S3 actually sends it. Kinds for
  * S4 (Periksa, mention) and S7 (Events) are reserved on purpose, so shipping them later changes no
  * table, no API shape and no stored row — only the `shipped` flag (P5 §9 K-1). The copy is the
- * Indonesian sentence the card shows, in the project glossary ("yang mengerjakan", never "assignee");
+ * sentence the card shows (Indonesian or English, by the reader's language), in the project glossary ("yang mengerjakan", never "assignee");
  * placeholders are filled by `cardSentence`, so a card never renders a raw template.
  */
 
+import { DEFAULT_LOCALE, type Locale } from '../locale';
+import { tServer } from '../i18n/translate';
 import { NOTIFICATION_LANES, type NotificationPrefCategory, RESOLVE_REASONS } from '../pm/enums';
 import type { CopyVars, NotificationKind, NotificationLane } from './notification.types';
 
@@ -77,111 +79,23 @@ export type KindCopy = {
   button: string;
 };
 
-/** Indonesian copy per kind; plain words, no jargon, no role codes (R11 glossary). */
-export const NOTIFICATION_COPY: Readonly<Record<NotificationKind, KindCopy>> = Object.freeze({
-  task_assigned: {
-    sentence: '{actor} menunjuk Anda mengerjakan #{number}',
-    system: 'Anda ditunjuk mengerjakan #{number}',
-    button: 'Lihat tugas',
-  },
-  task_unassigned: {
-    sentence: '{actor} mengganti yang mengerjakan #{number}',
-    system: 'Anda tidak lagi mengerjakan #{number}',
-    button: 'Lihat',
-  },
-  task_done: {
-    sentence: '{actor} menandai #{number} selesai',
-    system: '#{number} ditandai selesai',
-    button: 'Lihat',
-  },
-  task_commented: {
-    sentence: '{actor} menulis komentar di #{number}',
-    bundled: '{count} komentar baru di #{number}',
-    system: 'Ada komentar baru di #{number}',
-    button: 'Lihat',
-  },
-  task_changed: {
-    sentence: '{actor} mengubah #{number}',
-    bundled: '{count} perubahan di #{number}',
-    system: '#{number} berubah',
-    button: 'Lihat',
-  },
-  project_member_added: {
-    sentence: '{actor} menambahkan Anda ke proyek {project}',
-    system: 'Anda ditambahkan ke proyek {project}',
-    button: 'Lihat',
-  },
-  project_role_changed: {
-    sentence: '{actor} mengubah peran Anda di proyek {project}',
-    system: 'Peran Anda di proyek {project} berubah',
-    button: 'Lihat',
-  },
-  user_pending: {
-    sentence: '{name} baru mendaftar dan menunggu persetujuan',
-    system: '{name} baru mendaftar dan menunggu persetujuan',
-    button: 'Buka Pengguna',
-  },
-  task_review_requested: {
-    sentence: '{actor} meminta Anda memeriksa #{number}',
-    system: 'Anda diminta memeriksa #{number}',
-    button: 'Periksa tugas',
-  },
-  task_review_fallback: {
-    sentence: '#{number} menunggu diperiksa',
-    system: '#{number} menunggu diperiksa',
-    button: 'Periksa tugas',
-  },
-  task_returned: {
-    sentence: '{actor} mengembalikan #{number} untuk diperbaiki',
-    system: '#{number} dikembalikan untuk diperbaiki',
-    button: 'Lihat tugas',
-  },
-  mention: {
-    sentence: '{actor} menyebut nama Anda di #{number}',
-    system: 'Nama Anda disebut di #{number}',
-    button: 'Balas',
-  },
-  // The scheduler writes it, so there is never an actor: both wordings say the same.
-  task_overdue: {
-    sentence: '#{number} sudah lewat tenggat',
-    system: '#{number} sudah lewat tenggat',
-    button: 'Lihat tugas',
-  },
-  task_help_requested: {
-    sentence: '{actor} minta bantuan untuk #{number}',
-    system: 'Ada yang minta bantuan untuk #{number}',
-    button: 'Lihat tugas',
-  },
-  event_reminder: {
-    sentence: 'Pengingat acara {title}',
-    system: 'Pengingat acara {title}',
-    button: 'Lihat acara',
-  },
-  event_invited: {
-    sentence: '{actor} mengundang Anda ke acara {title}',
-    system: 'Anda diundang ke acara {title}',
-    button: 'Lihat acara',
-  },
-  event_changed: {
-    sentence: '{actor} mengubah acara {title}',
-    bundled: '{count} perubahan pada acara {title}',
-    system: 'Acara {title} berubah',
-    button: 'Lihat acara',
-  },
-  event_canceled: {
-    sentence: '{actor} membatalkan acara {title}',
-    system: 'Acara {title} dibatalkan',
-    button: 'Lihat acara',
-  },
-  // `{outcome}` is "dicatat" or "diakhiri", filled from the stored `change` (P14 D5). One button,
-  // like every other kind: the card says what an Admin did, and the person reads their state in
-  // Pengaturan. The two-button approval card left with the approval flow itself (P14 CU-06).
-  leave_recorded: {
-    sentence: 'Cuti Anda {outcome} oleh {actor}',
-    system: 'Cuti Anda {outcome}',
-    button: 'Lihat ketersediaan',
-  },
-});
+/**
+ * Copy per kind lives in the `inbox` dictionary (`notif`), one set per language; plain words, no
+ * jargon, no role codes (R11 glossary). This is the Indonesian set, the source the tests read.
+ */
+export const NOTIFICATION_COPY: Readonly<Record<NotificationKind, KindCopy>> = Object.freeze(
+  tServer(DEFAULT_LOCALE, 'inbox').notif,
+);
+
+/** The copy of every kind in `locale`: a card is written in the language of the one who reads it. */
+const copyIn = (locale: Locale): Readonly<Record<NotificationKind, KindCopy>> =>
+  tServer(locale, 'inbox').notif;
+
+/** The word `{outcome}` of a `leave_recorded` sentence for a stored `change`, in `locale`. */
+export function leaveOutcomeWord(change: string | undefined, locale: Locale = DEFAULT_LOCALE) {
+  const words = tServer(locale, 'inbox').leaveOutcomes as Readonly<Record<string, string>>;
+  return Object.hasOwn(words, change ?? '') ? words[change as string] : undefined;
+}
 
 const KIND_LIST = Object.keys(NOTIFICATION_KINDS) as NotificationKind[];
 
@@ -224,14 +138,18 @@ function fill(template: string, vars: CopyVars): string {
  * The sentence a card shows: the bundled wording once it stands for more than one event, the
  * actorless wording when the system acted, otherwise the normal one.
  */
-export function cardSentence(kind: NotificationKind, vars: CopyVars = {}): string {
-  const copy = NOTIFICATION_COPY[kind];
+export function cardSentence(
+  kind: NotificationKind,
+  vars: CopyVars = {},
+  locale: Locale = DEFAULT_LOCALE,
+): string {
+  const copy = copyIn(locale)[kind];
   const bundled = (vars.count ?? 1) > 1 && copy.bundled ? copy.bundled : undefined;
   const template = bundled ?? (vars.actor ? copy.sentence : (copy.system ?? copy.sentence));
   return fill(template, vars);
 }
 
 /** The label of the card's button. */
-export function cardButton(kind: NotificationKind): string {
-  return NOTIFICATION_COPY[kind].button;
+export function cardButton(kind: NotificationKind, locale: Locale = DEFAULT_LOCALE): string {
+  return copyIn(locale)[kind].button;
 }

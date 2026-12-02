@@ -44,18 +44,22 @@ function briefingOf(
   focus: Widget<HomeFocus>,
   projects: Widget<HomeProject[]>,
   agenda: Widget<HomeAgendaItem[]>,
+  locale: Locale,
 ): Widget<HomeBriefing> {
   if (!focus.ok || !projects.ok) return { ok: false };
   const oldest = focus.data.items.find((i) => i.group === 'overdue');
-  const lines = composeBriefing({
-    overdueTotal: focus.data.overdueTotal,
-    oldestOverdue: oldest ? { title: oldest.title, days: oldest.overdueDays ?? 0 } : null,
-    awaitingReviewTotal: focus.data.awaitingReviewTotal,
-    todayTasks: focus.data.todayTotal,
-    todayEvents: agenda.ok ? agenda.data.filter((e) => e.day === 'today').length : 0,
-    // Worst first, finished projects offered for closing rather than named as late (QC-04).
-    ...briefingProjects(projects.data),
-  });
+  const lines = composeBriefing(
+    {
+      overdueTotal: focus.data.overdueTotal,
+      oldestOverdue: oldest ? { title: oldest.title, days: oldest.overdueDays ?? 0 } : null,
+      awaitingReviewTotal: focus.data.awaitingReviewTotal,
+      todayTasks: focus.data.todayTotal,
+      todayEvents: agenda.ok ? agenda.data.filter((e) => e.day === 'today').length : 0,
+      // Worst first, finished projects offered for closing rather than named as late (QC-04).
+      ...briefingProjects(projects.data),
+    },
+    locale,
+  );
   return { ok: true, data: { lines, updatedLabel: now.timeLabel } };
 }
 
@@ -64,18 +68,17 @@ export async function getHome(
   p: Principal,
   at: Date = new Date(),
   exec: Executor = db,
-  // Accepted so callers already pass the language; the Beranda copy is translated in the Beranda area task.
-  _locale: Locale = DEFAULT_LOCALE,
+  locale: Locale = DEFAULT_LOCALE,
 ): Promise<HomeData> {
-  const now = homeNow(at);
+  const now = homeNow(at, undefined, locale);
   const clock = { now: at, today: now.today, timeZone: now.timeZone };
   const [counters, focus, projects, done, agenda, activity, overdue, busiest] = await Promise.all([
     safely('counters', () => getCounters(p, exec)),
     safely('focus', () => getFocus(p, clock, exec)),
     safely('projects', () => getProjects(p, at, exec)),
-    safely('done', () => getDone(p, clock, exec)),
+    safely('done', () => getDone(p, clock, exec, locale)),
     safely('agenda', () => getAgenda(p, clock, exec)),
-    safely('activity', () => getActivity(p, exec)),
+    safely('activity', () => getActivity(p, exec, locale)),
     safely('ask.overdue', () => getLongestOverdue(p, now.today, exec)),
     safely('ask.busiest', () => getBusiest(p, exec)),
   ]);
@@ -83,17 +86,20 @@ export async function getHome(
     projects.ok && overdue.ok && busiest.ok
       ? {
           ok: true,
-          data: composeAsk({
-            projects: projects.data,
-            overdue: overdue.data,
-            busiest: busiest.data,
-            today: now.today,
-          }),
+          data: composeAsk(
+            {
+              projects: projects.data,
+              overdue: overdue.data,
+              busiest: busiest.data,
+              today: now.today,
+            },
+            locale,
+          ),
         }
       : { ok: false };
   return {
     now,
-    briefing: briefingOf(now, focus, projects, agenda),
+    briefing: briefingOf(now, focus, projects, agenda, locale),
     counters,
     focus,
     done,

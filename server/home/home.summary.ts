@@ -2,8 +2,9 @@
  * Daily briefing of the Beranda: a few plain sentences put together by rules from numbers the page
  * already holds. No model is involved, so the same data always reads the same and nothing is invented.
  */
+import { tServer } from '../i18n/translate';
+import { DEFAULT_LOCALE, type Locale } from '../locale';
 import type { ProjectCondition } from '../pm/enums';
-import { BRIEFING_COPY } from './home.copy';
 import type { HomeProject } from './home.dto';
 
 export type BriefingInput = {
@@ -56,23 +57,23 @@ export function briefingProjects(
  * Sentences in order of urgency: overdue, review, the day, the project that needs a look, then the
  * finished project to close; calm days say so once.
  */
-export function composeBriefing(i: BriefingInput): string[] {
+export function composeBriefing(i: BriefingInput, locale: Locale = DEFAULT_LOCALE): string[] {
+  const copy = tServer(locale, 'home').server.briefing;
   const lines: string[] = [];
   if (i.overdueTotal > 0 && i.oldestOverdue) {
     const { title, days } = i.oldestOverdue;
     lines.push(
       i.overdueTotal === 1
-        ? BRIEFING_COPY.overdueOne(title, days)
-        : BRIEFING_COPY.overdueMany(i.overdueTotal, title, days),
+        ? copy.overdueOne(title, days)
+        : copy.overdueMany(i.overdueTotal, title, days),
     );
   }
-  if (i.awaitingReviewTotal > 0) lines.push(BRIEFING_COPY.review(i.awaitingReviewTotal));
-  if (i.todayTasks > 0 || i.todayEvents > 0)
-    lines.push(BRIEFING_COPY.today(i.todayTasks, i.todayEvents));
+  if (i.awaitingReviewTotal > 0) lines.push(copy.review(i.awaitingReviewTotal));
+  if (i.todayTasks > 0 || i.todayEvents > 0) lines.push(copy.today(i.todayTasks, i.todayEvents));
   if (i.attention) {
     const { name, condition, reason } = i.attention;
-    lines.push(BRIEFING_COPY.attention(name, condition === 'off_track', reason));
+    lines.push(copy.attention(name, condition === 'off_track', reason));
   }
-  if (i.readyToClose) lines.push(BRIEFING_COPY.readyToClose(i.readyToClose));
-  return lines.length > 0 ? lines : [BRIEFING_COPY.nothing];
+  if (i.readyToClose) lines.push(copy.readyToClose(i.readyToClose));
+  return lines.length > 0 ? lines : [copy.nothing];
 }

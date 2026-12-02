@@ -8,6 +8,7 @@ import { and, desc, eq, getTableColumns, isNull, type SQL, sql } from 'drizzle-o
 import type { Principal } from '../access/types';
 import { db } from '../db';
 import { notification, profile, projectMember, user } from '../db/schema';
+import { DEFAULT_LOCALE, type Locale } from '../locale';
 import { METRICS } from '../metrics/config';
 import { diffDays, isoDateIn } from '../metrics/dates';
 import { isAdminRole } from '../permissions';
@@ -16,7 +17,12 @@ import { PAGE_LIMIT_DEFAULT, PAGE_LIMIT_MAX } from '../pm/limits';
 import type { Executor } from '../pm/tx';
 import { displayNameSql } from '../profile/profile.name';
 import { refNotTrashed } from './notification.alive';
-import { cardButton, cardSentence, isNotificationKind } from './notification.catalog';
+import {
+  cardButton,
+  cardSentence,
+  isNotificationKind,
+  leaveOutcomeWord,
+} from './notification.catalog';
 import type { NotificationLane } from './notification.types';
 
 /** Day bucket of a card, decided by the server from `METRICS.TIME_ZONE`, never by the browser. */
@@ -42,7 +48,13 @@ export type InboxItem = {
   button: string | null;
 };
 
-export type ListInboxInput = { lane: NotificationLane; limit?: number; cursor?: string };
+/** `locale` is the READER's language: the card sentence is written in it, not in the actor's. */
+export type ListInboxInput = {
+  lane: NotificationLane;
+  limit?: number;
+  cursor?: string;
+  locale?: Locale;
+};
 export type ListInboxResult =
   | { ok: true; items: InboxItem[]; nextCursor: string | null }
   // A broken cursor is `VALIDATION` (422) to the decoder; the route maps it to the 400 `BAD_CURSOR`
@@ -98,22 +110,13 @@ const numberOf = (p: Payload) => (typeof p.number === 'number' ? p.number : null
 const text = (p: Payload, key: string) =>
   typeof p[key] === 'string' ? (p[key] as string) : undefined;
 
-/**
- * The word a `leave_recorded` sentence uses for what an Admin did, from the stored `change`
- * (P14 D5). A row of the retired approval flow carries `decision` instead and is no longer a known
- * kind, so it never reaches this map: it reads as plain news without a sentence of its own.
- */
-const LEAVE_OUTCOMES: Readonly<Record<string, string>> = {
-  set: 'dicatat',
-  cleared: 'diakhiri',
-};
-
 /** Copy for a stored kind; a kind this build does not know renders without a sentence, not with a crash. */
 function copyOf(
   kind: string,
   payload: Record<string, unknown>,
   actor: string | null,
   count: number,
+  locale: Locale,
 ) {
   if (!isNotificationKind(kind)) return { sentence: null, button: null };
   const vars = {
@@ -124,9 +127,9 @@ function copyOf(
     project: text(payload, 'projectName'),
     name: text(payload, 'name'),
     role: text(payload, 'role'),
-    outcome: LEAVE_OUTCOMES[text(payload, 'change') ?? ''],
+    outcome: leaveOutcomeWord(text(payload, 'change'), locale),
   };
-  return { sentence: cardSentence(kind, vars), button: cardButton(kind) };
+  return { sentence: cardSentence(kind, vars, locale), button: cardButton(kind, locale) };
 }
 
 /** One keyset page of the caller's cards in `lane`, newest first, in one query (actor joined in). */
@@ -192,7 +195,7 @@ export async function listInbox(
       createdAt: card.createdAt.toISOString(),
       updatedAt: card.updatedAt.toISOString(),
       href: hrefOf(card.refType, card.refId, number),
-      ...copyOf(card.kind, payload, name, card.bundleCount),
+      ...copyOf(card.kind, payload, name, card.bundleCount, input.locale ?? DEFAULT_LOCALE),
     };
   });
   return {

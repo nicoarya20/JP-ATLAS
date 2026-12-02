@@ -6,6 +6,7 @@
 import { and, desc, eq, notInArray, sql } from 'drizzle-orm';
 import type { Principal } from '../access/types';
 import { db } from '../db';
+import { DEFAULT_LOCALE, type Locale } from '../locale';
 import { profile, project, task, taskActivity, taskComment, user } from '../db/schema';
 import type { Executor } from '../pm/tx';
 import { displayNameSql } from '../profile/profile.name';
@@ -18,7 +19,11 @@ import { mineScope } from './home.scope';
 /** Removing a comment is bookkeeping, not news. */
 const SKIPPED_ACTIONS = ['comment.delete'];
 
-export async function getActivity(p: Principal, exec: Executor = db): Promise<HomeActivityItem[]> {
+export async function getActivity(
+  p: Principal,
+  exec: Executor = db,
+  locale: Locale = DEFAULT_LOCALE,
+): Promise<HomeActivityItem[]> {
   const visible = visibleTo(mineScope(p));
   const [changes, comments] = await Promise.all([
     exec
@@ -66,7 +71,12 @@ export async function getActivity(p: Principal, exec: Executor = db): Promise<Ho
     return {
       id: `${kind}:${r.id}`,
       at: r.at,
-      text: activitySentence(action, whoLabel(p.id, r.actorId, r.name, r.keptName), r.title),
+      text: activitySentence(
+        action,
+        whoLabel(p.id, r.actorId, r.name, r.keptName, locale),
+        r.title,
+        locale,
+      ),
       projectName: r.projectName,
       taskNumber: r.number,
     };
