@@ -4,6 +4,7 @@ import path from 'node:path';
 import { eq, sql } from 'drizzle-orm';
 import { db, schema } from '../../server/db';
 import { testUser } from '../support/accounts';
+import { downStatements } from '../support/rollback-statements';
 
 // Proves migration 0031 (meeting outcomes, Putaran 1): the CHECKs of event_outcome, the widened
 // event_note status, the FK behaviour (outcomes go with their event, a source survives it as an
@@ -225,6 +226,8 @@ const UP = readFileSync(path.join(DB_DIR, 'migrations/0031_event_outcomes.sql'),
 const DOWN = readFileSync(path.join(DB_DIR, 'rollback/0031_event_outcomes.down.sql'), 'utf8')
   .split('\n')
   .filter((line) => line.trim() && !line.startsWith('--'));
+// 0043's live chunk table references `event_note_source`, so its rollback runs first (newest first).
+const DEPENDENT_DOWN = downStatements('0043_meeting_speakers_live');
 
 const tableCount = async (tx: Tx) =>
   Number(
@@ -242,7 +245,7 @@ describe('migration 0031 rollback', () => {
       await tx.execute(sql.raw('SET LOCAL client_min_messages = warning'));
       const { event } = await seed(tx);
       await tx.insert(schema.eventNote).values({ eventId: event.id, status: 'waiting_confirm' });
-      for (const stmt of [...DOWN, ...DOWN]) await tx.execute(sql.raw(stmt));
+      for (const stmt of [...DEPENDENT_DOWN, ...DOWN, ...DOWN]) await tx.execute(sql.raw(stmt));
       expect(await tableCount(tx)).toBe(0);
       const [note] = [
         ...(await tx.execute<{ status: string }>(

@@ -297,6 +297,40 @@ const TARGETS: Target[] = [
       };
     },
   })),
+  // Migration 0043: origin and speaker separation of a recording (both on event_note_source).
+  ...(
+    [
+      ['origin', 'EVENT_NOTE_SOURCE_ORIGINS'],
+      ['speakers_status', 'EVENT_NOTE_SPEAKERS_STATUSES'],
+    ] as const
+  ).map(([column, tuple]) => ({
+    tuple,
+    table: 'event_note_source',
+    column,
+    plan: (v: string) => ({
+      setup: [],
+      statement: `INSERT INTO "event_note_source" ("id","kind","mime","byte_size","delete_raw_after","consent_confirmed_at","${column}")
+        VALUES (${lit(newId())},'audio','audio/webm',1,now(),now(),${lit(v)})`, // test-only
+    }),
+  })),
+  // Migration 0043: chunks of a live recording, each under a fresh parent source row.
+  ...(['kind', 'status'] as const).map((column) => ({
+    tuple: column === 'kind' ? 'EVENT_NOTE_LIVE_CHUNK_KINDS' : 'EVENT_NOTE_LIVE_CHUNK_STATUSES',
+    table: 'event_note_live_chunk',
+    column,
+    plan: (v: string) => {
+      const sourceId = newId();
+      const set = { kind: 'piece', status: 'pending', [column]: v };
+      return {
+        setup: [
+          `INSERT INTO "event_note_source" ("id","kind","status","mime","byte_size","delete_raw_after","consent_confirmed_at","origin")
+           VALUES (${lit(sourceId)},'audio','recording','audio/webm',0,now(),now(),'live')`, // test-only
+        ],
+        statement: `INSERT INTO "event_note_live_chunk" ("id","source_id","kind","seq","byte_size","status")
+          VALUES (${lit(newId())},${lit(sourceId)},${lit(set.kind)},0,1,${lit(set.status)})`, // test-only
+      };
+    },
+  })),
 ];
 
 // Tuples with no column:

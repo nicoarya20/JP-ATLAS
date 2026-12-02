@@ -25,7 +25,7 @@ import {
   recordingErrorMessage,
 } from './event-recordings.logic';
 
-const STATUS_COLOR = { pending: 'gray', done: 'ok', failed: 'danger' } as const;
+const STATUS_COLOR = { pending: 'gray', done: 'ok', failed: 'danger', recording: 'atlas' } as const;
 
 type Props = {
   eventId: string;

@@ -121,7 +121,7 @@ export const eventOutcomesEn = {
     formats: 'mp3, m4a, wav, webm, ogg or flac · up to 25 MB (about 50 minutes of mp3)',
     sentToAi: 'The recording is sent to a speech-to-text service to be turned into text.',
     tooLarge: (mb: string) =>
-      `The recording is ${mb} MB, over the 25 MB limit. Trim it or lower its quality, then choose it again.`,
+      `The recording is ${mb} MB, over the 25 MB limit. Trim it or lower its quality, or use Record meeting.`,
     uploading: (pct: number) => `Uploading… ${pct}%`,
     processing: 'Turning the recording into text… You can leave this page.',
     close: 'Close',
@@ -139,7 +139,12 @@ export const eventOutcomesEn = {
     uploadFailed: 'Could not upload the recording',
     title: 'Meeting recordings',
     at: (time: string) => `Recording ${time}`,
-    status: { pending: 'Transcribing', done: 'Transcribed', failed: 'Failed' },
+    status: {
+      pending: 'Transcribing',
+      done: 'Transcribed',
+      failed: 'Failed',
+      recording: 'Recording',
+    },
     noTranscript: 'No text from this recording yet.',
     insert: 'Insert',
     delete: 'Delete',

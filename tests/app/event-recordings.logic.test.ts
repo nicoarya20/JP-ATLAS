@@ -18,6 +18,8 @@ describe('checkRecordingSize', () => {
     const msg = checkRecordingSize(NOTE_AUDIO_MAX_BYTES + 1);
     expect(msg).toContain('25,0 MB');
     expect(msg).toContain('melebihi batas 25 MB');
+    expect(msg).toContain('atau pakai Rekam rapat');
+    expect(checkRecordingSize(NOTE_AUDIO_MAX_BYTES + 1, 'en')).toContain('or use Record meeting');
   });
 });
 

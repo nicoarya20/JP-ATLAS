@@ -10,14 +10,18 @@ import {
   date,
   index,
   integer,
+  jsonb,
   pgTable,
   text,
   timestamp,
   uniqueIndex,
 } from 'drizzle-orm/pg-core';
+import type { SpeakerUtterance } from '../ai/adapters/assemblyai.adapter';
 import {
   EVENT_NOTE_SOURCE_KINDS,
+  EVENT_NOTE_SOURCE_ORIGINS,
   EVENT_NOTE_SOURCE_STATUSES,
+  EVENT_NOTE_SPEAKERS_STATUSES,
   EVENT_OUTCOME_KINDS,
   EVENT_OUTCOME_STATUSES,
 } from '../pm/enums';
@@ -99,6 +103,20 @@ export const eventNoteSource = pgTable(
     language: text('language'),
     // Why the last transcription failed (migration 0040); null unless `status` is `failed`.
     errorCode: text('error_code'),
+    // Migration 0043: an uploaded file or a live "Rekam rapat" session.
+    origin: text('origin', { enum: EVENT_NOTE_SOURCE_ORIGINS }).notNull().default('upload'),
+    // Speaker separation after the plain text: null = not attempted (no meeting_speakers slot).
+    // A failure keeps the plain text; `speakers_started_at` tells a running job from a dead one.
+    speakersStatus: text('speakers_status', { enum: EVENT_NOTE_SPEAKERS_STATUSES }),
+    speakersErrorCode: text('speakers_error_code'),
+    speakersStartedAt: tz('speakers_started_at'),
+    utterances: jsonb('utterances').$type<SpeakerUtterance[]>(),
+    speakerCount: integer('speaker_count'),
+    // Names the user gave to "Pembicara N", keyed by the speaker number.
+    speakerNames: jsonb('speaker_names')
+      .$type<Record<string, string>>()
+      .notNull()
+      .default(sql`'{}'::jsonb`),
     consentConfirmedBy: text('consent_confirmed_by').references(() => user.id, {
       onDelete: 'set null',
     }),
@@ -114,6 +132,8 @@ export const eventNoteSource = pgTable(
   (t) => [
     oneOf(t.kind, EVENT_NOTE_SOURCE_KINDS),
     oneOf(t.status, EVENT_NOTE_SOURCE_STATUSES),
+    oneOf(t.origin, EVENT_NOTE_SOURCE_ORIGINS),
+    oneOf(t.speakersStatus, EVENT_NOTE_SPEAKERS_STATUSES),
     // A recording may only be stored once someone confirmed consent; the time stays if the account goes.
     check(
       'event_note_source_audio_consent_check',

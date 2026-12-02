@@ -9,7 +9,7 @@ import { meetingAiLimiter } from '../../server/ai/meeting-photo.service';
 import { eventRecordingsApi } from '../../server/api/app-events.recordings';
 import { db } from '../../server/db';
 import { eventNoteSource } from '../../server/db/schema';
-import { settleRecordings } from '../../server/event/note-recordings.service';
+import { settleRecordings } from '../../server/event/note-recordings.jobs';
 import {
   NOTE_AUDIO_MAX_BYTES,
   NOTE_AUDIO_STUCK_MS,

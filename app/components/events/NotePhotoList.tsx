@@ -15,7 +15,7 @@ import {
   Text,
   Title,
 } from '@mantine/core';
-import type { EventNoteSourceStatus } from '@server/pm/enums';
+import type { PhotoStatus } from '@server/event/note-sources.dto';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { FiCamera, FiCornerDownLeft, FiTrash2 } from 'react-icons/fi';
 import { WRAP_PRE_ANYWHERE } from '~/components/pm/text-wrap';
@@ -33,7 +33,7 @@ import {
 import { useApiMutation } from '~/lib/use-api-mutation';
 import { photoBlock } from './PhotoToTextButton';
 
-const STATUS_COLOR: Record<EventNoteSourceStatus, string> = {
+const STATUS_COLOR: Record<PhotoStatus, string> = {
   pending: 'gray',
   done: 'ok',
   failed: 'danger',

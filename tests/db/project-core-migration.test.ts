@@ -20,8 +20,10 @@ const STATEMENTS = readFileSync(MIGRATION, 'utf8')
 const DOWN_STATEMENTS = downStatements(TAG);
 // Migrations are rolled back newest first: 0019's plan tables, 0017's `notification` and 0016's `task` tables all reference
 // `project`, so their rollbacks must run before it (a later migration that points at `project` joins this list).
-// 0031's outcome tables reference `event` and `task`, so they go before 0018 and 0016.
+// 0031's outcome tables reference `event` and `task`, so they go before 0018 and 0016; 0043's live
+// chunk table references 0031's `event_note_source`, so it goes first.
 const DEPENDENT_DOWN_STATEMENTS = [
+  '0043_meeting_speakers_live',
   '0031_event_outcomes',
   '0019_project_plan',
   '0018_event_core',

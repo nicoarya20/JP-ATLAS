@@ -1,12 +1,38 @@
 /** Shape of a meeting recording as the API shows it; the storage key and consent details stay on the server. */
-import type { EventNoteSourceStatus } from '../pm/enums';
+import type {
+  EventNoteSourceOrigin,
+  EventNoteSourceStatus,
+  EventNoteSpeakersStatus,
+} from '../pm/enums';
 import { NOTE_AUDIO_STUCK_MS } from './note-recordings.storage';
 import type { NoteSourceRow } from './note-sources.dto';
+import {
+  NOTE_SPEAKERS_STUCK_MS,
+  SPEAKER_ERRORS,
+  type SpeakerUtterance,
+} from './note-speakers.format';
+
+/** Speaker separation of a recording (stage 2); null on the view when it was not attempted. */
+export type RecordingSpeakers = {
+  status: EventNoteSpeakersStatus;
+  /** A `pending` separation older than `NOTE_SPEAKERS_STUCK_MS`: the job died. */
+  stale: boolean;
+  /** How many speakers were heard (only when `status` is `done`). */
+  count: number | null;
+  /** Only when `status` is `done`; speakers are numbered 1, 2, ... */
+  utterances: SpeakerUtterance[] | null;
+  /** Names given to speakers, keyed by their number; unnamed ones use the default label. */
+  names: Record<string, string>;
+  /** Why the separation failed (only when `status` is `failed`); the plain text stays usable. */
+  errorCode: string | null;
+};
 
 export type RecordingView = {
   id: string;
   kind: 'audio';
+  /** `recording` while a live session still receives audio. */
   status: EventNoteSourceStatus;
+  origin: EventNoteSourceOrigin;
   /** A `pending` row older than `NOTE_AUDIO_STUCK_MS`: the work died, the user may retry. */
   stale: boolean;
   mime: string;
@@ -18,6 +44,9 @@ export type RecordingView = {
   errorCode: string | null;
   /** True while the raw file is still stored, i.e. a retry is possible. */
   rawAvailable: boolean;
+  /** The stored file can be played (it exists and is no longer being recorded). */
+  playable: boolean;
+  speakers: RecordingSpeakers | null;
   createdAt: string;
   deleteRawAfter: string;
   uploadedBy: { id: string; name: string } | null;
@@ -26,11 +55,26 @@ export type RecordingView = {
 /** Generic reason for a failed row stored before the reason was kept. */
 export const FALLBACK_ERROR_CODE = 'TRANSCRIBE_FAILED';
 
+function speakersOf(row: NoteSourceRow, now: number): RecordingSpeakers | null {
+  const status = row.speakersStatus;
+  if (!status) return null;
+  const started = row.speakersStartedAt?.getTime();
+  return {
+    status,
+    stale: status === 'pending' && started !== undefined && now - started >= NOTE_SPEAKERS_STUCK_MS,
+    count: status === 'done' ? row.speakerCount : null,
+    utterances: status === 'done' ? row.utterances : null,
+    names: row.speakerNames,
+    errorCode: status === 'failed' ? (row.speakersErrorCode ?? SPEAKER_ERRORS.failed) : null,
+  };
+}
+
 export function toRecordingView(row: NoteSourceRow, now = Date.now()): RecordingView {
   return {
     id: row.id,
     kind: 'audio',
     status: row.status,
+    origin: row.origin,
     stale: row.status === 'pending' && now - row.updatedAt.getTime() >= NOTE_AUDIO_STUCK_MS,
     mime: row.mime,
     byteSize: row.byteSize,
@@ -38,6 +82,8 @@ export function toRecordingView(row: NoteSourceRow, now = Date.now()): Recording
     transcript: row.status === 'done' ? row.transcript : null,
     errorCode: row.status === 'failed' ? (row.errorCode ?? FALLBACK_ERROR_CODE) : null,
     rawAvailable: row.storageKey !== null,
+    playable: row.storageKey !== null && row.status !== 'recording',
+    speakers: row.status === 'done' ? speakersOf(row, now) : null,
     createdAt: row.createdAt.toISOString(),
     deleteRawAfter: row.deleteRawAfter.toISOString(),
     uploadedBy: row.uploadedBy ? { id: row.uploadedBy, name: row.uploaderName ?? '' } : null,
