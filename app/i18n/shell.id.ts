@@ -49,4 +49,11 @@ export const shellId = {
     signOut: 'Keluar',
     cancel: 'Batal',
   },
+  theme: {
+    toLight: 'Ganti ke mode terang',
+    toDark: 'Ganti ke mode gelap',
+    lightMode: 'Mode terang',
+    darkMode: 'Mode gelap',
+  },
+  routeLoading: 'Memuat',
 } as const;

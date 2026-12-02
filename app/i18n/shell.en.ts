@@ -52,4 +52,11 @@ export const shellEn = {
     signOut: 'Sign out',
     cancel: 'Cancel',
   },
+  theme: {
+    toLight: 'Switch to light mode',
+    toDark: 'Switch to dark mode',
+    lightMode: 'Light mode',
+    darkMode: 'Dark mode',
+  },
+  routeLoading: 'Loading',
 } satisfies Messages<typeof shellId>;
