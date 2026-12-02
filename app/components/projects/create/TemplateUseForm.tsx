@@ -10,6 +10,7 @@ import { PROJECT_NAME_MAX } from '@server/project/project.limits';
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { MemberPicker, type PickedMember } from '~/components/projects/MemberPicker';
+import { useT } from '~/i18n';
 import { PRIORITY_LABELS } from '~/lib/pm-labels';
 import {
   fetchTemplate,
@@ -18,7 +19,6 @@ import {
   type UseTemplateInput,
 } from '~/lib/project-templates-api';
 import { dueBeforeStart, suggestedDue, templateSpanDays } from './template-due';
-import { useT } from '~/i18n';
 
 const DATE_FORMAT = 'D MMMM YYYY';
 /** Same default the server applies to a project created without one; shown so the field is never blank. */

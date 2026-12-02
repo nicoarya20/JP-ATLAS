@@ -6,9 +6,9 @@ import { FiFlag, FiLayers } from 'react-icons/fi';
 import { Link } from 'react-router';
 import { WRAP_ANYWHERE } from '~/components/pm/text-wrap';
 import { EmptyState } from '~/components/ui/EmptyState';
+import { useT } from '~/i18n';
 import { PhaseStepper } from './PhaseStepper';
 import { currentPhaseLine, milestoneWhen, phasePercent } from './phase-view';
-import { useT } from '~/i18n';
 
 type Props = {
   projectId: string;

@@ -1,6 +1,8 @@
 /** Rules of the "Perpanjang tenggat" form, pure so the button's reason and the payload are testable. */
 import type { ExtensionReasonCategory } from '@server/pm/enums';
 import { EXTENSION_REASON_MAX } from '@server/project/project.limits';
+import { NAMESPACES } from '~/i18n/registry';
+import { DEFAULT_LOCALE, type Locale } from '~/i18n/types';
 import type { ExtendDeadlineInput } from '~/lib/project-deadline-api';
 import type { QuickRange } from '../QuickDates';
 
@@ -14,11 +16,16 @@ export type ExtendValues = {
 export const EMPTY_EXTEND: ExtendValues = { newDueDate: null, category: null, reason: '' };
 
 /** The three one-tap shortcuts, counted from the current due date. */
-export const EXTEND_QUICK: readonly { range: QuickRange; label: string }[] = [
-  { range: 'w1', label: EXTEND_COPY.quick.w1 },
-  { range: 'w2', label: EXTEND_COPY.quick.w2 },
-  { range: 'm1', label: EXTEND_COPY.quick.m1 },
-];
+export function extendQuick(
+  locale: Locale = DEFAULT_LOCALE,
+): readonly { range: QuickRange; label: string }[] {
+  const { quick } = NAMESPACES.projectSummary[locale].extend;
+  return [
+    { range: 'w1', label: quick.w1 },
+    { range: 'w2', label: quick.w2 },
+    { range: 'm1', label: quick.m1 },
+  ];
+}
 
 /** Length as the server counts it (trimmed UTF-16 units), so a reason that passes here passes there. */
 export const reasonLength = (reason: string): number => reason.trim().length;
@@ -27,7 +34,12 @@ export const reasonLength = (reason: string): number => reason.trim().length;
 export const isLater = (candidate: string, current: string): boolean => candidate > current;
 
 /** Why the submit button is off right now, or null when the form can be sent. Shown beside the button. */
-export function extendBlocker(v: ExtendValues, currentDue: string): string | null {
+export function extendBlocker(
+  v: ExtendValues,
+  currentDue: string,
+  locale: Locale = DEFAULT_LOCALE,
+): string | null {
+  const EXTEND_COPY = NAMESPACES.projectSummary[locale].extend;
   if (!v.newDueDate) return EXTEND_COPY.needDate;
   if (!isLater(v.newDueDate, currentDue)) return EXTEND_COPY.notLater;
   if (!v.category) return EXTEND_COPY.needCategory;
@@ -38,7 +50,11 @@ export function extendBlocker(v: ExtendValues, currentDue: string): string | nul
 }
 
 /** The request body, or null while `extendBlocker` has something to say. */
-export function toExtendInput(v: ExtendValues, currentDue: string): ExtendDeadlineInput | null {
-  if (extendBlocker(v, currentDue) !== null || !v.newDueDate || !v.category) return null;
+export function toExtendInput(
+  v: ExtendValues,
+  currentDue: string,
+  locale: Locale = DEFAULT_LOCALE,
+): ExtendDeadlineInput | null {
+  if (extendBlocker(v, currentDue, locale) !== null || !v.newDueDate || !v.category) return null;
   return { newDueDate: v.newDueDate, reasonCategory: v.category, reason: v.reason.trim() };
 }

@@ -4,9 +4,9 @@ import { PHASES_PER_PROJECT } from '@server/project/project.limits';
 import type { PhaseDto } from '@server/project/project-plan.dto';
 import { FiLayers, FiPlus } from 'react-icons/fi';
 import { EmptyState } from '~/components/ui/EmptyState';
+import { useT } from '~/i18n';
 import { PhaseCard, type PhaseHandlers } from './PhaseCard';
 import type { PlanBusy } from './plan-view';
-import { useT } from '~/i18n';
 
 type Props = PhaseHandlers & {
   phases: readonly PhaseDto[];

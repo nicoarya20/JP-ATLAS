@@ -5,6 +5,8 @@
  */
 import type { ProjectListItem } from '@server/project/project.dto';
 import { FiCheckCircle } from 'react-icons/fi';
+import { NAMESPACES } from '~/i18n/registry';
+import { DEFAULT_LOCALE, type Locale } from '~/i18n/types';
 import type { PmLabel } from '~/lib/pm-labels';
 
 type ReadyInput = Pick<ProjectListItem, 'status' | 'progress'>;
@@ -21,17 +23,17 @@ export function presentedCondition<P extends ReadyInput & Pick<ProjectListItem, 
   return isReadyToClose(p) ? null : p.condition;
 }
 
-export const READY_COPY = {
-  hint: 'Semua tugas selesai — tandai proyek Selesai',
-  action: 'Tandai Selesai',
-  confirmTitle: (name: string) => `Tandai proyek '${name}' Selesai?`,
-  confirmBody:
-    'Proyek akan berstatus Selesai dan tidak lagi dinilai terlambat. Status bisa diubah lagi lewat Ubah proyek.',
-} as const;
-
 /** Badge spec in the place of the condition pill: icon plus words, never colour alone. */
-export const READY_LABEL = {
-  label: 'Siap ditutup',
-  icon: FiCheckCircle,
-  color: 'ok',
-} as const satisfies PmLabel;
+export function readyLabel(locale: Locale = DEFAULT_LOCALE) {
+  return {
+    label: NAMESPACES.projectParts[locale].ready.label,
+    icon: FiCheckCircle,
+    color: 'ok',
+  } as const satisfies PmLabel;
+}
+
+/** The Indonesian source text of the ready-to-close hint and dialog, for code without a hook and for tests. */
+export const READY_COPY = NAMESPACES.projectParts.id.ready;
+
+/** The Indonesian badge spec; components call `readyLabel(locale)`. */
+export const READY_LABEL = readyLabel();

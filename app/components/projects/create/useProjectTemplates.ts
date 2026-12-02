@@ -1,6 +1,7 @@
 /** Project template writes (use, delete) with `loading`, toasts and the T2 delete confirm (CLAUDE.md UX §1). */
 import { useQueryClient } from '@tanstack/react-query';
 import { confirmAction } from '~/components/ui/confirmAction';
+import { useT } from '~/i18n';
 import {
   applyTemplate,
   deleteTemplate,
@@ -8,7 +9,6 @@ import {
   type UseTemplateInput,
 } from '~/lib/project-templates-api';
 import { useApiMutation } from '~/lib/use-api-mutation';
-import { useT } from '~/i18n';
 
 export function useProjectTemplates() {
   const { template: TEMPLATE_COPY } = useT('projectCreate');

@@ -3,6 +3,7 @@ import type { ProjectMemberItem } from '@server/project/project.dto';
 import { FiUsers } from 'react-icons/fi';
 import { EmptyState } from '~/components/ui/EmptyState';
 import { type ResponsiveColumn, ResponsiveTable } from '~/components/ui/ResponsiveTable';
+import { useT } from '~/i18n';
 import {
   MemberActionButtons,
   MemberCard,
@@ -11,7 +12,6 @@ import {
   MemberRole,
 } from './MemberCard';
 import { countManagers, type MemberContext, memberActions } from './member-actions';
-import { useT } from '~/i18n';
 
 type Props = MemberHandlers & {
   members: ProjectMemberItem[];

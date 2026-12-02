@@ -4,8 +4,8 @@ import { PROJECT_MEMBER_ROLES, type ProjectMemberRole } from '@server/pm/enums';
 import { releasesTasks } from '@server/project/member-release.rules';
 import type { ProjectMemberItem } from '@server/project/project.dto';
 import { useEffect, useState } from 'react';
-import { roleHints } from './member-roles';
 import { useT } from '~/i18n';
+import { roleHints } from './member-roles';
 
 type Props = {
   /** The member whose role changes; null keeps the modal closed. */

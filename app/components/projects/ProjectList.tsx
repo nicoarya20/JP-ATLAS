@@ -5,6 +5,7 @@ import type { ProjectListItem } from '@server/project/project.dto';
 import { ProgressBar } from '~/components/pm/ProgressBar';
 import { StatusBadge } from '~/components/pm/StatusBadge';
 import { type ResponsiveColumn, ResponsiveTable } from '~/components/ui/ResponsiveTable';
+import { type NamespaceMessages, useT } from '~/i18n';
 import {
   CLICK_CARD,
   CLICK_ROW,
@@ -15,9 +16,10 @@ import {
   ProjectNameLink,
 } from './ProjectCard';
 import { ProjectMore, type ProjectViewProps } from './ProjectMore';
-import { useT } from '~/i18n';
 
-function columns(today: IsoDate): ResponsiveColumn<ProjectListItem>[] {
+type ListCopy = NamespaceMessages<'projects'>['list'];
+
+function columns(today: IsoDate, LIST_COPY: ListCopy): ResponsiveColumn<ProjectListItem>[] {
   return [
     { key: 'name', header: LIST_COPY.colName, cell: (p) => <ProjectNameLink project={p} /> },
     {
@@ -69,7 +71,7 @@ export function ProjectList({
     <Stack gap="md">
       <ResponsiveTable
         label={LIST_COPY.tableLabel}
-        columns={columns(today)}
+        columns={columns(today, LIST_COPY)}
         rows={items}
         getRowKey={(p) => p.id}
         renderCard={(p) => <ProjectCard project={p} today={today} />}

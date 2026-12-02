@@ -6,6 +6,7 @@ import { FiCalendar } from 'react-icons/fi';
 import { Link } from 'react-router';
 import { formatCalendarDate } from '~/components/ui/DateText';
 import { EmptyState } from '~/components/ui/EmptyState';
+import { useT } from '~/i18n';
 import { GanttHeader, GanttLegend } from './GanttHeader';
 import { GanttPlanLegend } from './GanttPlanLegend';
 import { GanttRow } from './GanttRow';
@@ -14,7 +15,6 @@ import { ganttPlanOf } from './gantt-plan';
 import { GRID_LINE } from './gantt-style';
 import { projectHref } from './ProjectCard';
 import { ProjectMore, type ProjectViewProps } from './ProjectMore';
-import { useT } from '~/i18n';
 
 function Unscheduled({ projects }: { projects: ProjectListItem[] }) {
   const { gantt: GANTT_COPY } = useT('projects');

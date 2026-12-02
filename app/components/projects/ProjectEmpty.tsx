@@ -4,8 +4,8 @@
  */
 import { FiCheckCircle, FiFilter, FiFolder, FiUsers } from 'react-icons/fi';
 import { EmptyState } from '~/components/ui/EmptyState';
-import { type ProjectFilters, projectFiltersToParams } from '~/lib/projects-filters';
 import { useT } from '~/i18n';
+import { type ProjectFilters, projectFiltersToParams } from '~/lib/projects-filters';
 
 export type ProjectEmptyKind = 'creator' | 'member' | 'mine' | 'filtered' | 'attention';
 

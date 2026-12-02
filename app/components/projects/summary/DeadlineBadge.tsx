@@ -3,12 +3,12 @@ import { Badge, Button, Loader, Popover, Stack, Text, UnstyledButton } from '@ma
 import { useQuery } from '@tanstack/react-query';
 import { FiClock } from 'react-icons/fi';
 import { DateText, formatCalendarDate } from '~/components/ui/DateText';
+import { useT } from '~/i18n';
 import {
   type DeadlineExtensionDto,
   deadlineKeys,
   fetchExtensions,
 } from '~/lib/project-deadline-api';
-import { useT } from '~/i18n';
 
 type ListProps = { items: readonly DeadlineExtensionDto[]; total: number };
 

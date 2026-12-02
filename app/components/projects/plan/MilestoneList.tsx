@@ -15,8 +15,8 @@ import {
 } from 'react-icons/fi';
 import { formatCalendarDate } from '~/components/ui/DateText';
 import { EmptyState } from '~/components/ui/EmptyState';
-import { isMilestoneOverdue, type PlanBusy } from './plan-view';
 import { useT } from '~/i18n';
+import { isMilestoneOverdue, type PlanBusy } from './plan-view';
 
 export type MilestoneHandlers = {
   onEdit: (m: MilestoneDto) => void;

@@ -6,9 +6,9 @@ import { ActionIcon, Button, Group, Paper, Stack, Text } from '@mantine/core';
 import type { PhaseDto } from '@server/project/project-plan.dto';
 import { FiArrowDown, FiArrowUp, FiCalendar, FiEdit2, FiTrash2 } from 'react-icons/fi';
 import { ProgressBar } from '~/components/pm/ProgressBar';
+import { type NamespaceMessages, useT } from '~/i18n';
 import { PhaseStatusBadge } from './PhaseStatusBadge';
 import { describeRange, type MoveDirection, type PlanBusy } from './plan-view';
-import { useT } from '~/i18n';
 
 export type PhaseHandlers = {
   onMove: (phase: PhaseDto, direction: MoveDirection) => void;
@@ -28,7 +28,12 @@ type Props = PhaseHandlers & {
 };
 
 /** Label of a move button; when it cannot move, the reason is part of the name a screen reader hears. */
-function moveLabel(name: string, direction: MoveDirection, atEnd: boolean): string {
+function moveLabel(
+  PLAN_COPY: NamespaceMessages<'projectPlan'>['plan'],
+  name: string,
+  direction: MoveDirection,
+  atEnd: boolean,
+): string {
   const base = direction === 'up' ? PLAN_COPY.moveUpOf(name) : PLAN_COPY.moveDownOf(name);
   if (!atEnd) return base;
   return `${base} (${direction === 'up' ? PLAN_COPY.atTop : PLAN_COPY.atBottom})`;
@@ -53,7 +58,7 @@ export function PhaseCard({
   const move = (direction: MoveDirection, atEnd: boolean, Icon: typeof FiArrowUp) => (
     <ActionIcon
       variant="default"
-      aria-label={moveLabel(phase.name, direction, atEnd)}
+      aria-label={moveLabel(PLAN_COPY, phase.name, direction, atEnd)}
       title={direction === 'up' ? PLAN_COPY.moveUp : PLAN_COPY.moveDown}
       disabled={atEnd || reordering}
       loading={mine === 'move'}

@@ -3,6 +3,8 @@ import { METRICS } from '@server/metrics/config';
 import type { IsoDate } from '@server/metrics/types';
 import type { ProjectCondition } from '@server/pm/enums';
 import { OVERRIDE_REASON_MAX } from '@server/project/project.limits';
+import { NAMESPACES } from '~/i18n/registry';
+import { DEFAULT_LOCALE, type Locale } from '~/i18n/types';
 import type { ConditionOverrideInput } from '~/lib/project-deadline-api';
 
 export type OverrideValues = {
@@ -11,6 +13,13 @@ export type OverrideValues = {
   /** `YYYY-MM-DD` of the last day the condition holds, null = until cleared by hand. */
   until: string | null;
 };
+
+/** Condition choices in the order a manager thinks of them: fine, watch, late. */
+export const OVERRIDE_CONDITIONS: readonly ProjectCondition[] = [
+  'on_track',
+  'at_risk',
+  'off_track',
+];
 
 export const EMPTY_OVERRIDE: OverrideValues = { condition: null, reason: '', until: null };
 
@@ -44,7 +53,12 @@ export function endOfDayInstant(date: IsoDate, tz: string = METRICS.TIME_ZONE): 
 }
 
 /** Why "Pasang kondisi" is off right now, or null when the form can be sent. `today` is the server's day. */
-export function overrideBlocker(v: OverrideValues, today: string): string | null {
+export function overrideBlocker(
+  v: OverrideValues,
+  today: string,
+  locale: Locale = DEFAULT_LOCALE,
+): string | null {
+  const OVERRIDE_COPY = NAMESPACES.projectSummary[locale].override;
   if (!v.condition) return OVERRIDE_COPY.needCondition;
   const length = overrideReasonLength(v.reason);
   if (length === 0) return OVERRIDE_COPY.needReason;
@@ -53,8 +67,12 @@ export function overrideBlocker(v: OverrideValues, today: string): string | null
   return null;
 }
 
-export function toOverrideInput(v: OverrideValues, today: string): ConditionOverrideInput | null {
-  if (overrideBlocker(v, today) !== null || !v.condition) return null;
+export function toOverrideInput(
+  v: OverrideValues,
+  today: string,
+  locale: Locale = DEFAULT_LOCALE,
+): ConditionOverrideInput | null {
+  if (overrideBlocker(v, today, locale) !== null || !v.condition) return null;
   return {
     condition: v.condition,
     reason: v.reason.trim(),

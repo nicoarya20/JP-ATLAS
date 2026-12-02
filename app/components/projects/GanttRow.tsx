@@ -4,7 +4,7 @@ import type { ProjectListItem } from '@server/project/project.dto';
 import { useMemo } from 'react';
 import { Link } from 'react-router';
 import { formatCalendarDate } from '~/components/ui/DateText';
-import { CONDITION_LABELS, PROJECT_STATUS_LABELS } from '~/lib/pm-labels';
+import { usePmLabels } from '~/lib/pm-labels';
 import { GanttMilestones, GanttSegments } from './GanttMarks';
 import { type GanttRowLayout, type MonthTick, monthGridImage } from './gantt-layout';
 import {
@@ -20,9 +20,13 @@ import {
   scaledRem,
 } from './gantt-style';
 import './project-click.css';
+import { type NamespaceMessages, useLocale, useT } from '~/i18n';
+import { NAMESPACES } from '~/i18n/registry';
+import type { Locale } from '~/i18n/types';
 import { projectHref } from './ProjectCard';
-import { isReadyToClose, presentedCondition, READY_LABEL } from './ready-to-close';
-import { useT } from '~/i18n';
+import { isReadyToClose, presentedCondition, readyLabel } from './ready-to-close';
+
+type GanttCopy = NamespaceMessages<'projects'>['gantt'];
 
 type Props = {
   project: ProjectListItem;
@@ -40,21 +44,29 @@ const TODAY_LINE_PX = 2;
 /** The progress fill sits on the bar's own light background, so it is slightly see-through. */
 const FILL_OPACITY = 0.85;
 
-const progressText = (p: ProjectListItem) =>
-  p.progress.percent === null ? GANTT_COPY.noTasks : GANTT_COPY.progress(p.progress.percent);
+function progressText(p: ProjectListItem, GANTT_COPY: GanttCopy): string {
+  return p.progress.percent === null ? GANTT_COPY.noTasks : GANTT_COPY.progress(p.progress.percent);
+}
 
 /** Dates as words, so the bar's colour and length are never the only way to read them. */
-function dateText(row: GanttRowLayout): string {
-  if (row.kind === 'due') return GANTT_COPY.dueOnly(formatCalendarDate(row.dueDate));
-  return GANTT_COPY.range(formatCalendarDate(row.startDate), formatCalendarDate(row.dueDate));
+function dateText(row: GanttRowLayout, locale: Locale): string {
+  const GANTT_COPY = NAMESPACES.projects[locale].gantt;
+  if (row.kind === 'due') return GANTT_COPY.dueOnly(formatCalendarDate(row.dueDate, locale));
+  return GANTT_COPY.range(
+    formatCalendarDate(row.startDate, locale),
+    formatCalendarDate(row.dueDate, locale),
+  );
 }
 
 function LabelCell({ project: p, row }: Pick<Props, 'project' | 'row'>) {
-  const status = PROJECT_STATUS_LABELS[p.status];
+  const locale = useLocale();
+  const { gantt: GANTT_COPY } = useT('projects');
+  const { projectStatus, condition } = usePmLabels();
+  const status = projectStatus[p.status];
   const StatusIcon = status.icon;
   const shown = presentedCondition(p);
   // A ready-to-close project (H-I5) reads "Siap ditutup" where the condition would be.
-  const cond = isReadyToClose(p) ? READY_LABEL : shown ? CONDITION_LABELS[shown.level] : null;
+  const cond = isReadyToClose(p) ? readyLabel(locale) : shown ? condition[shown.level] : null;
   const CondIcon = cond?.icon;
   return (
     <Box
@@ -80,7 +92,7 @@ function LabelCell({ project: p, row }: Pick<Props, 'project' | 'row'>) {
         <Group gap={4} wrap="wrap" c={`${status.color}.8`}>
           <StatusIcon size="1.25em" aria-hidden />
           <Text size="xs" fw={600} inherit>
-            {`${status.label} · ${progressText(p)}`}
+            {`${status.label} · ${progressText(p, GANTT_COPY)}`}
           </Text>
         </Group>
         {cond && CondIcon && (
@@ -92,7 +104,7 @@ function LabelCell({ project: p, row }: Pick<Props, 'project' | 'row'>) {
           </Group>
         )}
         <Text size="xs" c="dimmed">
-          {dateText(row)}
+          {dateText(row, locale)}
         </Text>
       </Stack>
     </Box>
@@ -101,9 +113,11 @@ function LabelCell({ project: p, row }: Pick<Props, 'project' | 'row'>) {
 
 function Track({ project: p, row }: Pick<Props, 'project' | 'row'>) {
   const { gantt: GANTT_COPY } = useT('projects');
+  const locale = useLocale();
+  const { projectStatus } = usePmLabels();
   const hasStages = row.segments.length > 0;
   const color = ganttColor(p);
-  const status = PROJECT_STATUS_LABELS[p.status].label;
+  const status = projectStatus[p.status].label;
   const percent = p.progress.percent ?? 0;
   const common = {
     component: Link,
@@ -112,7 +126,7 @@ function Track({ project: p, row }: Pick<Props, 'project' | 'row'>) {
     tabIndex: -1,
   } as const;
   if (row.kind === 'due') {
-    const label = GANTT_COPY.dueLabel(p.name, formatCalendarDate(row.dueDate), status);
+    const label = GANTT_COPY.dueLabel(p.name, formatCalendarDate(row.dueDate, locale), status);
     return (
       <Box
         {...common}
@@ -133,10 +147,10 @@ function Track({ project: p, row }: Pick<Props, 'project' | 'row'>) {
   }
   const label = GANTT_COPY.barLabel(
     p.name,
-    formatCalendarDate(row.startDate),
-    formatCalendarDate(row.dueDate),
+    formatCalendarDate(row.startDate, locale),
+    formatCalendarDate(row.dueDate, locale),
     status,
-    progressText(p),
+    progressText(p, GANTT_COPY),
   );
   return (
     <Box

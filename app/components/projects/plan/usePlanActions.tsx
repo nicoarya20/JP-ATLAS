@@ -2,6 +2,7 @@
 import type { MilestoneDto, PhaseDto } from '@server/project/project-plan.dto';
 import { useState } from 'react';
 import { confirmAction } from '~/components/ui/confirmAction';
+import { useT } from '~/i18n';
 import {
   createMilestone,
   createPhase,
@@ -24,7 +25,6 @@ import {
   toPhasePatch,
 } from './plan-form';
 import { type MoveDirection, movedOrder, type PlanBusy } from './plan-view';
-import { useT } from '~/i18n';
 
 export function usePlanActions(projectId: string, phases: readonly PhaseDto[]) {
   const { action: COPY, confirm: PLAN_CONFIRM_COPY } = useT('projectPlan');

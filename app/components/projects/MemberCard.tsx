@@ -3,9 +3,9 @@ import { Badge, Button, Group, Stack, Text } from '@mantine/core';
 import type { ProjectMemberItem } from '@server/project/project.dto';
 import { FiStar, FiUserCheck, FiUserMinus } from 'react-icons/fi';
 import { MemberAvatar } from '~/components/ui/MemberAvatar';
+import { useT } from '~/i18n';
 import type { MemberRowActions } from './member-actions';
 import { roleHints } from './member-roles';
-import { useT } from '~/i18n';
 
 export type MemberBusy = { userId: string; action: 'changeRole' | 'remove' } | null;
 

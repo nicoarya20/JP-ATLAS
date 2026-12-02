@@ -7,9 +7,9 @@ import { Box, Checkbox, Group, Paper, Select, Stack, Text } from '@mantine/core'
 import type { ProjectMemberRole } from '@server/pm/enums';
 import { FiAlertCircle } from 'react-icons/fi';
 import { MemberAvatar } from '~/components/ui/MemberAvatar';
-import type { DraftSuggestion } from './project-draft.members';
 import { useT } from '~/i18n';
 import { memberRoleOptions } from '../member-roles';
+import type { DraftSuggestion } from './project-draft.members';
 
 type Props = {
   suggestions: DraftSuggestion[];

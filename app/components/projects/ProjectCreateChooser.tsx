@@ -1,11 +1,13 @@
 import { Badge, Button, Group, Paper, SimpleGrid, Stack, Text, Title } from '@mantine/core';
 import { Link } from 'react-router';
+import { useLocale, useT } from '~/i18n';
+import { NAMESPACES } from '~/i18n/registry';
+import { DEFAULT_LOCALE, type Locale } from '~/i18n/types';
 import {
   PROJECT_FORM_HREF,
   PROJECT_STORY_HREF,
   PROJECT_TEMPLATE_HREF,
 } from '~/lib/project-create-mode';
-import { useT } from '~/i18n';
 
 type Way = {
   id: 'form' | 'story' | 'template';
@@ -22,7 +24,8 @@ type Way = {
  * The cards in flow order. "Ceritakan proyeknya" is recommended only when the server has an AI
  * provider; without one it is off with its reason and the plain form takes the recommendation (QC-05).
  */
-export function waysOf(aiEnabled: boolean): Way[] {
+export function waysOf(aiEnabled: boolean, locale: Locale = DEFAULT_LOCALE): Way[] {
+  const CHOOSER_COPY = NAMESPACES.projectParts[locale].chooser;
   return [
     {
       id: 'form',
@@ -55,9 +58,10 @@ type Props = {
 
 /** The three ways to start a project (flow ②): form, "Ceritakan proyeknya" and "Pakai template". */
 export function ProjectCreateChooser({ aiEnabled }: Props) {
+  const locale = useLocale();
   return (
     <SimpleGrid cols={{ base: 1, sm: 3 }} spacing="md">
-      {waysOf(aiEnabled).map((way) => (
+      {waysOf(aiEnabled, locale).map((way) => (
         <WayCard key={way.id} way={way} />
       ))}
     </SimpleGrid>

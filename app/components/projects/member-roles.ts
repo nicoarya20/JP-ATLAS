@@ -29,6 +29,7 @@ export function withReleaseNote(
   openTasks: number | null | undefined,
 ): string {
   if (openTasks === undefined) return body;
-  const note = openTasks === null ? release.unknown : openTasks === 0 ? '' : release.some(openTasks);
+  const note =
+    openTasks === null ? release.unknown : openTasks === 0 ? '' : release.some(openTasks);
   return [body, note].filter(Boolean).join(' ');
 }

@@ -10,6 +10,7 @@ import { ConditionPill } from '~/components/pm/ConditionPill';
 import { StatusBadge } from '~/components/pm/StatusBadge';
 import { WRAP_ANYWHERE } from '~/components/pm/text-wrap';
 import { DateText } from '~/components/ui/DateText';
+import { useT } from '~/i18n';
 import { PROJECT_STATUS_LABELS } from '~/lib/pm-labels';
 import { useProjectListHref } from './list-return';
 import { ReadyToCloseAlert } from './ReadyToCloseAlert';
@@ -18,7 +19,6 @@ import { DeadlineBadge } from './summary/DeadlineBadge';
 import { openExtendDeadlineModal } from './summary/ExtendDeadlineModal';
 import { canExtendDeadline } from './summary/header-caps';
 import { ProjectMenu } from './summary/ProjectMenu';
-import { useT } from '~/i18n';
 
 /** Statuses that get the Q12 note: work is over or paused, yet tasks may still be added. */
 const CLOSED_STATUSES: readonly ProjectStatus[] = ['completed', 'canceled', 'on_hold'];
@@ -66,7 +66,11 @@ type Props = { project: ProjectHeaderData; today: IsoDate };
 
 export function ProjectHeader({ project, today }: Props) {
   const { banner: BANNER_COPY, header: HEADER_COPY, lead: LABEL_LEAD } = useT('projects');
-  const { extend: EXTEND_COPY, override: OVERRIDE_COPY, reasonLine: REASON_LINE_COPY } = useT('projectSummary');
+  const {
+    extend: EXTEND_COPY,
+    override: OVERRIDE_COPY,
+    reasonLine: REASON_LINE_COPY,
+  } = useT('projectSummary');
   const condition = shownCondition(project);
   const ready = isReadyToClose(project);
   const closed = CLOSED_STATUSES.includes(project.status);

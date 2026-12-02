@@ -13,6 +13,7 @@ import { useState } from 'react';
 import { FiHelpCircle } from 'react-icons/fi';
 import { type fieldErrors, ProjectForm } from '~/components/projects/ProjectForm';
 import { notify } from '~/components/ui/notify';
+import { useT } from '~/i18n';
 import type { ProjectCreateInput } from '~/lib/projects-api';
 import { DraftMemberSuggestions } from './DraftMemberSuggestions';
 import { DraftReviewList } from './DraftReviewList';
@@ -27,7 +28,6 @@ import {
   toCreateProjectInput,
 } from './project-draft.flow';
 import { mergeMembers, pickSuggestion, setSuggestionRole } from './project-draft.members';
-import { useT } from '~/i18n';
 
 type Person = { id: string; name: string };
 type Props = {

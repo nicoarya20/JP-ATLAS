@@ -5,9 +5,9 @@ import type { ProjectDetail } from '@server/project/project.dto';
 import { FiCopy, FiEdit2, FiMoreHorizontal } from 'react-icons/fi';
 import { Link } from 'react-router';
 import { ProjectDeleteItem, showsDeleteProject } from '~/components/trash/ProjectDeleteItem';
+import { useT } from '~/i18n';
 import { hasOverrideItems, OverrideMenuItems } from './OverrideMenuItems';
 import { openSaveAsTemplateModal } from './SaveAsTemplateModal';
-import { useT } from '~/i18n';
 
 type ProjectMenuData = Pick<
   ProjectDetail,

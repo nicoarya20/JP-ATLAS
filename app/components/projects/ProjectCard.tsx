@@ -11,8 +11,8 @@ import { StatusBadge } from '~/components/pm/StatusBadge';
 import { DateText } from '~/components/ui/DateText';
 import { AvatarStack } from '~/components/ui/MemberAvatar';
 import './project-click.css';
-import { isReadyToClose, READY_COPY, READY_LABEL } from './ready-to-close';
-import { useT } from '~/i18n';
+import { useLocale, useT } from '~/i18n';
+import { isReadyToClose, readyLabel } from './ready-to-close';
 
 /** Class names of `project-click.css`: the row/card is the click area, the name link stretches over it. */
 export const CLICK_ROW = 'mk-click-row';
@@ -30,6 +30,8 @@ type ConditionInput = Pick<ProjectListItem, 'condition' | 'status' | 'progress'>
  */
 export function ConditionCell({ project }: { project: ConditionInput }) {
   const { list: LIST_COPY } = useT('projects');
+  const { ready: READY_COPY } = useT('projectParts');
+  const READY_LABEL = readyLabel(useLocale());
   if (isReadyToClose(project)) {
     return (
       <Stack gap={4} align="flex-start">

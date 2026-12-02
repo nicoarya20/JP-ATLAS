@@ -5,7 +5,8 @@
 import { Box, Group, SimpleGrid, Text, ThemeIcon, UnstyledButton } from '@mantine/core';
 import type { IconType } from 'react-icons';
 import { FiAlertTriangle, FiCheckCircle, FiFolder, FiPlayCircle } from 'react-icons/fi';
-import { PROJECT_STATUS_LABELS } from '~/lib/pm-labels';
+import { localeTag, type NamespaceMessages, useLocale, useT } from '~/i18n';
+import { usePmLabels } from '~/lib/pm-labels';
 import type { ProjectStats } from '~/lib/projects-api';
 import {
   attentionPatch,
@@ -15,13 +16,7 @@ import {
 import type { FilterPatch } from '~/lib/use-url-filters';
 import './stat-tiles.css';
 
-export const STAT_TILES_COPY = {
-  label: 'Ringkasan proyek',
-  total: 'Semua proyek',
-  attention: 'Perlu perhatian',
-  unknown: '—',
-  unknownHint: 'Angka belum bisa dimuat.',
-} as const;
+type StatTilesCopy = NamespaceMessages<'projects'>['statTiles'];
 
 type Tile = {
   key: keyof ProjectStats;
@@ -33,42 +28,46 @@ type Tile = {
   isOn: (f: Filters) => boolean;
 };
 
-export const STAT_TILES: readonly Tile[] = [
-  {
-    key: 'total',
-    label: STAT_TILES_COPY.total,
-    color: 'gray',
-    Icon: FiFolder,
-    patch: statusPatch(''),
-    isOn: (f) => f.status === null && !f.perhatian,
-  },
-  {
-    key: 'active',
-    label: PROJECT_STATUS_LABELS.active.label,
-    color: 'atlas',
-    Icon: FiPlayCircle,
-    patch: statusPatch('berjalan'),
-    isOn: (f) => f.status === 'berjalan' && !f.perhatian,
-  },
-  {
-    key: 'completed',
-    label: PROJECT_STATUS_LABELS.completed.label,
-    color: 'ok',
-    Icon: FiCheckCircle,
-    patch: statusPatch('selesai'),
-    isOn: (f) => f.status === 'selesai',
-  },
-  {
-    key: 'attention',
-    label: STAT_TILES_COPY.attention,
-    color: 'danger',
-    Icon: FiAlertTriangle,
-    patch: attentionPatch(true),
-    isOn: (f) => f.perhatian,
-  },
-];
-
-const nf = new Intl.NumberFormat('id-ID');
+/** The four tiles in the language of `copy`/`statusLabels`; keys, filters and icons never change. */
+export function statTiles(
+  copy: StatTilesCopy,
+  statusLabels: Record<'active' | 'completed', string>,
+): readonly Tile[] {
+  return [
+    {
+      key: 'total',
+      label: copy.total,
+      color: 'gray',
+      Icon: FiFolder,
+      patch: statusPatch(''),
+      isOn: (f) => f.status === null && !f.perhatian,
+    },
+    {
+      key: 'active',
+      label: statusLabels.active,
+      color: 'atlas',
+      Icon: FiPlayCircle,
+      patch: statusPatch('berjalan'),
+      isOn: (f) => f.status === 'berjalan' && !f.perhatian,
+    },
+    {
+      key: 'completed',
+      label: statusLabels.completed,
+      color: 'ok',
+      Icon: FiCheckCircle,
+      patch: statusPatch('selesai'),
+      isOn: (f) => f.status === 'selesai',
+    },
+    {
+      key: 'attention',
+      label: copy.attention,
+      color: 'danger',
+      Icon: FiAlertTriangle,
+      patch: attentionPatch(true),
+      isOn: (f) => f.perhatian,
+    },
+  ];
+}
 
 type Props = {
   /** `undefined` while the counts cannot be shown (failed load): tiles read "—" but still filter. */
@@ -78,6 +77,14 @@ type Props = {
 };
 
 export function ProjectStatTiles({ stats, filters, onChange }: Props) {
+  const { statTiles: STAT_TILES_COPY } = useT('projects');
+  const locale = useLocale();
+  const { projectStatus } = usePmLabels();
+  const nf = new Intl.NumberFormat(localeTag(locale));
+  const STAT_TILES = statTiles(STAT_TILES_COPY, {
+    active: projectStatus.active.label,
+    completed: projectStatus.completed.label,
+  });
   return (
     <SimpleGrid
       visibleFrom="sm"

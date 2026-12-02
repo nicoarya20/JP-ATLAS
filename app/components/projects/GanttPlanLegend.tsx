@@ -1,9 +1,9 @@
 /** Legend of the stage pieces and milestone diamonds; drawn only when some row has them. */
 import { Box, Group, Stack, Text } from '@mantine/core';
 import type { PhaseStatus } from '@server/pm/enums';
+import { useT } from '~/i18n';
 import type { GanttLayout } from './gantt-layout';
 import { MILESTONE_SIZE_EM, milestoneStyle, stageStyle } from './gantt-style';
-import { useT } from '~/i18n';
 
 const STAGES: PhaseStatus[] = ['done', 'in_progress', 'not_started'];
 /** Stage swatches use a neutral colour: the legend explains the pattern, the bar colour is the condition. */

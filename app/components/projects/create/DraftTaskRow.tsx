@@ -4,8 +4,8 @@
  */
 import { ActionIcon, Badge, Group, Stack, TextInput } from '@mantine/core';
 import { FiX } from 'react-icons/fi';
-import type { EditableTask } from './project-draft.flow';
 import { useT } from '~/i18n';
+import type { EditableTask } from './project-draft.flow';
 
 function TaskHints({ task }: { task: EditableTask }) {
   if (!task.dueDate && !task.priority && !task.kindName) return null;

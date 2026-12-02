@@ -14,11 +14,10 @@ import { useForm } from '@mantine/form';
 import { PHASE_STATUSES } from '@server/pm/enums';
 import { PHASE_DESCRIPTION_MAX, PHASE_NAME_MAX } from '@server/project/project.limits';
 import type { PhaseDto } from '@server/project/project-plan.dto';
+import { useLocale, useT } from '~/i18n';
 import { emptyPhaseValues, type PhaseFormValues, phaseValues, validatePhase } from './plan-form';
-import { useT } from '~/i18n';
 
 const DATE_FORMAT = 'D MMMM YYYY';
-const STATUS_OPTIONS = PHASE_STATUSES.map((s) => ({ value: s, label: PHASE_STATUS_LABELS[s] }));
 
 type Props = {
   opened: boolean;
@@ -31,12 +30,14 @@ type Props = {
 };
 
 export function PhaseFormBody({ phase, loading, onClose, onSubmit }: Omit<Props, 'opened'>) {
-  const { phaseForm: COPY } = useT('projectPlan');
+  const { phaseForm: COPY, phaseStatus: PHASE_STATUS_LABELS } = useT('projectPlan');
+  const locale = useLocale();
+  const STATUS_OPTIONS = PHASE_STATUSES.map((s) => ({ value: s, label: PHASE_STATUS_LABELS[s] }));
   const initial = phase ? phaseValues(phase) : emptyPhaseValues();
   const form = useForm<PhaseFormValues>({
     mode: 'uncontrolled',
     initialValues: initial,
-    validate: validatePhase,
+    validate: (v) => validatePhase(v, locale),
   });
   const submit = form.onSubmit(async (values) => {
     if (await onSubmit(values, initial)) onClose();

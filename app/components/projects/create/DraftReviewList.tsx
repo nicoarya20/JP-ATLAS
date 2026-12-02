@@ -4,11 +4,11 @@
  * and description (QC-06); tasks are renamed or removed, their hints stay read-only.
  */
 import { Stack, Text } from '@mantine/core';
+import { useT } from '~/i18n';
 import { DraftPhaseCard, type PhaseEdit } from './DraftPhaseCard';
 import { DraftTaskRow } from './DraftTaskRow';
 import type { PhaseDateErrors } from './project-draft.dates';
 import type { EditableDraft } from './project-draft.flow';
-import { useT } from '~/i18n';
 
 type Props = {
   draft: EditableDraft;

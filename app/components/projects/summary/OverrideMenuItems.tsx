@@ -4,12 +4,12 @@ import type { IsoDate } from '@server/metrics/types';
 import type { ProjectDetail } from '@server/project/project.dto';
 import { FiSliders, FiXCircle } from 'react-icons/fi';
 import { confirmAction } from '~/components/ui/confirmAction';
+import { useT } from '~/i18n';
 import { clearConditionOverride } from '~/lib/project-deadline-api';
 import { useApiMutation } from '~/lib/use-api-mutation';
 import { openConditionOverrideModal } from './ConditionOverrideModal';
 import { canClearCondition, canSetCondition } from './header-caps';
 import { useRefreshProject } from './useRefreshProject';
-import { useT } from '~/i18n';
 
 type OverrideMenuData = Pick<ProjectDetail, 'id' | 'can' | 'status' | 'conditionOverride'>;
 

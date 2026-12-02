@@ -6,8 +6,8 @@ import { Button, Stack, TextInput } from '@mantine/core';
 import type { IsoDate } from '@server/metrics/types';
 import { FiClock } from 'react-icons/fi';
 import { formatCalendarDate } from '~/components/ui/DateText';
-import { openExtendDeadlineModal } from './summary/ExtendDeadlineModal';
 import { useT } from '~/i18n';
+import { openExtendDeadlineModal } from './summary/ExtendDeadlineModal';
 
 type Props = {
   projectId: string;

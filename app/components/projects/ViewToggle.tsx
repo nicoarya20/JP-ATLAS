@@ -2,8 +2,8 @@
 import { Group, SegmentedControl } from '@mantine/core';
 import type { IconType } from 'react-icons';
 import { FiBarChart2, FiGrid, FiList } from 'react-icons/fi';
-import { VIEW_SLUGS, type ViewSlug } from '~/lib/projects-filters';
 import { useT } from '~/i18n';
+import { VIEW_SLUGS, type ViewSlug } from '~/lib/projects-filters';
 
 const ICONS: Record<ViewSlug, IconType> = { list: FiList, grid: FiGrid, gantt: FiBarChart2 };
 

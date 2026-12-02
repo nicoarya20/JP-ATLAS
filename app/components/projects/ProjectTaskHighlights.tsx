@@ -9,9 +9,9 @@ import { Link, useParams } from 'react-router';
 import { TaskRow } from '~/components/tasks/TaskRow';
 import { PROJECT_TAB_COPY } from '~/components/tasks/tasks.copy';
 import { EmptyState } from '~/components/ui/EmptyState';
+import { useT } from '~/i18n';
 import { taskErrorMessage } from '~/lib/tasks-api';
 import { useProjectHighlights } from '~/lib/tasks-highlights';
-import { useT } from '~/i18n';
 
 function Highlights({ projectId }: { projectId: string }) {
   const { summary: SUMMARY_COPY } = useT('projects');

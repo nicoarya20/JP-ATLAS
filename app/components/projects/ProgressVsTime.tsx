@@ -4,8 +4,8 @@ import type { IsoDate } from '@server/metrics/dates';
 import type { ElapsedResult, ProgressResult } from '@server/metrics/project.metrics';
 import { FiTrendingUp } from 'react-icons/fi';
 import { ProgressBar } from '~/components/pm/ProgressBar';
-import { scheduleLine } from './summary/schedule-line';
 import { useT } from '~/i18n';
+import { scheduleLine } from './summary/schedule-line';
 
 type Props = {
   progress: Pick<ProgressResult, 'done' | 'total'>;

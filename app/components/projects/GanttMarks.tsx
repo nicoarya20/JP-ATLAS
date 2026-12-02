@@ -2,6 +2,7 @@
 import { Box } from '@mantine/core';
 import { Link } from 'react-router';
 import { formatCalendarDate } from '~/components/ui/DateText';
+import { useT } from '~/i18n';
 import type { PlacedMilestone, PlacedSegment } from './gantt-layout';
 import {
   MILESTONE_SIZE_EM,
@@ -14,7 +15,6 @@ import {
   stageStyle,
   stageTop,
 } from './gantt-style';
-import { useT } from '~/i18n';
 
 /** A stage piece stays visible even when its phase is a single day. */
 const STAGE_MIN_WIDTH_REM = 0.5;

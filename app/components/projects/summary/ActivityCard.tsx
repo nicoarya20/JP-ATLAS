@@ -6,10 +6,10 @@ import { Link } from 'react-router';
 import { DateText } from '~/components/ui/DateText';
 import { EmptyState } from '~/components/ui/EmptyState';
 import { MemberAvatar } from '~/components/ui/MemberAvatar';
+import { useT } from '~/i18n';
 import type { ActivityPage } from '~/lib/project-deadline-api';
 import { historyHref } from '../history/history-kind';
 import { useProjectActivity } from './useProjectActivity';
-import { useT } from '~/i18n';
 
 export function ActivityRow({ item }: { item: ActivityItemDto }) {
   const { activity: ACTIVITY_COPY } = useT('projectSummary');

@@ -28,14 +28,16 @@ import {
 } from '@server/project/project.limits';
 import { useState } from 'react';
 import { Link } from 'react-router';
+import { useLocale, useT } from '~/i18n';
+import { NAMESPACES } from '~/i18n/registry';
+import { DEFAULT_LOCALE, type Locale } from '~/i18n/types';
 import { ApiError } from '~/lib/http';
-import { PRIORITY_LABELS, PROJECT_STATUS_LABELS } from '~/lib/pm-labels';
+import { usePmLabels } from '~/lib/pm-labels';
 import type { ProjectCreateInput } from '~/lib/projects-api';
 import { useUnsavedGuard } from '~/lib/use-unsaved-guard';
 import { LockedDueDate } from './LockedDueDate';
 import { MemberPicker, type PickedMember } from './MemberPicker';
 import { QuickDates, type QuickRange, quickRangeDates } from './QuickDates';
-import { useT } from '~/i18n';
 
 export type ProjectFormValues = {
   name: string;
@@ -51,13 +53,13 @@ export type ProjectFormValues = {
 export type FieldErrors = Partial<Record<keyof ProjectFormValues, string>>;
 
 const DATE_FORMAT = 'D MMMM YYYY';
-const PRIORITY_OPTIONS = PROJECT_PRIORITIES.map((p) => ({
-  value: p,
-  label: PRIORITY_LABELS[p].label,
-}));
 
 /** Client checks mirror the route schema; the server stays the judge (dates, candidates). */
-export function validateProject(v: ProjectFormValues): FieldErrors {
+export function validateProject(
+  v: ProjectFormValues,
+  locale: Locale = DEFAULT_LOCALE,
+): FieldErrors {
+  const FORM_COPY = NAMESPACES.projects[locale].form;
   const errors: FieldErrors = {};
   const name = v.name.trim();
   if (!name) errors.name = FORM_COPY.nameRequired;
@@ -136,6 +138,12 @@ const NEW_PROJECT = (leadId: string): ProjectFormValues => ({
 export function ProjectForm(props: Props) {
   const { edit: EDIT_COPY } = useT('projectParts');
   const { form: FORM_COPY } = useT('projects');
+  const locale = useLocale();
+  const { priority: PRIORITY_LABELS, projectStatus: PROJECT_STATUS_LABELS } = usePmLabels();
+  const PRIORITY_OPTIONS = PROJECT_PRIORITIES.map((p) => ({
+    value: p,
+    label: PRIORITY_LABELS[p].label,
+  }));
   const { today, submitting, cancelTo } = props;
   const editing = props.mode === 'edit';
   // From the saved project (props), not the form state: a "Perpanjang tenggat" done meanwhile shows at once.
@@ -152,7 +160,7 @@ export function ProjectForm(props: Props) {
     initialValues: editing
       ? props.initial
       : { ...NEW_PROJECT(props.creator.id), ...props.initialValues },
-    validate: (v) => validateProject(v),
+    validate: (v) => validateProject(v, locale),
     onValuesChange: () => setDirty(form.isDirty()),
   });
   useUnsavedGuard(!saved && (dirty || members.length > 0));

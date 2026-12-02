@@ -5,9 +5,9 @@ import type { ProjectMemberRole } from '@server/pm/enums';
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { FiSearch } from 'react-icons/fi';
+import { useT } from '~/i18n';
 import { type PickerPerson, searchPeople } from '~/lib/projects-api';
 import { memberRoleOptions, roleHints } from './member-roles';
-import { useT } from '~/i18n';
 
 const SEARCH_DEBOUNCE_MS = 300;
 const labelOf = (p: PickerPerson) => (p.jobTitle ? `${p.name} · ${p.jobTitle}` : p.name);

@@ -10,18 +10,12 @@ import { FiClock } from 'react-icons/fi';
 import { ConditionPill } from '~/components/pm/ConditionPill';
 import { LabelBadge } from '~/components/pm/LabelBadge';
 import { PriorityBadge } from '~/components/pm/PriorityBadge';
-import { NO_TASKS_LABEL } from '~/components/pm/ProgressBar';
 import { StatusBadge } from '~/components/pm/StatusBadge';
 import { dueNote } from '~/components/ui/DateText';
+import { useLocale, useT } from '~/i18n';
 import { LeadCell, ProjectNameLink } from './ProjectCard';
 import { markColor, padCount, progressColor, projectInitials } from './project-tile';
-import { isReadyToClose, presentedCondition, READY_COPY, READY_LABEL } from './ready-to-close';
-import { useT } from '~/i18n';
-
-export const TILE_COPY = {
-  tasksDone: 'Tugas selesai',
-  progress: 'Progres',
-} as const;
+import { isReadyToClose, presentedCondition, readyLabel } from './ready-to-close';
 
 /** Mark size in px: the Teamify tile's square initials badge. */
 const MARK_SIZE = 40;
@@ -30,9 +24,10 @@ type Props = { project: ProjectListItem; today: IsoDate };
 
 function DueChip({ project, today }: Props) {
   const { header: HEADER_COPY } = useT('projects');
+  const locale = useLocale();
   const settled = project.status === 'completed' || project.status === 'canceled';
   if (settled) return null;
-  const due = project.dueDate ? dueNote(project.dueDate, today) : null;
+  const due = project.dueDate ? dueNote(project.dueDate, today, locale) : null;
   return (
     <Badge
       variant="light"
@@ -65,6 +60,10 @@ function Mark({ project }: { project: ProjectListItem }) {
 }
 
 export function ProjectTile({ project, today }: Props) {
+  const { tile: TILE_COPY } = useT('projects');
+  const { progress: PROGRESS_COPY } = useT('common');
+  const { ready: READY_COPY } = useT('projectParts');
+  const READY_LABEL = readyLabel(useLocale());
   const { done, total, percent } = project.progress;
   const ready = isReadyToClose(project);
   const condition = presentedCondition(project);
@@ -100,7 +99,7 @@ export function ProjectTile({ project, today }: Props) {
               {TILE_COPY.progress}
             </Text>
             <Text size="xs" fw={700}>
-              {percent === null ? NO_TASKS_LABEL : `${percent}%`}
+              {percent === null ? PROGRESS_COPY.noTasks : `${percent}%`}
             </Text>
           </Group>
           <Progress

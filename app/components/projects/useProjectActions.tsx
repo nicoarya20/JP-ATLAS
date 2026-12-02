@@ -1,6 +1,7 @@
 /** Project and member writes with `loading`, toasts and cache refresh; member changes ask first (T2). */
 import type { ProjectMemberRole, ProjectStatus } from '@server/pm/enums';
 import { confirmAction } from '~/components/ui/confirmAction';
+import { useT } from '~/i18n';
 import { usePmLabels } from '~/lib/pm-labels';
 import {
   addProjectMember,
@@ -17,7 +18,6 @@ import { useApiMutation } from '~/lib/use-api-mutation';
 import { withReleaseNote } from './member-roles';
 import { type ProjectEditPlan, saveProjectEdit } from './project-edit';
 import { useRefreshProject } from './summary/useRefreshProject';
-import { useT } from '~/i18n';
 
 /** A member as the dialogs name them. */
 export type MemberRef = {
@@ -28,7 +28,11 @@ export type MemberRef = {
 };
 
 export function useProjectActions() {
-  const { action: ACTION_COPY, confirm: CONFIRM_COPY, memberRole: MEMBER_ROLE_LABELS } = useT('projects');
+  const {
+    action: ACTION_COPY,
+    confirm: CONFIRM_COPY,
+    memberRole: MEMBER_ROLE_LABELS,
+  } = useT('projects');
   const { release } = useT('projectMembers');
   const { projectStatus: PROJECT_STATUS_LABELS } = usePmLabels();
   // Every write can change list rows, the member tab and the header; the header is loader-fed, so
@@ -111,7 +115,11 @@ export function useProjectActions() {
       confirm: (id: string, member: MemberRef, role: ProjectMemberRole) =>
         confirmAction({
           title: CONFIRM_COPY.roleTitle(member.name),
-          body: withReleaseNote(release, CONFIRM_COPY.roleBody(MEMBER_ROLE_LABELS[role]), member.openTasks),
+          body: withReleaseNote(
+            release,
+            CONFIRM_COPY.roleBody(MEMBER_ROLE_LABELS[role]),
+            member.openTasks,
+          ),
           confirmLabel: CONFIRM_COPY.roleLabel,
           onConfirm: () => void changeRole.run({ id, member, role }),
         }),

@@ -2,10 +2,10 @@
 import { Box, Group, Stack, Text } from '@mantine/core';
 import type { IsoDate } from '@server/metrics/types';
 import { formatCalendarDate } from '~/components/ui/DateText';
+import { useT } from '~/i18n';
 import { CONDITION_LABELS } from '~/lib/pm-labels';
 import { type GanttLayout, monthLabel } from './gantt-layout';
 import { filled, GRID_LINE, LABEL_WIDTH, light, scaledRem } from './gantt-style';
-import { useT } from '~/i18n';
 
 /** Legend swatch and header sizes, in em/rem so they follow the user's text scale. */
 const SWATCH_WIDTH_EM = '1.5em';

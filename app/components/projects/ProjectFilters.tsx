@@ -12,7 +12,8 @@ import {
 import { useDebouncedCallback } from '@mantine/hooks';
 import { useEffect, useState } from 'react';
 import { FiSearch } from 'react-icons/fi';
-import { PROJECT_STATUS_LABELS } from '~/lib/pm-labels';
+import { useT } from '~/i18n';
+import { usePmLabels } from '~/lib/pm-labels';
 import {
   attentionPatch,
   DEFAULT_PROJECT_FILTERS,
@@ -27,33 +28,12 @@ import {
 import type { FilterPatch } from '~/lib/use-url-filters';
 import { AttentionChip } from './AttentionChip';
 import { ViewToggle } from './ViewToggle';
-import { useT } from '~/i18n';
 
 /** Typing pauses this long before the URL (and the query) changes. */
 const SEARCH_DEBOUNCE_MS = 350;
 const ALL = '';
 /** Selected by no chip: while "Perlu perhatian" is on, no status chip looks active. */
 const NO_STATUS_CHIP = '-';
-
-/** The chips of the wireframe, in its order; canceled projects are reachable by search only. */
-const STATUS_CHIPS: { value: StatusSlug | typeof ALL; label: string }[] = [
-  { value: ALL, label: LIST_COPY.statusAll },
-  { value: 'berjalan', label: PROJECT_STATUS_LABELS.active.label },
-  { value: 'ditunda', label: PROJECT_STATUS_LABELS.on_hold.label },
-  { value: 'selesai', label: PROJECT_STATUS_LABELS.completed.label },
-  { value: 'draf', label: PROJECT_STATUS_LABELS.draft.label },
-];
-
-const SORTS: { value: SortSlug; label: string }[] = [
-  { value: 'tenggat', label: LIST_COPY.sortDue },
-  { value: 'terbaru', label: LIST_COPY.sortRecent },
-  { value: 'nama', label: LIST_COPY.sortName },
-];
-
-const SCOPES: { value: ScopeSlug; label: string }[] = [
-  { value: 'saya', label: LIST_COPY.scopeMine },
-  { value: 'semua', label: LIST_COPY.scopeAll },
-];
 
 type Props = {
   filters: Filters;
@@ -65,6 +45,26 @@ const SORT_LABEL_ID = 'project-sort-label';
 
 export function ProjectFilters({ filters, canSeeAll, onChange }: Props) {
   const { list: LIST_COPY } = useT('projects');
+  const { projectStatus: PROJECT_STATUS_LABELS } = usePmLabels();
+  /** The chips of the wireframe, in its order; canceled projects are reachable by search only. */
+  const STATUS_CHIPS: { value: StatusSlug | typeof ALL; label: string }[] = [
+    { value: ALL, label: LIST_COPY.statusAll },
+    { value: 'berjalan', label: PROJECT_STATUS_LABELS.active.label },
+    { value: 'ditunda', label: PROJECT_STATUS_LABELS.on_hold.label },
+    { value: 'selesai', label: PROJECT_STATUS_LABELS.completed.label },
+    { value: 'draf', label: PROJECT_STATUS_LABELS.draft.label },
+  ];
+
+  const SORTS: { value: SortSlug; label: string }[] = [
+    { value: 'tenggat', label: LIST_COPY.sortDue },
+    { value: 'terbaru', label: LIST_COPY.sortRecent },
+    { value: 'nama', label: LIST_COPY.sortName },
+  ];
+
+  const SCOPES: { value: ScopeSlug; label: string }[] = [
+    { value: 'saya', label: LIST_COPY.scopeMine },
+    { value: 'semua', label: LIST_COPY.scopeAll },
+  ];
   const P = PROJECT_FILTER_PARAMS;
   const [search, setSearch] = useState(filters.q);
   const commitSearch = useDebouncedCallback(

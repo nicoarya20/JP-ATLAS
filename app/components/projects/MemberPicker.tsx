@@ -6,8 +6,8 @@ import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { FiSearch, FiX } from 'react-icons/fi';
 import { MemberAvatar } from '~/components/ui/MemberAvatar';
-import { type PickerPerson, searchPeople } from '~/lib/projects-api';
 import { useT } from '~/i18n';
+import { type PickerPerson, searchPeople } from '~/lib/projects-api';
 import { memberRoleOptions } from './member-roles';
 
 export type PickedMember = PickerPerson & { role: ProjectMemberRole };

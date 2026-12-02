@@ -5,8 +5,8 @@
 import { Alert, Button, Group } from '@mantine/core';
 import { FiInfo } from 'react-icons/fi';
 import { Link } from 'react-router';
-import { PROJECT_FORM_HREF, PROJECT_TEMPLATE_HREF } from '~/lib/project-create-mode';
 import { useT } from '~/i18n';
+import { PROJECT_FORM_HREF, PROJECT_TEMPLATE_HREF } from '~/lib/project-create-mode';
 
 export function StoryUnavailable() {
   const { chooser: CHOOSER_COPY } = useT('projectParts');

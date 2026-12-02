@@ -7,10 +7,10 @@ import { ActionIcon, Group, Paper, SimpleGrid, Stack, Textarea, TextInput } from
 import { DateInput } from '@mantine/dates';
 import { PHASE_DESCRIPTION_MAX } from '@server/project/project.limits';
 import { FiX } from 'react-icons/fi';
+import { useT } from '~/i18n';
 import { DraftTaskRow } from './DraftTaskRow';
 import type { PhaseDateErrors } from './project-draft.dates';
 import type { EditablePhase } from './project-draft.flow';
-import { useT } from '~/i18n';
 
 const DATE_FORMAT = 'D MMMM YYYY';
 

@@ -12,22 +12,15 @@ import {
 } from '@mantine/core';
 import { useQuery } from '@tanstack/react-query';
 import { FiFileText, FiTrash2 } from 'react-icons/fi';
+import { formatCalendarDate } from '~/components/ui/DateText';
 import { EmptyState } from '~/components/ui/EmptyState';
+import { useLocale, useT } from '~/i18n';
 import { fetchTemplates, type TemplateListItem, templateKeys } from '~/lib/project-templates-api';
 import { useProjectTemplates } from './useProjectTemplates';
-import { useT } from '~/i18n';
 
 type Props = {
   onPick: (template: TemplateListItem) => void;
 };
-
-const SOURCE_LABEL: Record<TemplateListItem['source'], string> = {
-  project: COPY.sourceProject,
-  story: COPY.sourceStory,
-  manual: COPY.sourceManual,
-};
-
-const dateFormatter = new Intl.DateTimeFormat('id-ID', { dateStyle: 'medium' });
 
 function TemplateCard({
   item,
@@ -41,6 +34,12 @@ function TemplateCard({
   deleting: boolean;
 }) {
   const { template: COPY } = useT('projectCreate');
+  const locale = useLocale();
+  const SOURCE_LABEL: Record<TemplateListItem['source'], string> = {
+    project: COPY.sourceProject,
+    story: COPY.sourceStory,
+    manual: COPY.sourceManual,
+  };
   return (
     <Paper withBorder p="sm" radius="md">
       <Group justify="space-between" align="flex-start" wrap="nowrap" gap="xs">
@@ -57,7 +56,7 @@ function TemplateCard({
             </Text>
           </Group>
           <Text size="xs" c="dimmed">
-            {COPY.createdAt(dateFormatter.format(new Date(item.createdAt)))}
+            {COPY.createdAt(formatCalendarDate(item.createdAt, locale))}
           </Text>
         </Stack>
         <ActionIcon

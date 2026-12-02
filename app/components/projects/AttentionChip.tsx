@@ -1,7 +1,7 @@
 /** "Perlu perhatian" toggle next to the status chips: icon and words, never colour alone. */
 import { Chip, Group } from '@mantine/core';
-import { CONDITION_LABELS } from '~/lib/pm-labels';
 import { useT } from '~/i18n';
+import { CONDITION_LABELS } from '~/lib/pm-labels';
 
 type Props = {
   /** True while the list is limited to running projects that are at risk or late. */

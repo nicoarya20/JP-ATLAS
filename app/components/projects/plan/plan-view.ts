@@ -1,6 +1,8 @@
 /** Pure helpers shared by the Tahapan tab components: date wording, ordering and the row-busy marker. */
 import type { MilestoneDto, PhaseDto } from '@server/project/project-plan.dto';
 import { formatCalendarDate } from '~/components/ui/DateText';
+import { NAMESPACES } from '~/i18n/registry';
+import { DEFAULT_LOCALE, type Locale } from '~/i18n/types';
 
 /** The row whose write is running, so only its button spins; ids are unique across phases and milestones. */
 export type PlanBusy = {
@@ -11,10 +13,16 @@ export type PlanBusy = {
 export type MoveDirection = 'up' | 'down';
 
 /** "1 Okt 2026 – 31 Okt 2026", or the one date that is set, or a note that none is. */
-export function describeRange(start: string | null, end: string | null): string {
-  if (start && end) return PLAN_COPY.dateRange(formatCalendarDate(start), formatCalendarDate(end));
-  if (start) return PLAN_COPY.startsOn(formatCalendarDate(start));
-  if (end) return PLAN_COPY.endsOn(formatCalendarDate(end));
+export function describeRange(
+  start: string | null,
+  end: string | null,
+  locale: Locale = DEFAULT_LOCALE,
+): string {
+  const PLAN_COPY = NAMESPACES.projectPlan[locale].plan;
+  const fmt = (d: string) => formatCalendarDate(d, locale);
+  if (start && end) return PLAN_COPY.dateRange(fmt(start), fmt(end));
+  if (start) return PLAN_COPY.startsOn(fmt(start));
+  if (end) return PLAN_COPY.endsOn(fmt(end));
   return PLAN_COPY.noDates;
 }
 
