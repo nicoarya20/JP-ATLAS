@@ -58,11 +58,13 @@ const pick = <T extends string>(map: Record<T, string>, v: string | undefined) =
 /** `2026-10-15` to `15 Okt` / `15 Oct`, with the year only when `withYear` says the two dates differ in year. */
 function shortDate(iso: string | undefined, withYear: boolean, locale: Locale): string {
   const m = iso ? /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso) : null;
-  const month = m
-    ? NAMESPACES.projectParts[locale].activityText.month(Number(m[2]) - 1)
-    : undefined;
-  if (!m || !month) return iso ?? '?';
-  return `${Number(m[3])} ${month}${withYear ? ` ${m[1]}` : ''}`;
+  const month = m ? Number(m[2]) : 0;
+  if (!m || month < 1 || month > 12) return iso ?? '?';
+  return NAMESPACES.projectParts[locale].activityText.shortDate(
+    Number(m[3]),
+    month - 1,
+    withYear ? (m[1] ?? null) : null,
+  );
 }
 
 /** Display name of whoever acted; keeps the stored name once the account is deleted. */

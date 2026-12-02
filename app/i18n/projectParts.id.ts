@@ -127,8 +127,9 @@ export const projectPartsId = {
     someone: 'Seseorang',
     someoneElse: 'seorang anggota',
     deletedSuffix: '(akun dihapus)',
-    month: (index: number) =>
-      ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'][index] ?? '',
+    // `2026-10-15` is shown as "15 Okt" / "15 Oct"; the year is added only when two dates differ in year.
+    shortDate: (day: number, monthIndex: number, year: string | null) =>
+      `${day} ${['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'][monthIndex] ?? ''}${year ? ` ${year}` : ''}`,
     created: 'membuat proyek ini',
     updated: 'mengubah keterangan proyek',
     statusChanged: 'mengubah status proyek',
@@ -143,7 +144,8 @@ export const projectPartsId = {
     memberRemoved: (who: string) => `mengeluarkan ${who} dari proyek`,
     deadlineExtended: (from: string, to: string) => `memperpanjang tenggat ${from} → ${to}`,
     conditionOverridden: 'mengatur kondisi proyek secara manual',
-    conditionOverriddenTo: (level: string) => `mengatur kondisi proyek secara manual menjadi ${level}`,
+    conditionOverriddenTo: (level: string) =>
+      `mengatur kondisi proyek secara manual menjadi ${level}`,
     conditionCleared: 'menghapus kondisi manual proyek',
     changedProject: 'mengubah proyek',
     phase: 'fase',

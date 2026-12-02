@@ -117,8 +117,9 @@ export const projectPartsEn = {
     someone: 'Someone',
     someoneElse: 'a member',
     deletedSuffix: '(deleted account)',
-    month: (index: number) =>
-      ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][index] ?? '',
+    // `2026-10-15` is shown as "15 Okt" / "15 Oct"; the year is added only when two dates differ in year.
+    shortDate: (day: number, monthIndex: number, year: string | null) =>
+      `${day} ${['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][monthIndex] ?? ''}${year ? ` ${year}` : ''}`,
     created: 'created this project',
     updated: 'updated the project details',
     statusChanged: 'changed the project status',

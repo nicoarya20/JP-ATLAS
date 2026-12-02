@@ -1,4 +1,6 @@
 /** Wire shapes for project reads (R04 §3.4): every field is listed, so a new column never leaks by accident. */
+
+import { NAMESPACES } from '../../app/i18n/registry';
 import type { ProjectCaps } from '../access/capabilities';
 import type { Membership } from '../access/types';
 import { DEFAULT_LOCALE, type Locale } from '../locale';
@@ -121,7 +123,9 @@ export function toListItem(
   // A manual condition is the manager's own explanation; the computed reasons would contradict it.
   const reason =
     cond?.override?.reason ??
-    cond?.computed.reasons.map((r) => formatConditionReason(r, locale)).join(', ');
+    cond?.computed.reasons
+      .map((r) => formatConditionReason(r, NAMESPACES.projectParts[locale].conditionReason))
+      .join(', ');
   return {
     id: row.id,
     name: row.name,

@@ -157,10 +157,25 @@ describe('server-built project text', () => {
   test('condition reasons', () => {
     const past = { code: 'PAST_DUE', days: 3 } as const;
     expect(formatConditionReason(past)).toBe('tenggat lewat 3 hari');
-    expect(formatConditionReason(past, 'en')).toBe('3 days past the due date');
+    expect(formatConditionReason(past, NAMESPACES.projectParts.en.conditionReason)).toBe(
+      '3 days past the due date',
+    );
     const ratio = { code: 'OVERDUE_RATIO', late: 1, active: 5 } as const;
     expect(formatConditionReason(ratio)).toBe('1 dari 5 tugas aktif terlambat');
-    expect(formatConditionReason(ratio, 'en')).toBe('1 of 5 active tasks overdue');
+    expect(formatConditionReason(ratio, NAMESPACES.projectParts.en.conditionReason)).toBe(
+      '1 of 5 active tasks overdue',
+    );
+  });
+
+  test('the pure Indonesian default equals the dictionary', () => {
+    const id = NAMESPACES.projectParts.id.conditionReason;
+    const reasons = [
+      { code: 'PAST_DUE', days: 2 },
+      { code: 'IMPORTANT_OVERDUE', count: 2 },
+      { code: 'MILESTONE_OVERDUE', count: 2 },
+      { code: 'OVERDUE_RATIO', late: 1, active: 5 },
+    ] as const;
+    for (const r of reasons) expect(formatConditionReason(r)).toBe(formatConditionReason(r, id));
   });
 
   test('activity sentences keep the Indonesian wording and translate for en', () => {

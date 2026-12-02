@@ -1,7 +1,5 @@
 /** Pure project condition: computed from tasks, due date and milestones, then optionally replaced by a manual override. */
 
-import { NAMESPACES } from '../../app/i18n/registry';
-import { DEFAULT_LOCALE, type Locale } from '../locale';
 import type { ProjectCondition, ProjectPriority, ProjectStatus } from '../pm/enums';
 import { METRICS } from './config';
 import { diffDays } from './dates';
@@ -98,17 +96,35 @@ export function computeCondition<O extends ConditionOverride = ConditionOverride
   };
 }
 
-/** One-line text for a reason in `locale`, e.g. "1 tugas penting terlambat" or "1 important task overdue". */
-export function formatConditionReason(r: ConditionReason, locale: Locale = DEFAULT_LOCALE): string {
-  const t = NAMESPACES.projectParts[locale].conditionReason;
+/** Wording of the four reasons in one language; this file stays pure, so the caller passes another language in. */
+interface ConditionReasonTexts {
+  readonly pastDue: (days: number) => string;
+  readonly importantOverdue: (count: number) => string;
+  readonly milestoneOverdue: (count: number) => string;
+  readonly overdueRatio: (late: number, active: number) => string;
+}
+
+/** Indonesian wording, the default; `projectParts.conditionReason` holds the same lines and the English ones. */
+const CONDITION_REASON_TEXTS: ConditionReasonTexts = {
+  pastDue: (days) => `tenggat lewat ${days} hari`,
+  importantOverdue: (count) => `${count} tugas penting terlambat`,
+  milestoneOverdue: (count) => `${count} milestone terlewat`,
+  overdueRatio: (late, active) => `${late} dari ${active} tugas aktif terlambat`,
+};
+
+/** One-line text for a reason, e.g. "1 tugas penting terlambat" (Indonesian unless `texts` says otherwise). */
+export function formatConditionReason(
+  r: ConditionReason,
+  texts: ConditionReasonTexts = CONDITION_REASON_TEXTS,
+): string {
   switch (r.code) {
     case 'PAST_DUE':
-      return t.pastDue(r.days);
+      return texts.pastDue(r.days);
     case 'IMPORTANT_OVERDUE':
-      return t.importantOverdue(r.count);
+      return texts.importantOverdue(r.count);
     case 'MILESTONE_OVERDUE':
-      return t.milestoneOverdue(r.count);
+      return texts.milestoneOverdue(r.count);
     case 'OVERDUE_RATIO':
-      return t.overdueRatio(r.late, r.active);
+      return texts.overdueRatio(r.late, r.active);
   }
 }

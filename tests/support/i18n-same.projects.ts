@@ -14,4 +14,6 @@ export const PROJECTS_SAME_IN_BOTH = [
   'projectPlan.phaseForm.status',
   'projectSummary.badge.move',
   'projectCreate.template.sourceManual',
+  'projectParts.activityText.shortDate',
+  'projectParts.activityText.milestone',
 ] as const;
