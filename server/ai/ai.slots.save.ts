@@ -64,6 +64,18 @@ export function slotRuleError(
   return null;
 }
 
+/**
+ * The Indonesian reason this preset/adapter pairing is refused, or null when it is allowed: the
+ * `assemblyai` preset and the `assemblyai_transcription` adapter only go together.
+ */
+export function presetRuleError(preset: AiPreset, adapter: AiAdapter): string | null {
+  const presetIsAai = preset === 'assemblyai';
+  if (presetIsAai === (adapter === 'assemblyai_transcription')) return null;
+  return presetIsAai
+    ? 'Penyedia AssemblyAI hanya bisa memakai adapter AssemblyAI (pemisah pembicara).'
+    : 'Adapter AssemblyAI hanya bisa dipakai dengan penyedia AssemblyAI.';
+}
+
 /** Validates and stores the (feature, role) slot, then drops the slot cache and the breaker state. */
 export async function saveSlot(
   feature: AiFeature,
@@ -71,7 +83,9 @@ export async function saveSlot(
   body: SaveSlotBody,
   actorId: string,
 ): Promise<SaveSlotResult> {
-  const rule = slotRuleError(feature, body.adapter, body.timeoutMs);
+  const rule =
+    slotRuleError(feature, body.adapter, body.timeoutMs) ??
+    presetRuleError(body.preset, body.adapter);
   if (rule) return { ok: false, httpStatus: 400, error: rule, code: 'AI_ADAPTER_NOT_ALLOWED' };
   if (!masterKeyReady()) {
     return {

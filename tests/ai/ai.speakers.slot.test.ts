@@ -14,7 +14,7 @@ import {
   resolveCandidates,
 } from '../../server/ai/ai.resolve';
 import { upsertSlot } from '../../server/ai/ai.slots.repo';
-import { slotRuleError } from '../../server/ai/ai.slots.save';
+import { presetRuleError, saveSlot, slotRuleError } from '../../server/ai/ai.slots.save';
 import { db } from '../../server/db';
 import { aiProviderSlot, user } from '../../server/db/schema';
 
@@ -75,6 +75,37 @@ describe('slot adapter rule for meeting_speakers', () => {
     expect(slotRuleError('meeting_speakers', 'assemblyai_transcription', 300_000)).toBeNull();
     expect(isKeylessAllowed('assemblyai', 'assemblyai_transcription')).toBe(false);
     expect(isKeylessAllowed('custom', 'assemblyai_transcription')).toBe(false);
+  });
+});
+
+describe('preset rule for AssemblyAI', () => {
+  it('binds the assemblyai preset and adapter to each other', () => {
+    expect(presetRuleError('assemblyai', 'assemblyai_transcription')).toBeNull();
+    expect(presetRuleError('assemblyai', 'openai_chat')).toBe(
+      'Penyedia AssemblyAI hanya bisa memakai adapter AssemblyAI (pemisah pembicara).',
+    );
+    for (const p of ['custom', 'openai', 'groq'] as const) {
+      expect(presetRuleError(p, 'assemblyai_transcription')).toBe(
+        'Adapter AssemblyAI hanya bisa dipakai dengan penyedia AssemblyAI.',
+      );
+    }
+    expect(presetRuleError('custom', 'openai_transcription')).toBeNull();
+  });
+
+  it('saveSlot refuses a mismatch with 400 before touching anything', async () => {
+    const res = await saveSlot(
+      'meeting_speakers',
+      'primary',
+      {
+        preset: 'custom',
+        adapter: 'assemblyai_transcription',
+        baseUrl: 'https://api.assemblyai.com',
+        model: 'assemblyai-stt-3-7',
+        enabled: true,
+      },
+      'actor',
+    );
+    expect(res).toMatchObject({ ok: false, httpStatus: 400, code: 'AI_ADAPTER_NOT_ALLOWED' });
   });
 });
 
