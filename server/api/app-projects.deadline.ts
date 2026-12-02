@@ -7,13 +7,14 @@
 import { Elysia, t } from 'elysia';
 import { maskEmail } from '../account/mask-email';
 import { AUDIT_ACTIONS, audit } from '../audit';
+import type { Locale } from '../locale';
 import { EXTENSION_REASON_CATEGORIES, PROJECT_CONDITIONS } from '../pm/enums';
 import { PAGE_LIMIT_MAX } from '../pm/limits';
 import { fail } from '../pm/respond';
 import { toPrincipal } from '../project/membership.query';
 import { EXTENSION_REASON_MAX, OVERRIDE_REASON_MAX } from '../project/project.limits';
 import { ACTIVITY_KINDS, listProjectActivity } from '../project/project-activity.query';
-import { DEADLINE_ERRORS, DEADLINE_HTTP, isDeadlineCode } from '../project/project-deadline.errors';
+import { DEADLINE_HTTP, deadlineError, isDeadlineCode } from '../project/project-deadline.errors';
 import type { DeadlineResult } from '../project/project-deadline.guard';
 import { EXTENSIONS_LIMIT_DEFAULT, listExtensions } from '../project/project-deadline.query';
 import { extendDeadline } from '../project/project-deadline.service';
@@ -55,9 +56,9 @@ export const projectDeadlineApi = new Elysia({ prefix: '/projects' })
   .use(appContext)
   .derive(({ status }) => ({
     /** The uniform error body of a refused write: this slice's 422 codes, else the shared catalog. */
-    refuse(r: Extract<DeadlineResult<unknown>, { ok: false }>) {
+    refuse(r: Extract<DeadlineResult<unknown>, { ok: false }>, locale?: Locale) {
       if (isDeadlineCode(r.code)) {
-        return status(DEADLINE_HTTP, { error: r.error ?? DEADLINE_ERRORS[r.code], code: r.code });
+        return status(DEADLINE_HTTP, { error: deadlineError(r.code, locale), code: r.code });
       }
       return fail(status, r.code, { error: r.error });
     },
@@ -65,9 +66,9 @@ export const projectDeadlineApi = new Elysia({ prefix: '/projects' })
   /** Move the due date later with a reason; answers the new dates and the history row. */
   .post(
     '/:id/extend-deadline',
-    async ({ actor, body, params, refuse, status }) => {
+    async ({ actor, body, params, refuse, status, getLocale }) => {
       const r = await extendDeadline(toPrincipal(actor), params.id, body);
-      return r.ok ? status(201, r.value) : refuse(r);
+      return r.ok ? status(201, r.value) : refuse(r, await getLocale());
     },
     { params: IdParam, body: ExtendBody },
   )
@@ -86,9 +87,9 @@ export const projectDeadlineApi = new Elysia({ prefix: '/projects' })
   /** Set a manual condition (replaces the one in force); active projects only. */
   .post(
     '/:id/condition-override',
-    async ({ actor, body, params, refuse, request, status }) => {
+    async ({ actor, body, params, refuse, request, status, getLocale }) => {
       const r = await setConditionOverride(toPrincipal(actor), params.id, body);
-      if (!r.ok) return refuse(r);
+      if (!r.ok) return refuse(r, await getLocale());
       // The reason stays out of the audit text: it is free text the manager wrote for the project.
       void audit({
         actor: { id: actor.user.id, email: maskEmail(actor.user.email) },
@@ -106,9 +107,9 @@ export const projectDeadlineApi = new Elysia({ prefix: '/projects' })
   /** Remove the manual condition in force; asking when none is set is not an error. */
   .delete(
     '/:id/condition-override',
-    async ({ actor, params, refuse, request }) => {
+    async ({ actor, params, refuse, request, getLocale }) => {
       const r = await clearConditionOverride(toPrincipal(actor), params.id);
-      if (!r.ok) return refuse(r);
+      if (!r.ok) return refuse(r, await getLocale());
       // Nothing to record when there was nothing to clear.
       if (r.value.cleared > 0) {
         void audit({
@@ -127,8 +128,11 @@ export const projectDeadlineApi = new Elysia({ prefix: '/projects' })
   /** Latest changes of the project, newest first, with a keyset `nextCursor`; `kind` narrows to project or member changes. */
   .get(
     '/:id/activity',
-    async ({ actor, params, query, status }) => {
-      const r = await listProjectActivity(toPrincipal(actor), params.id, query);
+    async ({ actor, params, query, status, getLocale }) => {
+      const r = await listProjectActivity(toPrincipal(actor), params.id, {
+        ...query,
+        locale: await getLocale(),
+      });
       return r.ok ? r.value : fail(status, r.code);
     },
     { params: IdParam, query: ActivityQuery },

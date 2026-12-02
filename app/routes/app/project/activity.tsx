@@ -28,17 +28,26 @@ export function meta({ loaderData, matches }: Route.MetaArgs) {
 export async function loader({ request, params }: Route.LoaderArgs) {
   const actor = await requireUser(request);
   const principal = toPrincipal(actor);
-  const project = await getProjectDetail(principal, params.projectId, new Date());
+  const locale = await resolveLocale(request);
+  const project = await getProjectDetail(
+    principal,
+    params.projectId,
+    new Date(),
+    undefined,
+    undefined,
+    locale,
+  );
   if (!project)
-    throw data(tServer(await resolveLocale(request), 'projects').notFound, { status: 404 });
+    throw data(tServer(locale, 'projects').notFound, { status: 404 });
   const slug = parseHistorySlug(new URL(request.url).searchParams);
   const page = await listProjectActivity(principal, project.id, {
+    locale,
     limit: HISTORY_PAGE_SIZE,
     kind: kindOf(slug),
   });
   // The project loaded a moment ago, so a miss here is a race with a delete: same 404 as the layout.
   if (!page.ok)
-    throw data(tServer(await resolveLocale(request), 'projects').notFound, { status: 404 });
+    throw data(tServer(locale, 'projects').notFound, { status: 404 });
   return {
     projectId: project.id,
     projectName: project.name,

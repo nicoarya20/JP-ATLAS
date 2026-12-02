@@ -23,10 +23,18 @@ export function meta({ loaderData, matches }: Route.MetaArgs) {
 export async function loader({ request, params }: Route.LoaderArgs) {
   const actor = await requireUser(request);
   const now = new Date();
-  const project = await getProjectDetail(toPrincipal(actor), params.projectId, now);
+  const locale = await resolveLocale(request);
+  const project = await getProjectDetail(
+    toPrincipal(actor),
+    params.projectId,
+    now,
+    undefined,
+    undefined,
+    locale,
+  );
   // Missing, trashed and hidden projects answer the same 404 (D8), like the API does.
   if (!project)
-    throw data(tServer(await resolveLocale(request), 'projects').notFound, { status: 404 });
+    throw data(tServer(locale, 'projects').notFound, { status: 404 });
   return {
     project: toJson<ProjectDetail>(project),
     // "Today" is decided on the server so the due note matches the server's condition.

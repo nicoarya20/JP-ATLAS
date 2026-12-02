@@ -1,6 +1,7 @@
 import { Button } from '@mantine/core';
 import { canCreateProject, projectListScope } from '@server/access/project.policy';
 import { requireUser } from '@server/guard';
+import { resolveLocale } from '@server/locale.loader';
 import { METRICS } from '@server/metrics/config';
 import { isoDateIn } from '@server/metrics/dates';
 import { toPrincipal } from '@server/project/membership.query';
@@ -41,6 +42,7 @@ export async function loader({ request }: Route.LoaderArgs) {
   const actor = await requireUser(request);
   const principal = toPrincipal(actor);
   const now = new Date();
+  const locale = await resolveLocale(request);
   const query = firstPageQuery(parseProjectFilters(new URL(request.url).searchParams));
   const [{ items, total, nextCursor }, stats] = await Promise.all([
     listProjects(principal, {
@@ -54,6 +56,7 @@ export async function loader({ request }: Route.LoaderArgs) {
       limit: query.limit,
       offset: 0,
       now,
+      locale,
     }),
     projectStats(principal, query.scope, now),
   ]);

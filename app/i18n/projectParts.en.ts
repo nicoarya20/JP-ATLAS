@@ -112,4 +112,52 @@ export const projectPartsEn = {
     overdueRatio: (late: number, active: number) =>
       `${late} of ${active} active ${active === 1 ? 'task' : 'tasks'} overdue`,
   },
+
+  activityText: {
+    someone: 'Someone',
+    someoneElse: 'a member',
+    deletedSuffix: '(deleted account)',
+    month: (index: number) =>
+      ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][index] ?? '',
+    created: 'created this project',
+    updated: 'updated the project details',
+    statusChanged: 'changed the project status',
+    statusChangedTo: (status: string) => `changed the project status to ${status}`,
+    leadChanged: (who: string) => `made ${who} the project lead`,
+    trashed: 'moved the project to the Trash',
+    restored: 'restored the project from the Trash',
+    memberAdded: (who: string) => `added ${who} to the project`,
+    memberAddedAs: (who: string, role: string) => `added ${who} to the project as ${role}`,
+    memberRoleChanged: (who: string) => `changed ${who}'s role`,
+    memberRoleChangedTo: (who: string, role: string) => `changed ${who}'s role to ${role}`,
+    memberRemoved: (who: string) => `removed ${who} from the project`,
+    deadlineExtended: (from: string, to: string) => `extended the due date ${from} → ${to}`,
+    conditionOverridden: 'set the project condition manually',
+    conditionOverriddenTo: (level: string) => `set the project condition manually to ${level}`,
+    conditionCleared: 'cleared the manual project condition',
+    changedProject: 'changed the project',
+    phase: 'phase',
+    milestone: 'milestone',
+    plan: {
+      created: (w: string) => `added ${w}`,
+      added: (w: string) => `added ${w}`,
+      updated: (w: string) => `updated ${w}`,
+      moved: (w: string) => `moved ${w}`,
+      reordered: (w: string) => `reordered ${w}`,
+      deleted: (w: string) => `deleted ${w}`,
+      removed: (w: string) => `deleted ${w}`,
+      started: (w: string) => `started ${w}`,
+      finished: (w: string) => `finished ${w}`,
+      reached: (w: string) => `marked ${w} as reached`,
+      unreached: (w: string) => `removed the reached mark from ${w}`,
+    },
+  },
+
+  deadlineServer: {
+    NOT_LATER: 'The new due date must be later than the current one. Pick a later date.',
+    NO_DEADLINE: 'This project has no due date yet. Set one under Edit project first.',
+    PROJECT_CLOSED:
+      'The due date of a completed or canceled project cannot be extended. Change its status first.',
+    NOT_ACTIVE: 'A manual condition can only be set on a running project.',
+  },
 } as const satisfies Messages<typeof projectPartsId>;

@@ -9,6 +9,7 @@ import { and, desc, eq, inArray, notInArray, type SQL } from 'drizzle-orm';
 import type { Principal } from '../access/types';
 import { db } from '../db';
 import { profile, projectActivity, user } from '../db/schema';
+import { DEFAULT_LOCALE, type Locale } from '../locale';
 import type { Executor } from '../pm/tx';
 import { displayNameSql } from '../profile/profile.name';
 import {
@@ -72,6 +73,7 @@ async function projectBranch(
   take: number,
   cursor: ActivityCursor | null,
   exec: Executor,
+  locale: Locale = DEFAULT_LOCALE,
 ): Promise<Merged[]> {
   const where = kind ? PROJECT_WHERE[kind] : undefined;
   if (where === null) return [];
@@ -103,7 +105,7 @@ async function projectBranch(
   return rows.map((r) => ({
     key: { at: r.at, source: 'p' },
     id: r.id,
-    item: toActivityItem(r, names),
+    item: toActivityItem(r, names, locale),
   }));
 }
 
@@ -111,7 +113,7 @@ async function projectBranch(
 export async function listProjectActivity(
   p: Principal,
   projectId: string,
-  page: { limit?: number; cursor?: string; kind?: ActivityKind },
+  page: { limit?: number; cursor?: string; kind?: ActivityKind; locale?: Locale },
   exec: Executor = db,
 ): Promise<ActivityResult> {
   const limit = page.limit ?? ACTIVITY_LIMIT_DEFAULT;
@@ -122,7 +124,7 @@ export async function listProjectActivity(
   // limit + 1 from each source: the merged extra row says whether another page exists.
   const take = limit + 1;
   const [own, tasks] = await Promise.all([
-    projectBranch(projectId, page.kind, take, cursor, exec),
+    projectBranch(projectId, page.kind, take, cursor, exec, page.locale),
     readsTasks(page.kind) ? taskActivityBranch(p, projectId, take, cursor, exec) : [],
   ]);
   const merged = mergeNewestFirst(own, tasks, take);

@@ -121,4 +121,54 @@ export const projectPartsId = {
     milestoneOverdue: (count: number) => `${count} milestone terlewat`,
     overdueRatio: (late: number, active: number) => `${late} dari ${active} tugas aktif terlambat`,
   },
+
+  /** Sentences of the project activity feed (built on the server): the part after the actor's name. */
+  activityText: {
+    someone: 'Seseorang',
+    someoneElse: 'seorang anggota',
+    deletedSuffix: '(akun dihapus)',
+    month: (index: number) =>
+      ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'][index] ?? '',
+    created: 'membuat proyek ini',
+    updated: 'mengubah keterangan proyek',
+    statusChanged: 'mengubah status proyek',
+    statusChangedTo: (status: string) => `mengubah status proyek menjadi ${status}`,
+    leadChanged: (who: string) => `menjadikan ${who} sebagai Pengelola utama`,
+    trashed: 'memindahkan proyek ke Sampah',
+    restored: 'memulihkan proyek dari Sampah',
+    memberAdded: (who: string) => `menambahkan ${who} ke proyek`,
+    memberAddedAs: (who: string, role: string) => `menambahkan ${who} ke proyek sebagai ${role}`,
+    memberRoleChanged: (who: string) => `mengubah peran ${who}`,
+    memberRoleChangedTo: (who: string, role: string) => `mengubah peran ${who} menjadi ${role}`,
+    memberRemoved: (who: string) => `mengeluarkan ${who} dari proyek`,
+    deadlineExtended: (from: string, to: string) => `memperpanjang tenggat ${from} → ${to}`,
+    conditionOverridden: 'mengatur kondisi proyek secara manual',
+    conditionOverriddenTo: (level: string) => `mengatur kondisi proyek secara manual menjadi ${level}`,
+    conditionCleared: 'menghapus kondisi manual proyek',
+    changedProject: 'mengubah proyek',
+    phase: 'fase',
+    milestone: 'milestone',
+    plan: {
+      created: (w: string) => `menambahkan ${w}`,
+      added: (w: string) => `menambahkan ${w}`,
+      updated: (w: string) => `mengubah ${w}`,
+      moved: (w: string) => `memindahkan ${w}`,
+      reordered: (w: string) => `mengurutkan ulang ${w}`,
+      deleted: (w: string) => `menghapus ${w}`,
+      removed: (w: string) => `menghapus ${w}`,
+      started: (w: string) => `memulai ${w}`,
+      finished: (w: string) => `menyelesaikan ${w}`,
+      reached: (w: string) => `menandai ${w} sudah tercapai`,
+      unreached: (w: string) => `membatalkan tanda tercapai pada ${w}`,
+    },
+  },
+
+  /** Answers of the deadline and condition-override writes; each says what to do next. */
+  deadlineServer: {
+    NOT_LATER: 'Tenggat baru harus lebih lambat dari tenggat sekarang. Pilih tanggal setelahnya.',
+    NO_DEADLINE: 'Proyek ini belum punya tenggat. Isi tenggatnya lewat ubah proyek dulu.',
+    PROJECT_CLOSED:
+      'Proyek yang sudah selesai atau dibatalkan tidak bisa diperpanjang. Ubah statusnya dulu.',
+    NOT_ACTIVE: 'Kondisi manual hanya bisa dipasang pada proyek yang sedang berjalan.',
+  },
 } as const;

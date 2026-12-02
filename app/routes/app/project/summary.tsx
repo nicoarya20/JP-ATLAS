@@ -35,13 +35,14 @@ export async function loader({ request, params }: Route.LoaderArgs) {
   const actor = await requireUser(request);
   const principal = toPrincipal(actor);
   const now = new Date();
-  const project = await getProjectDetail(principal, params.projectId, now);
+  const locale = await resolveLocale(request);
+  const project = await getProjectDetail(principal, params.projectId, now, undefined, undefined, locale);
   if (!project)
-    throw data(tServer(await resolveLocale(request), 'projects').notFound, { status: 404 });
+    throw data(tServer(locale, 'projects').notFound, { status: 404 });
   const today = isoDateIn(now, METRICS.TIME_ZONE);
   const [plan, activity] = await Promise.all([
     getProjectPlan(principal, project.id),
-    listProjectActivity(principal, project.id, { limit: ACTIVITY_PAGE_SIZE }),
+    listProjectActivity(principal, project.id, { limit: ACTIVITY_PAGE_SIZE, locale }),
   ]);
   return {
     project: toJson<ProjectDetail>(project),
