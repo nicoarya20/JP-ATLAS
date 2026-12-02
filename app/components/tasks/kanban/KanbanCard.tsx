@@ -14,8 +14,7 @@ import { isNextStep, type TaskListItem } from '~/lib/tasks-api';
 import { NextStepButton } from '../NextStepButton';
 import { TaskRowLink, taskPath } from '../TaskRow';
 import { TaskRowMenu } from '../TaskRowMenu';
-import { LIST_COPY } from '../tasks.copy';
-import { KANBAN_COPY } from './kanban';
+import { useTaskCopy } from '../task-copy';
 
 /** A long title wraps to this many lines, then ends with an ellipsis, so cards keep a steady height. */
 const TITLE_LINES = 2;
@@ -24,6 +23,8 @@ const PERCENT_FULL = 100;
 const isSettled = (task: TaskListItem) => task.status === 'done' || task.status === 'canceled';
 
 function Steps({ done, total }: TaskListItem['checklist']) {
+  const { KANBAN_COPY } = useTaskCopy();
+
   if (total === 0) return null;
   return (
     <Group gap="xs" wrap="nowrap">
@@ -41,6 +42,8 @@ function Steps({ done, total }: TaskListItem['checklist']) {
 }
 
 function Assignee({ task }: { task: TaskListItem }) {
+  const { LIST_COPY } = useTaskCopy();
+
   if (!task.assignee) {
     return (
       <Group gap="xs" wrap="nowrap" c="dimmed" miw={0}>
@@ -68,6 +71,8 @@ type Props = {
 };
 
 export function KanbanCard({ task, withProject }: Props) {
+  const { KANBAN_COPY, LIST_COPY } = useTaskCopy();
+
   return (
     <Paper withBorder p="sm" pos="relative" role="listitem" data-kanban-card>
       <TaskRowLink task={task} />

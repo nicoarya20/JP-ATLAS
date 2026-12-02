@@ -11,10 +11,12 @@ import {
   taskKeys,
 } from '~/lib/tasks-api';
 import { useApiMutation } from '~/lib/use-api-mutation';
-import { CHECKLIST_COPY, COMMENT_COPY, TIMELINE_COPY } from './task-body.copy';
+import { useTaskCopy } from './task-copy';
 
 /** Every write refreshes all task keys, so the detail ("2/3") and the timeline agree with the server. */
 export function useChecklistActions(ref: string) {
+  const { CHECKLIST_COPY } = useTaskCopy();
+
   const queryClient = useQueryClient();
   const refresh = () => queryClient.invalidateQueries({ queryKey: taskKeys.all });
   const onError = (err: unknown) => {
@@ -44,6 +46,8 @@ export function useChecklistActions(ref: string) {
 }
 
 export function useCommentActions(ref: string) {
+  const { COMMENT_COPY, TIMELINE_COPY } = useTaskCopy();
+
   const queryClient = useQueryClient();
   const refresh = () => queryClient.invalidateQueries({ queryKey: taskKeys.all });
   const send = useApiMutation({

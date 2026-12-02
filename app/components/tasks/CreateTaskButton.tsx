@@ -5,7 +5,7 @@
 import { Button, Stack, Text } from '@mantine/core';
 import { FiPlus } from 'react-icons/fi';
 import { Link } from 'react-router';
-import { PAGE_COPY } from './tasks.copy';
+import { useTaskCopy } from './task-copy';
 
 /** The new-task form (S2-11). */
 export const NEW_TASK_PATH = '/app/tasks/new';
@@ -29,6 +29,8 @@ export function createTaskState(canCreate: boolean, seesProjects: boolean): Crea
 }
 
 export function CreateTaskButton({ state }: { state: CreateTaskState }) {
+  const { PAGE_COPY } = useTaskCopy();
+
   const icon = <FiPlus size="1.25em" aria-hidden />;
   if (state === 'viewer') return null;
   if (state === 'allowed') {

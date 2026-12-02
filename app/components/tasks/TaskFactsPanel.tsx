@@ -10,7 +10,7 @@ import type { ReactNode } from 'react';
 import { Link } from 'react-router';
 import { WRAP_ANYWHERE } from '~/components/pm/text-wrap';
 import { DateText } from '~/components/ui/DateText';
-import { DETAIL_COPY } from './tasks.copy';
+import { useTaskCopy } from './task-copy';
 
 export type TaskFactsData = Pick<
   TaskDetail,
@@ -36,6 +36,8 @@ const projectPath = (id: string) => `/app/projects/${encodeURIComponent(id)}`;
 type Props = { task: TaskFactsData; today: IsoDate };
 
 export function TaskFactsPanel({ task, today }: Props) {
+  const { DETAIL_COPY } = useTaskCopy();
+
   const settled = task.status === 'done' || task.status === 'canceled';
   return (
     <Paper

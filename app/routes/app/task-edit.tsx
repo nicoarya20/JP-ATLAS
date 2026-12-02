@@ -1,6 +1,7 @@
 import { Alert, Box } from '@mantine/core';
 import { capMessage } from '@server/access/capabilities';
 import { requireUser } from '@server/guard';
+import { resolveLocale } from '@server/locale.loader';
 import { toPrincipal } from '@server/project/membership.query';
 import { listProjectMembers } from '@server/project/project.query';
 import { requestClock } from '@server/task/task.clock';
@@ -10,25 +11,27 @@ import { useEffect, useState } from 'react';
 import { FiLock } from 'react-icons/fi';
 import { data, useLocation } from 'react-router';
 import { TaskForm } from '~/components/tasks/TaskForm';
+import { taskCopy, useTaskCopy } from '~/components/tasks/task-copy';
 import { taskFieldErrors, toTaskPatch } from '~/components/tasks/task-form';
-import { TASK_FORM_COPY } from '~/components/tasks/task-form.copy';
 import { editTaskValues } from '~/components/tasks/task-form-edit';
-import { NOT_FOUND_TEXT } from '~/components/tasks/tasks.copy';
 import { useTaskActions } from '~/components/tasks/useTaskActions';
 import { BackLink } from '~/components/ui/BackLink';
 import { PageContainer } from '~/components/ui/PageContainer';
 import { PageHeader } from '~/components/ui/PageHeader';
+import { metaMessages } from '~/i18n';
 import { cameFromTask, useLeaveForm } from '~/lib/tasks-return';
 import type { Route } from './+types/task-edit';
 
 const TASK_NUMBER = /^\d+$/;
 
-export function meta() {
-  return [{ title: 'Ubah Tugas — Simple PM' }];
+export function meta({ matches }: Route.MetaArgs) {
+  return [{ title: `${metaMessages('tasks', matches).meta.edit} — Simple PM` }];
 }
 
 export async function loader({ request, params }: Route.LoaderArgs) {
   const actor = await requireUser(request);
+  const copy = taskCopy(await resolveLocale(request));
+  const { NOT_FOUND_TEXT, TASK_FORM_COPY } = copy;
   if (!TASK_NUMBER.test(params.number)) throw data(NOT_FOUND_TEXT, { status: 404 });
   const principal = toPrincipal(actor);
   const clock = requestClock();
@@ -60,6 +63,8 @@ export async function loader({ request, params }: Route.LoaderArgs) {
 }
 
 export default function TaskEditPage({ loaderData }: Route.ComponentProps) {
+  const { TASK_FORM_COPY } = useTaskCopy();
+
   if (!loaderData.allowed) {
     return (
       <PageContainer>
@@ -79,6 +84,8 @@ export default function TaskEditPage({ loaderData }: Route.ComponentProps) {
 type EditData = Extract<Route.ComponentProps['loaderData'], { allowed: true }>;
 
 function TaskEditContent({ loaderData }: { loaderData: EditData }) {
+  const { TASK_FORM_COPY } = useTaskCopy();
+
   const { number, initial } = loaderData;
   const { update } = useTaskActions();
   const leave = useLeaveForm();

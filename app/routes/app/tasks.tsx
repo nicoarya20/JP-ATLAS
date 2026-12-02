@@ -13,9 +13,10 @@ import {
 import type { FilterOption } from '~/components/tasks/TaskFilterSelects';
 import { TaskFilters } from '~/components/tasks/TaskFilters';
 import { type TaskListSeed, TaskListView } from '~/components/tasks/TaskListView';
-import { PAGE_COPY } from '~/components/tasks/tasks.copy';
+import { useTaskCopy } from '~/components/tasks/task-copy';
 import { PageContainer } from '~/components/ui/PageContainer';
 import { PageHeader } from '~/components/ui/PageHeader';
+import { metaMessages } from '~/i18n';
 import { toJson } from '~/lib/loader-json';
 import type { TaskCounts, TaskPage } from '~/lib/tasks-api';
 import {
@@ -31,8 +32,8 @@ import type { Route } from './+types/tasks';
 /** Projects offered by the Proyek filter, by name; more than this is rare in a family team. */
 const PROJECT_OPTION_LIMIT = 100;
 
-export function meta() {
-  return [{ title: 'Tugas — Simple PM' }];
+export function meta({ matches }: Route.MetaArgs) {
+  return [{ title: `${metaMessages('tasks', matches).meta.list} — Simple PM` }];
 }
 
 export async function loader({ request }: Route.LoaderArgs) {
@@ -87,6 +88,8 @@ export function shouldRevalidate({ currentUrl, nextUrl }: { currentUrl: URL; nex
 
 /** Tugas: "Tugas saya" in schedule groups, or a table of every task the viewer may see. */
 export default function TasksPage({ loaderData }: Route.ComponentProps) {
+  const { PAGE_COPY } = useTaskCopy();
+
   const { filters, setFilters, resetFilters } = useUrlFilters(parseTaskFilters);
   const { seed, viewerId, create, projects, people } = loaderData;
   return (

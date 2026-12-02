@@ -11,9 +11,10 @@ import {
   TASK_TITLE_MAX,
   TASK_WRITE_MESSAGES,
 } from '@server/task/task.limits';
+import { getActiveLocale, type Locale } from '~/i18n';
 import { ApiError } from '~/lib/http';
 import type { TaskCreateInput, TaskPatch } from '~/lib/tasks-api';
-import { TASK_FORM_COPY as COPY } from './task-form.copy';
+import { serviceMessageText, taskCopy, writeMessages } from './task-copy';
 
 export type TaskFormValues = {
   projectId: string | null;
@@ -55,19 +56,20 @@ export const hasFoldedValues = (v: TaskFormValues): boolean =>
   Boolean(v.description.trim() || v.phaseId || v.startDate || v.steps.some((s) => s.trim()));
 
 /** Client checks mirror the route schema; the server stays the judge (assignee, kind, dates). */
-export function validateTask(v: TaskFormValues): TaskFieldErrors {
+export function validateTask(v: TaskFormValues, locale: Locale = 'id'): TaskFieldErrors {
+  const COPY = taskCopy(locale).TASK_FORM_COPY;
+  const messages = writeMessages(locale);
   const errors: TaskFieldErrors = {};
   if (!v.projectId) errors.projectId = COPY.projectRequired;
   const title = v.title.trim();
-  if (!title) errors.title = TASK_WRITE_MESSAGES.emptyTitle;
+  if (!title) errors.title = messages.emptyTitle;
   else if (title.length > TASK_TITLE_MAX) errors.title = COPY.nameTooLong(TASK_TITLE_MAX);
   if (v.description.length > TASK_DESCRIPTION_MAX)
     errors.description = COPY.descriptionTooLong(TASK_DESCRIPTION_MAX);
   // ISO dates compare correctly as strings.
   if (v.startDate && v.dueDate && v.dueDate < v.startDate) errors.dueDate = COPY.dueBeforeStart;
   v.steps.forEach((s, i) => {
-    if (s.trim().length > TASK_CHECKLIST_TEXT_MAX)
-      errors[`steps.${i}`] = TASK_WRITE_MESSAGES.stepTooLong;
+    if (s.trim().length > TASK_CHECKLIST_TEXT_MAX) errors[`steps.${i}`] = messages.stepTooLong;
   });
   if (v.steps.length > TASK_CHECKLIST_INITIAL_MAX)
     errors.steps = COPY.stepsFull(TASK_CHECKLIST_INITIAL_MAX);
@@ -77,11 +79,12 @@ export function validateTask(v: TaskFormValues): TaskFieldErrors {
 export type QuickDue = 'today' | 'tomorrow' | 'nextWeek';
 const QUICK_DAYS: Record<QuickDue, number> = { today: 0, tomorrow: 1, nextWeek: 7 };
 export const QUICK_DUES = Object.keys(QUICK_DAYS) as QuickDue[];
-export const QUICK_DUE_LABELS: Record<QuickDue, string> = {
-  today: COPY.quickToday,
-  tomorrow: COPY.quickTomorrow,
-  nextWeek: COPY.quickNextWeek,
+/** The quick due buttons' words in `locale` (Indonesian when omitted). */
+export const quickDueLabels = (locale: Locale = 'id'): Record<QuickDue, string> => {
+  const COPY = taskCopy(locale).TASK_FORM_COPY;
+  return { today: COPY.quickToday, tomorrow: COPY.quickTomorrow, nextWeek: COPY.quickNextWeek };
 };
+export const QUICK_DUE_LABELS = quickDueLabels();
 
 const MS_PER_DAY = 86_400_000;
 const pad = (n: number) => String(n).padStart(2, '0');
@@ -149,7 +152,10 @@ const PATH_FIELD: Record<string, keyof TaskFormValues> = { checklist: 'steps' };
  * A refused save (422) to field messages: schema `issues[].path` ("/title", "/checklist/0") first, else
  * a known service sentence. Null when nothing maps to a field, so the toast stays the only message.
  */
-export function taskFieldErrors(err: unknown): TaskFieldErrors | null {
+export function taskFieldErrors(
+  err: unknown,
+  locale: Locale = getActiveLocale(),
+): TaskFieldErrors | null {
   if (!(err instanceof ApiError) || err.status !== 422) return null;
   const out: Record<string, string> = {};
   for (const i of err.issues ?? []) {
@@ -158,6 +164,6 @@ export function taskFieldErrors(err: unknown): TaskFieldErrors | null {
     if (field && !out[field]) out[field] = i.message;
   }
   const byMessage = MESSAGE_FIELD[err.message];
-  if (byMessage && !out[byMessage]) out[byMessage] = err.message;
+  if (byMessage && !out[byMessage]) out[byMessage] = serviceMessageText(err.message, locale);
   return Object.keys(out).length ? (out as TaskFieldErrors) : null;
 }

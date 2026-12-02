@@ -4,8 +4,8 @@
  * to React; they take their calls and notices as arguments so they run without a browser.
  */
 import type { SavedTask } from './TaskCreateForm';
+import { type TaskCopy, taskCopy } from './task-copy';
 import { composeBlock } from './task-draft';
-import { WRITE_COPY as COPY } from './task-draft.copy';
 import { type CreateOne, saveDrafts } from './task-draft.save';
 import { type DraftItem, savedItems, type WriteAction } from './task-draft.state';
 import type { DraftOutcome } from './useTaskDraft';
@@ -25,11 +25,14 @@ export type ComposeDeps = {
   notice: Notice;
   /** The AI cannot answer: continue in the form with the user's text. */
   onFallback: (text: string) => void;
+  /** Wording of the notices and checks; Indonesian when omitted. */
+  copy?: TaskCopy['WRITE_COPY'];
 };
 
 /** Asks for drafts and shows what came back. It never saves a task. */
 export async function runCompose(d: ComposeDeps): Promise<void> {
-  if (!d.projectId || composeBlock(d.text, d.projectId)) return;
+  const COPY = d.copy ?? taskCopy('id').WRITE_COPY;
+  if (!d.projectId || composeBlock(d.text, d.projectId, COPY)) return;
   const out = await d.request(d.projectId, d.text.trim());
   if (out.kind === 'ok') {
     const defaultKindId = d.defaultKindId(d.projectId);
@@ -58,7 +61,10 @@ export async function runSave(d: {
   notice: Notice;
   /** Refresh the task lists after at least one task was created. */
   onCreated: () => void;
+  /** Wording of the notices; Indonesian when omitted. */
+  copy?: TaskCopy['WRITE_COPY'];
 }): Promise<Finished | null> {
+  const COPY = d.copy ?? taskCopy('id').WRITE_COPY;
   const before = tasksOf(d.items);
   const res = await saveDrafts(d.items, d.create, d.dispatch);
   if (res.saved.length > 0) d.onCreated();

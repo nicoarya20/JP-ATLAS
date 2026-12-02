@@ -23,8 +23,8 @@ import {
 import type { TaskFormKind, TaskFormPhase } from '@server/task/task-form.query';
 import type { KeyboardEvent } from 'react';
 import { FiPlus, FiX } from 'react-icons/fi';
+import { useTaskCopy } from './task-copy';
 import type { TaskFormValues } from './task-form';
-import { TASK_FORM_COPY as COPY } from './task-form.copy';
 
 export const TASK_DATE_FORMAT = 'D MMMM YYYY';
 
@@ -40,6 +40,8 @@ type Props = {
 };
 
 export function TaskFormMore({ form, kinds, phases, hasProject, withSteps }: Props) {
+  const { TASK_FORM_COPY: COPY } = useTaskCopy();
+
   const phaseHint = !hasProject
     ? COPY.phaseNeedsProject
     : phases.length === 0

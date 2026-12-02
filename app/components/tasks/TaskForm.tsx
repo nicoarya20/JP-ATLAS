@@ -23,26 +23,22 @@ import { useQuery } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 import { FiChevronDown, FiChevronUp } from 'react-icons/fi';
 import { Link } from 'react-router';
-import { PRIORITY_LABELS } from '~/lib/pm-labels';
+import { useLocale } from '~/i18n';
+import { usePmLabels } from '~/lib/pm-labels';
 import { fetchProjectMembers, type ProjectMemberItem, projectKeys } from '~/lib/projects-api';
 import { useLeaveClick } from '~/lib/tasks-return';
 import { useUnsavedGuard } from '~/lib/use-unsaved-guard';
 import { TASK_DATE_FORMAT, TaskFormMore } from './TaskFormMore';
+import { useTaskCopy } from './task-copy';
 import {
   hasFoldedValues,
-  QUICK_DUE_LABELS,
   QUICK_DUES,
   quickDue,
+  quickDueLabels,
   type TaskFieldErrors,
   type TaskFormValues,
   validateTask,
 } from './task-form';
-import { TASK_FORM_COPY as COPY } from './task-form.copy';
-
-const PRIORITY_OPTIONS = PROJECT_PRIORITIES.map((p) => ({
-  value: p,
-  label: PRIORITY_LABELS[p].label,
-}));
 
 /** Only Pengelola and Anggota work on tasks; a Pemantau is never offered (P3 §2 Tugas ⑥). */
 export const workersOf = (members: readonly ProjectMemberItem[]) =>
@@ -81,6 +77,15 @@ type EditProps = Common & {
 export type TaskFormProps = CreateProps | EditProps;
 
 export function TaskForm(props: TaskFormProps) {
+  const { TASK_FORM_COPY: COPY } = useTaskCopy();
+  const locale = useLocale();
+  const { priority: priorityLabels } = usePmLabels();
+  const priorityOptions = PROJECT_PRIORITIES.map((p) => ({
+    value: p,
+    label: priorityLabels[p].label,
+  }));
+  const quickLabels = quickDueLabels(locale);
+
   const { today, viewer, submitting, cancelTo, initial } = props;
   // Batal goes back to where the form was opened from, so the form is not left in the history (T-05).
   const leaveOnCancel = useLeaveClick(cancelTo);
@@ -94,7 +99,7 @@ export function TaskForm(props: TaskFormProps) {
   // so tabbing past an untouched Proyek does not shout "Pilih proyek" before the user got there.
   const form = useForm<TaskFormValues>({
     initialValues: initial,
-    validate: validateTask,
+    validate: (values) => validateTask(values, locale),
     validateInputOnBlur: ['title', 'description', 'dueDate', 'startDate'],
   });
   useUnsavedGuard(!saved && form.isDirty());
@@ -191,7 +196,7 @@ export function TaskForm(props: TaskFormProps) {
           />
           <Select
             label={COPY.priority}
-            data={PRIORITY_OPTIONS}
+            data={priorityOptions}
             allowDeselect={false}
             {...form.getInputProps('priority')}
           />
@@ -214,7 +219,7 @@ export function TaskForm(props: TaskFormProps) {
                 variant="default"
                 onClick={() => form.setFieldValue('dueDate', quickDue(today, q))}
               >
-                {QUICK_DUE_LABELS[q]}
+                {quickLabels[q]}
               </Button>
             ))}
           </Group>

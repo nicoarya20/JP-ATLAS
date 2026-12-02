@@ -5,6 +5,7 @@
  * `caps.createTask` as built there.
  */
 import { Elysia, t } from 'elysia';
+import { tServer } from '../i18n/translate';
 import { fail } from '../pm/respond';
 import { toPrincipal } from '../project/membership.query';
 import { requestClock } from '../task/task.clock';
@@ -19,17 +20,15 @@ import { taskGroupsApi } from './app-tasks.groups';
 import { asList, FormOptionsQuery, ListQuery, PeopleQuery } from './app-tasks.schema';
 import { taskWriteApi } from './app-tasks.write';
 
-/** The 400 bodies of the list; Indonesian, with the step that fixes it. */
-const LIST_REFUSALS = {
-  BAD_CURSOR: {
-    error: 'Halaman daftar tidak dikenali. Muat ulang daftar dari awal.',
-    code: 'BAD_CURSOR',
-  },
-  PAGE_WITH_CURSOR: {
-    error: 'Pakai nomor halaman atau kursor, jangan keduanya. Muat ulang daftar dari awal.',
-    code: 'PAGE_WITH_CURSOR',
-  },
-} as const;
+/** The 400 bodies of the list, in the caller's language, with the step that fixes it. */
+const listRefusal = (
+  t: ReturnType<typeof tServer<'tasks'>>,
+  code: 'BAD_CURSOR' | 'PAGE_WITH_CURSOR',
+) =>
+  ({
+    error: code === 'BAD_CURSOR' ? t.api.badCursor : t.api.pageWithCursor,
+    code,
+  }) as const;
 
 export const tasksApi = new Elysia({ prefix: '/tasks' })
   .use(appContext)
@@ -45,10 +44,11 @@ export const tasksApi = new Elysia({ prefix: '/tasks' })
    */
   .get(
     '/',
-    async ({ actor, query, status }) => {
+    async ({ actor, query, status, getLocale }) => {
+      const t = tServer(await getLocale(), 'tasks');
       const scope = query.scope ?? 'mine';
       if (scope === 'project' && !query.projectId) {
-        return fail(status, 'VALIDATION', { error: 'Pilih proyeknya dulu.' });
+        return fail(status, 'VALIDATION', { error: t.api.pickProject });
       }
       const result = await listTasks(
         toPrincipal(actor),
@@ -67,7 +67,7 @@ export const tasksApi = new Elysia({ prefix: '/tasks' })
         },
         requestClock(),
       );
-      if (!result.ok) return status(400, LIST_REFUSALS[result.code]);
+      if (!result.ok) return status(400, listRefusal(t, result.code));
       const { items, nextCursor, caps, total, page } = result;
       return page === undefined
         ? { items, nextCursor, caps }

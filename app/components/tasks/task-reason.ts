@@ -6,15 +6,18 @@ import { REVIEW_NOTE_MAX_LENGTH, REVIEW_NOTE_MIN_LENGTH } from '@server/access/r
 import { TASK_CANCEL_CATEGORIES, type TaskCancelCategory } from '@server/pm/enums';
 import { TASK_CANCEL_NOTE_MAX } from '@server/task/task.limits';
 import { openReasonModal, type ReasonCategory } from '~/components/ui/ReasonModal';
+import { getActiveLocale } from '~/i18n';
 import { isStaleTaskError } from '~/lib/tasks-api';
 import type { MutationResult } from '~/lib/use-api-mutation';
-import { CANCEL_CATEGORY_LABELS, REASON_COPY } from './tasks.copy';
+import { taskCopy } from './task-copy';
 
-const CANCEL_CATEGORIES: ReasonCategory[] = TASK_CANCEL_CATEGORIES.map((value) => ({
-  value,
-  label: CANCEL_CATEGORY_LABELS[value],
-  requireNote: value === 'other',
-}));
+/** The five reasons in the active language; read when the dialog opens (an event, never a render). */
+const cancelCategories = (labels: Record<TaskCancelCategory, string>): ReasonCategory[] =>
+  TASK_CANCEL_CATEGORIES.map((value) => ({
+    value,
+    label: labels[value],
+    requireNote: value === 'other',
+  }));
 
 /**
  * Keeps the dialog open (with the error) on a failure the user can fix, but closes it when someone
@@ -27,10 +30,11 @@ function settle(res: MutationResult<unknown>) {
 export function openCancelTaskModal(
   run: (input: { category: TaskCancelCategory; note?: string }) => Promise<MutationResult<unknown>>,
 ) {
+  const { REASON_COPY, CANCEL_CATEGORY_LABELS } = taskCopy(getActiveLocale());
   return openReasonModal({
     title: REASON_COPY.cancelTitle,
     description: REASON_COPY.cancelDescription,
-    categories: CANCEL_CATEGORIES,
+    categories: cancelCategories(CANCEL_CATEGORY_LABELS),
     noteRequiredMessage: REASON_COPY.noteRequired,
     noteMaxLength: TASK_CANCEL_NOTE_MAX,
     confirmLabel: REASON_COPY.cancelConfirm,
@@ -48,6 +52,7 @@ export function openCancelTaskModal(
 export function openReopenTaskModal(
   run: (input: { reason: string }) => Promise<MutationResult<unknown>>,
 ) {
+  const { REASON_COPY } = taskCopy(getActiveLocale());
   return openReasonModal({
     title: REASON_COPY.reopenTitle,
     description: REASON_COPY.reopenDescription,

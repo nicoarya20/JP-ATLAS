@@ -15,75 +15,83 @@ import { NextStepButton } from './NextStepButton';
 import { TaskCard } from './TaskCard';
 import { TaskBadges, TaskMeta, TaskTitle } from './TaskRow';
 import { TaskRowMenu } from './TaskRowMenu';
-import { LIST_COPY } from './tasks.copy';
+import { type TaskCopy, taskCopy, useTaskCopy } from './task-copy';
 
-export const TASK_COLUMNS: ResponsiveColumn<TaskListItem>[] = [
-  {
-    key: 'task',
-    header: LIST_COPY.colTask,
-    cell: (t) => (
-      <Group gap="xs" wrap="nowrap" justify="space-between">
-        <Stack gap={4} miw={0}>
-          <TaskTitle task={t} />
-          <TaskMeta task={t} />
-          <Text size="sm" c="dimmed" truncate>
-            {t.project.name}
-          </Text>
-        </Stack>
-        <TaskRowMenu task={t} />
-      </Group>
-    ),
-  },
-  {
-    key: 'status',
-    header: LIST_COPY.colStatus,
-    cell: (t) => (
-      <Group gap="xs" wrap="wrap">
-        <StatusBadge status={t.status} />
-        <NextStepButton taskRef={String(t.number)} primary={t.primary} />
-      </Group>
-    ),
-  },
-  {
-    key: 'assignee',
-    header: LIST_COPY.colAssignee,
-    cell: (t) => <Text size="sm">{t.assignee?.name ?? LIST_COPY.noAssignee}</Text>,
-  },
-  {
-    key: 'due',
-    header: LIST_COPY.colDue,
-    cell: (t) =>
-      t.dueDate ? (
-        <DateText
-          value={t.dueDate}
-          mode="due"
-          settled={t.status === 'done' || t.status === 'canceled'}
-        />
-      ) : (
-        <Text size="sm">{LIST_COPY.noDue}</Text>
+type ListCopy = TaskCopy['LIST_COPY'];
+
+/** The five columns of the table, headed in the language of `list`. */
+function buildColumns(list: ListCopy): ResponsiveColumn<TaskListItem>[] {
+  return [
+    {
+      key: 'task',
+      header: list.colTask,
+      cell: (t) => (
+        <Group gap="xs" wrap="nowrap" justify="space-between">
+          <Stack gap={4} miw={0}>
+            <TaskTitle task={t} />
+            <TaskMeta task={t} />
+            <Text size="sm" c="dimmed" truncate>
+              {t.project.name}
+            </Text>
+          </Stack>
+          <TaskRowMenu task={t} />
+        </Group>
       ),
-  },
-  {
-    key: 'priority',
-    header: LIST_COPY.colPriority,
-    // Labels (Terlambat, Mandek, Dibuka lagi) ride with the priority so the table keeps five columns.
-    cell: (t) => <TaskBadges task={t} />,
-  },
-];
+    },
+    {
+      key: 'status',
+      header: list.colStatus,
+      cell: (t) => (
+        <Group gap="xs" wrap="wrap">
+          <StatusBadge status={t.status} />
+          <NextStepButton taskRef={String(t.number)} primary={t.primary} />
+        </Group>
+      ),
+    },
+    {
+      key: 'assignee',
+      header: list.colAssignee,
+      cell: (t) => <Text size="sm">{t.assignee?.name ?? list.noAssignee}</Text>,
+    },
+    {
+      key: 'due',
+      header: list.colDue,
+      cell: (t) =>
+        t.dueDate ? (
+          <DateText
+            value={t.dueDate}
+            mode="due"
+            settled={t.status === 'done' || t.status === 'canceled'}
+          />
+        ) : (
+          <Text size="sm">{list.noDue}</Text>
+        ),
+    },
+    {
+      key: 'priority',
+      header: list.colPriority,
+      // Labels (Terlambat, Mandek, Dibuka lagi) ride with the priority so the table keeps five columns.
+      cell: (t) => <TaskBadges task={t} />,
+    },
+  ];
+}
 
-/** Jenis, after Tugas as in the wireframe; hidden below `md`, where five columns already fill the row. */
-const KIND_COLUMN: ResponsiveColumn<TaskListItem> = {
-  key: 'kind',
-  header: LIST_COPY.colKind,
-  hideBelow: 'md',
-  cell: (t) => <Text size="sm">{t.kind.name}</Text>,
-};
-
-/** The columns of the table; `withKind` is the project tab's. */
-export function taskColumns(withKind: boolean): ResponsiveColumn<TaskListItem>[] {
-  if (!withKind) return TASK_COLUMNS;
-  const [first, ...rest] = TASK_COLUMNS;
-  return first ? [first, KIND_COLUMN, ...rest] : [KIND_COLUMN];
+/** The columns of the table; `withKind` is the project tab's, `list` the wording (Indonesian by default). */
+export function taskColumns(
+  withKind: boolean,
+  list: ListCopy = taskCopy('id').LIST_COPY,
+): ResponsiveColumn<TaskListItem>[] {
+  const columns = buildColumns(list);
+  if (!withKind) return columns;
+  // Jenis, after Tugas as in the wireframe; hidden below `md`, where five columns already fill the row.
+  const kind: ResponsiveColumn<TaskListItem> = {
+    key: 'kind',
+    header: list.colKind,
+    hideBelow: 'md',
+    cell: (t) => <Text size="sm">{t.kind.name}</Text>,
+  };
+  const [first, ...rest] = columns;
+  return first ? [first, kind, ...rest] : [kind];
 }
 
 type Props = {
@@ -95,9 +103,11 @@ type Props = {
 };
 
 export function TaskTable({ rows, withKind = false, empty }: Props) {
+  const { LIST_COPY } = useTaskCopy();
+
   return (
     <ResponsiveTable
-      columns={taskColumns(withKind)}
+      columns={taskColumns(withKind, LIST_COPY)}
       rows={rows}
       getRowKey={(t) => t.id}
       renderCard={(t) => <TaskCard task={t} />}

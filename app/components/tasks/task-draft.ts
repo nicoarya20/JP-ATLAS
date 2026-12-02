@@ -7,11 +7,15 @@ import type { TaskDraft } from '@server/ai/task-draft.types';
 import { TASK_DESCRIPTION_MAX, TASK_TITLE_MAX } from '@server/task/task.limits';
 import { localeTag } from '~/i18n/format';
 import type { Locale } from '~/i18n/types';
-import { WRITE_COPY as COPY } from './task-draft.copy';
+import { type TaskCopy, taskCopy } from './task-copy';
 import { newTaskValues, type TaskFormValues } from './task-form';
 
 /** Why "Susun" cannot run yet, or null when it can. Length counts after trimming, like the server. */
-export function composeBlock(text: string, projectId: string | null): string | null {
+export function composeBlock(
+  text: string,
+  projectId: string | null,
+  COPY: TaskCopy['WRITE_COPY'] = taskCopy('id').WRITE_COPY,
+): string | null {
   const used = text.trim().length;
   if (!projectId) return COPY.needProject;
   if (used === 0) return COPY.needText;

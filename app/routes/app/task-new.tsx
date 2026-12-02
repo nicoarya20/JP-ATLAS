@@ -1,6 +1,7 @@
 import { Alert, Box } from '@mantine/core';
 import { aiAvailable } from '@server/ai/ai.resolve';
 import { requireUser } from '@server/guard';
+import { resolveLocale } from '@server/locale.loader';
 import { toPrincipal } from '@server/project/membership.query';
 import { getProjectDetail, listProjectMembers, listProjects } from '@server/project/project.query';
 import { requestClock } from '@server/task/task.clock';
@@ -11,24 +12,25 @@ import { data, useNavigate } from 'react-router';
 import type { SavedTask } from '~/components/tasks/TaskCreateForm';
 import { TaskCreateModes } from '~/components/tasks/TaskCreateModes';
 import { defaultKindId, workersOf } from '~/components/tasks/TaskForm';
+import { taskCopy, useTaskCopy } from '~/components/tasks/task-copy';
 import { newTaskValues } from '~/components/tasks/task-form';
-import { TASK_FORM_COPY } from '~/components/tasks/task-form.copy';
-import { PAGE_COPY } from '~/components/tasks/tasks.copy';
 import { BackLink } from '~/components/ui/BackLink';
 import { PageContainer } from '~/components/ui/PageContainer';
 import { PageHeader } from '~/components/ui/PageHeader';
+import { metaMessages } from '~/i18n';
 import type { Route } from './+types/task-new';
 
 const LIST_PATH = '/app/tasks';
 
-export function meta() {
-  return [{ title: 'Tugas Baru — Simple PM' }];
+export function meta({ matches }: Route.MetaArgs) {
+  return [{ title: `${metaMessages('tasks', matches).meta.create} — Simple PM` }];
 }
 
 const forbidden = (reason: string) => data({ allowed: false as const, reason }, { status: 403 });
 
 export async function loader({ request }: Route.LoaderArgs) {
   const actor = await requireUser(request);
+  const copy = taskCopy(await resolveLocale(request));
   const principal = toPrincipal(actor);
   const clock = requestClock();
   const asked = new URL(request.url).searchParams.get('proyek');
@@ -38,7 +40,7 @@ export async function loader({ request }: Route.LoaderArgs) {
     // A project the viewer can see but not write (Pemantau, PM outside it) gets the reason; a
     // hidden or unknown id is ignored like a blank `?proyek=`, so nothing leaks about it.
     const detail = await getProjectDetail(principal, asked, clock.now);
-    if (detail) return forbidden(TASK_FORM_COPY.viewerOnly);
+    if (detail) return forbidden(copy.TASK_FORM_COPY.viewerOnly);
   }
   if (projects.length === 0) {
     // Seeing projects without writing any (Pemantau, PM outside them) is "only viewing"; seeing none
@@ -49,7 +51,9 @@ export async function loader({ request }: Route.LoaderArgs) {
       offset: 0,
       now: clock.now,
     });
-    return forbidden(visible.total > 0 ? TASK_FORM_COPY.viewerOnly : PAGE_COPY.createBlocked);
+    return forbidden(
+      visible.total > 0 ? copy.TASK_FORM_COPY.viewerOnly : copy.PAGE_COPY.createBlocked,
+    );
   }
   const start = preset ?? (projects.length === 1 ? projects[0] : undefined);
   const members = start ? ((await listProjectMembers(principal, start.id)) ?? []) : undefined;
@@ -70,6 +74,8 @@ export async function loader({ request }: Route.LoaderArgs) {
 }
 
 export default function TaskNewPage({ loaderData }: Route.ComponentProps) {
+  const { TASK_FORM_COPY } = useTaskCopy();
+
   const navigate = useNavigate();
   const back = { to: LIST_PATH, label: TASK_FORM_COPY.back };
   // A stable callback: the form reports once per save, and a new function each render would re-run its effect.

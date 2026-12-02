@@ -7,6 +7,7 @@
  * through `GET /tasks` with the cursor.
  */
 import { Elysia } from 'elysia';
+import { tServer } from '../i18n/translate';
 import type { ScheduleGroup } from '../metrics/schedule';
 import { fail } from '../pm/respond';
 import { toPrincipal } from '../project/membership.query';
@@ -20,10 +21,11 @@ type GroupPage = { items: TaskListItem[]; nextCursor: string | null };
 
 export const taskGroupsApi = new Elysia().use(appContext).get(
   '/groups',
-  async ({ actor, query, status }) => {
+  async ({ actor, query, status, getLocale }) => {
     const scope = query.scope ?? 'mine';
     if (scope === 'project' && !query.projectId) {
-      return fail(status, 'VALIDATION', { error: 'Pilih proyeknya dulu.' });
+      const t = tServer(await getLocale(), 'tasks');
+      return fail(status, 'VALIDATION', { error: t.api.pickProject });
     }
     const principal = toPrincipal(actor);
     const clock = requestClock();

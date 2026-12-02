@@ -16,11 +16,10 @@ import { type SavedTask, TaskCreateForm } from './TaskCreateForm';
 import { TaskDraftEditModal } from './TaskDraftEditModal';
 import { defaultKindId, workersOf } from './TaskForm';
 import { TaskWriteSection } from './TaskWriteSection';
+import { useTaskCopy } from './task-copy';
 import { storyToValues } from './task-draft';
-import { WRITE_COPY as COPY } from './task-draft.copy';
 import { hasUnsavedWork } from './task-draft.state';
 import { newTaskValues, type TaskFormValues } from './task-form';
-import { TASK_FORM_COPY } from './task-form.copy';
 import { useTaskWrite } from './useTaskWrite';
 
 type Mode = 'write' | 'form';
@@ -47,6 +46,8 @@ function WriteGuard({ dirty }: { dirty: boolean }) {
 }
 
 export function TaskCreateModes(props: TaskCreateModesProps) {
+  const { TASK_FORM_COPY, WRITE_COPY: COPY } = useTaskCopy();
+
   const { projects, initialValues, viewer, today, cancelTo, aiEnabled } = props;
   const navigate = useNavigate();
   const leave = useLeaveForm();

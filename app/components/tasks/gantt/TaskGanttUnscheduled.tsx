@@ -3,11 +3,12 @@ import { Anchor, Group, Paper, Stack, Text, Title } from '@mantine/core';
 import { Link } from 'react-router';
 import type { TaskListItem } from '~/lib/tasks-api';
 import { taskPath } from '../TaskRow';
-import { LIST_COPY } from '../tasks.copy';
+import { useTaskCopy } from '../task-copy';
 import { TaskStatusLine } from './TaskGanttRow';
-import { TASK_GANTT_COPY as COPY } from './task-gantt.copy';
 
 export function TaskGanttUnscheduled({ tasks }: { tasks: readonly TaskListItem[] }) {
+  const { TASK_GANTT_COPY: COPY, LIST_COPY } = useTaskCopy();
+
   if (tasks.length === 0) return null;
   return (
     <Paper withBorder p="sm" component="section" aria-label={COPY.unscheduledTitle}>

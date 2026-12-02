@@ -1,8 +1,10 @@
 /**
- * Fixed limits and Indonesian messages of "Tulis saja ✦" (A1). Pure: no env reads, so the future UI
+ * Fixed limits and messages of "Tulis saja ✦" (A1). Pure: no env reads, so the future UI
  * can import the text limit and the messages. Provider settings (key, model, timeout) are read
  * from the environment at call time in `ai.config.ts`.
  */
+import { tServer } from '../i18n/translate';
+import { DEFAULT_LOCALE, type Locale } from '../locale';
 
 /** Longest story the endpoint accepts, counted after trimming. */
 export const TASK_DRAFT_TEXT_MAX = 2000;
@@ -37,16 +39,21 @@ export const TASK_DRAFT_CODES = {
   textTooLong: 'TEXT_TOO_LONG',
 } as const;
 
-/** Messages the form shows as is; the fallback sentence tells the user what to do next. */
-export const TASK_DRAFT_MESSAGES = {
-  disabled: 'Tulis saja belum diaktifkan di aplikasi ini. Isi form saja.',
-  unavailable: 'Tulis saja belum bisa dipakai sekarang. Isi form saja.',
-  textEmpty: 'Tulis dulu ceritanya, baru bisa disusun.',
-  textTooLong: `Tulisan paling panjang ${TASK_DRAFT_TEXT_MAX} karakter. Persingkat, atau bagi jadi dua kali susun.`,
-  notWorker: (name: string) => `"${name}" bukan Pengelola atau Anggota proyek ini.`,
-  ambiguousName: (name: string) => `Ada lebih dari satu anggota yang cocok dengan "${name}".`,
-  whichOne: (name: string) => `${name} yang mana?`,
-  selfNotWorker: 'Anda bukan Pengelola atau Anggota proyek ini.',
-  rateLimited: (seconds: number) =>
-    `Terlalu sering memakai Tulis saja. Coba lagi dalam ${seconds} detik, atau isi form saja.`,
-} as const;
+/** Messages the form shows as is; the fallback sentence tells the user what to do next. Words live in the `taskForm` dictionary. */
+export function draftMessages(locale: Locale = DEFAULT_LOCALE) {
+  const m = tServer(locale, 'taskForm').draftMessages;
+  return {
+    disabled: m.disabled,
+    unavailable: m.unavailable,
+    textEmpty: m.textEmpty,
+    textTooLong: m.textTooLong(TASK_DRAFT_TEXT_MAX),
+    notWorker: m.notWorker,
+    ambiguousName: m.ambiguousName,
+    whichOne: m.whichOne,
+    selfNotWorker: m.selfNotWorker,
+    rateLimited: m.rateLimited,
+  };
+}
+
+/** The same messages in Indonesian, for callers without a request. */
+export const TASK_DRAFT_MESSAGES = draftMessages('id');

@@ -15,7 +15,8 @@ import {
   useInfiniteQuery,
   useQuery,
 } from '@tanstack/react-query';
-import { TASK_ERROR_MESSAGES } from '../components/tasks/tasks.copy';
+import { serviceMessageText, taskCopy } from '../components/tasks/task-copy';
+import { getActiveLocale, type Locale } from '../i18n';
 import { client } from './eden';
 import { ApiError, type ApiIssue, describeApiError, redirectToSession } from './http';
 import type { TaskListQuery } from './tasks-filters';
@@ -57,11 +58,16 @@ export function isNextStep(action: PrimaryAction | null | undefined): action is 
   return (NEXT_STEP_ACTIONS as readonly string[]).includes(action ?? '');
 }
 
-/** Replaces the message of a known task error code; anything else passes through untouched. */
-export function withTaskMessage(err: unknown): unknown {
+/**
+ * Replaces the message of a known task error code, or a known service sentence, with the wording of
+ * `locale` (the tab's language when omitted); anything else passes through untouched.
+ */
+export function withTaskMessage(err: unknown, locale: Locale = getActiveLocale()): unknown {
   if (!(err instanceof ApiError)) return err;
-  const message = TASK_ERROR_MESSAGES[err.code as PmCode];
-  if (!message) return err;
+  const message =
+    taskCopy(locale).TASK_ERROR_MESSAGES[err.code as PmCode] ??
+    (err.hasServerMessage ? serviceMessageText(err.message, locale) : undefined);
+  if (!message || message === err.message) return err;
   return new ApiError({
     message,
     status: err.status,
@@ -71,9 +77,13 @@ export function withTaskMessage(err: unknown): unknown {
   });
 }
 
-/** One Indonesian sentence for a failed task call. */
-export function taskErrorMessage(err: unknown): string {
-  return describeApiError(withTaskMessage(err));
+/** One actionable sentence for a failed task call, in the active language; the task wording wins over the generic catalog. */
+export function taskErrorMessage(err: unknown, locale: Locale = getActiveLocale()): string {
+  const known = withTaskMessage(err, locale);
+  if (known instanceof ApiError && known !== err && known.status < 500 && known.status !== 401) {
+    if (known.status !== 429) return known.message;
+  }
+  return describeApiError(known, locale);
 }
 
 /**

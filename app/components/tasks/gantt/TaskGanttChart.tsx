@@ -5,23 +5,28 @@ import { useMemo } from 'react';
 import { FiCalendar } from 'react-icons/fi';
 import { GRID_LINE } from '~/components/projects/gantt-style';
 import { EmptyState } from '~/components/ui/EmptyState';
+import { useLocale } from '~/i18n';
 import type { TaskListItem } from '~/lib/tasks-api';
+import { useTaskCopy } from '../task-copy';
 import { TaskGanttHeader, TaskGanttLegend } from './TaskGanttHeader';
 import { TaskGanttRow } from './TaskGanttRow';
 import { TaskGanttUnscheduled } from './TaskGanttUnscheduled';
-import { TASK_GANTT_COPY as COPY } from './task-gantt.copy';
 import { layoutTaskGantt } from './task-gantt-layout';
 
 type Props = { tasks: readonly TaskListItem[]; today: IsoDate | null };
 
 export function TaskGanttChart({ tasks, today }: Props) {
+  const { TASK_GANTT_COPY: COPY } = useTaskCopy();
+  const locale = useLocale();
+
   const layout = useMemo(
     () =>
       layoutTaskGantt(
         tasks.map((t) => ({ id: t.id, startDate: t.startDate, dueDate: t.dueDate })),
         today,
+        locale,
       ),
-    [tasks, today],
+    [tasks, today, locale],
   );
   const byId = new Map(tasks.map((t) => [t.id, t]));
   const rows = layout.rows.flatMap((row) => {

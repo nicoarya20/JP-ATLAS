@@ -10,16 +10,15 @@ import type { TaskStatus } from '@server/pm/enums';
 import { useEffect, useId, useRef, useState } from 'react';
 import { FiInbox } from 'react-icons/fi';
 import { ListPagination, lastPageOf } from '~/components/ui/ListPagination';
-import { TASK_STATUS_LABELS } from '~/lib/pm-labels';
+import { usePmLabels } from '~/lib/pm-labels';
 import { useTaskPage } from '~/lib/tasks-api';
 import type { TaskListQuery } from '~/lib/tasks-filters';
 import { TaskListSkeleton } from '../TaskListSkeleton';
 import { TaskLoadError } from '../TaskLoadError';
+import { useTaskCopy } from '../task-copy';
 import { KanbanCard } from './KanbanCard';
-import { columnQuery, dueIgnoredIn, KANBAN_COPY, KANBAN_PAGE_SIZE } from './kanban';
+import { columnQuery, dueIgnoredIn, KANBAN_PAGE_SIZE } from './kanban';
 
-/** What the cards are called in "1–20 dari N tugas". */
-const ROW_NOUN = 'tugas';
 /** The cards of the previous page stay, dimmed, while the next one loads. */
 const LOADING_OPACITY = 0.6;
 const SKELETON_ROWS = 3;
@@ -43,7 +42,9 @@ type Props = {
 };
 
 export function KanbanColumn({ status, query, withProject, onTotal }: Props) {
-  const spec = TASK_STATUS_LABELS[status];
+  const { KANBAN_COPY, LIST_COPY } = useTaskCopy();
+
+  const spec = usePmLabels().taskStatus[status];
   const Icon = spec.icon;
   const headingId = useId();
   const top = useRef<HTMLDivElement>(null);
@@ -132,7 +133,7 @@ export function KanbanColumn({ status, query, withProject, onTotal }: Props) {
           pageSize={KANBAN_PAGE_SIZE}
           total={data.total}
           shown={data.items.length}
-          noun={ROW_NOUN}
+          noun={LIST_COPY.rowNoun}
           onChange={goTo}
           label={KANBAN_COPY.columnPager(spec.label)}
         />

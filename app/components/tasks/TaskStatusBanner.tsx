@@ -6,9 +6,8 @@ import { Alert, Stack } from '@mantine/core';
 import type { ProjectStatus } from '@server/pm/enums';
 import type { TaskDetail } from '@server/task/task.dto';
 import { FiInfo, FiXCircle } from 'react-icons/fi';
-import { BANNER_COPY } from '~/components/projects/projects.copy';
-import { PROJECT_STATUS_LABELS } from '~/lib/pm-labels';
-import { CANCEL_CATEGORY_LABELS, DETAIL_COPY } from './tasks.copy';
+import { usePmLabels } from '~/lib/pm-labels';
+import { type TaskCopy, taskCopy, useTaskCopy } from './task-copy';
 
 /** Project statuses that get the "Proyek ini sudah …" note. */
 export const CLOSED_PROJECT_STATUSES: readonly ProjectStatus[] = [
@@ -20,15 +19,21 @@ export const CLOSED_PROJECT_STATUSES: readonly ProjectStatus[] = [
 export type TaskBannerTask = Pick<TaskDetail, 'status' | 'project' | 'cancel'>;
 
 /** "Dibatalkan: Tugas dobel — catatan", or null for a task that is not canceled. */
-export function cancelNote(task: TaskBannerTask): string | null {
+export function cancelNote(
+  task: TaskBannerTask,
+  labels: TaskCopy['CANCEL_CATEGORY_LABELS'] = taskCopy('id').CANCEL_CATEGORY_LABELS,
+): string | null {
   if (task.status !== 'canceled' || !task.cancel) return null;
-  const label = CANCEL_CATEGORY_LABELS[task.cancel.category];
+  const label = labels[task.cancel.category];
   return task.cancel.note ? `${label} — ${task.cancel.note}` : label;
 }
 
 export function TaskStatusBanner({ task }: { task: TaskBannerTask }) {
+  const { DETAIL_COPY, CANCEL_CATEGORY_LABELS, CLOSED_PROJECT_NOTE } = useTaskCopy();
+  const { projectStatus } = usePmLabels();
+
   const closed = CLOSED_PROJECT_STATUSES.includes(task.project.status);
-  const canceled = cancelNote(task);
+  const canceled = cancelNote(task, CANCEL_CATEGORY_LABELS);
   if (!closed && !canceled) return null;
   return (
     <Stack gap="xs">
@@ -46,7 +51,7 @@ export function TaskStatusBanner({ task }: { task: TaskBannerTask }) {
       )}
       {closed && (
         <Alert color="gray" variant="light" icon={<FiInfo size="1.25em" aria-hidden />}>
-          {BANNER_COPY.closed(PROJECT_STATUS_LABELS[task.project.status].label)}
+          {CLOSED_PROJECT_NOTE(projectStatus[task.project.status].label)}
         </Alert>
       )}
     </Stack>

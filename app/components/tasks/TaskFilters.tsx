@@ -25,36 +25,10 @@ import type { FilterPatch } from '~/lib/use-url-filters';
 import type { FilterOption } from './TaskFilterSelects';
 import { TaskFilterSelects } from './TaskFilterSelects';
 import { TaskViewSwitch } from './TaskViewSwitch';
-import { FILTER_COPY } from './tasks.copy';
+import { useTaskCopy } from './task-copy';
 
 /** Typing pauses this long before the URL (and the query) changes. */
 const SEARCH_DEBOUNCE_MS = 350;
-
-const SCOPES: { value: TaskScopeSlug; label: string }[] = [
-  { value: 'saya', label: FILTER_COPY.scopeMine },
-  { value: 'semua', label: FILTER_COPY.scopeAll },
-];
-
-const PRESETS: { value: TaskPreset; label: string }[] = [
-  { value: 'semua', label: FILTER_COPY.presetAll },
-  { value: 'saya', label: FILTER_COPY.presetMine },
-  { value: 'terlambat', label: FILTER_COPY.presetOverdue },
-];
-
-const STATUS_CHIPS: { value: TaskStatusSlug; label: string }[] = [
-  { value: 'aktif', label: FILTER_COPY.statusActive },
-  { value: 'belum', label: FILTER_COPY.statusTodo },
-  { value: 'dikerjakan', label: FILTER_COPY.statusDoing },
-  { value: 'selesai', label: FILTER_COPY.statusDone },
-  { value: 'dibatalkan', label: FILTER_COPY.statusCanceled },
-];
-
-const SORTS: { value: TaskSortSlug; label: string }[] = [
-  { value: 'tenggat', label: FILTER_COPY.sortDue },
-  { value: 'prioritas', label: FILTER_COPY.sortPriority },
-  { value: 'terbaru', label: FILTER_COPY.sortUpdated },
-  { value: 'dibuat', label: FILTER_COPY.sortCreated },
-];
 
 type Props = {
   filters: Filters;
@@ -68,6 +42,30 @@ type Props = {
 };
 
 export function TaskFilters({ filters, onChange, projects, people, locked }: Props) {
+  const { FILTER_COPY } = useTaskCopy();
+  const SCOPES: { value: TaskScopeSlug; label: string }[] = [
+    { value: 'saya', label: FILTER_COPY.scopeMine },
+    { value: 'semua', label: FILTER_COPY.scopeAll },
+  ];
+  const PRESETS: { value: TaskPreset; label: string }[] = [
+    { value: 'semua', label: FILTER_COPY.presetAll },
+    { value: 'saya', label: FILTER_COPY.presetMine },
+    { value: 'terlambat', label: FILTER_COPY.presetOverdue },
+  ];
+  const STATUS_CHIPS: { value: TaskStatusSlug; label: string }[] = [
+    { value: 'aktif', label: FILTER_COPY.statusActive },
+    { value: 'belum', label: FILTER_COPY.statusTodo },
+    { value: 'dikerjakan', label: FILTER_COPY.statusDoing },
+    { value: 'selesai', label: FILTER_COPY.statusDone },
+    { value: 'dibatalkan', label: FILTER_COPY.statusCanceled },
+  ];
+  const SORTS: { value: TaskSortSlug; label: string }[] = [
+    { value: 'tenggat', label: FILTER_COPY.sortDue },
+    { value: 'prioritas', label: FILTER_COPY.sortPriority },
+    { value: 'terbaru', label: FILTER_COPY.sortUpdated },
+    { value: 'dibuat', label: FILTER_COPY.sortCreated },
+  ];
+
   const P = TASK_FILTER_PARAMS;
   const D = DEFAULT_TASK_FILTERS;
   const [search, setSearch] = useState(filters.q);

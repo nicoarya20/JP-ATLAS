@@ -10,8 +10,8 @@ import type { TaskDetail } from '@server/task/task.dto';
 import { FiCheck, FiCornerUpLeft, FiPlay, FiRotateCcw, FiRotateCw } from 'react-icons/fi';
 import { isNextStep } from '~/lib/tasks-api';
 import { capReason, isShown } from './task-caps';
+import { useTaskCopy } from './task-copy';
 import { openReopenTaskModal } from './task-reason';
-import { DETAIL_COPY, NEXT_STEP_LABELS } from './tasks.copy';
 import { useNextStep, useTaskActions } from './useTaskActions';
 
 export type NextStepTask = Pick<TaskDetail, 'number' | 'status' | 'primary' | 'can'>;
@@ -19,6 +19,8 @@ export type NextStepTask = Pick<TaskDetail, 'number' | 'status' | 'primary' | 'c
 const ICONS = { start: FiPlay, complete: FiCheck } as const;
 
 export function NextStepBar({ task }: { task: NextStepTask }) {
+  const { NEXT_STEP_LABELS, DETAIL_COPY } = useTaskCopy();
+
   const ref = String(task.number);
   const { nextStep, reopen, uncancel, unstart } = useTaskActions();
   // A second hook so only the button that was pressed spins.

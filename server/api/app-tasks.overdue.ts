@@ -20,9 +20,9 @@ export const taskOverdueApi = new Elysia()
   /** Minta bantuan: comments for help and tells the managers; a done or canceled task answers 409. */
   .post(
     '/:ref/overdue/help',
-    async ({ actor, params, status }) => {
+    async ({ actor, params, status, getLocale }) => {
       const author = { principal: toPrincipal(actor), name: actor.user.name };
-      const r = await requestOverdueHelp(author, params.ref, requestClock());
+      const r = await requestOverdueHelp(author, params.ref, requestClock(), await getLocale());
       if (!r.ok) return fail(status, r.code, r.error ? { error: r.error } : {});
       return status(201, { comment: r.comment, notified: r.notified });
     },

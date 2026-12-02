@@ -12,11 +12,11 @@ import {
   scaledRem,
 } from '~/components/projects/gantt-style';
 import { formatCalendarDate } from '~/components/ui/DateText';
-import { TASK_STATUS_LABELS } from '~/lib/pm-labels';
+import { DEFAULT_LOCALE, type Locale, useLocale } from '~/i18n';
+import { TASK_STATUS_LABELS, usePmLabels } from '~/lib/pm-labels';
 import type { TaskListItem } from '~/lib/tasks-api';
 import { taskPath } from '../TaskRow';
-import { LIST_COPY } from '../tasks.copy';
-import { TASK_GANTT_COPY as COPY } from './task-gantt.copy';
+import { type TaskCopy, taskCopy, useTaskCopy } from '../task-copy';
 import type { TaskGanttRow as RowLayout } from './task-gantt-layout';
 import { type TimeTick, tickGridImage } from './task-gantt-scale';
 import {
@@ -39,28 +39,44 @@ type Props = {
   timelineRem: number;
 };
 
+type GanttCopy = TaskCopy['TASK_GANTT_COPY'];
+
 /** Dates as words, so the bar's position and length are never the only way to read them. */
-export function rowDateText(row: RowLayout): string {
-  if (row.kind === 'due') return COPY.dueOnly(formatCalendarDate(row.dueDate));
-  if (row.kind === 'start') return COPY.startOnly(formatCalendarDate(row.startDate));
-  return COPY.range(formatCalendarDate(row.startDate), formatCalendarDate(row.dueDate));
+export function rowDateText(
+  row: RowLayout,
+  copy: GanttCopy = taskCopy('id').TASK_GANTT_COPY,
+  locale: Locale = DEFAULT_LOCALE,
+): string {
+  if (row.kind === 'due') return copy.dueOnly(formatCalendarDate(row.dueDate, locale));
+  if (row.kind === 'start') return copy.startOnly(formatCalendarDate(row.startDate, locale));
+  return copy.range(
+    formatCalendarDate(row.startDate, locale),
+    formatCalendarDate(row.dueDate, locale),
+  );
 }
 
 /** What a screen reader hears on the mark: title, dates, status and lateness. */
-export function rowAriaLabel(task: TaskListItem, row: RowLayout): string {
-  const status = TASK_STATUS_LABELS[task.status].label;
+export function rowAriaLabel(
+  task: TaskListItem,
+  row: RowLayout,
+  copy: GanttCopy = taskCopy('id').TASK_GANTT_COPY,
+  locale: Locale = DEFAULT_LOCALE,
+  status: string = TASK_STATUS_LABELS[task.status].label,
+): string {
   const late = isLate(task);
   if (row.kind === 'due')
-    return COPY.dueLabel(task.title, formatCalendarDate(row.dueDate), status, late);
+    return copy.dueLabel(task.title, formatCalendarDate(row.dueDate, locale), status, late);
   if (row.kind === 'start')
-    return COPY.startLabel(task.title, formatCalendarDate(row.startDate), status);
-  const from = formatCalendarDate(row.startDate);
-  return COPY.barLabel(task.title, from, formatCalendarDate(row.dueDate), status, late);
+    return copy.startLabel(task.title, formatCalendarDate(row.startDate, locale), status);
+  const from = formatCalendarDate(row.startDate, locale);
+  return copy.barLabel(task.title, from, formatCalendarDate(row.dueDate, locale), status, late);
 }
 
 /** Status (icon + words) and, when late, the "Terlambat" tag: colour is never the only cue. */
 export function TaskStatusLine({ task }: { task: TaskListItem }) {
-  const status = TASK_STATUS_LABELS[task.status];
+  const { TASK_GANTT_COPY: COPY } = useTaskCopy();
+  const { taskStatus } = usePmLabels();
+  const status = taskStatus[task.status];
   const StatusIcon = status.icon;
   return (
     <Group gap={6} wrap="wrap">
@@ -83,6 +99,9 @@ export function TaskStatusLine({ task }: { task: TaskListItem }) {
 }
 
 function LabelCell({ task, row }: Pick<Props, 'task' | 'row'>) {
+  const { LIST_COPY, TASK_GANTT_COPY } = useTaskCopy();
+  const locale = useLocale();
+
   return (
     <Box
       className="mk-gantt-label"
@@ -109,7 +128,7 @@ function LabelCell({ task, row }: Pick<Props, 'task' | 'row'>) {
         </Text>
         <TaskStatusLine task={task} />
         <Text size="xs" c="dimmed" truncate>
-          {rowDateText(row)}
+          {rowDateText(row, TASK_GANTT_COPY, locale)}
         </Text>
       </Stack>
     </Box>
@@ -117,7 +136,10 @@ function LabelCell({ task, row }: Pick<Props, 'task' | 'row'>) {
 }
 
 function Mark({ task, row }: Pick<Props, 'task' | 'row'>) {
-  const label = rowAriaLabel(task, row);
+  const { TASK_GANTT_COPY } = useTaskCopy();
+  const locale = useLocale();
+  const { taskStatus } = usePmLabels();
+  const label = rowAriaLabel(task, row, TASK_GANTT_COPY, locale, taskStatus[task.status].label);
   const common = {
     component: Link,
     to: taskPath(task),

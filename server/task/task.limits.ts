@@ -2,6 +2,8 @@
  * Fixed limits and list vocabularies for tasks (S2). Pure: the browser bundle and the task form
  * import it, so the form and the server validate against the same numbers.
  */
+import { taskBodyId } from '../../app/i18n/taskBody.id';
+import { taskFormId } from '../../app/i18n/taskForm.id';
 import type { FlowAction } from '../access/task-flow.policy';
 
 /** Longest task title and description accepted by the form and the write routes. */
@@ -31,7 +33,7 @@ export const TASK_CHECKLIST_MAX_ITEMS = 50;
 export const TASK_COMMENT_MAX = 2000;
 
 /** Author shown on a timeline entry whose account was removed (`author_id`/`actor_id` nulled). */
-export const TASK_FORMER_MEMBER_LABEL = 'Mantan anggota';
+export const TASK_FORMER_MEMBER_LABEL = taskBodyId.timeline.formerMember;
 
 /** `task_activity.action` values written by the create/update service (S2-04); the timeline (S2-06) reads them. */
 export const TASK_ACTIVITY = {
@@ -77,20 +79,25 @@ export const S4_ACTIONS = [
 /** Longest note on a cancellation (ASUMSI: the form counter uses the same number). */
 export const TASK_CANCEL_NOTE_MAX = 500;
 
-/** Field-level refusals (422 `VALIDATION`) with a message the form can show as is; the service and the form share them. */
+/**
+ * Field-level refusals (422 `VALIDATION`) with a message the form can show as is; the service and the
+ * form share them. The sentences live in the `taskForm` dictionary (Indonesian here: the API has one
+ * voice; the page shows the same sentence in its own language, see `serviceMessageText`).
+ */
+const WRITE = taskFormId.writeMessages;
 export const TASK_WRITE_MESSAGES = {
-  emptyTitle: 'Judul tugas belum diisi.',
-  emptyStep: 'Langkah tidak boleh kosong.',
-  assigneeNotWorker: 'Yang mengerjakan harus Pengelola atau Anggota proyek ini.',
-  kindNotInProject: 'Jenis tugas ini tidak ada di proyek ini.',
-  noDefaultKind: 'Proyek ini belum punya jenis tugas. Hubungi pengelola proyek.',
-  startAfterDue: 'Tanggal mulai tidak boleh sesudah tenggat.',
-  phaseNotInProject: 'Tahapan tidak ditemukan di proyek ini. Pilih tahapan lain.',
-  stepTooLong: `Langkah paling panjang ${TASK_CHECKLIST_TEXT_MAX} karakter.`,
-  tooManySteps: `Satu tugas paling banyak punya ${TASK_CHECKLIST_MAX_ITEMS} langkah.`,
-  emptyComment: 'Komentar tidak boleh kosong.',
-  commentTooLong: `Komentar paling panjang ${TASK_COMMENT_MAX} karakter.`,
-  nothingToChange: 'Tidak ada yang diubah.',
+  emptyTitle: WRITE.emptyTitle,
+  emptyStep: WRITE.emptyStep,
+  assigneeNotWorker: WRITE.assigneeNotWorker,
+  kindNotInProject: WRITE.kindNotInProject,
+  noDefaultKind: WRITE.noDefaultKind,
+  startAfterDue: WRITE.startAfterDue,
+  phaseNotInProject: WRITE.phaseNotInProject,
+  stepTooLong: WRITE.stepTooLong(TASK_CHECKLIST_TEXT_MAX),
+  tooManySteps: WRITE.tooManySteps(TASK_CHECKLIST_MAX_ITEMS),
+  emptyComment: WRITE.emptyComment,
+  commentTooLong: WRITE.commentTooLong(TASK_COMMENT_MAX),
+  nothingToChange: WRITE.nothingToChange,
 } as const;
 
 /** Project roles that may be the one working on a task; a Pemantau only reads (P3 §2 Tugas ⑥). */

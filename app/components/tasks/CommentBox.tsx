@@ -1,11 +1,13 @@
 /** Comment box of the task detail (S2-13): the draft stays in the box when sending fails. */
 import { Button, Group, Stack, Text, Textarea } from '@mantine/core';
 import { useState } from 'react';
-import { COMMENT_COPY as COPY } from './task-body.copy';
+import { useTaskCopy } from './task-copy';
 import { sendKeepingDraft } from './task-timeline';
 import { useCommentActions } from './useTaskBodyActions';
 
 export function CommentBox({ taskRef }: { taskRef: string }) {
+  const { COMMENT_COPY: COPY } = useTaskCopy();
+
   const { send } = useCommentActions(taskRef);
   const [draft, setDraft] = useState('');
   const tooLong = draft.length > COPY.max;
