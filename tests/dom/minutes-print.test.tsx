@@ -1,0 +1,161 @@
+/**
+ * Meeting minutes export (DOM): the print page shows every section, the appendices only when they
+ * were ticked, the "reviewed by" footer, and print CSS that cannot be broken out of; the notes-page
+ * button stays disabled until the outcomes are confirmed and builds the preview link from the ticks.
+ */
+import '../support/dom-env';
+import { afterEach, beforeEach, describe, expect, mock, test } from 'bun:test';
+import { MinutesExportButton } from '../../app/components/events/MinutesExportButton';
+import { MinutesPrintView } from '../../app/components/events/MinutesPrintView';
+import { cssString, minutesPrintCss } from '../../app/components/events/minutes-print.styles';
+import { eventMinutesId as M } from '../../app/i18n/eventMinutes.id';
+import type { MinutesView } from '../../server/event/minutes.print';
+import { fireEvent, renderDom, settle, setupDomFile } from '../support/dom-render';
+
+setupDomFile();
+
+const TZ = 'Asia/Jakarta'; // test-only
+
+function minutes(over: Partial<MinutesView> = {}): MinutesView {
+  return {
+    event: {
+      id: 'e1',
+      title: 'Rapat anggaran',
+      startsAt: '2026-12-02T02:00:00.000Z',
+      endsAt: '2026-12-02T03:00:00.000Z',
+      locationType: 'offline',
+      locationText: 'Ruang 3',
+      project: 'Proyek Atlas',
+      organiser: 'Ani',
+      attendees: ['Ani', 'Budi'],
+    },
+    body: 'Rapat membahas anggaran.',
+    decisions: ['Rilis ditunda ke Januari'],
+    information: [],
+    questions: ['Siapa vendor-nya?'],
+    tasks: [
+      {
+        id: 't1',
+        number: 12,
+        title: 'Siapkan anggaran',
+        assignee: 'Budi',
+        dueDate: '2026-12-10',
+        status: 'in_progress',
+      },
+    ],
+    hiddenTaskCount: 0,
+    review: { by: 'Ani', at: '2026-12-02T05:00:00.000Z' },
+    transcripts: null,
+    photos: null,
+    ...over,
+  };
+}
+
+describe('MinutesPrintView', () => {
+  let realPrint: typeof window.print;
+  beforeEach(() => {
+    realPrint = window.print;
+  });
+  afterEach(() => {
+    window.print = realPrint;
+  });
+
+  test('shows the header facts, every section and the reviewer footer', async () => {
+    const { screen } = await renderDom(<MinutesPrintView view={minutes()} timeZone={TZ} />);
+    for (const text of [
+      'Rapat anggaran',
+      'Proyek Atlas',
+      'Rabu, 2 Desember 2026',
+      '09.00–10.00',
+      'Ruang 3',
+      'Ani, Budi',
+      'Rapat membahas anggaran.',
+      'Rilis ditunda ke Januari',
+      'Siapa vendor-nya?',
+      '#12 Siapkan anggaran',
+      'Kamis, 10 Desember 2026',
+      'Sedang dikerjakan',
+    ]) {
+      expect(screen.getByText(text)).toBeTruthy();
+    }
+    for (const heading of [M.doc.decisions, M.doc.information, M.doc.questions, M.doc.tasks]) {
+      expect(screen.getByRole('heading', { name: heading })).toBeTruthy();
+    }
+    expect(screen.getByText(M.doc.empty)).toBeTruthy(); // no information items
+    expect(screen.getByTestId('minutes-footer').textContent).toBe(
+      'Disusun dengan bantuan AI, ditinjau oleh Ani pada Rabu, 2 Desember 2026',
+    );
+    expect(screen.queryByText(M.doc.appendixTranscript)).toBeNull();
+    expect(screen.queryByText(M.doc.appendixPhotos)).toBeNull();
+  });
+
+  test('prints the appendices only when they were ticked', async () => {
+    const view = minutes({
+      transcripts: [{ id: 'r1', createdAt: '2026-12-02T02:05:00.000Z', text: 'Budi: Siap.' }],
+      photos: [{ id: 'p1', imageUrl: '/api/app/events/e1/note/photos/p1/image' }],
+    });
+    const { screen } = await renderDom(<MinutesPrintView view={view} timeZone={TZ} />);
+    expect(screen.getByRole('heading', { name: M.doc.appendixTranscript })).toBeTruthy();
+    expect(screen.getByText('Budi: Siap.')).toBeTruthy();
+    expect(screen.getByRole('heading', { name: M.doc.appendixPhotos })).toBeTruthy();
+    const img = screen.getByAltText(M.doc.photoAlt(1)) as HTMLImageElement;
+    expect(img.getAttribute('src')).toBe('/api/app/events/e1/note/photos/p1/image');
+  });
+
+  test('a guest outside the project reads the task count only', async () => {
+    const view = minutes({ tasks: [], hiddenTaskCount: 3 });
+    const { screen } = await renderDom(<MinutesPrintView view={view} timeZone={TZ} />);
+    expect(screen.getByText(M.doc.tasksHidden(3))).toBeTruthy();
+    expect(screen.queryByRole('table')).toBeNull();
+  });
+
+  test('the toolbar opens the print dialog and carries the A4 print CSS', async () => {
+    const print = mock(() => {});
+    window.print = print;
+    const { screen } = await renderDom(<MinutesPrintView view={minutes()} timeZone={TZ} />);
+    fireEvent.click(screen.getByRole('button', { name: M.toolbar.print }));
+    expect(print).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole('link', { name: M.toolbar.back }).getAttribute('href')).toBe(
+      '/app/events/e1/notes',
+    );
+    // Mantine adds its own <style> elements; ours is the one with the page rules.
+    const css =
+      [...document.querySelectorAll('style')]
+        .map((s) => s.textContent ?? '')
+        .find((t) => t.includes('@page')) ?? '';
+    expect(css).toContain('size: A4');
+    expect(css).toContain('counter(page)');
+    expect(css).toContain('ditinjau oleh Ani');
+  });
+});
+
+describe('print CSS escaping', () => {
+  test('a name cannot close the style element or the CSS string', () => {
+    expect(cssString('a"b\\c')).toBe('"a\\"b\\\\c"');
+    const css = minutesPrintCss('</style><script>x</script>', { page: 'Halaman ', of: ' dari ' });
+    expect(css).not.toContain('</style>');
+    expect(css).not.toContain('<script>');
+  });
+});
+
+describe('MinutesExportButton', () => {
+  test('stays disabled with the reason until the outcomes are confirmed', async () => {
+    const { screen } = await renderDom(<MinutesExportButton eventId="e1" confirmed={false} />);
+    const button = screen.getByRole('button', { name: M.exportButton }) as HTMLButtonElement;
+    expect(button.disabled).toBe(true);
+    expect(screen.getByLabelText(M.exportDisabled)).toBeTruthy();
+  });
+
+  test('builds the preview link from the ticked appendices', async () => {
+    const { screen } = await renderDom(<MinutesExportButton eventId="e1" confirmed />);
+    fireEvent.click(screen.getByRole('button', { name: M.exportButton }));
+    await settle();
+    const link = () => screen.getByRole('link', { name: M.openPreview });
+    expect(link().getAttribute('href')).toBe('/app/events/e1/minutes/print');
+    expect(link().getAttribute('target')).toBe('_blank');
+    fireEvent.click(screen.getByLabelText(M.includeTranscript));
+    fireEvent.click(screen.getByLabelText(M.includePhotos));
+    await settle();
+    expect(link().getAttribute('href')).toBe('/app/events/e1/minutes/print?transcript=1&photos=1');
+  });
+});
