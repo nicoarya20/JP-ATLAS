@@ -8,6 +8,7 @@ import { accountGateResponse } from '../account/gate';
 import { errorResponse, unauthorizedResponse } from '../api-error';
 import { type Actor, assertAccountApproved, getHeldAccount, resolveActor } from '../guard';
 import { localeGetter } from '../i18n/request-locale';
+import { tServer } from '../i18n/translate';
 import { resolveClientIp } from '../middleware/client-ip';
 import { logRateLimit } from '../middleware/rate-limiter';
 import { enforceAppRateLimit } from '../middleware/rate-limiter.app';
@@ -61,7 +62,7 @@ export const appContext = new Elysia({ name: 'app-context' })
     // Lazy: only handlers that produce text pay for the profile read (see server/i18n/translate.ts).
     return { actor, getLocale: localeGetter(request, actor.user.id) };
   })
-  .onBeforeHandle({ as: 'scoped' }, async ({ actor, request, set, status }) => {
+  .onBeforeHandle({ as: 'scoped' }, async ({ actor, request, set, status, getLocale }) => {
     await assertApproved(actor, request);
     if (!WRITE_METHODS.has(request.method)) return;
     const r = writeLimiter.check(`u:${actor.user.id}`);
@@ -78,7 +79,7 @@ export const appContext = new Elysia({ name: 'app-context' })
       });
     }
     return status(429, {
-      error: `Terlalu banyak perubahan. Coba lagi dalam ${retryAfterSeconds} detik.`,
+      error: tServer(await getLocale(), 'errors').rateLimitedWrites(retryAfterSeconds),
       code: 'RATE_LIMITED',
       retryAfterSeconds,
     });

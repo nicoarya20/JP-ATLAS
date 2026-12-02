@@ -85,3 +85,17 @@ describe('describeApiError', () => {
     ).toBe('Check your input: Wajib diisi');
   });
 });
+
+describe('requestLocale', () => {
+  const NO_SUCH_USER = 'user-without-profile-i18n-test'; // test-only
+
+  test('falls back to the cookie, then Indonesian, when the caller has no profile', async () => {
+    const { requestLocale, localeGetter } = await import('../server/i18n/request-locale');
+    const withCookie = new Request('http://x.test/', { headers: { cookie: 'mk-locale=en' } });
+    expect(await requestLocale(withCookie, NO_SUCH_USER)).toBe('en');
+    expect(await requestLocale(new Request('http://x.test/'), NO_SUCH_USER)).toBe('id');
+    const get = localeGetter(withCookie, NO_SUCH_USER);
+    expect(await get()).toBe('en');
+    expect(get()).toBe(get()); // memoised: one lookup per request
+  });
+});
