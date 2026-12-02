@@ -130,8 +130,33 @@ describe('MinutesPrintView', () => {
 });
 
 describe('print CSS escaping', () => {
-  test('a name cannot close the style element or the CSS string', () => {
-    expect(cssString('a"b\\c')).toBe('"a\\"b\\\\c"');
+  /** The CSS with every escape removed: what is left between quotes must hold no raw breakout. */
+  const unescapedQuotes = (css: string) => css.replace(/\\[0-9a-f]{1,6} /g, '');
+
+  test('quotes, backslashes and angle brackets become hex escapes', () => {
+    expect(cssString('a"b\\c<d>')).toBe('"a\\22 b\\5c c\\3c d\\3e "');
+  });
+
+  test('a form feed cannot end the string and inject a rule', () => {
+    const name = 'Ani\f}body{display:none}';
+    expect(cssString(name)).toBe('"Ani\\c }body{display:none}"');
+    const css = minutesPrintCss(`ditinjau oleh ${name}`, { page: 'Halaman ', of: ' dari ' });
+    expect(css).not.toContain('\f');
+    // The injected text stays inside one string literal: no raw quote or control char around it.
+    const literal = css.match(/@bottom-left \{ content: ("[^"\n\f]*");/)?.[1] ?? '';
+    expect(literal).toContain('body{display:none}');
+    const inner = unescapedQuotes(literal).slice(1, -1);
+    expect([...inner].some((c) => c === '"' || c.charCodeAt(0) < 0x20)).toBe(false);
+  });
+
+  test('every control character is escaped', () => {
+    for (let code = 0; code < 0x20; code++) {
+      expect(cssString(`a${String.fromCharCode(code)}b`)).toBe(`"a\\${code.toString(16)} b"`);
+    }
+    expect(cssString('a\x7fb')).toBe('"a\\7f b"');
+  });
+
+  test('a name cannot close the style element', () => {
     const css = minutesPrintCss('</style><script>x</script>', { page: 'Halaman ', of: ' dari ' });
     expect(css).not.toContain('</style>');
     expect(css).not.toContain('<script>');

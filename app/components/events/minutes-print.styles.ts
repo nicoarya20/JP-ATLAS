@@ -15,13 +15,15 @@ export const SCREEN_ONLY_CLASS = 'mk-print-hide';
 export const APPENDIX_CLASS = 'mk-minutes-appendix';
 
 /**
- * A CSS string literal. `<`, `>` and line breaks become hex escapes, so a name cannot close the
- * `<style>` element or the rule it sits in.
+ * A CSS string literal. Every control character (form feed and line breaks included), `<`, `>`,
+ * `\` and `"` become hex escapes, so a name cannot end the string, the rule or the `<style>`.
  */
 export function cssString(text: string): string {
-  const escaped = text
-    .replace(/[\\"]/g, (c) => `\\${c}`)
-    .replace(/[<>\r\n]/g, (c) => `\\${c.charCodeAt(0).toString(16)} `);
+  const escaped = text.replace(
+    // biome-ignore lint/suspicious/noControlCharactersInRegex: control characters are what is escaped
+    /[\x00-\x1f\x7f<>\\"]/g,
+    (c) => `\\${c.charCodeAt(0).toString(16)} `,
+  );
   return `"${escaped}"`;
 }
 
