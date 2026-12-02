@@ -1,13 +1,14 @@
 import { Badge, Group, Stack, Text } from '@mantine/core';
 import { MemberAvatar } from '~/components/ui/MemberAvatar';
+import { useT } from '~/i18n';
 import type { PersonRef } from '~/lib/events-api';
-import { DETAIL_COPY } from './event-detail.copy';
-import { EVENTS_COPY } from './events.copy';
 
 type Props = { people: readonly PersonRef[]; creatorId: string | null };
 
 /** The guest list by name only (Q8: never an email or a phone number); the creator carries a "Pembuat" mark. */
 export function EventDetailPeople({ people, creatorId }: Props) {
+  const DETAIL_COPY = useT('events').detail;
+  const EVENTS_COPY = useT('events').list;
   if (people.length === 0) {
     return (
       <Text size="sm" c="dimmed">

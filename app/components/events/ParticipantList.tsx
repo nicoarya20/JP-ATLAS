@@ -1,8 +1,8 @@
 import { Group, Stack, Text } from '@mantine/core';
 import { FiUsers } from 'react-icons/fi';
 import { MemberAvatar } from '~/components/ui/MemberAvatar';
+import { useT } from '~/i18n';
 import type { PersonRef } from '~/lib/events-api';
-import { EVENTS_COPY } from './events.copy';
 
 type CountProps = {
   total: number;
@@ -13,6 +13,7 @@ type CountProps = {
 
 /** "3 peserta" with a users icon, then whether the viewer made the event or is one of the guests. */
 export function ParticipantCount({ total, invited, creator }: CountProps) {
+  const EVENTS_COPY = useT('events').list;
   const mark = creator ? EVENTS_COPY.creator : invited ? EVENTS_COPY.invited : null;
   return (
     <Group gap={4} wrap="nowrap" c="dimmed">
@@ -26,6 +27,7 @@ export function ParticipantCount({ total, invited, creator }: CountProps) {
 
 /** Guests by name only (Q8: never an email or a phone number). */
 export function ParticipantList({ people }: { people: readonly PersonRef[] }) {
+  const EVENTS_COPY = useT('events').list;
   if (people.length === 0) {
     return (
       <Text size="sm" c="dimmed">

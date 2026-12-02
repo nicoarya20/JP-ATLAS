@@ -8,6 +8,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { FiCornerDownLeft, FiRefreshCw, FiTrash2 } from 'react-icons/fi';
 import { WRAP_PRE_ANYWHERE } from '~/components/pm/text-wrap';
 import { confirmAction } from '~/components/ui/confirmAction';
+import { useLocale, useT } from '~/i18n';
 import { formatEventTime } from '~/lib/events-format';
 import {
   deleteNoteRecording,
@@ -17,7 +18,6 @@ import {
   retryNoteRecording,
 } from '~/lib/events-recordings-api';
 import { useApiMutation } from '~/lib/use-api-mutation';
-import { RECORDING_COPY as C } from './event-recordings.copy';
 import {
   formatDuration,
   POLL_INTERVAL_MS,
@@ -44,6 +44,8 @@ type ItemProps = Pick<Props, 'eventId' | 'timeZone' | 'canWrite' | 'onInsert'> &
 };
 
 function RecordingItem({ item, eventId, timeZone, canWrite, canDelete, onInsert }: ItemProps) {
+  const C = useT('eventOutcomes').recordings;
+  const locale = useLocale();
   const queryClient = useQueryClient();
   const refresh = () => queryClient.invalidateQueries({ queryKey: recordingKeys.list(eventId) });
   const remove = useApiMutation({
@@ -66,7 +68,7 @@ function RecordingItem({ item, eventId, timeZone, canWrite, canDelete, onInsert 
       danger: true,
       onConfirm: () => void remove.run(undefined),
     });
-  const time = formatEventTime(item.createdAt, timeZone);
+  const time = formatEventTime(item.createdAt, timeZone, locale);
   return (
     <Paper withBorder p="sm">
       <Stack gap={6} miw={0}>
@@ -89,7 +91,9 @@ function RecordingItem({ item, eventId, timeZone, canWrite, canDelete, onInsert 
           </Spoiler>
         ) : (
           <Text size="sm" c="dimmed">
-            {item.status === 'failed' ? recordingErrorMessage(item.errorCode) : C.noTranscript}
+            {item.status === 'failed'
+              ? recordingErrorMessage(item.errorCode, locale)
+              : C.noTranscript}
           </Text>
         )}
         <Group gap="xs" wrap="wrap">
@@ -99,7 +103,7 @@ function RecordingItem({ item, eventId, timeZone, canWrite, canDelete, onInsert 
               leftSection={<FiCornerDownLeft size="1.25em" aria-hidden />}
               onClick={() =>
                 item.transcript &&
-                onInsert(recordingBlock(item.createdAt, timeZone, item.transcript))
+                onInsert(recordingBlock(item.createdAt, timeZone, item.transcript, locale))
               }
             >
               {C.insert}
@@ -133,6 +137,7 @@ function RecordingItem({ item, eventId, timeZone, canWrite, canDelete, onInsert 
 }
 
 export function NoteRecordingList({ initial, loadedAt, viewerId, canManage, ...rest }: Props) {
+  const C = useT('eventOutcomes').recordings;
   const { data: items = [] } = useQuery({
     queryKey: recordingKeys.list(rest.eventId),
     queryFn: () => fetchNoteRecordings(rest.eventId),

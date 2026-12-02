@@ -6,8 +6,8 @@ import { getNotificationDefaults } from '@server/settings-notification-defaults'
 import { EventForm } from '~/components/events/EventForm';
 import { PageContainer } from '~/components/ui/PageContainer';
 import { PageHeader } from '~/components/ui/PageHeader';
+import { metaMessages, useT } from '~/i18n';
 import { newEventValues } from '~/lib/event-form';
-import { EVENT_FORM_COPY as COPY } from '~/lib/event-form.copy';
 import { eventProjectOptions } from '~/lib/event-form.projects';
 import type { Route } from './+types/event-new';
 
@@ -15,8 +15,8 @@ const EVENTS_PATH = '/app/events';
 /** Projects offered by the Proyek select, by name; more than this is rare in a family team. */
 const PROJECT_OPTION_LIMIT = 100;
 
-export function meta() {
-  return [{ title: 'Acara baru — Simple PM' }];
+export function meta({ matches }: Route.MetaArgs) {
+  return [{ title: `${metaMessages('events', matches).meta.create} — Simple PM` }];
 }
 
 export async function loader({ request }: Route.LoaderArgs) {
@@ -49,6 +49,7 @@ export async function loader({ request }: Route.LoaderArgs) {
 
 /** Event baru: two stages, the four basics first and the details behind "Tambahkan rincian". */
 export default function EventNewPage({ loaderData }: Route.ComponentProps) {
+  const COPY = useT('eventForm').form;
   return (
     <PageContainer size="narrow">
       <PageHeader

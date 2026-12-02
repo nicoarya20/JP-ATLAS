@@ -12,6 +12,7 @@ import { EVENT_LOCATION_TEXT_MAX, EVENT_TITLE_MAX } from '@server/event/events.d
 import type { MouseEvent } from 'react';
 import { FiAlertCircle, FiChevronDown, FiChevronUp } from 'react-icons/fi';
 import { Link } from 'react-router';
+import { useT } from '~/i18n';
 import {
   DEFAULT_DURATION_MINUTES,
   type EventFormValues,
@@ -19,7 +20,6 @@ import {
   type ProjectOption,
   showsEndDate,
 } from '~/lib/event-form';
-import { EVENT_FORM_COPY as COPY } from '~/lib/event-form.copy';
 import { addMinutes } from '~/lib/events-time';
 import { EventFormDetails } from './EventFormDetails';
 import { type EventFormLocked, LockedParticipants } from './EventFormLocked';
@@ -59,6 +59,7 @@ export function EventFormView({
   locked,
   onSubmit,
 }: Props) {
+  const COPY = useT('eventForm').form;
   const startProps = form.getInputProps('startTime');
   // Picking the start time fills an empty end time an hour later, so most events need one tap less.
   const onStart = (e: React.ChangeEvent<HTMLInputElement>) => {

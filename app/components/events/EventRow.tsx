@@ -2,6 +2,7 @@
 import { Anchor, Group, Paper, Stack, Text } from '@mantine/core';
 import { FiMapPin } from 'react-icons/fi';
 import { Link } from 'react-router';
+import { useLocale } from '~/i18n';
 import { type EventListItem, eventHref } from '~/lib/events-api';
 import { type EventsClock, eventStatus, formatTimeRange, locationLabel } from '~/lib/events-format';
 import '../projects/project-click.css';
@@ -15,14 +16,15 @@ const CLICK_CARD = 'mk-click-card';
 const ROW_LINK = 'mk-row-link';
 
 export function EventRow({ event, clock }: { event: EventListItem; clock: EventsClock }) {
+  const locale = useLocale();
   const status = eventStatus(event, clock.now);
-  const place = locationLabel(event);
+  const place = locationLabel(event, locale);
   const canceled = status === 'canceled';
   return (
     <Paper withBorder p="sm" className={CLICK_CARD}>
       <Group gap="sm" align="flex-start" wrap="wrap">
         <Text fw={700} size="sm" miw="6.5rem" td={canceled ? 'line-through' : undefined}>
-          {formatTimeRange(event, clock.timeZone)}
+          {formatTimeRange(event, clock.timeZone, locale)}
         </Text>
         {/* Truncated, not wrapped: every card in the list keeps the same height (K-5). */}
         <Stack gap="xs" flex="1 1 14rem" miw={0}>

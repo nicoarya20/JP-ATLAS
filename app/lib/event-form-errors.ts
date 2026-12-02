@@ -3,9 +3,12 @@
  * on the field that caused it. Codes come from the server's error catalog (`server/pm/errors.ts`).
  */
 
+import { getActiveLocale, NAMESPACES } from '~/i18n';
 import type { EventFieldErrors, EventFormValues } from './event-form';
-import { EVENT_FORM_COPY as C } from './event-form.copy';
 import { ApiError, describeApiError } from './http';
+
+/** Form copy in the tab's language; these helpers run in submit handlers, never during render. */
+const copy = () => NAMESPACES.eventForm[getActiveLocale()].form;
 
 export type SaveFailure = { message: string; fields: EventFieldErrors };
 
@@ -45,7 +48,7 @@ function refusedFields(err: ApiError): EventFieldErrors {
   const fields: EventFieldErrors = {};
   for (const issue of err.issues ?? []) {
     const field = PATH_FIELD[issue.path.replace(/^\//, '').split('/')[0] ?? ''];
-    if (field && !fields[field]) fields[field] = C.fieldInvalid;
+    if (field && !fields[field]) fields[field] = copy().fieldInvalid;
   }
   const byMessage = SERVICE_MESSAGE_FIELD[err.message];
   if (byMessage) fields[byMessage] = err.message;
@@ -57,14 +60,14 @@ function refusedFields(err: ApiError): EventFieldErrors {
 /** `hasProject`: a 404 on a create can only mean the picked project is hidden or gone. */
 export function describeEventSaveError(err: unknown, hasProject: boolean): SaveFailure {
   if (err instanceof ApiError) {
-    if (err.code === 'NOT_MEMBER') return only('projectId', C.notMember);
-    if (err.code === 'PROJECT_IN_TRASH') return only('projectId', C.projectInTrash);
-    if (err.code === 'NOT_FOUND' && hasProject) return only('projectId', C.projectMissing);
+    if (err.code === 'NOT_MEMBER') return only('projectId', copy().notMember);
+    if (err.code === 'PROJECT_IN_TRASH') return only('projectId', copy().projectInTrash);
+    if (err.code === 'NOT_FOUND' && hasProject) return only('projectId', copy().projectMissing);
     if (err.status === 422) {
       const fields = refusedFields(err);
       if (Object.keys(fields).length > 0) {
-        const sentence = Object.values(fields).find((m) => m !== C.fieldInvalid);
-        return { message: sentence ?? C.checkFields, fields };
+        const sentence = Object.values(fields).find((m) => m !== copy().fieldInvalid);
+        return { message: sentence ?? copy().checkFields, fields };
       }
     }
   }

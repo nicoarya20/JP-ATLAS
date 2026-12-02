@@ -22,6 +22,7 @@ import { WRAP_PRE_ANYWHERE } from '~/components/pm/text-wrap';
 import { longDate } from '~/components/tasks/task-draft';
 import { confirmAction } from '~/components/ui/confirmAction';
 import { EmptyState } from '~/components/ui/EmptyState';
+import { useLocale, useT } from '~/i18n';
 import { dayKeyOf } from '~/lib/events-format';
 import {
   deleteNotePhoto,
@@ -30,7 +31,6 @@ import {
   photoKeys,
 } from '~/lib/events-photos-api';
 import { useApiMutation } from '~/lib/use-api-mutation';
-import { OUTCOMES_COPY as C } from './event-outcomes.copy';
 import { photoBlock } from './PhotoToTextButton';
 
 const STATUS_COLOR: Record<EventNoteSourceStatus, string> = {
@@ -60,6 +60,8 @@ type ItemProps = Omit<Props, 'initial' | 'loadedAt' | 'viewerId' | 'canManage'> 
 };
 
 function PhotoItem({ photo, index, eventId, timeZone, canWrite, canDelete, onInsert }: ItemProps) {
+  const C = useT('eventOutcomes').outcomes;
+  const locale = useLocale();
   const queryClient = useQueryClient();
   const remove = useApiMutation({
     mutationFn: () => deleteNotePhoto(eventId, photo.id),
@@ -75,7 +77,7 @@ function PhotoItem({ photo, index, eventId, timeZone, canWrite, canDelete, onIns
       danger: true,
       onConfirm: () => void remove.run(undefined),
     });
-  const deleteDay = longDate(dayKeyOf(photo.deleteRawAfter, timeZone));
+  const deleteDay = longDate(dayKeyOf(photo.deleteRawAfter, timeZone), locale);
   return (
     <Paper withBorder p="sm">
       {/* nowrap is safe: the text column has minWidth 0 and the thumbnail keeps its fixed size. */}
@@ -125,7 +127,7 @@ function PhotoItem({ photo, index, eventId, timeZone, canWrite, canDelete, onIns
                 leftSection={<FiCornerDownLeft size="1.25em" aria-hidden />}
                 onClick={() =>
                   photo.transcript &&
-                  onInsert(photoBlock(photo.createdAt, timeZone, photo.transcript))
+                  onInsert(photoBlock(photo.createdAt, timeZone, photo.transcript, locale))
                 }
               >
                 {C.insertAgain}
@@ -150,6 +152,7 @@ function PhotoItem({ photo, index, eventId, timeZone, canWrite, canDelete, onIns
 }
 
 export function NotePhotoList({ initial, loadedAt, viewerId, canManage, ...rest }: Props) {
+  const C = useT('eventOutcomes').outcomes;
   const { data: photos = [] } = useQuery({
     queryKey: photoKeys.list(rest.eventId),
     queryFn: () => fetchNotePhotos(rest.eventId),

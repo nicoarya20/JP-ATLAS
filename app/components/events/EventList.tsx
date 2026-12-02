@@ -2,13 +2,13 @@
 import { Button, Skeleton, Stack, Text } from '@mantine/core';
 import { FiCalendar } from 'react-icons/fi';
 import { EmptyState } from '~/components/ui/EmptyState';
+import { useLocale, useT } from '~/i18n';
 import { type EventsSeed, NEW_EVENT_PATH, uniqueEvents, useEventPages } from '~/lib/events-api';
 import { type EventFilters, hasEventFilters, toEventQuery } from '~/lib/events-filters';
 import { type EventsClock, groupByDay } from '~/lib/events-format';
 import { describeApiError } from '~/lib/http';
 import { EventLoadError } from './EventLoadError';
 import { EventRow } from './EventRow';
-import { EVENTS_COPY } from './events.copy';
 
 /** The previous answer stays readable but visibly out of date while the new one loads. */
 const STALE_OPACITY = 0.6;
@@ -22,6 +22,7 @@ type Props = {
 };
 
 function Empty({ filters, canCreate, onResetFilters }: Omit<Props, 'seed' | 'clock'>) {
+  const EVENTS_COPY = useT('events').list;
   const past = filters.waktu === 'lewat';
   return (
     <EmptyState
@@ -36,6 +37,8 @@ function Empty({ filters, canCreate, onResetFilters }: Omit<Props, 'seed' | 'clo
 }
 
 export function EventList({ filters, seed, clock, canCreate, onResetFilters }: Props) {
+  const locale = useLocale();
+  const EVENTS_COPY = useT('events').list;
   const pages = useEventPages(toEventQuery(filters), seed);
   const items = uniqueEvents(pages.data?.pages ?? []);
   return (
@@ -57,7 +60,7 @@ export function EventList({ filters, seed, clock, canCreate, onResetFilters }: P
           aria-busy={pages.isPlaceholderData}
           opacity={pages.isPlaceholderData ? STALE_OPACITY : 1}
         >
-          {groupByDay(items, clock).map((group) => (
+          {groupByDay(items, clock, locale).map((group) => (
             <Stack key={group.key} gap="xs" component="section" aria-label={group.heading}>
               <Text fw={700} size="sm">
                 {group.heading}

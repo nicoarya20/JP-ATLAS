@@ -5,14 +5,13 @@
  * not confirm reads the same cards without buttons and "Menunggu dikonfirmasi oleh …".
  */
 import { Accordion, Alert, Button, Group, Stack, Text, Title } from '@mantine/core';
-import { OUTCOME_MESSAGES } from '@server/event/outcomes.dto';
 import { useState } from 'react';
 import { FiAlertTriangle, FiInbox, FiRefreshCw } from 'react-icons/fi';
 import { Link, useLocation } from 'react-router';
 import { WRAP_ANYWHERE } from '~/components/pm/text-wrap';
 import { EmptyState } from '~/components/ui/EmptyState';
+import { DEFAULT_LOCALE, type Locale, NAMESPACES, useLocale, useT } from '~/i18n';
 import { eventNotesHref, type OutcomesView, type OutcomeView } from '~/lib/events-outcomes-api';
-import { OUTCOMES_COPY as C } from './event-outcomes.copy';
 import { confirmLabel, groupOutcomes } from './event-outcomes.view';
 import { OutcomeCard } from './OutcomeCard';
 import { OutcomeEditModal } from './OutcomeEditModal';
@@ -22,8 +21,14 @@ import { useOutcomesStep } from './useOutcomesStep';
 type Props = { eventId: string; view: OutcomesView; aiEnabled: boolean };
 
 /** Why the big button is not there: the minutes are not sorted yet, or someone else confirms. */
-export function waitingText(view: Pick<OutcomesView, 'can' | 'waitingFor'>): string {
-  if (view.can.reasons.confirm === 'WRONG_STATE') return OUTCOME_MESSAGES.notWaiting;
+export function waitingText(
+  view: Pick<OutcomesView, 'can' | 'waitingFor'>,
+  locale: Locale = DEFAULT_LOCALE,
+): string {
+  const C = NAMESPACES.eventOutcomes[locale].outcomes;
+  if (view.can.reasons.confirm === 'WRONG_STATE') {
+    return NAMESPACES.eventOutcomes[locale].messages.notWaiting;
+  }
   return view.waitingFor ? C.waitingFor(view.waitingFor.name) : C.waitingNobody;
 }
 
@@ -33,6 +38,7 @@ function DiscardedList(props: {
   pendingId: string | null;
   onRestore: (item: OutcomeView) => void;
 }) {
+  const C = useT('eventOutcomes').outcomes;
   return (
     <Stack gap="xs">
       {props.items.map((item) => (
@@ -57,6 +63,9 @@ function DiscardedList(props: {
 }
 
 export function OutcomesStep({ eventId, view, aiEnabled }: Props) {
+  const C = useT('eventOutcomes').outcomes;
+  const M = useT('eventOutcomes').messages;
+  const locale = useLocale();
   // Switching steps replaces the entry and keeps the "came from the detail" state.
   const { state: navState } = useLocation();
   const step = useOutcomesStep(eventId, view);
@@ -107,11 +116,7 @@ export function OutcomesStep({ eventId, view, aiEnabled }: Props) {
         </Alert>
       )}
       {unsorted ? (
-        <EmptyState
-          icon={FiInbox}
-          title={C.notExtracted}
-          description={OUTCOME_MESSAGES.notWaiting}
-        />
+        <EmptyState icon={FiInbox} title={C.notExtracted} description={M.notWaiting} />
       ) : groups.tasks.length === 0 ? (
         <EmptyState icon={FiInbox} title={C.empty} description={C.emptyHint} />
       ) : (
@@ -158,11 +163,11 @@ export function OutcomesStep({ eventId, view, aiEnabled }: Props) {
             disabled={busy && !step.confirming}
             onClick={() => void step.confirm()}
           >
-            {confirmLabel(groups.tasks.length)}
+            {confirmLabel(groups.tasks.length, locale)}
           </Button>
         ) : (
           <Text size="sm" c="dimmed" ta="right" fw={600}>
-            {waitingText(view)}
+            {waitingText(view, locale)}
           </Text>
         )}
       </Group>

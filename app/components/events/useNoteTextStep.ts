@@ -9,6 +9,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useReducer, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router';
 import { notify } from '~/components/ui/notify';
+import { DEFAULT_LOCALE, type Locale, useLocale, useT } from '~/i18n';
 import { type EventDetail, eventKeys } from '~/lib/events-api';
 import { saveEventNote } from '~/lib/events-notes-api';
 import {
@@ -19,16 +20,16 @@ import {
 } from '~/lib/events-outcomes-api';
 import { ApiError, describeApiError } from '~/lib/http';
 import { canEditNote, initialNoteState, isDirty, noteEditorReducer } from './event-notes.state';
-import { OUTCOMES_COPY as C } from './event-outcomes.copy';
-import { nextStep } from './event-outcomes.view';
+import { aiCodeText, nextStep } from './event-outcomes.view';
 import { useReturnToEvent } from './useReturnToEvent';
 
 const AI_CODES: readonly string[] = Object.values(MEETING_AI_CODES);
 
 /** The AI routes write their own actionable sentence, even for 429/502/503; keep it. */
-export function aiErrorMessage(err: unknown): string {
+export function aiErrorMessage(err: unknown, locale: Locale = DEFAULT_LOCALE): string {
   if (err instanceof ApiError && err.hasServerMessage && AI_CODES.includes(err.code)) {
-    return err.message;
+    const seconds = Number(/\d+/.exec(err.message)?.[0] ?? 1);
+    return aiCodeText(err.code, locale, seconds) ?? err.message;
   }
   return describeApiError(err);
 }
@@ -39,6 +40,8 @@ export type TextBusy = 'save' | 'next' | null;
 type Input = { event: EventDetail; outcomes: OutcomesView | null; aiEnabled: boolean };
 
 export function useNoteTextStep({ event, outcomes, aiEnabled }: Input) {
+  const C = useT('eventOutcomes').outcomes;
+  const locale = useLocale();
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const { state: navState } = useLocation();
@@ -56,6 +59,7 @@ export function useNoteTextStep({ event, outcomes, aiEnabled }: Input) {
     dirty,
     empty: state.text.trim() === '',
     editable,
+    locale,
   });
 
   /** Saves unsaved typing as a draft; a 409 opens the editor's conflict box and stops. */
@@ -114,7 +118,7 @@ export function useNoteTextStep({ event, outcomes, aiEnabled }: Input) {
         await queryClient.invalidateQueries({ queryKey: eventKeys.all });
         return;
       }
-      notify.error(C.extractFailed, aiErrorMessage(err));
+      notify.error(C.extractFailed, aiErrorMessage(err, locale));
     }
   };
 

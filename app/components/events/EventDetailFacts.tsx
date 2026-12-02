@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import { FiExternalLink } from 'react-icons/fi';
 import { Link } from 'react-router';
 import { WRAP_ANYWHERE } from '~/components/pm/text-wrap';
+import { useLocale, useT } from '~/i18n';
 import type { EventDetail } from '~/lib/events-api';
 import {
   formatEventDay,
@@ -10,7 +11,6 @@ import {
   locationLabel,
   safeMeetingHref,
 } from '~/lib/events-format';
-import { DETAIL_COPY } from './event-detail.copy';
 
 function Fact({ label, children }: { label: string; children: ReactNode }) {
   return (
@@ -27,15 +27,17 @@ type Props = { event: EventDetail; timeZone: string };
 
 /** When, where, which project and who made the event; everything the guests need before they come. */
 export function EventDetailFacts({ event, timeZone }: Props) {
-  const place = locationLabel(event);
+  const DETAIL_COPY = useT('events').detail;
+  const locale = useLocale();
+  const place = locationLabel(event, locale);
   const link = safeMeetingHref(event.meetingUrl);
   // A link that is not a web address is shown as plain text, never as an href.
   const rawLink = event.meetingUrl?.trim() || null;
   return (
     <Stack gap="md">
       <Fact label={DETAIL_COPY.when}>
-        <Text fw={500}>{formatEventDay(event.startsAt, timeZone)}</Text>
-        <Text size="sm">{formatTimeRange(event, timeZone)}</Text>
+        <Text fw={500}>{formatEventDay(event.startsAt, timeZone, locale)}</Text>
+        <Text size="sm">{formatTimeRange(event, timeZone, locale)}</Text>
       </Fact>
       <Fact label={DETAIL_COPY.place}>
         {/* A detail page: the place and the raw link are what the reader came for, so they

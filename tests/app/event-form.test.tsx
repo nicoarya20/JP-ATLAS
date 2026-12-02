@@ -114,17 +114,23 @@ describe('Event form — stage 2', () => {
     let form: Form | undefined;
     render({ capture: (f) => (form = f) });
     const onToggleMore = mock(() => {});
-    // The view keeps no state, so calling it gives the element tree it would draw.
-    const tree = EventFormView({
-      form: form as Form,
-      projects: [],
-      more: false,
-      onToggleMore,
-      saving: false,
-      serverError: null,
-      cancelTo: '/app/events',
-      onSubmit: () => {},
-    });
+    // The view keeps no state, so calling it (inside a component, it reads the dictionary hook)
+    // gives the element tree it would draw.
+    let tree: ReactNode = null;
+    const Probe = () => {
+      tree = EventFormView({
+        form: form as Form,
+        projects: [],
+        more: false,
+        onToggleMore,
+        saving: false,
+        serverError: null,
+        cancelTo: '/app/events',
+        onSubmit: () => {},
+      });
+      return null;
+    };
+    renderToStaticMarkup(<Probe />);
     const toggle = find(tree, 'data-testid', 'event-more-toggle');
     expect(toggle).not.toBeNull();
     if (!toggle) throw new Error('The toggle button is missing from the form.');

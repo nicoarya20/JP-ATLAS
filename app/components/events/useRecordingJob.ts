@@ -5,6 +5,7 @@
  */
 import { useQueryClient } from '@tanstack/react-query';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { type Locale, NAMESPACES, useLocale } from '~/i18n';
 import {
   fetchNoteRecording,
   type RecordingView,
@@ -13,7 +14,6 @@ import {
   uploadNoteRecording,
 } from '~/lib/events-recordings-api';
 import { ApiError, describeApiError } from '~/lib/http';
-import { RECORDING_COPY as C } from './event-recordings.copy';
 import { POLL_INTERVAL_MS, pollDecision, recordingErrorMessage } from './event-recordings.logic';
 
 export type RecordingJob =
@@ -25,16 +25,18 @@ export type RecordingJob =
 const IDLE: RecordingJob = { kind: 'idle' };
 
 /** Message and retry target for a failed or stalled recording. */
-function failureOf(source: RecordingView, stalled: boolean): RecordingJob {
+function failureOf(source: RecordingView, stalled: boolean, locale: Locale): RecordingJob {
+  const C = NAMESPACES.eventOutcomes[locale].recordings;
   return {
     kind: 'failed',
-    message: stalled ? C.stale : recordingErrorMessage(source.errorCode),
+    message: stalled ? C.stale : recordingErrorMessage(source.errorCode, locale),
     retryId: source.rawAvailable ? source.id : null,
   };
 }
 
 export function useRecordingJob(eventId: string, onDone: (source: RecordingView) => void) {
   const queryClient = useQueryClient();
+  const locale = useLocale();
   const [job, setJob] = useState<RecordingJob>(IDLE);
   const doneRef = useRef(onDone);
   doneRef.current = onDone;
@@ -61,7 +63,7 @@ export function useRecordingJob(eventId: string, onDone: (source: RecordingView)
           setJob(IDLE);
           doneRef.current(source);
         } else {
-          setJob(failureOf(source, decision === 'stale'));
+          setJob(failureOf(source, decision === 'stale', locale));
         }
       } catch {
         // A dropped connection or a slow answer: the next tick tries again; the server keeps working.
@@ -72,13 +74,13 @@ export function useRecordingJob(eventId: string, onDone: (source: RecordingView)
       stopped = true;
       clearInterval(timer);
     };
-  }, [processingId, eventId, refreshList]);
+  }, [processingId, eventId, refreshList, locale]);
 
   const fail = (err: unknown) => {
     const rawGone = err instanceof ApiError && err.code === 'RAW_DELETED';
     setJob({
       kind: 'failed',
-      message: rawGone ? recordingErrorMessage('RAW_DELETED') : describeApiError(err),
+      message: rawGone ? recordingErrorMessage('RAW_DELETED', locale) : describeApiError(err),
       retryId: null,
     });
   };

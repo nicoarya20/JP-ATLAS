@@ -29,6 +29,11 @@ const SAME_IN_BOTH = new Set([
   'common.device.mobile',
   'common.device.tablet',
   'common.device.bot',
+  'events.detail.agenda',
+  'eventForm.form.agenda',
+  'eventOutcomes.outcomes.taskRef',
+  'events.format.online',
+  'eventForm.form.meetingUrlPlaceholder',
 ]);
 
 /** Sample arguments so a function leaf can be rendered and compared. */

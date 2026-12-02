@@ -8,6 +8,7 @@ import { ActionIcon, Alert, Button, Group, SegmentedControl, Stack, Title } from
 import type { IsoDate } from '@server/metrics/dates';
 import { useEffect } from 'react';
 import { FiChevronLeft, FiChevronRight, FiInfo } from 'react-icons/fi';
+import { useT } from '~/i18n';
 import { FIRST_DAY_OF_WEEK } from '~/lib/date-config';
 import { type EventsSeed, uniqueEvents, useEventPages } from '~/lib/events-api';
 import {
@@ -27,13 +28,15 @@ import type { FilterPatch } from '~/lib/use-url-filters';
 import { CalendarDayList } from './CalendarDayList';
 import { CalendarMonth } from './CalendarMonth';
 import { EventLoadError } from './EventLoadError';
-import { CALENDAR_COPY as C } from './events-calendar.copy';
 
 /** The previous window stays readable but visibly out of date while the next one loads. */
 const STALE_OPACITY = 0.6;
 const FIRST_DAY = FIRST_DAY_OF_WEEK as WeekStart;
 
-const SCALE_OPTIONS: { value: EventScale; label: string }[] = [
+const scaleOptions = (C: {
+  month: string;
+  week: string;
+}): { value: EventScale; label: string }[] => [
   { value: 'bulan', label: C.month },
   { value: 'minggu', label: C.week },
 ];
@@ -46,6 +49,7 @@ type Props = {
 };
 
 export function EventCalendar({ filters, seed, clock, onChange }: Props) {
+  const C = useT('events').calendar;
   const scale = filters.skala;
   const anchor: IsoDate = filters.tanggal || clock.today;
   const span = calendarWindow(anchor, scale, FIRST_DAY);
@@ -97,7 +101,7 @@ export function EventCalendar({ filters, seed, clock, onChange }: Props) {
             aria-label={C.scaleLabel}
             value={scale}
             onChange={(v) => onChange(scalePatch(v as EventScale))}
-            data={SCALE_OPTIONS}
+            data={scaleOptions(C)}
           />
         </Group>
       </Group>

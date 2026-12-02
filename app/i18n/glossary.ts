@@ -4,7 +4,9 @@ export type GlossaryEntry = { id: string; en: string; avoidEn: readonly string[]
 export const GLOSSARY = {
   task: { id: 'Tugas', en: 'Task', avoidEn: [] },
   project: { id: 'Proyek', en: 'Project', avoidEn: [] },
-  event: { id: 'Acara', en: 'Event', avoidEn: ['Meeting'] },
+  // A meeting is one kind of event (Rapat), so "Meeting" is allowed for that kind and for meeting notes.
+  event: { id: 'Acara', en: 'Event', avoidEn: [] },
+  meeting: { id: 'Rapat', en: 'Meeting', avoidEn: ['Conference'] },
   inbox: { id: 'Kotak masuk', en: 'Inbox', avoidEn: ['Mailbox', 'Notifications inbox'] },
   home: { id: 'Beranda', en: 'Home', avoidEn: ['Dashboard'] },
   team: { id: 'Tim', en: 'Team', avoidEn: [] },

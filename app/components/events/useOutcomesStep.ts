@@ -7,6 +7,7 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { notify } from '~/components/ui/notify';
+import { useLocale, useT } from '~/i18n';
 import { eventKeys } from '~/lib/events-api';
 import {
   confirmOutcomes,
@@ -18,7 +19,6 @@ import {
   patchOutcome,
 } from '~/lib/events-outcomes-api';
 import { describeApiError } from '~/lib/http';
-import { OUTCOMES_COPY as C } from './event-outcomes.copy';
 import { codeMessage } from './event-outcomes.view';
 import { aiErrorMessage } from './useNoteTextStep';
 import { useReturnToEvent } from './useReturnToEvent';
@@ -27,6 +27,8 @@ import { useReturnToEvent } from './useReturnToEvent';
 export type Refused = { outcomeId: string; message: string };
 
 export function useOutcomesStep(eventId: string, view: OutcomesView) {
+  const C = useT('eventOutcomes').outcomes;
+  const locale = useLocale();
   const queryClient = useQueryClient();
   const { goBack } = useReturnToEvent(eventId);
   const key = outcomeKeys.detail(eventId);
@@ -83,7 +85,7 @@ export function useOutcomesStep(eventId: string, view: OutcomesView) {
       setRefused(null);
       await queryClient.invalidateQueries({ queryKey: key });
     } catch (err) {
-      notify.error(C.extractFailed, aiErrorMessage(err));
+      notify.error(C.extractFailed, aiErrorMessage(err, locale));
       await queryClient.invalidateQueries({ queryKey: key });
     } finally {
       setReextracting(false);
@@ -107,7 +109,10 @@ export function useOutcomesStep(eventId: string, view: OutcomesView) {
         void queryClient.invalidateQueries({ queryKey: key });
         return;
       }
-      setRefused({ outcomeId: res.outcomeId, message: codeMessage(res.reason) ?? res.message });
+      setRefused({
+        outcomeId: res.outcomeId,
+        message: codeMessage(res.reason, locale) ?? res.message,
+      });
       notify.error(C.confirmFailed, res.message || C.confirmFailed);
     } catch (err) {
       notify.error(C.confirmFailed, describeApiError(err));

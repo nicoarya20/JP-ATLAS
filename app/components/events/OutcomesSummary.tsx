@@ -9,12 +9,14 @@ import { FiCheckCircle } from 'react-icons/fi';
 import { Link } from 'react-router';
 import { StatusBadge } from '~/components/pm/StatusBadge';
 import { WRAP_ANYWHERE } from '~/components/pm/text-wrap';
+import { useT } from '~/i18n';
 import type { CreatedTaskRef, OutcomesView } from '~/lib/events-outcomes-api';
-import { OUTCOMES_COPY as C, KIND_COPY } from './event-outcomes.copy';
 import { groupOutcomes, type OutcomeGroups, SUMMARY_KINDS } from './event-outcomes.view';
 
 /** Keputusan, Informasi, Pertanyaan: each kind with items, as a short list; nothing → one line. */
 export function OutcomeDigest({ summary }: { summary: OutcomeGroups['summary'] }) {
+  const C = useT('eventOutcomes').outcomes;
+  const KIND_COPY = useT('eventOutcomes').kind;
   const kinds = SUMMARY_KINDS.filter((k) => summary[k].length > 0);
   if (kinds.length === 0) {
     return (
@@ -44,6 +46,7 @@ export function OutcomeDigest({ summary }: { summary: OutcomeGroups['summary'] }
 }
 
 function CreatedTasks({ tasks, count }: { tasks: CreatedTaskRef[]; count: number }) {
+  const C = useT('eventOutcomes').outcomes;
   if (tasks.length === 0) {
     // A guest from outside the project gets the count only (`createdTasks` is `[]` for them).
     return (
@@ -75,6 +78,7 @@ function CreatedTasks({ tasks, count }: { tasks: CreatedTaskRef[]; count: number
 type SummaryView = Pick<OutcomesView, 'items' | 'createdTasks' | 'createdTaskCount'>;
 
 export function OutcomesSummary({ view }: { view: SummaryView }) {
+  const C = useT('eventOutcomes').outcomes;
   const { summary } = groupOutcomes(view.items);
   return (
     <Paper withBorder p={{ base: 'sm', md: 'md' }}>

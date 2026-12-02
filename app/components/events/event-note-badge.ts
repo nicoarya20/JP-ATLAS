@@ -6,24 +6,28 @@
 import type { EventNoteBadgeState } from '@server/event/events.note-badge';
 import type { EventNoteStatus } from '@server/pm/enums';
 import { FiCheckCircle, FiClock, FiEdit3, FiFileText } from 'react-icons/fi';
+import { DEFAULT_LOCALE, type Locale, NAMESPACES } from '~/i18n';
 import type { PmLabel } from '~/lib/pm-labels';
-import { NOTES_COPY as C } from './event-notes.copy';
 import { taskCountLabel } from './event-outcomes.view';
 
-const BADGES: Record<EventNoteBadgeState, PmLabel> = {
-  none: { label: C.badgeNone, icon: FiFileText, color: 'gray' },
-  draft: { label: C.badgeDraft, icon: FiEdit3, color: 'warn' },
-  waiting_confirm: { label: C.badgeWaiting, icon: FiClock, color: 'warn' },
-  confirmed: { label: C.badgeConfirmed, icon: FiCheckCircle, color: 'ok' },
+const badges = (locale: Locale): Record<EventNoteBadgeState, PmLabel> => {
+  const C = NAMESPACES.events[locale].notes;
+  return {
+    none: { label: C.badgeNone, icon: FiFileText, color: 'gray' },
+    draft: { label: C.badgeDraft, icon: FiEdit3, color: 'warn' },
+    waiting_confirm: { label: C.badgeWaiting, icon: FiClock, color: 'warn' },
+    confirmed: { label: C.badgeConfirmed, icon: FiCheckCircle, color: 'ok' },
+  };
 };
 
-/** Icon, words and colour of the badge; `prefix` goes in front ("Notulensi · …"). */
 export function noteBadgeSpec(
   status: EventNoteStatus | null,
   tasks: number,
   prefix?: string,
+  locale: Locale = DEFAULT_LOCALE,
 ): PmLabel {
-  const base = BADGES[status ?? 'none'];
-  const words = status === 'confirmed' ? `${base.label} ${taskCountLabel(tasks)}` : base.label;
+  const base = badges(locale)[status ?? 'none'];
+  const words =
+    status === 'confirmed' ? `${base.label} ${taskCountLabel(tasks, locale)}` : base.label;
   return { ...base, label: prefix ? `${prefix} · ${words}` : words };
 }

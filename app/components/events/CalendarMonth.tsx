@@ -7,10 +7,10 @@
 import { Anchor, Box, Group, SimpleGrid, Stack, Text, UnstyledButton } from '@mantine/core';
 import type { IsoDate } from '@server/metrics/dates';
 import { Link } from 'react-router';
+import { useLocale, useT } from '~/i18n';
 import { type EventListItem, eventHref } from '~/lib/events-api';
 import { dayName, inMonthOf, type WeekStart, weekdayHeads } from '~/lib/events-calendar';
 import { formatEventTime } from '~/lib/events-format';
-import { CALENDAR_COPY as C } from './events-calendar.copy';
 
 /** Chips a desktop day cell lists before "N lagi"; dots a phone cell draws at most. */
 export const DAY_CHIPS_MAX = 3;
@@ -37,6 +37,7 @@ function Dots({ events }: { events: readonly EventListItem[] }) {
 }
 
 function Chip({ event, timeZone }: { event: EventListItem; timeZone: string }) {
+  const locale = useLocale();
   return (
     <Anchor
       component={Link}
@@ -46,12 +47,13 @@ function Chip({ event, timeZone }: { event: EventListItem; timeZone: string }) {
       display="block"
       td={event.canceledAt ? 'line-through' : undefined}
     >
-      {formatEventTime(event.startsAt, timeZone)} {event.title}
+      {formatEventTime(event.startsAt, timeZone, locale)} {event.title}
     </Anchor>
   );
 }
 
 function DayCell(p: { day: IsoDate; events: EventListItem[]; props: Props }) {
+  const C = useT('events').calendar;
   const { day, events, props } = p;
   const isToday = day === props.today;
   const isSelected = day === props.selected;

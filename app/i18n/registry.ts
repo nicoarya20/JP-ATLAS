@@ -7,6 +7,12 @@ import { commonEn } from './common.en';
 import { commonId } from './common.id';
 import { errorsEn } from './errors.en';
 import { errorsId } from './errors.id';
+import { eventFormEn } from './eventForm.en';
+import { eventFormId } from './eventForm.id';
+import { eventOutcomesEn } from './eventOutcomes.en';
+import { eventOutcomesId } from './eventOutcomes.id';
+import { eventsEn } from './events.en';
+import { eventsId } from './events.id';
 import { leaveEn } from './leave.en';
 import { leaveId } from './leave.id';
 import { shellEn } from './shell.en';
@@ -20,6 +26,9 @@ export const NAMESPACES = {
   errors: { id: errorsId, en: errorsEn },
   common: { id: commonId, en: commonEn },
   assistant: { id: assistantId, en: assistantEn },
+  events: { id: eventsId, en: eventsEn },
+  eventOutcomes: { id: eventOutcomesId, en: eventOutcomesEn },
+  eventForm: { id: eventFormId, en: eventFormEn },
 } as const satisfies Record<string, Record<Locale, unknown>>;
 
 export type NamespaceName = keyof typeof NAMESPACES;

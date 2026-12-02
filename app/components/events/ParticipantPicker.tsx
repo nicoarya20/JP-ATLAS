@@ -2,8 +2,8 @@ import { Loader, MultiSelect, Stack, Text } from '@mantine/core';
 import { useDebouncedValue } from '@mantine/hooks';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
+import { useT } from '~/i18n';
 import { mergeSuggestions } from '~/lib/event-form';
-import { EVENT_FORM_COPY as COPY } from '~/lib/event-form.copy';
 import { eventKeys, fetchGuestCandidates, type GuestCandidate } from '~/lib/events-api';
 
 /** Wait for a pause in typing before asking the server, so one name is one request. */
@@ -20,6 +20,7 @@ type Props = {
 
 /** Guests by name: search colleagues, pick several; the creator is a guest without being picked. */
 export function ParticipantPicker({ value, onChange, projectId, error, wrapperProps }: Props) {
+  const COPY = useT('eventForm').form;
   const [search, setSearch] = useState('');
   const [q] = useDebouncedValue(search.trim(), SEARCH_DEBOUNCE_MS);
   const everyone = useQuery({

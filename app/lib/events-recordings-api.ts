@@ -4,6 +4,7 @@
  * the single recording. The upload goes through XMLHttpRequest because `fetch` reports no progress.
  */
 import type { RecordingView } from '@server/event/note-recordings.dto';
+import { getActiveLocale, NAMESPACES } from '~/i18n';
 import { type ApiError, apiRequest, parseApiError, redirectToSession } from './http';
 
 export type { RecordingView };
@@ -13,11 +14,8 @@ export const recordingKeys = {
 };
 
 export const RECORDING_ACCEPT = 'audio/*,.mp3,.m4a,.wav,.webm,.ogg,.flac';
-const NETWORK_MESSAGE = 'Tidak bisa terhubung ke server. Periksa koneksi internet, lalu coba lagi.';
-const TIMEOUT_MESSAGE =
-  'Unggahan terlalu lama dan dihentikan. Coba lagi dengan koneksi yang lebih stabil.';
-const ABORT_MESSAGE = 'Unggahan dibatalkan. Pilih rekaman lagi untuk mengulang.';
-const BAD_RESPONSE_MESSAGE = 'Jawaban server tidak terbaca. Coba lagi sebentar lagi.';
+/** Upload failures surface in the tab's language; they are raised from XHR callbacks, never during render. */
+const failure = () => NAMESPACES.eventOutcomes[getActiveLocale()].transport;
 
 const base = (eventId: string) => `/api/app/events/${encodeURIComponent(eventId)}/note/recordings`;
 const one = (eventId: string, id: string) => `${base(eventId)}/${encodeURIComponent(id)}`;
@@ -44,15 +42,15 @@ export function uploadNoteRecording(
     xhr.upload.onprogress = (e) => {
       if (e.lengthComputable) onProgress(Math.round((e.loaded / e.total) * 100));
     };
-    xhr.onerror = () => reject(new Error(NETWORK_MESSAGE));
-    xhr.ontimeout = () => reject(new Error(TIMEOUT_MESSAGE));
-    xhr.onabort = () => reject(new Error(ABORT_MESSAGE));
+    xhr.onerror = () => reject(new Error(failure().network));
+    xhr.ontimeout = () => reject(new Error(failure().timeout));
+    xhr.onabort = () => reject(new Error(failure().abort));
     xhr.onload = async () => {
       if (xhr.status >= 200 && xhr.status < 300) {
         try {
           resolve((JSON.parse(xhr.responseText) as { source: RecordingView }).source);
         } catch {
-          reject(new Error(BAD_RESPONSE_MESSAGE));
+          reject(new Error(failure().badResponse));
         }
         return;
       }
@@ -61,7 +59,7 @@ export function uploadNoteRecording(
         if (err.status === 401) redirectToSession();
         reject(err);
       } catch {
-        reject(new Error(BAD_RESPONSE_MESSAGE));
+        reject(new Error(failure().badResponse));
       }
     };
     const form = new FormData();

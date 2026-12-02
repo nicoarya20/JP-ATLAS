@@ -7,12 +7,9 @@ import type { UseFormReturnType } from '@mantine/form';
 import { EVENT_AGENDA_MAX, EVENT_MEETING_URL_MAX } from '@server/event/events.dto';
 import { EVENT_KINDS } from '@server/pm/enums';
 import { reminderOptions } from '@server/settings-notification-defaults.choices';
+import { useT } from '~/i18n';
 import type { EventFormValues, ProjectOption } from '~/lib/event-form';
-import { EVENT_FORM_COPY as COPY } from '~/lib/event-form.copy';
-import { EVENT_KIND_LABELS } from '~/lib/events-format';
 import { type EventFormLocked, LockedProject } from './EventFormLocked';
-
-const KIND_OPTIONS = EVENT_KINDS.map((k) => ({ value: k, label: EVENT_KIND_LABELS[k] }));
 
 type Props = {
   form: UseFormReturnType<EventFormValues>;
@@ -23,6 +20,9 @@ type Props = {
 };
 
 export function EventFormDetails({ form, projects, locked }: Props) {
+  const COPY = useT('eventForm').form;
+  const kinds = useT('events').format.kinds;
+  const KIND_OPTIONS = EVENT_KINDS.map((k) => ({ value: k, label: kinds[k] }));
   const noProjects = projects.length === 0;
   // From the starting values, not the live ones: the team default (new event) or the saved offsets
   // (edit) each get a box, and unticking one never makes its box disappear.

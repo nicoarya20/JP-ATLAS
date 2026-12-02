@@ -6,6 +6,7 @@ import { EVENT_KINDS, type EventKind } from '@server/pm/enums';
 import { useEffect, useState } from 'react';
 import { FiCalendar, FiList, FiSearch } from 'react-icons/fi';
 import { type ViewOption, ViewToggle } from '~/components/ui/ViewToggle';
+import { useT } from '~/i18n';
 import {
   EVENT_FILTER_PARAMS,
   type EventTimeSlug,
@@ -14,26 +15,12 @@ import {
   timePatch,
   viewPatch,
 } from '~/lib/events-filters';
-import { EVENT_KIND_LABELS } from '~/lib/events-format';
 import type { FilterPatch } from '~/lib/use-url-filters';
-import { EVENTS_COPY } from './events.copy';
-import { CALENDAR_COPY } from './events-calendar.copy';
 
 /** Typing pauses this long before the URL (and the query) changes. */
 const SEARCH_DEBOUNCE_MS = 350;
 
 export type EventOption = { value: string; label: string };
-
-const KIND_OPTIONS = EVENT_KINDS.map((k) => ({ value: k, label: EVENT_KIND_LABELS[k] }));
-const TAB_OPTIONS: { value: EventTimeSlug; label: string }[] = [
-  { value: 'akan-datang', label: EVENTS_COPY.upcoming },
-  { value: 'lewat', label: EVENTS_COPY.past },
-];
-
-const VIEW_OPTIONS: ViewOption<EventView>[] = [
-  { value: 'daftar', label: CALENDAR_COPY.list, icon: FiList },
-  { value: 'kalender', label: CALENDAR_COPY.calendar, icon: FiCalendar },
-];
 
 type Props = {
   filters: Filters;
@@ -42,6 +29,18 @@ type Props = {
 };
 
 export function EventFilters({ filters, projects, onChange }: Props) {
+  const t = useT('events');
+  const EVENTS_COPY = t.list;
+  const CALENDAR_COPY = t.calendar;
+  const KIND_OPTIONS = EVENT_KINDS.map((k) => ({ value: k, label: t.format.kinds[k] }));
+  const TAB_OPTIONS: { value: EventTimeSlug; label: string }[] = [
+    { value: 'akan-datang', label: EVENTS_COPY.upcoming },
+    { value: 'lewat', label: EVENTS_COPY.past },
+  ];
+  const VIEW_OPTIONS: ViewOption<EventView>[] = [
+    { value: 'daftar', label: CALENDAR_COPY.list, icon: FiList },
+    { value: 'kalender', label: CALENDAR_COPY.calendar, icon: FiCalendar },
+  ];
   const P = EVENT_FILTER_PARAMS;
   const [search, setSearch] = useState(filters.q);
   const commitSearch = useDebouncedCallback(

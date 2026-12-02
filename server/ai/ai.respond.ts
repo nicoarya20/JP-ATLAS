@@ -3,8 +3,10 @@
  * routes answer with, in the style of `app-tasks.draft.ts`. Pure: no logging here; the services
  * already log provider failures through `logProviderFailure`.
  */
+
+import { DEFAULT_LOCALE, type Locale } from '../locale';
 import type { AiQuotaError } from './ai.quota';
-import { MEETING_AI_CODES, MEETING_AI_MESSAGES, type MeetingAiCode } from './meeting.limits';
+import { MEETING_AI_CODES, type MeetingAiCode, meetingAiMessages } from './meeting.limits';
 
 const HTTP_BAD_REQUEST = 400;
 const HTTP_FORBIDDEN = 403;
@@ -25,47 +27,55 @@ export type AiErrorResponse = {
   headers?: Record<string, string>;
 };
 
-const TABLE: Record<MeetingAiFailure, { http: number; code: MeetingAiCode; error: string }> = {
+const table = (
+  M: ReturnType<typeof meetingAiMessages>,
+): Record<MeetingAiFailure, { http: number; code: MeetingAiCode; error: string }> => ({
   disabled: {
     http: HTTP_UNAVAILABLE,
     code: MEETING_AI_CODES.disabled,
-    error: MEETING_AI_MESSAGES.disabled,
+    error: M.disabled,
   },
   unavailable: {
     http: HTTP_BAD_GATEWAY,
     code: MEETING_AI_CODES.unavailable,
-    error: MEETING_AI_MESSAGES.unavailable,
+    error: M.unavailable,
   },
   unreadable: {
     http: HTTP_UNPROCESSABLE,
     code: MEETING_AI_CODES.unreadable,
-    error: MEETING_AI_MESSAGES.unreadable,
+    error: M.unreadable,
   },
   empty: {
     http: HTTP_BAD_REQUEST,
     code: MEETING_AI_CODES.textEmpty,
-    error: MEETING_AI_MESSAGES.textEmpty,
+    error: M.textEmpty,
   },
   too_long: {
     http: HTTP_BAD_REQUEST,
     code: MEETING_AI_CODES.textTooLong,
-    error: MEETING_AI_MESSAGES.textTooLong,
+    error: M.textTooLong,
   },
-};
+});
 
 /** The HTTP answer for a failed meeting AI call. */
-export function aiFailureResponse(reason: MeetingAiFailure): AiErrorResponse {
-  const { http, code, error } = TABLE[reason];
+export function aiFailureResponse(
+  reason: MeetingAiFailure,
+  locale: Locale = DEFAULT_LOCALE,
+): AiErrorResponse {
+  const { http, code, error } = table(meetingAiMessages(locale))[reason];
   return { http, body: { error, code } };
 }
 
 /** The 429 answer, with `Retry-After`, for a caller over the meeting AI limit. */
-export function aiRateLimitedResponse(retryAfterSeconds: number): AiErrorResponse {
+export function aiRateLimitedResponse(
+  retryAfterSeconds: number,
+  locale: Locale = DEFAULT_LOCALE,
+): AiErrorResponse {
   const seconds = Math.max(1, Math.ceil(retryAfterSeconds));
   return {
     http: HTTP_RATE_LIMITED,
     body: {
-      error: MEETING_AI_MESSAGES.rateLimited(seconds),
+      error: meetingAiMessages(locale).rateLimited(seconds),
       code: MEETING_AI_CODES.rateLimited,
       retryAfterSeconds: seconds,
     },

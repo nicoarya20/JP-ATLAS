@@ -7,6 +7,7 @@ import type { IsoDate } from '@server/metrics/dates';
 import { toPrincipal } from '@server/project/membership.query';
 import { listProjects } from '@server/project/project.query';
 import { EventsView } from '~/components/events/EventsView';
+import { metaMessages } from '~/i18n';
 import { FIRST_DAY_OF_WEEK } from '~/lib/date-config';
 import type { EventPage, EventsSeed } from '~/lib/events-api';
 import { calendarWindow, toCalendarQuery, type WeekStart } from '~/lib/events-calendar';
@@ -17,8 +18,8 @@ import type { Route } from './+types/events';
 /** Projects offered by the Proyek filter, by name; more than this is rare in a family team. */
 const PROJECT_OPTION_LIMIT = 100;
 
-export function meta() {
-  return [{ title: 'Acara — Simple PM' }];
+export function meta({ matches }: Route.MetaArgs) {
+  return [{ title: `${metaMessages('events', matches).meta.list} — Simple PM` }];
 }
 
 /**

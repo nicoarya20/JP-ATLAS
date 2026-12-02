@@ -3,7 +3,10 @@
  * minutes → outcomes; 05-events #8 #9 #18). Pure: no env reads, so the UI can import the limits and
  * the messages. Provider settings (key, model) still come from `ai.config.ts` at call time.
  */
+import { eventOutcomesId } from '../../app/i18n/eventOutcomes.id';
+import { NAMESPACES } from '../../app/i18n/registry';
 import { EVENT_NOTE_BODY_MAX } from '../event/events.dto';
+import { DEFAULT_LOCALE, type Locale } from '../locale';
 
 /** A photo and a full set of minutes take longer than a short story; still under the 60 s ceiling. */
 export const MEETING_AI_TIMEOUT_MS = 45_000;
@@ -44,14 +47,20 @@ export const MEETING_AI_CODES = {
 } as const;
 export type MeetingAiCode = (typeof MEETING_AI_CODES)[keyof typeof MEETING_AI_CODES];
 
-/** Messages the screens show as is; each one says what the user can do instead. */
+/** Messages the screens show as is; each one says what the user can do instead. Source: the `eventOutcomes.ai` dictionary. */
 export const MEETING_AI_MESSAGES = {
-  disabled: 'Fitur AI belum aktif. Notulensi ketik tetap bisa disimpan.',
-  unavailable: 'AI sedang tidak bisa dipakai. Coba lagi sebentar lagi, atau ketik notulensinya.',
-  unreadable: 'Tulisan di foto tidak terbaca. Coba foto lebih dekat dan terang, atau ketik saja.',
-  rateLimited: (seconds: number) => `Terlalu sering memakai AI. Coba lagi dalam ${seconds} detik.`,
-  textEmpty: 'Tulis atau tambahkan notulensi dulu, baru bisa dipilah.',
-  textTooLong: `Notulensi paling panjang ${MEETING_NOTE_TEXT_MAX.toLocaleString('id-ID')} karakter untuk dipilah.`,
+  disabled: eventOutcomesId.ai.disabled,
+  unavailable: eventOutcomesId.ai.unavailable,
+  unreadable: eventOutcomesId.ai.unreadable,
+  rateLimited: eventOutcomesId.ai.rateLimited,
+  textEmpty: eventOutcomesId.ai.textEmpty,
+  textTooLong: eventOutcomesId.ai.textTooLong(MEETING_NOTE_TEXT_MAX),
   /** Shown while a photo is read or the minutes are sorted. */
-  waitHint: 'Ini bisa sampai 1 menit.',
+  waitHint: eventOutcomesId.ai.waitHint,
 } as const;
+
+/** The same messages in `locale`, for routes that answer a request with a known language. */
+export function meetingAiMessages(locale: Locale = DEFAULT_LOCALE) {
+  const t = NAMESPACES.eventOutcomes[locale].ai;
+  return { ...t, textTooLong: t.textTooLong(MEETING_NOTE_TEXT_MAX) };
+}

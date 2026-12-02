@@ -4,16 +4,20 @@
  * own because `event-form.ts` (the create side plus the shared checks) is already at its size
  * budget; the checks, the values type and the error mapping are imported from there.
  */
+
+import { getActiveLocale, NAMESPACES } from '~/i18n';
 import {
   type EventFormValues,
   type SaveResult,
   toCreateEventBody,
   validateEvent,
 } from './event-form';
-import { EVENT_FORM_COPY as C } from './event-form.copy';
 import { describeEventSaveError } from './event-form-errors';
 import { type EventDetail, type UpdateEventBody, updateEvent } from './events-api';
 import { zonedParts } from './events-time';
+
+/** Form copy in the tab's language; these helpers run in submit handlers, never during render. */
+const copy = () => NAMESPACES.eventForm[getActiveLocale()].form;
 
 /** An existing event as the form holds it: its date and clock times read in the team zone. */
 export function editEventValues(event: EventDetail, timeZone: string): EventFormValues {
@@ -72,7 +76,8 @@ export async function saveEventChanges(
 ): Promise<SaveResult> {
   const fields = validateEvent(v, timeZone);
   const body = toUpdateEventBody(v, timeZone);
-  if (Object.keys(fields).length > 0 || !body) return { ok: false, message: C.checkFields, fields };
+  if (Object.keys(fields).length > 0 || !body)
+    return { ok: false, message: copy().checkFields, fields };
   try {
     return { ok: true, id: (await update(id, body)).id };
   } catch (err) {

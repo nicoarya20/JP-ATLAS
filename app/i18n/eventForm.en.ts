@@ -1,0 +1,83 @@
+/** English copy of the create/edit event form; must mirror eventForm.id.ts key for key. */
+import type { eventFormId } from './eventForm.id';
+import type { Messages } from './types';
+
+export const eventFormEn = {
+  form: {
+    pageTitle: 'New event',
+    pageDescription: 'Add a title, time, location and participants. Other details can come later.',
+    back: 'Back to Events',
+    title: 'Event title',
+    titlePlaceholder: 'Example: Weekly team meeting',
+    titleRequired: 'Enter an event title.',
+    titleTooLong: (max: number) => `The title is too long. Maximum ${max} characters.`,
+    date: 'Date',
+    datePlaceholder: 'Choose a date',
+    dateRequired: 'Choose the event date.',
+    startTime: 'Start time',
+    endTime: 'End time',
+    startRequired: 'Enter a start time.',
+    endRequired: 'Enter an end time.',
+    endBeforeStart: 'The end time must be after the start time.',
+    endBeforeStartLater: 'The end time must be after the start time.',
+    endDate: 'End date',
+    endDateHint: 'Change this if the event ends after midnight, for example the next day.',
+    endDateBeforeStart: "The end date can't be before the start date.",
+    badTime: "The date or time isn't valid. Check what you entered.",
+    location: 'Location',
+    locationPlaceholder: 'Example: 3rd floor meeting room',
+    locationHint: "Leave blank if there isn't one yet or the event is online.",
+    locationTooLong: (max: number) => `The location is too long. Maximum ${max} characters.`,
+    participants: 'Participants',
+    participantsHint:
+      "You're added automatically. Only people in the same project can be searched.",
+    participantsPlaceholder: 'Search by name',
+    participantsNone: 'No one with that name. Try another name.',
+    participantsLoadFailed: "Couldn't load the people list. Close this picker and open it again.",
+    participantsTooMany: (max: number) => `Too many participants. Maximum ${max} people.`,
+    autoDefaults: 'Set automatically: type Meeting, with reminders 1 day and 30 minutes before.',
+    showMore: 'Add details',
+    hideMore: 'Hide details',
+    kind: 'Event type',
+    project: 'Project',
+    projectPlaceholder: 'No project',
+    projectHint: 'Only projects where you are a manager or member.',
+    projectNone: "You aren't a manager or member of any project yet, so this event has no project.",
+    agenda: 'Agenda',
+    agendaPlaceholder: 'What will be discussed',
+    agendaTooLong: (max: number) => `The agenda is too long. Maximum ${max} characters.`,
+    meetingUrl: 'Online meeting link',
+    meetingUrlPlaceholder: 'https://',
+    meetingUrlHint: 'Paste a Google Meet, Zoom or similar link.',
+    meetingUrlBad: 'The link must start with https:// or http://.',
+    meetingUrlTooLong: (max: number) => `The link is too long. Maximum ${max} characters.`,
+    reminders: 'Reminders',
+    remindersHint: 'Sent to participants as in-app notifications.',
+    reminderLabel: (minutes: number) => {
+      const unit = (n: number, one: string) => `${n} ${one}${n === 1 ? '' : 's'} before`;
+      if (minutes % 1440 === 0) return unit(minutes / 1440, 'day');
+      if (minutes % 60 === 0) return unit(minutes / 60, 'hour');
+      return unit(minutes, 'minute');
+    },
+    save: 'Save event',
+    cancel: 'Cancel',
+    saved: (title: string) => `Event "${title}" saved.`,
+    editTitle: 'Edit event',
+    editDescription: "Change this event's title, time, location and details.",
+    backToEvent: 'Back to event details',
+    saveEdit: 'Save changes',
+    savedEdit: (title: string) => `Changes to event "${title}" saved.`,
+    editForbidden: "You can't edit this event.",
+    projectLocked: "An event can't be moved to another project.",
+    participantsLocked: 'Manage the participant list from the event details page.',
+    participantsEmpty: 'No participants yet.',
+    saveFailed: "The event hasn't been saved.",
+    notMember:
+      "You're not a member of this project yet, so you can't create events there. Choose another project or clear the project.",
+    projectInTrash: 'This project is in Trash. Restore the project first, or choose another one.',
+    projectMissing:
+      "The project doesn't exist or you don't have access. Choose another project or clear the project.",
+    fieldInvalid: "This field isn't valid. Check it again.",
+    checkFields: 'Some fields are not valid. Check the marked fields, then save again.',
+  },
+} satisfies Messages<typeof eventFormId>;

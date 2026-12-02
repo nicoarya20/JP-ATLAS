@@ -4,19 +4,22 @@
  * Re-encoding through a canvas drops every EXIF field, GPS position included, so the photo that
  * leaves the device carries pixels only. Browser-only; the size math is pure and tested alone.
  */
+import { getActiveLocale, NAMESPACES } from '~/i18n';
 
 /** Longest side sent to the reader: larger photos cost more and read no better. */
 export const PHOTO_MAX_SIDE = 1568;
 export const PHOTO_JPEG_QUALITY = 0.85;
 export const PREPARED_PHOTO_TYPE = 'image/jpeg';
 export const PREPARED_PHOTO_NAME = 'catatan-rapat.jpg';
-export const IMAGE_PREPARE_MESSAGE =
-  'Format foto belum didukung. Simpan sebagai JPG lalu coba lagi.';
+export const IMAGE_PREPARE_MESSAGE = NAMESPACES.eventOutcomes.id.transport.imageUnsupported;
 
 /** A photo the browser could not decode or encode; its message is meant for the user. */
 export class ImagePrepareError extends Error {
   constructor(cause?: unknown) {
-    super(IMAGE_PREPARE_MESSAGE, cause === undefined ? undefined : { cause });
+    super(
+      NAMESPACES.eventOutcomes[getActiveLocale()].transport.imageUnsupported,
+      cause === undefined ? undefined : { cause },
+    );
     this.name = 'ImagePrepareError';
   }
 }
