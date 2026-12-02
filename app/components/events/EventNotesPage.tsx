@@ -3,7 +3,7 @@
  * `?langkah=teks` is ⑤b (check the text), `?langkah=tugas` is ⑥ (tasks from the meeting). Voice
  * minutes do not exist yet, so there are two steps. Confirmed outcomes show ⑦ instead of a step.
  */
-import { Alert, Box, Button, Stack, Text, Title } from '@mantine/core';
+import { Alert, Box, Button, Group, Stack, Text, Title } from '@mantine/core';
 import { FiArrowLeft, FiCheckCircle } from 'react-icons/fi';
 import { Link } from 'react-router';
 import { WRAP_ANYWHERE } from '~/components/pm/text-wrap';
@@ -13,6 +13,7 @@ import { type EventDetail, eventHref } from '~/lib/events-api';
 import type { NoteStep, OutcomesView } from '~/lib/events-outcomes-api';
 import type { NoteSourceView } from '~/lib/events-photos-api';
 import type { RecordingView } from '~/lib/events-recordings-api';
+import { MinutesExportButton } from './MinutesExportButton';
 import { NoteTextStep } from './NoteTextStep';
 import { OutcomesStep } from './OutcomesStep';
 import { OutcomesSummary } from './OutcomesSummary';
@@ -72,12 +73,18 @@ export function EventNotesPage(props: Props) {
           {C.back}
         </Button>
       </Box>
-      <Stack gap={4}>
-        <Title order={1}>{C.pageTitle}</Title>
-        <Text c="dimmed" style={WRAP_ANYWHERE}>
-          {event.title}
-        </Text>
-      </Stack>
+      <Group justify="space-between" align="flex-start" wrap="wrap" gap="sm">
+        <Stack gap={4} miw={0} style={{ flex: 1 }}>
+          <Title order={1}>{C.pageTitle}</Title>
+          <Text c="dimmed" style={WRAP_ANYWHERE}>
+            {event.title}
+          </Text>
+        </Stack>
+        <MinutesExportButton
+          eventId={event.id}
+          confirmed={props.outcomes?.note.status === 'confirmed'}
+        />
+      </Group>
       <Body {...props} />
     </PageContainer>
   );

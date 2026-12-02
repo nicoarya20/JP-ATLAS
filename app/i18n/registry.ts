@@ -13,6 +13,8 @@ import { errorsEn } from './errors.en';
 import { errorsId } from './errors.id';
 import { eventFormEn } from './eventForm.en';
 import { eventFormId } from './eventForm.id';
+import { eventMinutesEn } from './eventMinutes.en';
+import { eventMinutesId } from './eventMinutes.id';
 import { eventOutcomesEn } from './eventOutcomes.en';
 import { eventOutcomesId } from './eventOutcomes.id';
 import { eventRecordingLiveEn } from './eventRecordingLive.en';
@@ -78,6 +80,7 @@ export const NAMESPACES = {
   eventOutcomes: { id: eventOutcomesId, en: eventOutcomesEn },
   eventRecordingLive: { id: eventRecordingLiveId, en: eventRecordingLiveEn },
   eventForm: { id: eventFormId, en: eventFormEn },
+  eventMinutes: { id: eventMinutesId, en: eventMinutesEn },
   team: { id: teamId, en: teamEn },
   trash: { id: trashId, en: trashEn },
   security: { id: securityId, en: securityEn },

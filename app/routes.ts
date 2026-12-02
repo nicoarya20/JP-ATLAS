@@ -9,6 +9,8 @@ export default [
   route('banned', 'routes/banned.tsx'),
   // Signed-in accounts awaiting approval or rejected land here (see server/guard.ts).
   route('waiting', 'routes/waiting.tsx'),
+  // Print page of the meeting minutes: guards itself, rendered without the app shell.
+  route('app/events/:id/minutes/print', 'routes/print/event-minutes.tsx'),
   // Strict per-role areas. Each layout guards its role; children inherit it.
   // Product area (any signed-in role). New product pages go here, not under /dev or /dashboard.
   layout('routes/app/layout.tsx', [
