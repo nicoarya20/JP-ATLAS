@@ -34,6 +34,9 @@ const SAME_IN_BOTH = new Set([
   'eventOutcomes.outcomes.taskRef',
   'events.format.online',
   'team.profile.email',
+  'security.history.methods.email',
+  'security.history.methods.google',
+  'security.history.methods.social',
   'eventForm.form.meetingUrlPlaceholder',
 ]);
 

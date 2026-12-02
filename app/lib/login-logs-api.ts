@@ -1,4 +1,5 @@
 /** Typed fetch client for /api/analytics/login-logs used by /dev/login-logs. */
+import { DEFAULT_LOCALE, type Locale, NAMESPACES } from '~/i18n';
 import type { Breakdown } from './visits-api';
 
 export type LoginRow = {
@@ -112,21 +113,22 @@ export const deleteLogins = (ids: string[]) =>
   });
 export const exportLoginsUrl = (f: LoginFilters) => `${BASE}/export?${buildLoginQuery(f)}`;
 
-const METHOD_META: Record<string, { label: string; color: string }> = {
-  email: { label: 'Email', color: 'blue' },
-  google: { label: 'Google', color: 'red' },
-  social: { label: 'Social', color: 'grape' },
-  impersonation: { label: 'Impersonasi', color: 'orange' },
-  switch: { label: 'Ganti akun', color: 'gray' },
+const METHOD_COLORS: Record<string, string> = {
+  email: 'blue',
+  google: 'red',
+  social: 'grape',
+  impersonation: 'orange',
+  switch: 'gray',
 };
 
 /** Display label + badge color for a login method (unknown providers fall back to their id). */
-export function methodMeta(method: string | null | undefined): { label: string; color: string } {
-  if (!method) return { label: 'Tidak diketahui', color: 'gray' };
-  return (
-    METHOD_META[method] ?? {
-      label: method.charAt(0).toUpperCase() + method.slice(1),
-      color: 'indigo',
-    }
-  );
+export function methodMeta(
+  method: string | null | undefined,
+  locale: Locale = DEFAULT_LOCALE,
+): { label: string; color: string } {
+  const labels = NAMESPACES.security[locale].history.methods;
+  if (!method) return { label: labels.unknown, color: 'gray' };
+  const color = METHOD_COLORS[method];
+  if (color) return { label: labels[method as keyof typeof labels], color };
+  return { label: method.charAt(0).toUpperCase() + method.slice(1), color: 'indigo' };
 }

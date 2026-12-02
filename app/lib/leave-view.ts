@@ -13,4 +13,6 @@ import { DEFAULT_LOCALE, type Locale, plural } from '~/i18n';
 export { formatLeaveDay, formatLeaveRange } from '@server/leave/leave.format';
 
 export const leaveDaysLabel = (days: number, locale: Locale = DEFAULT_LOCALE) =>
-  locale === 'id' ? `${days} hari` : `${days} ${plural(locale, days, { one: 'day', other: 'days' })}`;
+  locale === 'id'
+    ? `${days} hari`
+    : `${days} ${plural(locale, days, { one: 'day', other: 'days' })}`;

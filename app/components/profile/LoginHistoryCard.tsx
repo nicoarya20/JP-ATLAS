@@ -1,4 +1,5 @@
 import { Box, Group, Stack, Text, Tooltip } from '@mantine/core';
+import { localeTag, useLocale, useT } from '~/i18n';
 import type { LoginRow } from '~/lib/login-logs-api';
 import { methodMeta } from '~/lib/login-logs-api';
 import { useTimeFormat } from '~/lib/time-format';
@@ -7,19 +8,17 @@ import { MethodBadge } from '../login-logs/LoginCells';
 import { TruncatedText } from '../logs/TruncatedText';
 import { SettingsCard } from '../settings/SettingsParts';
 
-const nf = new Intl.NumberFormat('id-ID');
-
 /** The user's own recent sign-ins so they can spot anything unfamiliar. */
 export function LoginHistoryCard({ rows, total }: { rows: LoginRow[]; total: number }) {
+  const t = useT('security').history;
+  const locale = useLocale();
+  const nf = new Intl.NumberFormat(localeTag(locale));
   const { dateTime: formatDateTime, relative: formatRelative } = useTimeFormat();
   return (
-    <SettingsCard
-      title="Riwayat masuk"
-      description={`${nf.format(total)} kali masuk tercatat. Laporkan ke admin bila ada yang tidak Anda kenali.`}
-    >
+    <SettingsCard title={t.title} description={t.description(nf.format(total))}>
       {rows.length === 0 ? (
         <Text size="sm" c="dimmed">
-          Belum ada riwayat.
+          {t.empty}
         </Text>
       ) : (
         <Stack gap="sm">
@@ -36,7 +35,7 @@ export function LoginHistoryCard({ rows, total }: { rows: LoginRow[]; total: num
                 </TruncatedText>
               </Stack>
               {/* A Tooltip needs one element that forwards a ref; Badge does not, so Box carries it. */}
-              <Tooltip label={`Metode: ${methodMeta(l.method).label}`} withArrow>
+              <Tooltip label={t.method(methodMeta(l.method, locale).label)} withArrow>
                 <Box>
                   <MethodBadge method={l.method} size="xs" />
                 </Box>

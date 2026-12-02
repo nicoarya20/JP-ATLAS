@@ -5,6 +5,7 @@ import { useMutation } from '@tanstack/react-query';
 import { FcGoogle } from 'react-icons/fc';
 import { FiAlertCircle, FiKey, FiLink, FiLink2 } from 'react-icons/fi';
 import { notify } from '~/components/ui/notify';
+import { useLocale, useT } from '~/i18n';
 import { authClient } from '~/lib/auth-client';
 import { type LinkedAccount, providerLabel } from '~/lib/profile-api';
 import { useTimeFormat } from '~/lib/time-format';
@@ -29,6 +30,9 @@ export function LinkedAccountsCard({
   onRetry,
   onChanged,
 }: Props) {
+  const t = useT('security').linked;
+  const common = useT('security').common;
+  const locale = useLocale();
   const { relative: formatRelative } = useTimeFormat();
   const hasGoogle = accounts.some((a) => a.providerId === 'google');
 
@@ -38,13 +42,13 @@ export function LinkedAccountsCard({
       const { error } = await authClient.unlinkAccount({
         accountId: account.accountId ?? account.id,
       });
-      if (error) throw new Error(error.message ?? 'Server menolak');
+      if (error) throw new Error(error.message ?? common.serverRefused);
     },
     onSuccess: () => {
-      notifications.show({ color: 'teal', message: 'Akun dilepas.' });
+      notifications.show({ color: 'teal', message: t.unlinked });
       onChanged();
     },
-    onError: (err) => notify.fail('Gagal melepas akun', err),
+    onError: (err) => notify.fail(t.unlinkFailed, err),
   });
   const link = useMutation({
     mutationFn: async () => {
@@ -52,42 +56,34 @@ export function LinkedAccountsCard({
         provider: 'google',
         callbackURL: '/app/settings',
       });
-      if (error) throw new Error(error.message ?? 'Server menolak');
+      if (error) throw new Error(error.message ?? common.serverRefused);
     },
-    onError: (err) => notify.fail('Gagal menautkan Google', err),
+    onError: (err) => notify.fail(t.linkFailed, err),
   });
 
   const confirmUnlink = (a: LinkedAccount) =>
     modals.openConfirmModal({
-      title: `Lepas ${providerLabel(a.providerId)}?`,
-      children: (
-        <Text size="sm">
-          Anda tidak bisa lagi masuk lewat {providerLabel(a.providerId)}. Cara masuk lainnya tetap
-          berlaku.
-        </Text>
-      ),
-      labels: { confirm: 'Lepas akun', cancel: 'Batal' },
+      title: t.confirmTitle(providerLabel(a.providerId, locale)),
+      children: <Text size="sm">{t.confirmBody(providerLabel(a.providerId, locale))}</Text>,
+      labels: { confirm: t.confirmLabel, cancel: common.cancel },
       confirmProps: { color: 'red' },
       onConfirm: () => unlink.mutate(a),
     });
 
   return (
-    <SettingsCard
-      title="Cara masuk"
-      description="Provider yang tertaut ke akun ini. Sisakan minimal satu cara masuk."
-    >
+    <SettingsCard title={t.title} description={t.description}>
       {loading && (
         <Text size="sm" c="dimmed">
-          Memuat…
+          {common.loading}
         </Text>
       )}
       {error && (
-        <Alert color="red" icon={<FiAlertCircle size="1.25em" />} title="Gagal memuat cara masuk">
+        <Alert color="red" icon={<FiAlertCircle size="1.25em" />} title={t.loadFailed}>
           <Group justify="space-between" wrap="wrap" gap="xs">
             <Text size="sm">{error}</Text>
             {onRetry && (
               <Button variant="light" color="red" onClick={onRetry}>
-                Coba lagi
+                {common.retry}
               </Button>
             )}
           </Group>
@@ -96,8 +92,8 @@ export function LinkedAccountsCard({
       {accounts.map((a) => (
         <SettingRow
           key={a.id}
-          label={providerLabel(a.providerId)}
-          description={a.createdAt ? `Tertaut ${formatRelative(String(a.createdAt))}` : 'Tertaut'}
+          label={providerLabel(a.providerId, locale)}
+          description={a.createdAt ? t.linkedAt(formatRelative(String(a.createdAt))) : t.linked}
           badge={
             <Badge
               variant="light"
@@ -109,11 +105,7 @@ export function LinkedAccountsCard({
             </Badge>
           }
           control={
-            <Tooltip
-              label="Tidak bisa dilepas: ini satu-satunya cara masuk"
-              disabled={accounts.length > 1}
-              withArrow
-            >
+            <Tooltip label={t.onlyWay} disabled={accounts.length > 1} withArrow>
               <Button
                 variant="subtle"
                 color="red"
@@ -122,7 +114,7 @@ export function LinkedAccountsCard({
                 loading={unlink.isPending && unlink.variables?.id === a.id}
                 onClick={() => confirmUnlink(a)}
               >
-                Lepas
+                {t.unlink}
               </Button>
             </Tooltip>
           }
@@ -136,7 +128,7 @@ export function LinkedAccountsCard({
             loading={link.isPending}
             onClick={() => link.mutate()}
           >
-            Tautkan Google
+            {t.linkGoogle}
           </Button>
         </Group>
       )}

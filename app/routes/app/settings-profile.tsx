@@ -1,22 +1,27 @@
 import { requireUser } from '@server/guard';
+import { resolveLocale } from '@server/locale.loader';
 import { getProfile } from '@server/profile/profile.service';
 import { data, useRevalidator } from 'react-router';
 import { ProfileEditForm } from '~/components/account/ProfileEditForm';
 import { PageContainer } from '~/components/ui/PageContainer';
+import { metaMessages, NAMESPACES } from '~/i18n';
 import { useApp } from '~/lib/app-context';
 import { useSession } from '~/lib/auth-client';
 import type { MyProfile } from '~/lib/profile-api';
 import type { Route } from './+types/settings-profile';
 
-export function meta() {
-  return [{ title: 'Ubah Profil — Simple PM' }];
+export function meta({ matches }: Route.MetaArgs) {
+  return [{ title: `${metaMessages('security', matches).common.profileTitle} — Simple PM` }];
 }
 
 /** Own profile for the edit screen; every signed-in role may open it (it only touches the caller's row). */
 export async function loader({ request }: Route.LoaderArgs) {
   const auth = await requireUser(request);
   const profile = await getProfile(auth.user.id);
-  if (!profile) throw data('Profil tidak ditemukan', { status: 404 });
+  if (!profile)
+    throw data(NAMESPACES.security[await resolveLocale(request)].common.profileNotFound, {
+      status: 404,
+    });
   return { profile: profile satisfies MyProfile };
 }
 

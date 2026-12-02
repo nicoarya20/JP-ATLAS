@@ -61,6 +61,7 @@ const COPY_FILES = [
 async function copyGlob(): Promise<string[]> {
   const found: string[] = [];
   for await (const f of new Glob('app/**/*.copy.ts').scan({ cwd: ROOT })) found.push(f);
+  for await (const f of new Glob('app/i18n/*.id.ts').scan({ cwd: ROOT })) found.push(f);
   return found.sort();
 }
 
@@ -173,7 +174,7 @@ describe('Indonesian UI glossary', () => {
   });
 
   test('the dismiss action on a meeting suggestion is "Abaikan", never "Buang"', async () => {
-    const rel = 'app/components/events/event-outcomes.copy.ts';
+    const rel = 'app/i18n/eventOutcomes.id.ts';
     const src = await Bun.file(path.join(ROOT, rel)).text();
     expect(src).toContain("discard: 'Abaikan'");
     expect(copyStrings(src).some((s) => /\bBuang\b|\bdibuang\b|\bDibuang\b/.test(s))).toBe(false);

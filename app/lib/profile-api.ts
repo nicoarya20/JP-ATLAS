@@ -3,6 +3,7 @@
 import type { Locale } from '@server/locale';
 import { parseUserAgent } from '@server/middleware/visitor-ua';
 import type { TextSize } from '@server/pm/enums';
+import { DEFAULT_LOCALE, getActiveLocale, NAMESPACES } from '~/i18n';
 import type { LoginRow } from './login-logs-api';
 import { deviceLabel, deviceSummary } from './visits-format';
 
@@ -37,7 +38,9 @@ export async function patchMyProfile(patch: MyProfilePatch): Promise<MyProfile> 
   });
   if (!res.ok) {
     const body = (await res.json().catch(() => null)) as { error?: string } | null;
-    throw new Error(body?.error ?? `Gagal menyimpan profil (${res.status}). Coba lagi.`);
+    throw new Error(
+      body?.error ?? NAMESPACES.security[getActiveLocale()].common.saveProfileFailed(res.status),
+    );
   }
   return res.json();
 }
@@ -138,7 +141,7 @@ export function hasPasswordAccount(accounts: LinkedAccount[]): boolean {
 }
 
 /** Provider display name. */
-export function providerLabel(id: string): string {
-  if (id === 'credential') return 'Email & kata sandi';
+export function providerLabel(id: string, locale: Locale = DEFAULT_LOCALE): string {
+  if (id === 'credential') return NAMESPACES.security[locale].linked.credential;
   return id.charAt(0).toUpperCase() + id.slice(1);
 }
