@@ -19,6 +19,7 @@ import { startTrashPurgeScheduler } from '../trash/trash.scheduler';
 import { adminApi } from './admin';
 import { aiOpsApi } from './ai-ops';
 import { aiProvidersApi } from './ai-providers';
+import { aiProvidersSpeakersApi } from './ai-providers.speakers';
 import { aiProvidersTestApi } from './ai-providers.test-call';
 import { analyticsApi } from './analytics';
 import { apiKeysApi } from './api-keys';
@@ -112,6 +113,7 @@ export const api = new Elysia({ prefix: '/api' })
   // AI provider slots: provider, model and encrypted key per feature (super-admin only).
   .use(aiProvidersApi)
   .use(aiProvidersTestApi)
+  .use(aiProvidersSpeakersApi)
   // Current-user endpoints (profile page) + personal API keys.
   .use(meApiKeysApi)
   .use(meApi)

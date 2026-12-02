@@ -3,6 +3,7 @@
  * feature), with the failure kind mapped to an Indonesian sentence. Never returns the provider's body.
  */
 import { RateLimiter } from '../rate-limit';
+import { pingAssemblyAi } from './adapters/assemblyai.adapter';
 import { transcribeOpenAi } from './adapters/openai-transcription.adapter';
 import { silentWav } from './ai.audio.silence';
 import { callTool } from './ai.client';
@@ -129,6 +130,9 @@ export async function runProviderTest(
         filename: 'ping.wav',
         timeoutMs: Math.min(cfg.timeoutMs, TEST_TIMEOUT_MS),
       });
+    } else if (cfg.adapter === 'assemblyai_transcription') {
+      // Lists one transcript: proves address and key without uploading audio or being billed.
+      await pingAssemblyAi(cfg, Math.min(cfg.timeoutMs, TEST_TIMEOUT_MS));
     } else {
       await callTool(
         cfg,
