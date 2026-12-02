@@ -75,7 +75,7 @@ export async function getHome(
   const [counters, focus, projects, done, agenda, activity, overdue, busiest] = await Promise.all([
     safely('counters', () => getCounters(p, exec)),
     safely('focus', () => getFocus(p, clock, exec)),
-    safely('projects', () => getProjects(p, at, exec)),
+    safely('projects', () => getProjects(p, at, exec, locale)),
     safely('done', () => getDone(p, clock, exec, locale)),
     safely('agenda', () => getAgenda(p, clock, exec)),
     safely('activity', () => getActivity(p, exec, locale)),

@@ -8,6 +8,7 @@ import { and, asc, eq, sql } from 'drizzle-orm';
 import type { Principal } from '../access/types';
 import { db } from '../db';
 import { profile, project, projectMember, user } from '../db/schema';
+import { DEFAULT_LOCALE, type Locale } from '../locale';
 import { METRICS } from '../metrics/config';
 import type { ProjectCondition } from '../pm/enums';
 import { isLive } from '../pm/soft-delete';
@@ -41,6 +42,7 @@ export async function getProjects(
   p: Principal,
   now: Date,
   exec: Executor = db,
+  locale: Locale = DEFAULT_LOCALE,
 ): Promise<HomeProject[]> {
   const rows = await exec
     .select(projectColumns)
@@ -61,7 +63,15 @@ export async function getProjects(
   ]);
   return rows
     .map((r): HomeProject => {
-      const item = toListItem(r, tasks.get(r.id) ?? [], null, now, METRICS, planOf(plans, r.id));
+      const item = toListItem(
+        r,
+        tasks.get(r.id) ?? [],
+        null,
+        now,
+        METRICS,
+        planOf(plans, r.id),
+        locale,
+      );
       return {
         id: item.id,
         name: item.name,
