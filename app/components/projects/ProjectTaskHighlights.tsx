@@ -7,7 +7,7 @@ import { Anchor, Center, Loader, Paper, Stack, Text } from '@mantine/core';
 import { FiStar } from 'react-icons/fi';
 import { Link, useParams } from 'react-router';
 import { TaskRow } from '~/components/tasks/TaskRow';
-import { PROJECT_TAB_COPY } from '~/components/tasks/tasks.copy';
+import { useTaskCopy } from '~/components/tasks/task-copy';
 import { EmptyState } from '~/components/ui/EmptyState';
 import { useT } from '~/i18n';
 import { taskErrorMessage } from '~/lib/tasks-api';
@@ -55,6 +55,7 @@ type Props = {
 
 export function ProjectTaskHighlights({ overdue }: Props) {
   const { summary: SUMMARY_COPY } = useT('projects');
+  const { PROJECT_TAB_COPY } = useTaskCopy();
   // The summary renders this card inside /app/projects/:projectId, so the route names the project.
   const { projectId = '' } = useParams();
   return (

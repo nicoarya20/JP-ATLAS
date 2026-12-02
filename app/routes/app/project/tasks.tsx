@@ -11,7 +11,7 @@ import { data, Link } from 'react-router';
 import { newTaskInProject } from '~/components/tasks/CreateTaskButton';
 import { TaskFilters } from '~/components/tasks/TaskFilters';
 import { type TaskListSeed, TaskListView } from '~/components/tasks/TaskListView';
-import { PROJECT_TAB_COPY } from '~/components/tasks/tasks.copy';
+import { useTaskCopy } from '~/components/tasks/task-copy';
 import { metaMessages } from '~/i18n';
 import { toJson } from '~/lib/loader-json';
 import type { TaskPage } from '~/lib/tasks-api';
@@ -68,6 +68,7 @@ export function shouldRevalidate({ currentUrl, nextUrl }: { currentUrl: URL; nex
 
 /** "Tugas" tab of a project: the shared task list pinned to this project. */
 export default function ProjectTasksPage({ loaderData }: Route.ComponentProps) {
+  const { PROJECT_TAB_COPY } = useTaskCopy();
   const { filters, setFilters, resetFilters } = useUrlFilters(parseTaskFilters);
   const { seed, projectId, viewerId, canCreate, people } = loaderData;
   const createTo = canCreate ? newTaskInProject(projectId) : null;
