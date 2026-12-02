@@ -125,7 +125,7 @@ export async function listProjectActivity(
   const take = limit + 1;
   const [own, tasks] = await Promise.all([
     projectBranch(projectId, page.kind, take, cursor, exec, page.locale),
-    readsTasks(page.kind) ? taskActivityBranch(p, projectId, take, cursor, exec) : [],
+    readsTasks(page.kind) ? taskActivityBranch(p, projectId, take, cursor, exec, page.locale) : [],
   ]);
   const merged = mergeNewestFirst(own, tasks, take);
   const shown = merged.slice(0, limit);

@@ -9,11 +9,13 @@ import { projectListScope } from '../access/project.policy';
 import type { Principal } from '../access/types';
 import { task, taskActivity } from '../db/schema';
 import { activitySentence } from '../home/home.activity';
+import { tServer } from '../i18n/translate';
+import { DEFAULT_LOCALE, type Locale } from '../locale';
 import type { Executor } from '../pm/tx';
 import { TASK_ACTIVITY } from '../task/task.limits';
 import { visibleTo } from '../task/task.sql';
 import { type ActivityCursor, afterCursor, atKeySql } from './project-activity.cursor';
-import { type ActivityItemDto, actorLabel, SOMEONE } from './project-activity.dto';
+import { type ActivityItemDto, actorLabel } from './project-activity.dto';
 
 /** Removing a comment is bookkeeping, not news (the same rule as Beranda's Latest Activity). */
 const SKIPPED_ACTIONS: string[] = [TASK_ACTIVITY.commentDelete];
@@ -31,6 +33,7 @@ export async function taskActivityBranch(
   take: number,
   cursor: ActivityCursor | null,
   exec: Executor,
+  locale: Locale = DEFAULT_LOCALE,
 ): Promise<TaskActivityRow[]> {
   const after: SQL | undefined = cursor
     ? afterCursor(cursor, 't', taskActivity.createdAt, taskActivity.id)
@@ -60,6 +63,7 @@ export async function taskActivityBranch(
     )
     .orderBy(desc(taskActivity.createdAt), desc(taskActivity.id))
     .limit(take);
+  const someone = tServer(locale, 'projectParts').activityText.someone;
   return rows.map((r) => {
     const actorName = actorLabel(r.actorId, r.actorName);
     return {
@@ -69,7 +73,7 @@ export async function taskActivityBranch(
         id: r.id,
         source: 'task',
         action: r.action,
-        text: activitySentence(r.action, actorName ?? SOMEONE, r.title),
+        text: activitySentence(r.action, actorName ?? someone, r.title, locale),
         actorId: r.actorId,
         actorName,
         taskNumber: r.number,
