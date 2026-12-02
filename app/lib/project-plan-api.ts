@@ -40,7 +40,8 @@ export function withPlanMessage(err: unknown): unknown {
   if (!(err instanceof ApiError)) return err;
   const known = planMessages()[err.code as PlanCode];
   const message =
-    known ?? (err.code === 'VALIDATION' && !err.hasServerMessage
+    known ??
+    (err.code === 'VALIDATION' && !err.hasServerMessage
       ? NAMESPACES.projectPlan[getActiveLocale()].error.invalid
       : null);
   if (!message) return err;

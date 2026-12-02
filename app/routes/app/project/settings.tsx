@@ -15,8 +15,8 @@ import { fieldErrors, ProjectForm } from '~/components/projects/ProjectForm';
 import { isEmptyPlan, toEditPlan, toFormValues } from '~/components/projects/project-edit';
 import { canExtendDeadline } from '~/components/projects/summary/header-caps';
 import { useProjectActions } from '~/components/projects/useProjectActions';
-import type { Route } from './+types/settings';
 import { metaMessages, useT } from '~/i18n';
+import type { Route } from './+types/settings';
 
 export function meta({ matches }: Route.MetaArgs) {
   const t = metaMessages('projects', matches).meta;
@@ -29,7 +29,8 @@ export async function loader({ request, params }: Route.LoaderArgs) {
   const principal = toPrincipal(actor);
   const now = new Date();
   const project = await getProjectDetail(principal, params.projectId, now);
-  if (!project) throw data(tServer(await resolveLocale(request), 'projects').notFound, { status: 404 });
+  if (!project)
+    throw data(tServer(await resolveLocale(request), 'projects').notFound, { status: 404 });
   // The server's `can.update` decides; a member who may only read gets a 403 page with the reason.
   if (project.can.update !== true) return data({ allowed: false as const }, { status: 403 });
   const members = (await listProjectMembers(principal, project.id)) ?? [];

@@ -39,9 +39,9 @@ export const projectKeys = {
 /** Replaces the message of a known project error code; anything else passes through untouched. */
 export function withProjectMessage(err: unknown): unknown {
   if (!(err instanceof ApiError)) return err;
-  const message = (NAMESPACES.projects[getActiveLocale()].errors as Partial<Record<PmCode, string>>)[
-    err.code as PmCode
-  ];
+  const message = (
+    NAMESPACES.projects[getActiveLocale()].errors as Partial<Record<PmCode, string>>
+  )[err.code as PmCode];
   if (!message) return err;
   return new ApiError({
     message,

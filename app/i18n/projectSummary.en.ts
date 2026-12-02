@@ -108,4 +108,13 @@ export const projectSummaryEn = {
     retry: 'Try again',
     unknownActor: 'Someone',
   },
+
+  deadlineError: {
+    NOT_LATER: 'The new due date must be later than the current due date.',
+    NO_DEADLINE: 'This project has no due date yet. Set one under "Edit project" first.',
+    PROJECT_CLOSED: 'The due date of a completed or canceled project cannot be extended.',
+    NOT_ACTIVE: 'A manual condition can only be set on a running project.',
+    REASON_REQUIRED: 'Write the reason so the team understands.',
+    notAllowed: 'Only managers of this project can do this.',
+  },
 } as const satisfies Messages<typeof projectSummaryId>;

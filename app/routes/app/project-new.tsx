@@ -18,9 +18,9 @@ import { fieldErrors, ProjectForm } from '~/components/projects/ProjectForm';
 import { useProjectActions } from '~/components/projects/useProjectActions';
 import { PageContainer } from '~/components/ui/PageContainer';
 import { PageHeader } from '~/components/ui/PageHeader';
+import { metaMessages, useT } from '~/i18n';
 import { createModeOf, PROJECT_CHOOSER_PATH } from '~/lib/project-create-mode';
 import type { Route } from './+types/project-new';
-import { metaMessages, useT } from '~/i18n';
 
 export function meta({ matches }: Route.MetaArgs) {
   const t = metaMessages('projects', matches).meta;

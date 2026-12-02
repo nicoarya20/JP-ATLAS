@@ -14,6 +14,7 @@ import { ProjectListPanel } from '~/components/projects/ProjectListPanel';
 import { ProjectStatTiles } from '~/components/projects/ProjectStatTiles';
 import { PageContainer } from '~/components/ui/PageContainer';
 import { PageHeader } from '~/components/ui/PageHeader';
+import { metaMessages, useT } from '~/i18n';
 import { toJson } from '~/lib/loader-json';
 import type { ProjectPage } from '~/lib/projects-api';
 import {
@@ -25,7 +26,6 @@ import {
 import { useProjectPages, useProjectStats } from '~/lib/use-project-list';
 import { useUrlFilters } from '~/lib/use-url-filters';
 import type { Route } from './+types/projects';
-import { metaMessages, useT } from '~/i18n';
 
 const NEW_PROJECT_PATH = '/app/projects/new';
 

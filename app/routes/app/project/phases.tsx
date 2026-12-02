@@ -16,6 +16,7 @@ import { MilestoneList } from '~/components/projects/plan/MilestoneList';
 import { PhaseForm } from '~/components/projects/plan/PhaseForm';
 import { PhaseList } from '~/components/projects/plan/PhaseList';
 import { usePlanActions } from '~/components/projects/plan/usePlanActions';
+import { metaMessages, useT } from '~/i18n';
 import { toJson } from '~/lib/loader-json';
 import {
   fetchProjectPlan,
@@ -25,7 +26,6 @@ import {
   planKey,
 } from '~/lib/project-plan-api';
 import type { Route } from './+types/phases';
-import { metaMessages, useT } from '~/i18n';
 
 export function meta({ loaderData, matches }: Route.MetaArgs) {
   const t = metaMessages('projects', matches).meta;
@@ -42,7 +42,8 @@ export async function loader({ request, params }: Route.LoaderArgs) {
     getProjectPlan(principal, params.projectId),
   ]);
   // Missing, trashed and hidden projects answer the same 404 (D8), like the API does.
-  if (!project || !plan) throw data(tServer(await resolveLocale(request), 'projects').notFound, { status: 404 });
+  if (!project || !plan)
+    throw data(tServer(await resolveLocale(request), 'projects').notFound, { status: 404 });
   return {
     projectId: project.id,
     projectName: project.name,

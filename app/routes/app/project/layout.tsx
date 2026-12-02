@@ -10,9 +10,9 @@ import { getProjectDetail } from '@server/project/project.query';
 import { data, NavLink, Outlet, useMatch, useResolvedPath } from 'react-router';
 import { ProjectHeader } from '~/components/projects/ProjectHeader';
 import { PageContainer } from '~/components/ui/PageContainer';
+import { metaMessages, useT } from '~/i18n';
 import { toJson } from '~/lib/loader-json';
 import type { Route } from './+types/layout';
-import { metaMessages, useT } from '~/i18n';
 
 export function meta({ loaderData, matches }: Route.MetaArgs) {
   const t = metaMessages('projects', matches).meta;
@@ -25,7 +25,8 @@ export async function loader({ request, params }: Route.LoaderArgs) {
   const now = new Date();
   const project = await getProjectDetail(toPrincipal(actor), params.projectId, now);
   // Missing, trashed and hidden projects answer the same 404 (D8), like the API does.
-  if (!project) throw data(tServer(await resolveLocale(request), 'projects').notFound, { status: 404 });
+  if (!project)
+    throw data(tServer(await resolveLocale(request), 'projects').notFound, { status: 404 });
   return {
     project: toJson<ProjectDetail>(project),
     // "Today" is decided on the server so the due note matches the server's condition.

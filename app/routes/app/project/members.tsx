@@ -17,10 +17,10 @@ import type { MemberBusy } from '~/components/projects/MemberCard';
 import { MemberTable } from '~/components/projects/MemberTable';
 import { openTasksOrUnknown } from '~/components/projects/member-open-tasks';
 import { useProjectActions } from '~/components/projects/useProjectActions';
+import { metaMessages, useT } from '~/i18n';
 import { toJson } from '~/lib/loader-json';
 import { fetchProjectMembers, type PickerPerson, projectKeys } from '~/lib/projects-api';
 import type { Route } from './+types/members';
-import { metaMessages, useT } from '~/i18n';
 
 export function meta({ matches }: Route.MetaArgs) {
   const t = metaMessages('projects', matches).meta;
@@ -35,7 +35,8 @@ export async function loader({ request, params }: Route.LoaderArgs) {
     getProjectDetail(principal, params.projectId, new Date()),
     listProjectMembers(principal, params.projectId),
   ]);
-  if (!project || !members) throw data(tServer(await resolveLocale(request), 'projects').notFound, { status: 404 });
+  if (!project || !members)
+    throw data(tServer(await resolveLocale(request), 'projects').notFound, { status: 404 });
   return {
     projectId: project.id,
     // Managing members is part of managing the project; the page never compares a role.

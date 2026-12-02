@@ -106,4 +106,14 @@ export const projectSummaryId = {
     retry: 'Coba lagi',
     unknownActor: 'Seseorang',
   },
+
+  /** Plain wording per refusal code of the deadline and condition routes; the server texts mention other screens. */
+  deadlineError: {
+    NOT_LATER: 'Tenggat baru harus lebih lambat dari tenggat sekarang.',
+    NO_DEADLINE: 'Proyek ini belum punya tenggat. Isi tenggatnya lewat "Ubah proyek" dulu.',
+    PROJECT_CLOSED: 'Proyek yang sudah selesai atau dibatalkan tidak bisa diperpanjang.',
+    NOT_ACTIVE: 'Kondisi manual hanya bisa dipasang pada proyek yang sedang berjalan.',
+    REASON_REQUIRED: 'Tuliskan alasannya agar tim paham.',
+    notAllowed: 'Hanya pengelola proyek ini yang boleh melakukan ini.',
+  },
 } as const;

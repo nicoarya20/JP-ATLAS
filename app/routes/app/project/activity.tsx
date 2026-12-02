@@ -14,9 +14,9 @@ import {
   parseHistorySlug,
 } from '~/components/projects/history/history-kind';
 import { useActivityHistory } from '~/components/projects/history/useActivityHistory';
+import { metaMessages } from '~/i18n';
 import { toJson } from '~/lib/loader-json';
 import type { ActivityPage } from '~/lib/project-deadline-api';
-import { metaMessages } from '~/i18n';
 import type { Route } from './+types/activity';
 
 export function meta({ loaderData, matches }: Route.MetaArgs) {
@@ -29,14 +29,16 @@ export async function loader({ request, params }: Route.LoaderArgs) {
   const actor = await requireUser(request);
   const principal = toPrincipal(actor);
   const project = await getProjectDetail(principal, params.projectId, new Date());
-  if (!project) throw data(tServer(await resolveLocale(request), 'projects').notFound, { status: 404 });
+  if (!project)
+    throw data(tServer(await resolveLocale(request), 'projects').notFound, { status: 404 });
   const slug = parseHistorySlug(new URL(request.url).searchParams);
   const page = await listProjectActivity(principal, project.id, {
     limit: HISTORY_PAGE_SIZE,
     kind: kindOf(slug),
   });
   // The project loaded a moment ago, so a miss here is a race with a delete: same 404 as the layout.
-  if (!page.ok) throw data(tServer(await resolveLocale(request), 'projects').notFound, { status: 404 });
+  if (!page.ok)
+    throw data(tServer(await resolveLocale(request), 'projects').notFound, { status: 404 });
   return {
     projectId: project.id,
     projectName: project.name,
