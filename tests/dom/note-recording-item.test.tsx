@@ -4,6 +4,7 @@
  */
 import '../support/dom-env';
 import { afterEach, beforeEach, describe, expect, mock, test } from 'bun:test';
+import { LIVE_IDLE_MS } from '../../app/components/events/event-recordings.logic';
 import { NoteRecordingItem } from '../../app/components/events/NoteRecordingItem';
 import { eventRecordingLiveId as L } from '../../app/i18n/eventRecordingLive.id';
 import type { RecordingView } from '../../app/lib/events-recordings-api';
@@ -40,6 +41,7 @@ function recording(over: Partial<RecordingView> = {}): RecordingView {
       names: { '2': 'Budi' },
       errorCode: null,
     },
+    live: null,
     createdAt: CREATED,
     deleteRawAfter: CREATED,
     uploadedBy: { id: 'u1', name: 'Ani' },
@@ -117,16 +119,29 @@ describe('NoteRecordingItem', () => {
     expect(screen.queryByRole('button', { name: L.speakers.open })).toBeNull();
   });
 
-  test('an open live row past the 3-hour cap is interrupted and has no player', async () => {
+  test('an open live row without chunks for a while is interrupted and has no player', async () => {
     const item = recording({
       status: 'recording',
       playable: false,
       speakers: null,
       transcript: null,
+      live: { lastChunkAt: new Date(NOW - LIVE_IDLE_MS - 1).toISOString() },
     });
-    const { screen } = await renderItem({ ...item, createdAt: '2026-12-01T00:00:00.000Z' });
+    const { screen } = await renderItem(item);
     expect(screen.getByText(L.badges.interrupted)).toBeTruthy();
     expect(document.querySelector('audio')).toBeNull();
+  });
+
+  test('an open live row with a recent chunk shows as recording', async () => {
+    const item = recording({
+      status: 'recording',
+      playable: false,
+      speakers: null,
+      transcript: null,
+      live: { lastChunkAt: CREATED },
+    });
+    const { screen } = await renderItem(item);
+    expect(screen.queryByText(L.badges.interrupted)).toBeNull();
   });
 
   test('rename: a row per speaker, play jumps to its first line, Save PUTs the names', async () => {

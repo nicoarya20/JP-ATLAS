@@ -6,6 +6,7 @@ import {
   checkRecordingSize,
   formatDuration,
   isSeparating,
+  LIVE_IDLE_MS,
   listNeedsPolling,
   liveBadge,
   liveSessionKey,
@@ -16,7 +17,6 @@ import {
   recordingText,
   speakerSamples,
 } from '../../app/components/events/event-recordings.logic';
-import { MAX_RECORDING_MS } from '../../app/lib/live-recording/recorder';
 import { EVENT_NOTE_BODY_MAX } from '../../server/event/events.dto';
 import { NOTE_AUDIO_MAX_BYTES } from '../../server/event/note-recordings.storage';
 
@@ -105,15 +105,21 @@ describe('recordingText and speakerSamples', () => {
 describe('liveBadge', () => {
   const created = '2026-12-02T08:00:00.000Z';
   const t0 = Date.parse(created);
-  it('marks an open live row recording, and interrupted once past the 3-hour cap and grace', () => {
-    expect(liveBadge({ status: 'recording', createdAt: created }, t0 + 60_000)).toBe('recording');
-    expect(liveBadge({ status: 'recording', createdAt: created }, t0 + MAX_RECORDING_MS)).toBe(
-      'recording',
-    );
-    expect(
-      liveBadge({ status: 'recording', createdAt: created }, t0 + MAX_RECORDING_MS + 3_600_000),
-    ).toBe('interrupted');
-    expect(liveBadge({ status: 'done', createdAt: created }, t0 + 99 * 3_600_000)).toBeNull();
+  const open = { status: 'recording' as const, live: { lastChunkAt: created } };
+  it('an open live row is recording until no chunk arrived for LIVE_IDLE_MS', () => {
+    expect(liveBadge(open, t0 + 60_000)).toBe('recording');
+    expect(liveBadge(open, t0 + LIVE_IDLE_MS)).toBe('recording');
+    expect(liveBadge(open, t0 + LIVE_IDLE_MS + 1)).toBe('interrupted');
+  });
+  it('counts from the last chunk, not from the start of a long meeting', () => {
+    const later = {
+      status: 'recording' as const,
+      live: { lastChunkAt: '2026-12-02T10:30:00.000Z' },
+    };
+    expect(liveBadge(later, Date.parse('2026-12-02T10:32:00.000Z'))).toBe('recording');
+  });
+  it('is null once the row left recording', () => {
+    expect(liveBadge({ status: 'done', live: null }, t0 + 99 * 3_600_000)).toBeNull();
   });
 });
 

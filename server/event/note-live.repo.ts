@@ -62,7 +62,11 @@ export async function openLiveFor(eventId: string, userId: string): Promise<stri
   return row?.id;
 }
 
-/** Stores a chunk; false when the same (source, kind, seq) is already there. */
+/**
+ * Stores a chunk; null when the same (source, kind, seq) is already there. A new chunk of a row
+ * still `recording` refreshes its `updated_at`: the last-activity time the client reads to tell an
+ * interrupted session (a finished row keeps its claim, see `ownedBy`).
+ */
 export async function insertChunk(v: {
   sourceId: string;
   kind: EventNoteLiveChunkKind;
@@ -77,7 +81,12 @@ export async function insertChunk(v: {
     .values(v)
     .onConflictDoNothing()
     .returning({ id: eventNoteLiveChunk.id });
-  return row?.id ?? null;
+  if (!row) return null;
+  await db
+    .update(eventNoteSource)
+    .set({ updatedAt: new Date() })
+    .where(and(eq(eventNoteSource.id, v.sourceId), eq(eventNoteSource.status, 'recording')));
+  return row.id;
 }
 
 export async function chunkExists(

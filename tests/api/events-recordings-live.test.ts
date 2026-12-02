@@ -233,6 +233,31 @@ describe('pieces and parts', () => {
   });
 });
 
+describe('last activity of an open session', () => {
+  const backdate = (sid: string, at: Date) =>
+    db.update(eventNoteSource).set({ updatedAt: at }).where(eq(eventNoteSource.id, sid));
+  const lastChunkAt = async (eventId: string, sid: string) =>
+    Date.parse(((await one(eventId, sid)).live as Json).lastChunkAt as string);
+
+  it('a new chunk moves live.lastChunkAt, a resend does not, a finished row has none', async () => {
+    const e = await newEvent();
+    const sid = sidOf(await start(e.id));
+    const old = new Date(Date.now() - 60 * 60_000);
+    await backdate(sid, old);
+    expect(await lastChunkAt(e.id, sid)).toBe(old.getTime());
+    await part(e.id, sid, 0, webm(1));
+    const moved = await lastChunkAt(e.id, sid);
+    expect(moved).toBeGreaterThan(old.getTime());
+    await backdate(sid, old);
+    expect((await part(e.id, sid, 0, webm(1))).status).toBe(204);
+    expect(await lastChunkAt(e.id, sid)).toBe(old.getTime());
+    expect((await piece(e.id, sid, 0, webm(0), 0)).status).toBe(202);
+    expect(await lastChunkAt(e.id, sid)).toBeGreaterThan(old.getTime());
+    await finish(e.id, sid, { pieces: 1, parts: 1, durationSeconds: 30 });
+    expect((await one(e.id, sid)).live).toBeNull();
+  });
+});
+
 describe('POST /:sid/live/finish', () => {
   it('lists missing chunks with 409 CHUNKS_MISSING and keeps recording', async () => {
     const e = await newEvent();

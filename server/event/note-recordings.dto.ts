@@ -27,6 +27,12 @@ export type RecordingSpeakers = {
   errorCode: string | null;
 };
 
+/** A live session still receiving audio. */
+export type RecordingLive = {
+  /** When the last chunk arrived (the session start before the first); see `insertChunk`. */
+  lastChunkAt: string;
+};
+
 export type RecordingView = {
   id: string;
   kind: 'audio';
@@ -47,6 +53,8 @@ export type RecordingView = {
   /** The stored file can be played (it exists and is no longer being recorded). */
   playable: boolean;
   speakers: RecordingSpeakers | null;
+  /** Only while `status` is `recording`. */
+  live: RecordingLive | null;
   createdAt: string;
   deleteRawAfter: string;
   uploadedBy: { id: string; name: string } | null;
@@ -84,6 +92,7 @@ export function toRecordingView(row: NoteSourceRow, now = Date.now()): Recording
     rawAvailable: row.storageKey !== null,
     playable: row.storageKey !== null && row.status !== 'recording',
     speakers: row.status === 'done' ? speakersOf(row, now) : null,
+    live: row.status === 'recording' ? { lastChunkAt: row.updatedAt.toISOString() } : null,
     createdAt: row.createdAt.toISOString(),
     deleteRawAfter: row.deleteRawAfter.toISOString(),
     uploadedBy: row.uploadedBy ? { id: row.uploadedBy, name: row.uploaderName ?? '' } : null,

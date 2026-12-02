@@ -5,7 +5,6 @@ import { labelledTranscript, type SpeakerUtterance } from '@server/event/note-sp
 import { DEFAULT_LOCALE, type Locale, NAMESPACES } from '~/i18n';
 import { formatEventTime } from '~/lib/events-format';
 import type { RecordingView } from '~/lib/events-recordings-api';
-import { MAX_RECORDING_MS } from '~/lib/live-recording/recorder';
 import { appendBlock } from './event-notes.state';
 
 const copy = (locale: Locale) => NAMESPACES.eventOutcomes[locale].recordings;
@@ -13,8 +12,11 @@ const copy = (locale: Locale) => NAMESPACES.eventOutcomes[locale].recordings;
 export const POLL_INTERVAL_MS = 3000;
 const BYTES_PER_MB = 1024 * 1024;
 const SECONDS_PER_MINUTE = 60;
-/** Slack after the 3-hour cap before an open live row is called interrupted (finish may still be on its way). */
-const LIVE_GRACE_MS = 10 * 60_000;
+/**
+ * An open live row with no chunk for this long is called interrupted: a running session sends a
+ * part every few seconds, and a browser that was offline for a while sends its backlog on return.
+ */
+export const LIVE_IDLE_MS = 5 * 60_000;
 
 /** The message for a file over the size limit, or null; nothing is uploaded when it is set. */
 export function checkRecordingSize(bytes: number, locale: Locale = DEFAULT_LOCALE): string | null {
@@ -73,14 +75,17 @@ export function speakerSamples(utterances: readonly SpeakerUtterance[]): Speaker
 
 export type LiveBadge = 'recording' | 'interrupted' | null;
 
-/** Badge of a live row still `recording`: one older than the longest possible meeting was cut off. */
+/**
+ * Badge of a live row still `recording`: interrupted once no chunk arrived for `LIVE_IDLE_MS`.
+ * `nowMs` is server time, like `lastChunkAt`, so a wrong device clock does not matter.
+ */
 export function liveBadge(
-  source: Pick<RecordingView, 'status' | 'createdAt'>,
+  source: Pick<RecordingView, 'status' | 'live'>,
   nowMs: number,
 ): LiveBadge {
   if (source.status !== 'recording') return null;
-  const age = nowMs - Date.parse(source.createdAt);
-  return age > MAX_RECORDING_MS + LIVE_GRACE_MS ? 'interrupted' : 'recording';
+  const last = source.live ? Date.parse(source.live.lastChunkAt) : Number.NaN;
+  return nowMs - last > LIVE_IDLE_MS ? 'interrupted' : 'recording';
 }
 
 /** What this browser remembers of its own unfinished live session, so a reload can finish it. */
