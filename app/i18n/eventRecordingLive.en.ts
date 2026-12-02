@@ -76,6 +76,12 @@ export const eventRecordingLiveEn = {
   },
   orphan:
     'Your meeting recording from another tab or device is not finished. Finish it there, or discard it to start a new recording.',
+  skipRefused: {
+    button: 'Finish without the refused part',
+    title: 'Finish without the refused part?',
+    body: 'The server refused one part of the recording; it will be deleted from this device. Its sound and text will be missing from the result.',
+    confirm: 'Finish without that part',
+  },
   failedTitle: 'Recording failed',
   separating: 'The text is ready; telling the speakers apart…',
   speakerDefault: 'Speaker',

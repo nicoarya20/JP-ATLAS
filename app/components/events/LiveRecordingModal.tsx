@@ -69,6 +69,14 @@ export function LiveRecordingModal({ eventId, opened, onClose, onFinished }: Pro
       onConfirm: () => live.sendRest(true),
     });
 
+  const askSkipRefused = () =>
+    confirmAction({
+      title: C.skipRefused.title,
+      body: C.skipRefused.body,
+      confirmLabel: C.skipRefused.confirm,
+      danger: true,
+      onConfirm: () => void live.skipRefused(),
+    });
   const discardButton = (sourceId?: string) => (
     <Button
       variant="subtle"
@@ -189,6 +197,11 @@ export function LiveRecordingModal({ eventId, opened, onClose, onFinished }: Pro
               >
                 {phase.kind === 'resume' ? C.resume.send : C.sending.retry}
               </Button>
+              {phase.kind === 'halted' && (
+                <Button variant="default" onClick={askSkipRefused}>
+                  {C.skipRefused.button}
+                </Button>
+              )}
               {discardButton()}
             </Group>
           </>

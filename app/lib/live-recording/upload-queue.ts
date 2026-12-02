@@ -126,6 +126,12 @@ export function createUploadQueue(opts: UploadQueueOptions) {
       return new Promise((resolve) => waiters.push(resolve));
     },
     isHalted: () => halted,
+    /** Gives up on a chunk the server refused for good: it leaves its lane and the store. */
+    async drop(chunk: Pick<StoredChunk, 'kind' | 'seq'>): Promise<void> {
+      lanes[chunk.kind] = lanes[chunk.kind].filter((c) => c.seq !== chunk.seq);
+      await store.remove(sourceId, chunk.kind, chunk.seq);
+      changed();
+    },
     /** Stops retrying; blobs stay in the store. */
     dispose(): void {
       disposed = true;

@@ -215,6 +215,27 @@ describe('LiveRecordingModal', () => {
     expect(screen.queryByRole('timer')).toBeNull();
   });
 
+  test('a refused chunk stops sending; finishing without it needs a confirm and drops it', async () => {
+    replies.push((c) =>
+      c.url.includes('/parts/') ? json(413, { error: 'x', code: 'FILE_TOO_LARGE' }) : undefined,
+    );
+    const { screen, onFinished } = await open('e-i');
+    await startRecording(screen);
+    fireEvent.click(screen.getByRole('button', { name: L.recording.stop }));
+    await settle();
+    await confirmTop(screen, L.stopConfirm.confirm);
+    expect(screen.getByText(new RegExp(L.sending.halted))).toBeTruthy();
+    expect(finishCalls()).toHaveLength(0);
+    expect(screen.getByRole('button', { name: L.resume.discard })).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('button', { name: L.skipRefused.button }));
+    await settle();
+    await confirmTop(screen, L.skipRefused.confirm);
+    expect(finishCalls()).toHaveLength(1);
+    expect(finishCalls()[0].body).toMatchObject({ acceptGaps: true });
+    expect(onFinished).toHaveBeenCalledTimes(1);
+  });
+
   test('reopening offers to send the leftovers of a remembered session', async () => {
     const meta = { sourceId: 's9', pieces: 2, parts: 4, durationMs: 90_000 };
     localStorage.setItem('live-recording:e-g', JSON.stringify(meta));

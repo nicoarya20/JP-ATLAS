@@ -15,6 +15,7 @@ import { createUploadQueue } from '~/lib/live-recording/upload-queue';
 import type { LiveSessionMeta } from './event-recordings.logic';
 import {
   chunkStore,
+  type FinishOutcome,
   finishSession,
   type LivePhase,
   type LiveSession,
@@ -52,14 +53,15 @@ export function useLiveRecording(
   const saveMeta = (s: LiveSession) => writeMeta(eventId, s.meta);
 
   const openSession = (meta: LiveSessionMeta): LiveSession => {
-    const halt = { error: null as unknown };
+    const halt: LiveSession['halt'] = { error: null };
     const queue = createUploadQueue({
       store: chunkStore(),
       sourceId: meta.sourceId,
       send: liveChunkSender(eventId, meta.sourceId),
       onChange: (c) => setUnsent(c.total),
-      onHalt: (error) => {
+      onHalt: (error, chunk) => {
         halt.error = error;
+        halt.chunk = { kind: chunk.kind, seq: chunk.seq };
       },
     });
     const s: LiveSession = { meta, queue, halt, startedAt: Date.now(), abandoned: false };
@@ -67,9 +69,7 @@ export function useLiveRecording(
     return s;
   };
 
-  const finish = async (s: LiveSession, acceptGaps: boolean) => {
-    setPhase({ kind: 'sending' });
-    const out = await finishSession(eventId, s, acceptGaps);
+  const settle = (out: FinishOutcome) => {
     if (out.kind === 'stopped') {
       setPhase(out.phase);
       return;
@@ -77,6 +77,11 @@ export function useLiveRecording(
     session.current = null;
     setPhase({ kind: 'processing' });
     finishedRef.current(out.source);
+  };
+
+  const finish = async (s: LiveSession, acceptGaps: boolean) => {
+    setPhase({ kind: 'sending' });
+    settle(await finishSession(eventId, s, acceptGaps));
   };
 
   const onEvent = (s: LiveSession, ev: RecorderEvent) => {
@@ -162,6 +167,17 @@ export function useLiveRecording(
     void finish(s, acceptGaps);
   };
 
+  /** Halted queue: gives up the refused chunk (gone from this device) and finishes with gaps. */
+  const skipRefused = async () => {
+    const s = session.current;
+    if (!s) return;
+    if (s.halt.chunk) await s.queue.drop(s.halt.chunk);
+    // Mutated, not replaced: the queue's onHalt writes into this same object.
+    s.halt.error = null;
+    s.halt.chunk = undefined;
+    await finish(s, true);
+  };
+
   /** Deletes the session (and its buffered blobs); `sourceId` for a session of another tab. */
   const discard = async (sourceId?: string) => {
     const s = session.current;
@@ -245,6 +261,7 @@ export function useLiveRecording(
     start,
     stop,
     sendRest,
+    skipRefused,
     discard,
     reset: () => setPhase({ kind: 'consent' }),
   };

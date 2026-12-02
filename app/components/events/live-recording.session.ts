@@ -10,7 +10,11 @@ import {
   type MissingChunks,
 } from '~/lib/events-recordings-live-api';
 import { describeApiError } from '~/lib/http';
-import { type ChunkStore, createChunkStore } from '~/lib/live-recording/chunk-store';
+import {
+  type ChunkStore,
+  createChunkStore,
+  type StoredChunk,
+} from '~/lib/live-recording/chunk-store';
 import type { createUploadQueue } from '~/lib/live-recording/upload-queue';
 import { type LiveSessionMeta, liveSessionKey, parseLiveSession } from './event-recordings.logic';
 
@@ -32,8 +36,8 @@ export type LivePhase =
 export type LiveSession = {
   meta: LiveSessionMeta;
   queue: ReturnType<typeof createUploadQueue>;
-  /** Why the queue halted (a chunk refused for good). */
-  halt: { error: unknown };
+  /** Why the queue halted, and the chunk the server refused for good. */
+  halt: { error: unknown; chunk?: Pick<StoredChunk, 'kind' | 'seq'> };
   stream?: MediaStream;
   recorder?: { stop(): Promise<void> };
   startedAt: number;

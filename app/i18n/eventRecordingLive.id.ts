@@ -73,6 +73,12 @@ export const eventRecordingLiveId = {
   },
   orphan:
     'Rekaman rapat Anda dari tab atau perangkat lain belum selesai. Selesaikan di sana, atau buang rekaman itu untuk mulai merekam baru.',
+  skipRefused: {
+    button: 'Selesaikan tanpa bagian yang ditolak',
+    title: 'Selesaikan tanpa bagian yang ditolak?',
+    body: 'Satu bagian rekaman ditolak server dan akan dihapus dari perangkat ini. Suara dan teks bagian itu tidak ada di hasil rekaman.',
+    confirm: 'Selesaikan tanpa bagian itu',
+  },
   failedTitle: 'Rekaman gagal',
   /** Shown under the button while the speakers of a finished recording are told apart. */
   separating: 'Teks sudah jadi; sedang memisahkan pembicara…',

@@ -132,6 +132,22 @@ describe('upload queue', () => {
     expect(await store.list('s1')).toHaveLength(0);
   });
 
+  test('drop gives up a refused chunk: out of the store, and the queue can finish', async () => {
+    const { queue, store } = setup(async (c) => {
+      if (c.kind === 'part') throw httpError(413);
+    });
+    await queue.enqueue(chunk('piece', 0));
+    await queue.enqueue(chunk('part', 0));
+    await queue.idle();
+    expect(queue.isHalted()).toBe(true);
+    await queue.drop({ kind: 'part', seq: 0 });
+    expect(await store.list('s1')).toHaveLength(0);
+    await queue.resume();
+    await queue.idle();
+    expect(queue.isHalted()).toBe(false);
+    expect(queue.unsent().total).toBe(0);
+  });
+
   test('enqueueing the same kind+seq twice sends it once', async () => {
     let calls = 0;
     const { queue } = setup(async () => void calls++);
