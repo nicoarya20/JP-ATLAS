@@ -3,7 +3,6 @@ import {
   computeRms,
   createSilenceCutter,
   FORCED_CUT_MS,
-  MAX_SOFT_CUT_MS,
   MIN_CUT_MS,
   MIN_SILENCE_MS,
   needsPreroll,
@@ -52,11 +51,15 @@ describe('createSilenceCutter', () => {
     expect(c.feed(25_000 + MIN_SILENCE_MS, QUIET)).toEqual({ cut: false });
   });
 
-  test('speech through the soft window gives no soft cut after it, only the forced cut', () => {
+  test('a pause at 50 s still cuts, and the cut is not forced', () => {
     const c = createSilenceCutter();
-    expect(c.feed(MAX_SOFT_CUT_MS, LOUD)).toEqual({ cut: false });
-    c.feed(MAX_SOFT_CUT_MS + 100, QUIET);
-    expect(c.feed(MAX_SOFT_CUT_MS + 5_000, QUIET)).toEqual({ cut: false });
+    expect(c.feed(50_000 - 100, LOUD)).toEqual({ cut: false });
+    c.feed(50_000, QUIET);
+    expect(c.feed(50_000 + MIN_SILENCE_MS, QUIET)).toEqual({ cut: true, forced: false });
+  });
+
+  test('speech all the way gives only the forced cut at 60 s', () => {
+    const c = createSilenceCutter();
     expect(c.feed(FORCED_CUT_MS - 1, LOUD)).toEqual({ cut: false });
     expect(c.feed(FORCED_CUT_MS, LOUD)).toEqual({ cut: true, forced: true });
   });

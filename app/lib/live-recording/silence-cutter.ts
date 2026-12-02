@@ -2,10 +2,8 @@
 
 /** A piece aims at about this long. */
 export const TARGET_PIECE_MS = 30_000;
-/** No silence cut before the piece is this long. */
+/** No silence cut before the piece is this long; from here on any pause cuts, up to the forced cut. */
 export const MIN_CUT_MS = 20_000;
-/** Silence cuts are accepted up to here; later only the forced cut remains. */
-export const MAX_SOFT_CUT_MS = 45_000;
 /** A piece is cut unconditionally at this length. */
 export const FORCED_CUT_MS = 60_000;
 /** After a forced cut the next piece starts this much earlier, so no word is lost at the seam. */
@@ -40,7 +38,7 @@ export function createSilenceCutter() {
       else silentSince = null;
       if (elapsedMs >= FORCED_CUT_MS) return { cut: true, forced: true };
       const quietFor = silentSince === null ? 0 : elapsedMs - silentSince;
-      const inWindow = elapsedMs >= MIN_CUT_MS && elapsedMs <= MAX_SOFT_CUT_MS;
+      const inWindow = elapsedMs >= MIN_CUT_MS;
       if (inWindow && quietFor >= MIN_SILENCE_MS) return { cut: true, forced: false };
       return { cut: false };
     },
