@@ -1,86 +1,33 @@
 /**
  * State of "Rekam rapat" (live meeting recording): microphone → live session → recorder, every blob
  * buffered in the chunk store and uploaded by the queue; at the end the rest is sent and the session
- * finished (one resend + retry on CHUNKS_MISSING, then a gaps step). The session meta is remembered in
- * browser storage so a reload or a closed tab can still send the leftovers and finish.
+ * finished (`live-recording.session.ts`). The session meta is remembered in browser storage so a
+ * reload or a closed tab can still send the leftovers and finish; the wake lock is `useLiveWakeLock`.
  */
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { notify } from '~/components/ui/notify';
 import { NAMESPACES, useLocale, useT } from '~/i18n';
 import { deleteNoteRecording, type RecordingView } from '~/lib/events-recordings-api';
-import {
-  finishLiveRecording,
-  type LiveFinishRequest,
-  liveChunkSender,
-  type MissingChunks,
-  startLiveRecording,
-} from '~/lib/events-recordings-live-api';
+import { liveChunkSender, startLiveRecording } from '~/lib/events-recordings-live-api';
 import { ApiError, describeApiError } from '~/lib/http';
-import { type ChunkStore, createChunkStore } from '~/lib/live-recording/chunk-store';
 import { pickMimeType, type RecorderEvent, startLiveRecorder } from '~/lib/live-recording/recorder';
 import { createUploadQueue } from '~/lib/live-recording/upload-queue';
-import { type LiveSessionMeta, liveSessionKey, parseLiveSession } from './event-recordings.logic';
+import type { LiveSessionMeta } from './event-recordings.logic';
+import {
+  chunkStore,
+  finishSession,
+  type LivePhase,
+  type LiveSession,
+  readMeta,
+  stopTracks,
+  writeMeta,
+} from './live-recording.session';
+import { useLiveWakeLock } from './useLiveWakeLock';
 
-export type LivePhase =
-  | { kind: 'consent' }
-  | { kind: 'resume'; leftovers: number }
-  | { kind: 'orphan'; sourceId: string }
-  | { kind: 'asking' }
-  | { kind: 'denied' }
-  | { kind: 'unsupported' }
-  | { kind: 'recording' }
-  | { kind: 'sending' }
-  | { kind: 'halted'; message: string }
-  | { kind: 'gaps'; missing: MissingChunks }
-  | { kind: 'processing' }
-  /** `resumable`: a session exists, so its leftovers can be sent again or it can be discarded. */
-  | { kind: 'failed'; message: string; resumable: boolean };
-
-type Queue = ReturnType<typeof createUploadQueue>;
-type Session = {
-  meta: LiveSessionMeta;
-  queue: Queue;
-  /** Why the queue halted (a chunk refused for good). */
-  halt: { error: unknown };
-  stream?: MediaStream;
-  recorder?: { stop(): Promise<void> };
-  startedAt: number;
-  /** Discarded or left: a late `stopped` event must not finish the session. */
-  abandoned: boolean;
-};
+export type { LivePhase };
 
 const MS_PER_SECOND = 1000;
 const HTTP_NOT_FOUND = 404;
-
-// One store per tab: its memory fallback (no IndexedDB) must outlive a closed and reopened dialog.
-let sharedStore: ChunkStore | null = null;
-const chunkStore = () => {
-  sharedStore ??= createChunkStore();
-  return sharedStore;
-};
-
-function readMeta(eventId: string): LiveSessionMeta | null {
-  try {
-    return parseLiveSession(localStorage.getItem(liveSessionKey(eventId)));
-  } catch {
-    // Storage blocked (private window, site data off): no remembered session to resume.
-    return null;
-  }
-}
-
-function writeMeta(eventId: string, meta: LiveSessionMeta | null): void {
-  try {
-    const key = liveSessionKey(eventId);
-    if (meta) localStorage.setItem(key, JSON.stringify(meta));
-    else localStorage.removeItem(key);
-  } catch {
-    // Storage blocked: the recording still works, only resuming after a reload is lost.
-  }
-}
-
-const stopTracks = (stream?: MediaStream) => {
-  for (const t of stream?.getTracks() ?? []) t.stop();
-};
 
 /** Drives the live recording dialog of one event; `onFinished` gets the row once transcription starts. */
 export function useLiveRecording(
@@ -93,18 +40,18 @@ export function useLiveRecording(
   const [phase, setPhase] = useState<LivePhase>({ kind: 'consent' });
   const [elapsedMs, setElapsedMs] = useState(0);
   const [unsent, setUnsent] = useState(0);
-  const [wakeLockOk, setWakeLockOk] = useState(true);
-  const [wasHidden, setWasHidden] = useState(false);
   const [maxReached, setMaxReached] = useState(false);
   const [discarding, setDiscarding] = useState(false);
-  const session = useRef<Session | null>(null);
-  const wake = useRef<WakeLockSentinel | null>(null);
+  const session = useRef<LiveSession | null>(null);
+  const recording = phase.kind === 'recording';
+  const screen = useLiveWakeLock(recording);
+  const { acquire: acquireWakeLock, release: releaseWakeLock } = screen;
   const finishedRef = useRef(onFinished);
   finishedRef.current = onFinished;
 
-  const saveMeta = (s: Session) => writeMeta(eventId, s.meta);
+  const saveMeta = (s: LiveSession) => writeMeta(eventId, s.meta);
 
-  const openSession = (meta: LiveSessionMeta): Session => {
+  const openSession = (meta: LiveSessionMeta): LiveSession => {
     const halt = { error: null as unknown };
     const queue = createUploadQueue({
       store: chunkStore(),
@@ -115,72 +62,24 @@ export function useLiveRecording(
         halt.error = error;
       },
     });
-    const s: Session = { meta, queue, halt, startedAt: Date.now(), abandoned: false };
+    const s: LiveSession = { meta, queue, halt, startedAt: Date.now(), abandoned: false };
     session.current = s;
     return s;
   };
 
-  const acquireWakeLock = useCallback(async () => {
-    const wl = (navigator as Navigator & { wakeLock?: WakeLock }).wakeLock;
-    if (!wl) {
-      setWakeLockOk(false);
-      return;
-    }
-    try {
-      wake.current = await wl.request('screen');
-    } catch {
-      // Refused (battery saver, hidden tab): the permanent warning tells the reader to keep the screen on.
-      setWakeLockOk(false);
-    }
-  }, []);
-
-  const releaseWakeLock = useCallback(() => {
-    const lock = wake.current;
-    wake.current = null;
-    lock?.release().catch(() => {
-      // Already released by the browser when the tab was hidden: nothing left to free.
-    });
-  }, []);
-
-  const finish = async (s: Session, acceptGaps: boolean) => {
+  const finish = async (s: LiveSession, acceptGaps: boolean) => {
     setPhase({ kind: 'sending' });
-    const flush = async () => {
-      await s.queue.resume();
-      await s.queue.idle();
-      return !s.queue.isHalted();
-    };
-    const halted = (): LivePhase => ({ kind: 'halted', message: describeApiError(s.halt.error) });
-    if (!(await flush())) {
-      setPhase(halted());
+    const out = await finishSession(eventId, s, acceptGaps);
+    if (out.kind === 'stopped') {
+      setPhase(out.phase);
       return;
     }
-    const body: LiveFinishRequest = {
-      pieces: s.meta.pieces,
-      parts: s.meta.parts,
-      durationSeconds: Math.round(s.meta.durationMs / MS_PER_SECOND),
-      ...(acceptGaps ? { acceptGaps: true } : {}),
-    };
-    try {
-      let res = await finishLiveRecording(eventId, s.meta.sourceId, body);
-      // CHUNKS_MISSING: resend whatever the store still holds, then ask once more.
-      if (!res.ok && !acceptGaps && (await flush())) {
-        res = await finishLiveRecording(eventId, s.meta.sourceId, body);
-      }
-      if (!res.ok) {
-        setPhase(s.queue.isHalted() ? halted() : { kind: 'gaps', missing: res.missing });
-        return;
-      }
-      s.queue.dispose();
-      session.current = null;
-      writeMeta(eventId, null);
-      setPhase({ kind: 'processing' });
-      finishedRef.current(res.source);
-    } catch (err) {
-      setPhase({ kind: 'failed', message: describeApiError(err), resumable: true });
-    }
+    session.current = null;
+    setPhase({ kind: 'processing' });
+    finishedRef.current(out.source);
   };
 
-  const onEvent = (s: Session, ev: RecorderEvent) => {
+  const onEvent = (s: LiveSession, ev: RecorderEvent) => {
     if (ev.kind === 'piece' || ev.kind === 'part') {
       void s.queue.enqueue({ sourceId: s.meta.sourceId, ...ev });
       const key = ev.kind === 'piece' ? 'pieces' : 'parts';
@@ -241,7 +140,7 @@ export function useLiveRecording(
       s.stream = stream;
       saveMeta(s);
       setElapsedMs(0);
-      setWasHidden(false);
+      screen.resetHidden();
       setMaxReached(false);
       s.recorder = startLiveRecorder(stream, mime, (ev) => onEvent(s, ev));
       setPhase({ kind: 'recording' });
@@ -311,24 +210,15 @@ export function useLiveRecording(
     };
   }, [opened, eventId]);
 
-  // The clock, and the wake lock again after the tab comes back (the browser drops it when hidden).
-  const recording = phase.kind === 'recording';
+  // The clock while recording.
   useEffect(() => {
     if (!recording) return;
     const tick = setInterval(() => {
       const s = session.current;
       if (s) setElapsedMs(Date.now() - s.startedAt);
     }, MS_PER_SECOND);
-    const onVisibility = () => {
-      if (document.visibilityState === 'hidden') setWasHidden(true);
-      else void acquireWakeLock();
-    };
-    document.addEventListener('visibilitychange', onVisibility);
-    return () => {
-      clearInterval(tick);
-      document.removeEventListener('visibilitychange', onVisibility);
-    };
-  }, [recording, acquireWakeLock]);
+    return () => clearInterval(tick);
+  }, [recording]);
 
   // Leaving the page mid-meeting: keep the blobs and the meta, so reopening can finish the session.
   useEffect(
@@ -348,8 +238,8 @@ export function useLiveRecording(
     phase,
     elapsedMs,
     unsent,
-    wakeLockOk,
-    wasHidden,
+    wakeLockOk: screen.wakeLockOk,
+    wasHidden: screen.wasHidden,
     maxReached,
     discarding,
     start,
