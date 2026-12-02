@@ -25,6 +25,8 @@ const events = createEventFactory({ tag: 'mnpr-t', now: () => new Date() });
 let host: TestUser;
 let stranger: TestUser;
 let outsider: TestUser;
+let doer: TestUser;
+let pending: TestUser;
 let project: TestProject;
 const sourceIds: string[] = [];
 
@@ -34,7 +36,15 @@ beforeAll(async () => {
     host = await f.user();
     stranger = await f.user();
     outsider = await f.user();
-    project = await f.project({ lead, members: [[host, 'member']] });
+    doer = await f.user({ name: `Pelaksana ${crypto.randomUUID().slice(0, 8)}` }); // test-only
+    pending = await f.user({ status: 'pending' });
+    project = await f.project({
+      lead,
+      members: [
+        [host, 'member'],
+        [doer, 'member'],
+      ],
+    });
   });
 });
 beforeEach(() => {
@@ -56,17 +66,16 @@ afterAll(async () => {
 
 type Loaded = Awaited<ReturnType<typeof loader>>;
 
-/** Runs the loader as `who`; a thrown `data()` comes back as `{ status, message }`. */
-async function load(
-  who: TestUser,
-  id: string,
-  query = '',
-): Promise<Loaded | { status: number; message: unknown }> {
+type Refused = { status: number; message?: unknown; location?: string | null };
+
+/** Runs the loader as `who` (null = signed out); a thrown `data()` or redirect comes back as `Refused`. */
+async function load(who: TestUser | null, id: string, query = ''): Promise<Loaded | Refused> {
   auth.as(who);
   const request = new Request(`http://x/app/events/${id}/minutes/print${query}`);
   try {
     return await loader({ request, params: { id }, context: {} } as Parameters<typeof loader>[0]);
   } catch (e) {
+    if (e instanceof Response) return { status: e.status, location: e.headers.get('Location') };
     const thrown = e as { init?: { status?: number }; data?: unknown };
     return { status: thrown.init?.status ?? 0, message: thrown.data };
   }
@@ -85,7 +94,7 @@ const newEvent = () =>
 async function confirmed() {
   const e = await newEvent();
   const { revision } = await seedOutcomes(e.id, [
-    { text: 'Siapkan anggaran' },
+    { text: 'Siapkan anggaran', assigneeId: doer.id },
     { text: 'Kirim undangan' },
     { text: 'Rilis ditunda ke Januari', kind: 'decision' },
     { text: 'Dibuang', kind: 'question', status: 'discarded' },
@@ -96,6 +105,56 @@ async function confirmed() {
   for (const row of made) cleaner.track('task', row.id);
   return e;
 }
+
+const APPENDICES = '?transcript=1&photos=1';
+
+/** A separated recording, a read photo and a failed photo; returns their ids in that order. */
+async function seedSources(eventId: string): Promise<string[]> {
+  const base = { eventId, byteSize: 10, uploadedBy: host.id, deleteRawAfter: new Date() };
+  const photo = { ...base, kind: 'photo' as const, mime: 'image/png' };
+  const rows = await db
+    .insert(eventNoteSource)
+    .values([
+      {
+        ...base,
+        kind: 'audio',
+        mime: 'audio/webm',
+        status: 'done',
+        transcript: 'teks polos',
+        speakersStatus: 'done',
+        speakerCount: 2,
+        speakerNames: { '2': 'Budi' },
+        utterances: [
+          { speaker: 1, startMs: 0, endMs: 900, text: 'Selamat pagi.' },
+          { speaker: 2, startMs: 1000, endMs: 1900, text: 'Siap.' },
+        ],
+        consentConfirmedAt: new Date(),
+      },
+      { ...photo, status: 'done', storageKey: `test/${eventId}-a.png` }, // test-only
+      { ...photo, status: 'failed', storageKey: `test/${eventId}-b.png` }, // test-only
+    ])
+    .returning({ id: eventNoteSource.id });
+  const ids = rows.map((r) => r.id);
+  sourceIds.push(...ids);
+  return ids;
+}
+
+const imageOf = (eventId: string, id: string | undefined) =>
+  `/api/app/events/${eventId}/note/photos/${id}/image`;
+
+describe('minutes print loader: guard', () => {
+  it('sends a signed-out visitor to the login page', async () => {
+    const e = await confirmed();
+    const r = (await load(null, e.id)) as Refused;
+    expect(r.status).toBe(302);
+    expect(r.location).toStartWith('/login');
+  });
+
+  it('sends a pending account to the waiting page', async () => {
+    const e = await confirmed();
+    expect(await load(pending, e.id)).toMatchObject({ status: 302, location: '/waiting' });
+  });
+});
 
 describe('minutes print loader: access', () => {
   it('answers 404 to someone who may not see the event', async () => {
@@ -118,6 +177,29 @@ describe('minutes print loader: access', () => {
     expect(view.hiddenTaskCount).toBe(2);
     expect(view.decisions).toEqual(['Rilis ditunda ke Januari']);
   });
+
+  it('answers 404 to an outsider even with the appendices asked for', async () => {
+    const e = await confirmed();
+    await seedSources(e.id);
+    expect(await load(outsider, e.id, APPENDICES)).toMatchObject({ status: 404 });
+  });
+
+  it('with appendices, a guest outside the project still gets the count, not titles or assignees', async () => {
+    const e = await confirmed();
+    const ids = await seedSources(e.id);
+    const { view } = loaded(await load(stranger, e.id, APPENDICES));
+    expect(view.tasks).toEqual([]);
+    expect(view.hiddenTaskCount).toBe(2);
+    const printed = JSON.stringify(view);
+    for (const hidden of ['Siapkan anggaran', 'Kirim undangan', doer.name]) {
+      expect(printed).not.toContain(hidden);
+    }
+    // Same as the notes page: a guest may read the meeting's recordings and photos.
+    expect(view.transcripts?.map((t) => t.text)).toEqual([
+      'Pembicara 1: Selamat pagi.\nBudi: Siap.',
+    ]);
+    expect(view.photos?.map((p) => p.imageUrl)).toEqual([imageOf(e.id, ids[1])]);
+  });
 });
 
 describe('minutes print loader: content', () => {
@@ -137,49 +219,25 @@ describe('minutes print loader: content', () => {
     expect(view.photos).toBeNull();
   });
 
-  it('adds the labelled transcript and the stored photos only when asked for', async () => {
+  it('adds the labelled transcript and read photos only when asked for', async () => {
     const e = await confirmed();
-    const base = { eventId: e.id, mime: 'audio/webm', byteSize: 10, uploadedBy: host.id };
-    const rows = await db
-      .insert(eventNoteSource)
-      .values([
-        {
-          ...base,
-          kind: 'audio',
-          status: 'done',
-          transcript: 'teks polos',
-          speakersStatus: 'done',
-          speakerCount: 2,
-          speakerNames: { '2': 'Budi' },
-          utterances: [
-            { speaker: 1, startMs: 0, endMs: 900, text: 'Selamat pagi.' },
-            { speaker: 2, startMs: 1000, endMs: 1900, text: 'Siap.' },
-          ],
-          consentConfirmedAt: new Date(),
-          deleteRawAfter: new Date(),
-        },
-        {
-          ...base,
-          kind: 'photo',
-          mime: 'image/png',
-          status: 'done',
-          storageKey: `test/${e.id}.png`, // test-only
-          deleteRawAfter: new Date(),
-        },
-      ])
-      .returning({ id: eventNoteSource.id });
-    sourceIds.push(...rows.map((r) => r.id));
+    const ids = await seedSources(e.id);
 
     const plain = loaded(await load(host, e.id)).view;
     expect(plain.transcripts).toBeNull();
     expect(plain.photos).toBeNull();
 
-    const full = loaded(await load(host, e.id, '?transcript=1&photos=1')).view;
+    const full = loaded(await load(host, e.id, APPENDICES)).view;
     expect(full.transcripts?.map((t) => t.text)).toEqual([
       'Pembicara 1: Selamat pagi.\nBudi: Siap.',
     ]);
-    expect(full.photos?.map((p) => p.imageUrl)).toEqual([
-      `/api/app/events/${e.id}/note/photos/${rows[1]?.id}/image`,
-    ]);
+    // The failed photo (ids[2]) is left out: only photos with status `done` are printed.
+    expect(full.photos?.map((p) => p.imageUrl)).toEqual([imageOf(e.id, ids[1])]);
+  });
+
+  it('shows the assignee of a follow-up task to a project member', async () => {
+    const e = await confirmed();
+    const { view } = loaded(await load(host, e.id));
+    expect(view.tasks[0]?.assignee).toBe(doer.name);
   });
 });
