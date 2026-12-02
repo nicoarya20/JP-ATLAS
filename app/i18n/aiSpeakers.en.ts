@@ -8,6 +8,12 @@ export const aiSpeakersEn = {
   about:
     'Speaker separation transcribes a recording and marks who is speaking (Speaker 1, 2, 3). This slot only uses AssemblyAI and has no fallback from .env: when it is empty, the feature is off.',
   adapterHint: 'Always AssemblyAI for speaker separation.',
+  slot: {
+    disabledHint: 'When turned off, speaker separation is off until the slot is turned on again.',
+    removeBody:
+      'Speaker separation will be off until an AssemblyAI slot is saved again. The stored key is deleted permanently too.',
+    removed: 'Slot deleted. Speaker separation is off until a slot is saved again.',
+  },
   timeoutHint: 'Time limit of each request to AssemblyAI; at most 300 seconds.',
   sample: {
     title: 'Test a recording',

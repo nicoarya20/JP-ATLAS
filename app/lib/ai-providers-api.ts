@@ -9,6 +9,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { confirmAction } from '~/components/ui/confirmAction';
 import { notify } from '~/components/ui/notify';
+import { useT } from '~/i18n';
 import { apiRequest, jsonRequest } from './http';
 import { useApiMutation } from './use-api-mutation';
 
@@ -45,6 +46,7 @@ const testSlot = (feature: AiFeature, form?: Partial<SlotForm>) =>
 /** Save, test and delete with loading flags, toasts, the T2 delete confirmation and a refresh of the overview. */
 export function useAiProviderActions() {
   const qc = useQueryClient();
+  const speakersCopy = useT('aiSpeakers').slot;
   const refresh = () => qc.invalidateQueries({ queryKey: AI_PROVIDERS_KEY });
   const [testingFeature, setTestingFeature] = useState<AiFeature | null>(null);
 
@@ -57,7 +59,11 @@ export function useAiProviderActions() {
   });
   const remove = useApiMutation({
     mutationFn: (feature: AiFeature) => removeSlot(feature),
-    successMessage: 'Slot dihapus. Fitur ini kembali memakai Default atau env.',
+    // Speaker separation has no Default or env fallback, so its slot says what really happens.
+    successMessage: (_data, feature) =>
+      feature === 'meeting_speakers'
+        ? speakersCopy.removed
+        : 'Slot dihapus. Fitur ini kembali memakai Default atau env.',
     errorTitle: 'Gagal menghapus slot AI',
     onSuccess: refresh,
   });
@@ -87,7 +93,10 @@ export function useAiProviderActions() {
   function confirmRemove(row: ProviderRow) {
     confirmAction({
       title: `Hapus pengaturan "${row.label}"?`,
-      body: 'Fitur ini akan kembali memakai Default atau env. Key yang tersimpan ikut terhapus permanen.',
+      body:
+        row.feature === 'meeting_speakers'
+          ? speakersCopy.removeBody
+          : 'Fitur ini akan kembali memakai Default atau env. Key yang tersimpan ikut terhapus permanen.',
       confirmLabel: 'Hapus slot',
       danger: true,
       onConfirm: () => void remove.run(row.feature),

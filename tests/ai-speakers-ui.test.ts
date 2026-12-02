@@ -67,3 +67,15 @@ describe('outcomeFailureText', () => {
     for (const text of Object.values(en.failure)) expect(text.length).toBeGreaterThan(10);
   });
 });
+
+describe('slot life-cycle copy', () => {
+  it('never promises a Default or env fallback the slot does not have', () => {
+    for (const t of [id, en]) {
+      for (const text of Object.values(t.slot)) expect(text).not.toMatch(/Default|env/);
+    }
+    expect(id.slot.removed).toBe('Slot dihapus. Pemisah pembicara mati sampai slot disimpan lagi.');
+    expect(en.slot.removed).toBe(
+      'Slot deleted. Speaker separation is off until a slot is saved again.',
+    );
+  });
+});

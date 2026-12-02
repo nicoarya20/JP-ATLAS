@@ -5,6 +5,13 @@ export const aiSpeakersId = {
   about:
     'Pemisah pembicara menyalin rekaman sambil menandai siapa yang bicara (Pembicara 1, 2, 3). Slot ini hanya memakai AssemblyAI dan tidak punya cadangan dari .env: bila kosong, fitur ini mati.',
   adapterHint: 'Tetap AssemblyAI untuk Pemisah pembicara.',
+  /** Slot life-cycle copy that differs from other slots: there is no Default or env to fall back to. */
+  slot: {
+    disabledHint: 'Bila dinonaktifkan, Pemisah pembicara mati sampai slot diaktifkan lagi.',
+    removeBody:
+      'Pemisah pembicara akan mati sampai slot AssemblyAI disimpan lagi. Key yang tersimpan ikut terhapus permanen.',
+    removed: 'Slot dihapus. Pemisah pembicara mati sampai slot disimpan lagi.',
+  },
   timeoutHint: 'Batas waktu tiap permintaan ke AssemblyAI; maksimal 300 detik.',
   sample: {
     title: 'Uji rekaman',
