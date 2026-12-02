@@ -6,7 +6,7 @@ import { ActionIcon, Button, Group, Paper, Stack, Text } from '@mantine/core';
 import type { PhaseDto } from '@server/project/project-plan.dto';
 import { FiArrowDown, FiArrowUp, FiCalendar, FiEdit2, FiTrash2 } from 'react-icons/fi';
 import { ProgressBar } from '~/components/pm/ProgressBar';
-import { type NamespaceMessages, useT } from '~/i18n';
+import { type NamespaceMessages, useLocale, useT } from '~/i18n';
 import { PhaseStatusBadge } from './PhaseStatusBadge';
 import { describeRange, type MoveDirection, type PlanBusy } from './plan-view';
 
@@ -50,6 +50,7 @@ export function PhaseCard({
   onRemove,
   onAutoStatus,
 }: Props) {
+  const locale = useLocale();
   const { plan: PLAN_COPY } = useT('projectPlan');
   const manual = phase.statusSource === 'manual';
   const mine = busy?.id === phase.id ? busy.action : null;
@@ -100,7 +101,7 @@ export function PhaseCard({
             </Text>
             <Group gap="xs" wrap="wrap" c="dimmed">
               <FiCalendar size="1.25em" aria-hidden />
-              <Text size="sm">{describeRange(phase.startDate, phase.endDate)}</Text>
+              <Text size="sm">{describeRange(phase.startDate, phase.endDate, locale)}</Text>
             </Group>
             {phase.description && (
               <Text size="sm" lineClamp={3}>

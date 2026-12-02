@@ -6,7 +6,7 @@ import { FiCalendar } from 'react-icons/fi';
 import { Link } from 'react-router';
 import { formatCalendarDate } from '~/components/ui/DateText';
 import { EmptyState } from '~/components/ui/EmptyState';
-import { useT } from '~/i18n';
+import { useLocale, useT } from '~/i18n';
 import { GanttHeader, GanttLegend } from './GanttHeader';
 import { GanttPlanLegend } from './GanttPlanLegend';
 import { GanttRow } from './GanttRow';
@@ -17,6 +17,7 @@ import { projectHref } from './ProjectCard';
 import { ProjectMore, type ProjectViewProps } from './ProjectMore';
 
 function Unscheduled({ projects }: { projects: ProjectListItem[] }) {
+  const locale = useLocale();
   const { gantt: GANTT_COPY } = useT('projects');
   if (projects.length === 0) return null;
   return (
@@ -43,7 +44,7 @@ function Unscheduled({ projects }: { projects: ProjectListItem[] }) {
               </Anchor>
               {p.startDate && (
                 <Text size="xs" c="dimmed">
-                  {GANTT_COPY.onlyStart(formatCalendarDate(p.startDate))}
+                  {GANTT_COPY.onlyStart(formatCalendarDate(p.startDate, locale))}
                 </Text>
               )}
             </li>

@@ -2,7 +2,7 @@
 import { Box, Group, Stack, Text } from '@mantine/core';
 import type { IsoDate } from '@server/metrics/types';
 import { formatCalendarDate } from '~/components/ui/DateText';
-import { useT } from '~/i18n';
+import { useLocale, useT } from '~/i18n';
 import { CONDITION_LABELS } from '~/lib/pm-labels';
 import { type GanttLayout, monthLabel } from './gantt-layout';
 import { filled, GRID_LINE, LABEL_WIDTH, light, scaledRem } from './gantt-style';
@@ -24,8 +24,9 @@ const LEGEND = [
 
 /** Colour is explained with the same icon and word the condition badge uses, so it is never the only cue. */
 export function GanttLegend({ layout, today }: { layout: GanttLayout; today: IsoDate }) {
+  const locale = useLocale();
   const { gantt: GANTT_COPY } = useT('projects');
-  const date = formatCalendarDate(today);
+  const date = formatCalendarDate(today, locale);
   return (
     <Stack gap={4}>
       <Group gap="md" wrap="wrap" role="group" aria-label={GANTT_COPY.legendTitle}>

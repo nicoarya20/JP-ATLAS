@@ -3,7 +3,7 @@ import type { ProjectMemberItem } from '@server/project/project.dto';
 import { FiUsers } from 'react-icons/fi';
 import { EmptyState } from '~/components/ui/EmptyState';
 import { type ResponsiveColumn, ResponsiveTable } from '~/components/ui/ResponsiveTable';
-import { useT } from '~/i18n';
+import { useLocale, useT } from '~/i18n';
 import {
   MemberActionButtons,
   MemberCard,
@@ -20,8 +20,9 @@ type Props = MemberHandlers & {
 };
 
 export function MemberTable({ members, canManage, meId, ...handlers }: Props) {
+  const locale = useLocale();
   const { members: MEMBERS_COPY } = useT('projectMembers');
-  const ctx: MemberContext = { canManage, meId, managerCount: countManagers(members) };
+  const ctx: MemberContext = { canManage, meId, managerCount: countManagers(members), locale };
   const columns: ResponsiveColumn<ProjectMemberItem>[] = [
     {
       key: 'name',

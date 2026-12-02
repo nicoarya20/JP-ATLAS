@@ -15,7 +15,7 @@ import {
 } from 'react-icons/fi';
 import { formatCalendarDate } from '~/components/ui/DateText';
 import { EmptyState } from '~/components/ui/EmptyState';
-import { useT } from '~/i18n';
+import { useLocale, useT } from '~/i18n';
 import { isMilestoneOverdue, type PlanBusy } from './plan-view';
 
 export type MilestoneHandlers = {
@@ -25,11 +25,12 @@ export type MilestoneHandlers = {
 };
 
 function ReachedBadge({ m, overdue }: { m: MilestoneDto; overdue: boolean }) {
+  const locale = useLocale();
   const { plan: PLAN_COPY } = useT('projectPlan');
   if (m.reachedAt) {
     return (
       <Badge variant="light" color="ok" leftSection={<FiCheckCircle size="1.25em" aria-hidden />}>
-        {PLAN_COPY.reached(formatCalendarDate(m.reachedAt))}
+        {PLAN_COPY.reached(formatCalendarDate(m.reachedAt, locale))}
       </Badge>
     );
   }
@@ -54,6 +55,7 @@ type RowProps = MilestoneHandlers & {
 };
 
 function MilestoneRow({ milestone: m, phaseName, today, canManage, busy, ...on }: RowProps) {
+  const locale = useLocale();
   const { plan: PLAN_COPY } = useT('projectPlan');
   const mine = busy?.id === m.id ? busy.action : null;
   return (
@@ -69,7 +71,7 @@ function MilestoneRow({ milestone: m, phaseName, today, canManage, busy, ...on }
           </Group>
           <Group gap="xs" wrap="wrap" c="dimmed">
             <FiCalendar size="1.25em" aria-hidden />
-            <Text size="sm">{PLAN_COPY.due(formatCalendarDate(m.dueDate))}</Text>
+            <Text size="sm">{PLAN_COPY.due(formatCalendarDate(m.dueDate, locale))}</Text>
           </Group>
           <Text size="sm" c="dimmed">
             {phaseName ? PLAN_COPY.inPhase(phaseName) : PLAN_COPY.noPhase}

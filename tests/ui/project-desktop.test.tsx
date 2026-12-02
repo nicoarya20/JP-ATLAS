@@ -1,15 +1,14 @@
 /** Desktop project list: headline tiles (counts double as filters) and the grid tile card. */
 import { describe, expect, it } from 'bun:test';
 import { ProjectGrid } from '../../app/components/projects/ProjectGrid';
-import {
-  ProjectStatTiles,
-  STAT_TILES,
-  STAT_TILES_COPY,
-} from '../../app/components/projects/ProjectStatTiles';
+import { ProjectStatTiles, statTiles } from '../../app/components/projects/ProjectStatTiles';
 import { ProjectTile } from '../../app/components/projects/ProjectTile';
+import { projectsId } from '../../app/i18n/projects.id';
 import { DEFAULT_PROJECT_FILTERS, type ProjectFilters } from '../../app/lib/projects-filters';
 import { anchors, item, render, TODAY } from './project-fixtures';
 
+const STAT_TILES_COPY = projectsId.statTiles;
+const STAT_TILES = statTiles(STAT_TILES_COPY, { active: 'Berjalan', completed: 'Selesai' });
 const STATS = { total: 1234, active: 8, completed: 5, attention: 2 };
 const filters = (over: Partial<ProjectFilters> = {}): ProjectFilters => ({
   ...DEFAULT_PROJECT_FILTERS,

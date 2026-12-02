@@ -48,13 +48,13 @@ function Tab({ to, label, end }: TabSpec) {
 /** Header plus the Ringkasan · Tugas · Tahapan · Anggota · Aktivitas tabs around the active tab's page. */
 export default function ProjectLayout({ loaderData }: Route.ComponentProps) {
   const { tabsLabel: PROJECT_TABS_LABEL, tabs: PROJECT_TABS } = useT('projects');
-  const TABS: TabSpec[] = [
+  const TABS = [
     { to: '', label: PROJECT_TABS.summary, end: true },
     { to: 'tasks', label: PROJECT_TABS.tasks, end: false },
     { to: 'phases', label: PROJECT_TABS.phases, end: false },
     { to: 'members', label: PROJECT_TABS.members, end: false },
     { to: 'activity', label: PROJECT_TABS.activity, end: false },
-  ];
+  ] as const;
   const { project, today } = loaderData;
   return (
     <PageContainer>

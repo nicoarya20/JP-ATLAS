@@ -1,7 +1,4 @@
-/** Words of the "Perlu perhatian" filter of the project list (chip and its own empty state). */
-export const ATTENTION_COPY = {
-  chip: 'Perlu perhatian',
-  hint: 'Hanya proyek berjalan yang berisiko atau terlambat',
-  emptyTitle: 'Tidak ada proyek yang perlu perhatian.',
-  emptyBody: 'Semua berjalan lancar.',
-} as const;
+/** Indonesian view of the project dictionary, for tests and screens of other areas that have no hook; project components read `useT(...)`. */
+import { projectPartsId } from '~/i18n/projectParts.id';
+
+export const ATTENTION_COPY = projectPartsId.attention;

@@ -35,7 +35,7 @@ describe('quickDueDate', () => {
   });
 
   it('labels the four buttons in plain words', () => {
-    expect(QUICK_RANGES.map(quickRangeLabel)).toEqual([
+    expect(QUICK_RANGES.map((r) => quickRangeLabel(r))).toEqual([
       '1 minggu',
       '2 minggu',
       '1 bulan',

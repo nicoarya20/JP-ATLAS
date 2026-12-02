@@ -13,7 +13,7 @@ import { useState } from 'react';
 import { FiHelpCircle } from 'react-icons/fi';
 import { type fieldErrors, ProjectForm } from '~/components/projects/ProjectForm';
 import { notify } from '~/components/ui/notify';
-import { useT } from '~/i18n';
+import { useLocale, useT } from '~/i18n';
 import type { ProjectCreateInput } from '~/lib/projects-api';
 import { DraftMemberSuggestions } from './DraftMemberSuggestions';
 import { DraftReviewList } from './DraftReviewList';
@@ -49,13 +49,14 @@ export function StoryDraftReview({
   onBack,
   cancelTo,
 }: Props) {
+  const locale = useLocale();
   const { story: COPY } = useT('projectCreate');
   const [edited, setEdited] = useState(() => editableDraftOf(draft));
   const [range, setRange] = useState<ProjectRange>(() => ({
     startDate: draft.startDate,
     dueDate: draft.dueDate,
   }));
-  const dateErrors = phaseDateProblems(edited.phases, range);
+  const dateErrors = phaseDateProblems(edited.phases, range, locale);
 
   const merge = (input: ProjectCreateInput): ProjectCreateInput => {
     const body = toCreateProjectInput(edited);
@@ -66,7 +67,7 @@ export function StoryDraftReview({
   const submit = async (input: ProjectCreateInput) => {
     const submitted = { startDate: input.startDate ?? null, dueDate: input.dueDate ?? null };
     setRange(submitted);
-    if (phaseDateProblems(edited.phases, submitted).size > 0) {
+    if (phaseDateProblems(edited.phases, submitted, locale).size > 0) {
       notify.error(COPY.submitFailed, COPY.phaseDatesInvalid);
       return {}; // keeps the form open; the problems show under each phase's dates
     }
