@@ -1,4 +1,5 @@
 /** English copy of the Beranda (Home); must mirror home.id.ts key for key. */
+import { plural } from './format';
 import type { homeId } from './home.id';
 import type { Messages } from './types';
 
@@ -131,7 +132,7 @@ export const homeEn = {
     ask: {
       noProjects: 'There are no active projects to compare yet.',
       behind: (name: string, done: number, total: number, dueIn: number | null) =>
-        `${name} is the furthest behind: only ${done} of ${total} tasks are done${dueClause(dueIn)}.`,
+        `${name} is the furthest behind: only ${done} of ${total} ${plural('en', total, { one: 'task', other: 'tasks' })} ${plural('en', done, { one: 'is', other: 'are' })} done${dueClause(dueIn)}.`,
       behindNoTasks: (name: string) => `${name} has no tasks yet, so it cannot be assessed.`,
       noStalled: 'No tasks are overdue. Everything is on schedule.',
       stalled: (title: string, project: string, n: number) =>

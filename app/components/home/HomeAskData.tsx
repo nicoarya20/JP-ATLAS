@@ -44,6 +44,16 @@ export function HomeAskData({ widget, retry }: { widget: Widget<AskAnswer[]>; re
                   variant={a.key === shown?.key ? 'light' : 'default'}
                   aria-pressed={a.key === shown?.key}
                   onClick={() => setPicked(a.key)}
+                  // A long question wraps onto more lines instead of being cut off on a phone; the
+                  // button keeps its normal height when the text fits on one line.
+                  styles={{
+                    root: {
+                      height: 'auto',
+                      minHeight: 'var(--button-height)',
+                      paddingBlock: 'var(--mantine-spacing-xs)',
+                    },
+                    label: { whiteSpace: 'normal', overflowWrap: 'anywhere' },
+                  }}
                 >
                   {a.question}
                 </Button>
