@@ -14,6 +14,8 @@ import { eventRecordingsLiveApi } from '../../server/api/app-events.recordings.l
 import { db } from '../../server/db';
 import { eventNoteLiveChunk, eventNoteSource } from '../../server/db/schema';
 import { settleRecordings } from '../../server/event/note-recordings.jobs';
+import { NOTE_AUDIO_STUCK_MS } from '../../server/event/note-recordings.storage';
+import { claimForRead } from '../../server/event/note-sources.repo';
 import { sweepNoteSources } from '../../server/event/note-sources.sweep';
 import { createEventFactory } from '../event/factory.event';
 import { installLiveStorage, webm } from '../event/support.note-live';
@@ -173,6 +175,66 @@ describe('retry of a live recording', () => {
     expect(v.speakers).toMatchObject({ status: 'done', count: 1 });
     expect(run).toHaveBeenCalledTimes(1); // no new plain text
     expect(diarize).toHaveBeenCalledTimes(2);
+  });
+});
+
+/** Makes the finish job wait inside its piece retry until `release()`; `entered` resolves there. */
+function blockFinish() {
+  let release!: () => void;
+  let enter!: () => void;
+  const gate = new Promise<void>((r) => (release = r));
+  const entered = new Promise<void>((r) => (enter = r));
+  run.mockImplementation(async () => {
+    enter();
+    await gate;
+    return { text: TEXT, durationSeconds: 30, cfg: {} as never };
+  });
+  return { release, entered };
+}
+const rowOf = async (sid: string) =>
+  (await db.select().from(eventNoteSource).where(eq(eventNoteSource.id, sid)))[0];
+const stale = (sid: string, at = new Date(Date.now() - NOTE_AUDIO_STUCK_MS - 60_000)) =>
+  db.update(eventNoteSource).set({ updatedAt: at }).where(eq(eventNoteSource.id, sid));
+
+describe('one finish job per live recording', () => {
+  it('a retry while the finish job still runs here is refused; the job still finishes', async () => {
+    groqFails(); // the piece stays open, so finish retries it and blocks there
+    const e = await newEvent();
+    const sid = await recorded(e.id);
+    const job = blockFinish();
+    expect((await finish(e.id, sid)).status).toBe(202);
+    await job.entered;
+    const claimed = (await rowOf(sid)).updatedAt;
+    await stale(sid); // past the stale window, as for a job that runs very long
+    const r = await retry(e.id, sid);
+    expect([r.status, r.body.code]).toEqual([409, 'WRONG_STATE']);
+    await stale(sid, claimed);
+    job.release();
+    await settleRecordings();
+    expect(await one(e.id, sid)).toMatchObject({
+      status: 'done',
+      transcript: TEXT,
+      playable: true,
+    });
+  });
+
+  it('a stale finish job cannot overwrite a row another process took over', async () => {
+    groqFails();
+    const e = await newEvent();
+    const sid = await recorded(e.id);
+    const job = blockFinish();
+    await finish(e.id, sid);
+    await job.entered;
+    await stale(sid);
+    const takeover = await claimForRead(e.id, sid, NOTE_AUDIO_STUCK_MS);
+    expect(takeover).toBeInstanceOf(Date);
+    job.release();
+    await settleRecordings();
+    const row = await rowOf(sid);
+    expect(row.status).toBe('pending');
+    expect(row.updatedAt.getTime()).toBe((takeover as Date).getTime());
+    expect([row.storageKey, row.transcript]).toEqual([null, null]);
+    expect(fake.objects.size).toBe(1); // only part 0: the stale job's joined file was dropped
   });
 });
 

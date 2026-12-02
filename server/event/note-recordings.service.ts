@@ -11,7 +11,7 @@ import { aiFailureResponse } from '../ai/ai.respond';
 import { logger } from '../logger';
 import { storageEnabled } from '../storage';
 import { refuse } from './events.validate';
-import { startLiveFinish } from './note-live.assemble';
+import { isFinishing, startLiveFinish } from './note-live.assemble';
 import { dropChunkObjects } from './note-live.service';
 import { type RecordingView, toRecordingView } from './note-recordings.dto';
 import {
@@ -150,12 +150,13 @@ export async function retryRecording(
   if (seen.status === 'done' && seen.speakers?.status === 'failed' && src.storageKey) {
     return retrySpeakers(access.value, sourceId, src.storageKey, src.mime, src.language);
   }
-  if (!(await repo.claimForRead(eventId, sourceId, NOTE_AUDIO_STUCK_MS))) {
-    return pmFail('WRONG_STATE', MESSAGES.pending);
-  }
+  // A finish job still running here (past the stale window) keeps the row; no second job.
+  if (live && isFinishing(sourceId)) return pmFail('WRONG_STATE', MESSAGES.pending);
+  const claim = await repo.claimForRead(eventId, sourceId, NOTE_AUDIO_STUCK_MS);
+  if (!claim) return pmFail('WRONG_STATE', MESSAGES.pending);
   if (live) {
     // The finish job again: retry what is left of the pieces, join parts still stored, separate.
-    startLiveFinish(access.value, sourceId);
+    startLiveFinish(access.value, sourceId, claim);
     return ok({ source: await viewOf(eventId, sourceId) });
   }
   if (!src.storageKey) return pmFail('RAW_DELETED');

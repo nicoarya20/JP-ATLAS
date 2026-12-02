@@ -250,7 +250,7 @@ export async function finishLive(
       { eventId, sourceId, pieces: body.pieces, parts: body.parts, gaps: !!body.acceptGaps },
       'live meeting recording finishing',
     );
-    startLiveFinish(access, sourceId);
+    startLiveFinish(access, sourceId, claimed);
   }
   return ok({ source: await view(eventId, sourceId) });
 }

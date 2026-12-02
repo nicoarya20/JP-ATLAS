@@ -79,6 +79,11 @@ export function unbrokenRun<T extends { seq: number }>(sorted: readonly T[]): T[
 
 /** Piece jobs still running per recording; finish waits for them. */
 const pieceJobs = new Map<string, Set<Promise<void>>>();
+/** Recordings whose finish job runs in this process; a retry must not start a second one. */
+const finishing = new Set<string>();
+
+/** A retry (stale row) took the recording over from this finish job; it stops without writing. */
+class ClaimLost extends Error {}
 
 type Piece = { id: string; sourceId: string; storageKey: string; mime: string };
 
@@ -153,6 +158,7 @@ type Joined = { storageKey: string; mime: string };
 async function joinParts(
   a: Access,
   sourceId: string,
+  claim: Date,
   current: Joined | null,
 ): Promise<Joined | null> {
   const parts = (await liveRepo.listChunks(sourceId)).filter(
@@ -183,7 +189,10 @@ async function joinParts(
     await dropRaw(key, sourceId);
     throw new Error(`Joined live recording ${sourceId} is not ${ext} audio`);
   }
-  await liveRepo.setJoined(sourceId, { storageKey: key, mime, byteSize: size });
+  if (!(await liveRepo.setJoined(sourceId, claim, { storageKey: key, mime, byteSize: size }))) {
+    await dropRaw(key, sourceId);
+    throw new ClaimLost();
+  }
   if (current) await dropRaw(current.storageKey, sourceId);
   for (const p of parts) {
     if (await dropRaw(p.storageKey as string, sourceId)) await liveRepo.clearChunkKey(p.id);
@@ -195,15 +204,16 @@ async function joinParts(
 /**
  * The finish job of a `pending` live row: texts, file, then separation. Every piece failed but
  * separation worked → the transcript comes from the speakers; both failed → `failed`, file kept.
+ * Its row writes hold only while `claim` still owns the row (a stale job cannot overwrite).
  */
-async function finishLive(a: Access, sourceId: string): Promise<void> {
+async function finishLive(a: Access, sourceId: string, claim: Date): Promise<void> {
   const eventId = a.row.id;
   try {
     const row = await repo.getSource(eventId, sourceId, 'audio');
     if (!row) return;
     await retryPieces(a, sourceId, row.mime);
     const current = row.storageKey ? { storageKey: row.storageKey, mime: row.mime } : null;
-    const file = await joinParts(a, sourceId, current);
+    const file = await joinParts(a, sourceId, claim, current);
     const pieces = (await liveRepo.listChunks(sourceId)).filter((c) => c.kind === 'piece');
     const text = joinPieceTexts(
       pieces.map((p) => (p.status === 'done' ? (p.transcript ?? '') : '')),
@@ -211,7 +221,7 @@ async function finishLive(a: Access, sourceId: string): Promise<void> {
     const pieceCode = pieces.find((p) => p.errorCode)?.errorCode ?? RECORDING_ERRORS.failed;
     const startedAt = file && (await isSpeakerSeparationAvailable()) ? new Date() : null;
     if (!text && !startedAt) {
-      await repo.setAudioFailed(sourceId, pieceCode);
+      if (!(await repo.setAudioFailed(sourceId, pieceCode, claim))) throw new ClaimLost();
       return;
     }
     const done = {
@@ -219,7 +229,7 @@ async function finishLive(a: Access, sourceId: string): Promise<void> {
       durationSeconds: row.durationSeconds,
       language: RECORDING_LANGUAGE,
     };
-    await repo.setAudioDone(sourceId, done, startedAt);
+    if (!(await repo.setAudioDone(sourceId, done, startedAt, claim))) throw new ClaimLost();
     logger.info(
       { eventId, sourceId, pieces: pieces.length, length: text.length },
       'live recording finished',
@@ -236,16 +246,31 @@ async function finishLive(a: Access, sourceId: string): Promise<void> {
       await liveRepo.setTranscript(sourceId, said.map((u) => u.text.trim()).join(' '));
     else await repo.setAudioFailed(sourceId, pieceCode);
   } catch (err) {
+    if (err instanceof ClaimLost) {
+      logger.warn({ eventId, sourceId }, 'live recording finish taken over, result dropped');
+      return;
+    }
     logger.error({ ...safeErrFields(err), eventId, sourceId }, 'live recording finish failed');
     try {
-      await repo.setAudioFailed(sourceId, RECORDING_ERRORS.failed);
+      await repo.setAudioFailed(sourceId, RECORDING_ERRORS.failed, claim);
     } catch (dbErr) {
       logger.error({ ...safeErrFields(dbErr), eventId, sourceId }, 'failed to mark live recording');
     }
   }
 }
 
-/** Starts the finish job in the background (finish, and a retry of a failed live row). */
-export function startLiveFinish(a: Access, sourceId: string): void {
-  track(finishLive(a, sourceId));
+/** True while this process runs the finish job of the recording (a retry is refused then). */
+export const isFinishing = (sourceId: string): boolean => finishing.has(sourceId);
+
+/**
+ * Starts the finish job in the background (finish, and a retry of a failed or stale live row) with
+ * the claim its row writes are checked against; one job per recording in this process.
+ */
+export function startLiveFinish(a: Access, sourceId: string, claim: Date): void {
+  if (finishing.has(sourceId)) {
+    logger.warn({ eventId: a.row.id, sourceId }, 'live recording finish already running');
+    return;
+  }
+  finishing.add(sourceId);
+  track(finishLive(a, sourceId, claim).finally(() => finishing.delete(sourceId)));
 }

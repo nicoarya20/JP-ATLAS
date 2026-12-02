@@ -110,13 +110,19 @@ export const listSources = (
     .orderBy(desc(eventNoteSource.createdAt), desc(eventNoteSource.id));
 
 /**
- * Claims one photo for a new read: sets it `pending` unless another read holds it, i.e. it is
- * already `pending` and changed less than `stuckMs` ago (compared on the DB clock). False = lost.
+ * Claims one source for a new read: sets it `pending` unless another read holds it, i.e. it is
+ * already `pending` and changed less than `stuckMs` ago (compared on the DB clock). Returns the
+ * claim (the `updated_at` written, see `ownedBy`), or null when lost.
  */
-export async function claimForRead(eventId: string, id: string, stuckMs: number): Promise<boolean> {
+export async function claimForRead(
+  eventId: string,
+  id: string,
+  stuckMs: number,
+): Promise<Date | null> {
+  const claim = new Date();
   const rows = await db
     .update(eventNoteSource)
-    .set({ status: 'pending', errorCode: null, updatedAt: sql`now()` })
+    .set({ status: 'pending', errorCode: null, updatedAt: claim })
     .where(
       and(
         eq(eventNoteSource.id, id),
@@ -128,7 +134,7 @@ export async function claimForRead(eventId: string, id: string, stuckMs: number)
       ),
     )
     .returning({ id: eventNoteSource.id });
-  return rows.length === 1;
+  return rows.length === 1 ? claim : null;
 }
 
 export async function setResult(
@@ -142,26 +148,47 @@ export async function setResult(
     .where(eq(eventNoteSource.id, id));
 }
 
-/** Marks a recording `failed` and stores why, so the reason survives a restart. */
-export async function setAudioFailed(id: string, errorCode: string): Promise<void> {
-  await db
+/**
+ * The row while a job claimed at `claim` still owns it: `pending` with the `updated_at` the claim
+ * wrote (a JS `Date`, so it compares exactly). A retry that took a stale row over wrote a newer one.
+ * Without `claim`, just the row.
+ */
+export const ownedBy = (id: string, claim?: Date) =>
+  claim
+    ? and(
+        eq(eventNoteSource.id, id),
+        eq(eventNoteSource.status, 'pending'),
+        eq(eventNoteSource.updatedAt, claim),
+      )
+    : eq(eventNoteSource.id, id);
+
+/** Marks a recording `failed` and stores why; with `claim`, only while that job owns it (false = lost). */
+export async function setAudioFailed(
+  id: string,
+  errorCode: string,
+  claim?: Date,
+): Promise<boolean> {
+  const rows = await db
     .update(eventNoteSource)
     .set({ status: 'failed', errorCode })
-    .where(eq(eventNoteSource.id, id));
+    .where(ownedBy(id, claim))
+    .returning({ id: eventNoteSource.id });
+  return rows.length === 1;
 }
 
 /**
  * Records a finished transcription: text, billed length and language. With `speakersStartedAt` the
  * row is `done` and its speaker separation `pending` in one write (so a client never inserts the
  * plain text while separation is about to start); null means no separation. Earlier speaker
- * results and names are cleared either way.
+ * results and names are cleared either way. With `claim`, only while that job owns the row.
  */
 export async function setAudioDone(
   id: string,
   v: { transcript: string; durationSeconds: number | null; language: string },
   speakersStartedAt: Date | null = null,
-): Promise<void> {
-  await db
+  claim?: Date,
+): Promise<boolean> {
+  const rows = await db
     .update(eventNoteSource)
     .set({
       status: 'done',
@@ -174,7 +201,9 @@ export async function setAudioDone(
       speakerCount: null,
       speakerNames: {},
     })
-    .where(eq(eventNoteSource.id, id));
+    .where(ownedBy(id, claim))
+    .returning({ id: eventNoteSource.id });
+  return rows.length === 1;
 }
 
 export async function deleteSource(id: string): Promise<void> {

@@ -6,6 +6,7 @@ import { and, asc, eq, isNotNull, isNull, lte, or, sum } from 'drizzle-orm';
 import { db } from '../db';
 import { eventNoteLiveChunk, eventNoteSource } from '../db/schema';
 import type { EventNoteLiveChunkKind, EventNoteLiveChunkStatus } from '../pm/enums';
+import { ownedBy } from './note-sources.repo';
 
 export type LiveChunkRow = {
   id: string;
@@ -154,16 +155,17 @@ export async function clearChunkKey(id: string): Promise<void> {
 
 /**
  * Leaves `recording` for `pending` (finish): only the uploader's own open row, once. The 30-day
- * retention of the file counts from here.
+ * retention of the file counts from here. Returns the claim the finish job writes with, or null.
  */
 export async function claimFinish(
   id: string,
   userId: string,
   v: { durationSeconds: number; deleteRawAfter: Date },
-): Promise<boolean> {
+): Promise<Date | null> {
+  const claim = new Date();
   const rows = await db
     .update(eventNoteSource)
-    .set({ status: 'pending', errorCode: null, ...v })
+    .set({ status: 'pending', errorCode: null, updatedAt: claim, ...v })
     .where(
       and(
         eq(eventNoteSource.id, id),
@@ -172,15 +174,21 @@ export async function claimFinish(
       ),
     )
     .returning({ id: eventNoteSource.id });
-  return rows.length === 1;
+  return rows.length === 1 ? claim : null;
 }
 
-/** Points the row at the joined, playable file. */
+/** Points the row at the joined, playable file while the job claimed at `claim` owns it. */
 export async function setJoined(
   id: string,
+  claim: Date,
   v: { storageKey: string; mime: string; byteSize: number },
-): Promise<void> {
-  await db.update(eventNoteSource).set(v).where(eq(eventNoteSource.id, id));
+): Promise<boolean> {
+  const rows = await db
+    .update(eventNoteSource)
+    .set({ ...v, updatedAt: claim })
+    .where(ownedBy(id, claim))
+    .returning({ id: eventNoteSource.id });
+  return rows.length === 1;
 }
 
 /** Replaces the transcript (built from the speakers when every piece failed). */
