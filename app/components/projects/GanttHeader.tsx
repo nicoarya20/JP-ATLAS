@@ -3,7 +3,7 @@ import { Box, Group, Stack, Text } from '@mantine/core';
 import type { IsoDate } from '@server/metrics/types';
 import { formatCalendarDate } from '~/components/ui/DateText';
 import { useLocale, useT } from '~/i18n';
-import { CONDITION_LABELS } from '~/lib/pm-labels';
+import { usePmLabels } from '~/lib/pm-labels';
 import { type GanttLayout, monthLabel } from './gantt-layout';
 import { filled, GRID_LINE, LABEL_WIDTH, light, scaledRem } from './gantt-style';
 
@@ -26,6 +26,7 @@ const LEGEND = [
 export function GanttLegend({ layout, today }: { layout: GanttLayout; today: IsoDate }) {
   const locale = useLocale();
   const { gantt: GANTT_COPY } = useT('projects');
+  const { condition: CONDITION_LABELS } = usePmLabels();
   const date = formatCalendarDate(today, locale);
   return (
     <Stack gap={4}>
@@ -59,6 +60,7 @@ export function GanttLegend({ layout, today }: { layout: GanttLayout; today: Iso
 }
 
 export function GanttHeader({ layout }: { layout: GanttLayout }) {
+  const locale = useLocale();
   const { gantt: GANTT_COPY } = useT('projects');
   return (
     <Box
@@ -100,7 +102,7 @@ export function GanttHeader({ layout }: { layout: GanttLayout }) {
             // `white-space` or `overflow` prop (docs/ui-pola.md §3).
             style={{ borderLeft: GRID_LINE, whiteSpace: 'nowrap', overflow: 'hidden' }}
           >
-            {monthLabel(m)}
+            {monthLabel(m, locale)}
           </Text>
         ))}
         {layout.todayPct !== null && (

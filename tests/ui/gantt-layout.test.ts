@@ -134,7 +134,12 @@ describe('layoutGantt month ticks', () => {
   it('cuts the range into calendar months across a year change', () => {
     const l = layoutGantt([src('a', '2026-11-20', '2027-02-03')], TODAY);
     expect(l.months.map((m) => m.key)).toEqual(['2026-11', '2026-12', '2027-01', '2027-02']);
-    expect(l.months.map(monthLabel)).toEqual(['Nov 2026', 'Des 2026', 'Jan 2027', 'Feb 2027']);
+    expect(l.months.map((m) => monthLabel(m))).toEqual([
+      'Nov 2026',
+      'Des 2026',
+      'Jan 2027',
+      'Feb 2027',
+    ]);
     expect(l.months[0]?.leftPct).toBe(0);
     const sum = l.months.reduce((n, m) => n + m.widthPct, 0);
     expect(sum).toBeCloseTo(100, 6);

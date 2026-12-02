@@ -68,13 +68,7 @@ function dayFormat(locale: Locale, withYear: boolean): Intl.DateTimeFormat {
 
 /** "Okt 2026" / "Oct 2026" for a month column. */
 function monthColumnLabel(m: Pick<MonthTick, 'year' | 'month'>, locale: Locale): string {
-  if (locale === 'id') return monthLabel(m);
-  const d = new Date(Date.UTC(m.year, m.month - 1, 1));
-  return new Intl.DateTimeFormat(localeTag(locale), {
-    month: 'short',
-    year: 'numeric',
-    timeZone: 'UTC',
-  }).format(d);
+  return monthLabel(m, locale);
 }
 const dateOfDay = (n: number) => new Date(`${fromDayNum(n)}T00:00:00Z`);
 

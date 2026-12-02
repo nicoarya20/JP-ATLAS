@@ -1,5 +1,6 @@
 /** Calendar helpers of the project timeline: day numbers, whole-month ticks and month names (Indonesian). */
 import { diffDays, type IsoDate } from '@server/metrics/dates';
+import { DEFAULT_LOCALE, type Locale } from '~/i18n/types';
 
 const ISO_DATE_RE = /^(\d{4})-(\d{2})-(\d{2})$/;
 const EPOCH: IsoDate = '1970-01-01';
@@ -54,9 +55,25 @@ export const yearMonthOf = (n: number): YearMonth => {
   return { y: d.getUTCFullYear(), m: d.getUTCMonth() + 1 };
 };
 
-/** "Okt 2026". */
-export const monthLabel = (t: Pick<MonthTick, 'year' | 'month'>) =>
-  `${MONTHS_SHORT[t.month - 1]} ${t.year}`;
+// Fixed names rather than Intl: en-GB writes "Sept" or "Sep" depending on the ICU version.
+const MONTHS_SHORT_EN = [
+  'Jan',
+  'Feb',
+  'Mar',
+  'Apr',
+  'May',
+  'Jun',
+  'Jul',
+  'Aug',
+  'Sep',
+  'Oct',
+  'Nov',
+  'Dec',
+];
+
+/** "Okt 2026" (en: "Oct 2026"). */
+export const monthLabel = (t: Pick<MonthTick, 'year' | 'month'>, locale: Locale = DEFAULT_LOCALE) =>
+  `${(locale === 'id' ? MONTHS_SHORT : MONTHS_SHORT_EN)[t.month - 1]} ${t.year}`;
 
 /** Calendar months from `from` to `to` inclusive. */
 export const monthCount = (from: YearMonth, to: YearMonth) =>
