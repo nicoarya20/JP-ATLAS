@@ -1,6 +1,8 @@
 /** Every namespace with both languages; the parity test walks this list, so a new namespace must be added here. */
 import { accountEn } from './account.en';
 import { accountId } from './account.id';
+import { aiSpeakersEn } from './aiSpeakers.en';
+import { aiSpeakersId } from './aiSpeakers.id';
 import { apiKeysEn } from './apiKeys.en';
 import { apiKeysId } from './apiKeys.id';
 import { assistantEn } from './assistant.en';
@@ -77,6 +79,7 @@ export const NAMESPACES = {
   trash: { id: trashId, en: trashEn },
   security: { id: securityId, en: securityEn },
   apiKeys: { id: apiKeysId, en: apiKeysEn },
+  aiSpeakers: { id: aiSpeakersId, en: aiSpeakersEn },
 } as const satisfies Record<string, Record<Locale, unknown>>;
 
 export type NamespaceName = keyof typeof NAMESPACES;

@@ -112,6 +112,7 @@ export default function AiProvidersPage({ loaderData }: Route.ComponentProps) {
         row={openRow}
         data={data}
         actions={actions}
+        withSample
         onClose={() => setEditing(null)}
       />
       <AiProviderForm

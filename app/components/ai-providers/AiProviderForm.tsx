@@ -16,6 +16,7 @@ import { endpointUrl } from '@server/ai/ai.endpoint';
 import { AI_ADAPTERS, type AiAdapter, type AiFeature, type AiPreset } from '@server/ai/ai.features';
 import { useState } from 'react';
 import { FiAlertTriangle, FiInfo } from 'react-icons/fi';
+import { useT } from '~/i18n';
 import type {
   AiProvidersOverview,
   ProviderRow,
@@ -34,6 +35,7 @@ import {
   presetDefaultsFor,
   presetsFor,
 } from '~/lib/ai-providers-presets';
+import { AiSpeakerSamplePanel } from './AiSpeakerSamplePanel';
 
 type Actions = ReturnType<typeof useAiProviderActions>;
 type Props = {
@@ -42,6 +44,8 @@ type Props = {
   actions: Actions;
   /** Drawer title prefix; the backup slot passes "Cadangan AI". */
   titlePrefix?: string;
+  /** Shows the recording test of the speaker-separation slot (primary slot only). */
+  withSample?: boolean;
   onClose: () => void;
 };
 
@@ -78,11 +82,20 @@ function initialForm(row: ProviderRow): SlotForm {
   return { preset, adapter, baseUrl, model, enabled: true };
 }
 
-function FormBody({ row, data, actions, onClose }: Omit<Props, 'row'> & { row: ProviderRow }) {
+function FormBody({
+  row,
+  data,
+  actions,
+  withSample,
+  onClose,
+}: Omit<Props, 'row'> & { row: ProviderRow }) {
+  const t = useT('aiSpeakers');
   const [form, setForm] = useState<SlotForm>(() => initialForm(row));
   const patch = (p: Partial<SlotForm>) => setForm((f) => ({ ...f, ...p }));
   const slot = row.slot;
   const audio = row.feature === 'meeting_audio';
+  const speakers = row.feature === 'meeting_speakers';
+  const speech = audio || speakers;
   const locked = !data.masterKeyReady;
   const incomplete = !form.baseUrl.trim() || !form.model.trim();
   const pickPreset = (value: string | null) => {
@@ -152,6 +165,11 @@ function FormBody({ row, data, actions, onClose }: Omit<Props, 'row'> & { row: P
           </Text>
         </Alert>
       )}
+      {speakers && (
+        <Alert color="atlas" variant="light" icon={<FiInfo size="1.25em" aria-hidden />}>
+          <Text size="sm">{t.about}</Text>
+        </Alert>
+      )}
       <Select
         label="Penyedia"
         description={audio ? AUDIO_PRESET_HINT[form.preset] : PRESET_HINT[form.preset]}
@@ -166,25 +184,29 @@ function FormBody({ row, data, actions, onClose }: Omit<Props, 'row'> & { row: P
         description={
           audio
             ? 'Tetap OpenAI Transcriptions untuk Suara rapat.'
-            : 'Protokol yang dipakai penyedia ini.'
+            : speakers
+              ? t.adapterHint
+              : 'Protokol yang dipakai penyedia ini.'
         }
         data={adapterOptions}
         value={form.adapter}
         onChange={(v) => v && patch({ adapter: v as AiAdapter })}
         allowDeselect={false}
-        disabled={locked || audio}
+        disabled={locked || speech}
       />
-      <Select
-        label="Header otentikasi"
-        description="Tempat key dikirim. Otomatis cocok untuk penyedia resmi; gateway kantor kadang beda."
-        data={AUTH_HEADER_OPTIONS.map((o) => ({ ...o }))}
-        value={form.authHeader ?? 'auto'}
-        onChange={(v) =>
-          patch({ authHeader: !v || v === 'auto' ? null : (v as 'x-api-key' | 'bearer') })
-        }
-        allowDeselect={false}
-        disabled={locked}
-      />
+      {!speakers && (
+        <Select
+          label="Header otentikasi"
+          description="Tempat key dikirim. Otomatis cocok untuk penyedia resmi; gateway kantor kadang beda."
+          data={AUTH_HEADER_OPTIONS.map((o) => ({ ...o }))}
+          value={form.authHeader ?? 'auto'}
+          onChange={(v) =>
+            patch({ authHeader: !v || v === 'auto' ? null : (v as 'x-api-key' | 'bearer') })
+          }
+          allowDeselect={false}
+          disabled={locked}
+        />
+      )}
       <Stack gap={4}>
         <TextInput
           label="Alamat dasar (Base URL)"
@@ -232,17 +254,23 @@ function FormBody({ row, data, actions, onClose }: Omit<Props, 'row'> & { row: P
       <Group grow align="flex-start">
         <NumberInput
           label="Timeout (ms)"
-          description={audio ? 'Rekaman panjang butuh waktu; maksimal 300 detik.' : undefined}
+          description={
+            audio
+              ? 'Rekaman panjang butuh waktu; maksimal 300 detik.'
+              : speakers
+                ? t.timeoutHint
+                : undefined
+          }
           placeholder="Bawaan"
           min={1000}
-          max={audio ? AUDIO_TIMEOUT_MAX_MS : CHAT_TIMEOUT_MAX_MS}
+          max={speech ? AUDIO_TIMEOUT_MAX_MS : CHAT_TIMEOUT_MAX_MS}
           step={1000}
           allowDecimal={false}
           value={form.timeoutMs ?? ''}
           onChange={(v) => patch({ timeoutMs: v === '' ? null : Number(v) })}
           disabled={locked}
         />
-        {!audio && (
+        {!speech && (
           <NumberInput
             label="Maks token"
             placeholder="Bawaan"
@@ -285,6 +313,9 @@ function FormBody({ row, data, actions, onClose }: Omit<Props, 'row'> & { row: P
           Simpan pengaturan
         </Button>
       </Group>
+      {speakers && withSample && (
+        <AiSpeakerSamplePanel ready={Boolean(slot?.enabled && slot.hasKey) && !locked} />
+      )}
     </Stack>
   );
 }
