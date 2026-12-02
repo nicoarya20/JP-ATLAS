@@ -1,0 +1,81 @@
+/**
+ * Speaker-separation writes on `event_note_source`. Each result is written only while the row is
+ * still `pending` with the same `speakers_started_at` it was started with, so a job that was taken
+ * over (stale) or whose row was re-transcribed cannot overwrite the newer state.
+ */
+import { and, eq, isNull, lt, ne, or } from 'drizzle-orm';
+import { db } from '../db';
+import { eventNoteSource } from '../db/schema';
+import type { SpeakerUtterance } from './note-speakers.format';
+
+const ownedBy = (id: string, startedAt: Date) =>
+  and(
+    eq(eventNoteSource.id, id),
+    eq(eventNoteSource.speakersStatus, 'pending'),
+    eq(eventNoteSource.speakersStartedAt, startedAt),
+  );
+
+/** Stores the separated utterances; false when the job no longer owns the row. */
+export async function setSpeakersDone(
+  id: string,
+  startedAt: Date,
+  v: { utterances: SpeakerUtterance[]; speakerCount: number },
+): Promise<boolean> {
+  const rows = await db
+    .update(eventNoteSource)
+    .set({ speakersStatus: 'done', speakersErrorCode: null, ...v })
+    .where(ownedBy(id, startedAt))
+    .returning({ id: eventNoteSource.id });
+  return rows.length === 1;
+}
+
+/** Marks the separation failed with its reason; the plain transcript stays. */
+export async function setSpeakersFailed(
+  id: string,
+  startedAt: Date,
+  errorCode: string,
+): Promise<boolean> {
+  const rows = await db
+    .update(eventNoteSource)
+    .set({ speakersStatus: 'failed', speakersErrorCode: errorCode })
+    .where(ownedBy(id, startedAt))
+    .returning({ id: eventNoteSource.id });
+  return rows.length === 1;
+}
+
+/**
+ * Claims a transcribed (`done`) recording for a new separation: sets `pending` and a fresh start
+ * time unless one is running (pending and started less than `stuckMs` ago). Returns the start time
+ * the job must write back with, or null when another job holds the row or it is not transcribed.
+ */
+export async function claimSpeakers(
+  eventId: string,
+  id: string,
+  stuckMs: number,
+): Promise<Date | null> {
+  const startedAt = new Date();
+  const rows = await db
+    .update(eventNoteSource)
+    .set({
+      speakersStatus: 'pending',
+      speakersStartedAt: startedAt,
+      speakersErrorCode: null,
+      utterances: null,
+      speakerCount: null,
+      speakerNames: {},
+    })
+    .where(
+      and(
+        eq(eventNoteSource.id, id),
+        eq(eventNoteSource.eventId, eventId),
+        eq(eventNoteSource.status, 'done'),
+        or(
+          isNull(eventNoteSource.speakersStatus),
+          ne(eventNoteSource.speakersStatus, 'pending'),
+          lt(eventNoteSource.speakersStartedAt, new Date(startedAt.getTime() - stuckMs)),
+        ),
+      ),
+    )
+    .returning({ id: eventNoteSource.id });
+  return rows.length === 1 ? startedAt : null;
+}

@@ -150,14 +150,30 @@ export async function setAudioFailed(id: string, errorCode: string): Promise<voi
     .where(eq(eventNoteSource.id, id));
 }
 
-/** Records a finished transcription: text, billed length and language. */
+/**
+ * Records a finished transcription: text, billed length and language. With `speakersStartedAt` the
+ * row is `done` and its speaker separation `pending` in one write (so a client never inserts the
+ * plain text while separation is about to start); null means no separation. Earlier speaker
+ * results and names are cleared either way.
+ */
 export async function setAudioDone(
   id: string,
   v: { transcript: string; durationSeconds: number | null; language: string },
+  speakersStartedAt: Date | null = null,
 ): Promise<void> {
   await db
     .update(eventNoteSource)
-    .set({ status: 'done', errorCode: null, ...v })
+    .set({
+      status: 'done',
+      errorCode: null,
+      ...v,
+      speakersStatus: speakersStartedAt ? 'pending' : null,
+      speakersStartedAt,
+      speakersErrorCode: null,
+      utterances: null,
+      speakerCount: null,
+      speakerNames: {},
+    })
     .where(eq(eventNoteSource.id, id));
 }
 

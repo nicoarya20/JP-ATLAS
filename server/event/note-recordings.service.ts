@@ -1,34 +1,27 @@
 /**
  * Recordings of the meeting (05-events voice): store the raw audio, answer 202 at once and
- * transcribe in the background, in this process. The transcript is only kept on the source row;
- * the client puts it in the editor and saves through `PUT /note`. Logs carry ids, sizes, latency
- * and status, never the transcript, the file name or a participant name.
+ * transcribe in the background (`note-recordings.jobs.ts`: plain text, then speaker separation
+ * when it is set up). The transcript is only kept on the source row; the client puts it in the
+ * editor and saves through `PUT /note`. Logs carry ids, sizes and status, never the transcript.
  */
 import { canManageEvent } from '../access/event.policy';
 import type { Principal } from '../access/types';
-import { AiQuotaError } from '../ai/ai.quota';
 import { isMeetingAudioAvailable } from '../ai/ai.resolve';
-import { AI_QUOTA_CODE, aiFailureResponse } from '../ai/ai.respond';
-import { AiNotConfiguredError } from '../ai/ai.run';
-import { transcribeAudio } from '../ai/ai.run.transcribe';
-import { AiUnavailableError } from '../ai/ai.types';
-import { MEETING_AI_CODES, MEETING_TITLE_MAX } from '../ai/meeting.limits';
+import { aiFailureResponse } from '../ai/ai.respond';
 import { logger } from '../logger';
 import { storageEnabled } from '../storage';
-import { loadParticipants } from './events.participants';
 import { refuse } from './events.validate';
 import { type RecordingView, toRecordingView } from './note-recordings.dto';
+import { RECORDING_ERRORS, startTranscription } from './note-recordings.jobs';
 import {
   audioKey,
   NOTE_AUDIO_MAX_BYTES,
   NOTE_AUDIO_MAX_PER_EVENT,
   NOTE_AUDIO_STUCK_MS,
-  NOTE_AUDIO_TIMEOUT_MS,
   NOTE_AUDIO_TYPES,
   sniffAudio,
 } from './note-recordings.storage';
 import {
-  type Access,
   type Failure,
   forView,
   forWrite,
@@ -42,30 +35,15 @@ import {
 import * as repo from './note-sources.repo';
 import { deleteRawAfterFor, dropRaw, readRaw, writeRaw } from './note-sources.storage';
 
-export const RECORDING_ERRORS = {
-  tooLarge: 'AUDIO_TOO_LARGE',
-  failed: 'TRANSCRIBE_FAILED',
-} as const;
-const PROMPT_MAX = 800;
-const LANGUAGE = 'id';
-
 const MESSAGES = {
   fileRequired: 'Pilih rekaman rapat untuk diunggah.',
   consent: 'Konfirmasi dulu bahwa semua peserta rapat setuju direkam.',
   tooLarge:
-    'Ukuran rekaman maksimal 25 MB. Potong rekamannya atau kecilkan kualitasnya, lalu coba lagi.',
+    'Ukuran rekaman maksimal 25 MB. Potong rekamannya atau kecilkan kualitasnya, atau pakai Rekam rapat.',
   badType: 'Format rekaman harus MP3, M4A, WAV, WebM, OGG, atau FLAC.',
   limit: 'Jumlah rekaman acara ini sudah mencapai batas. Hapus salah satu dulu.',
   pending: 'Rekaman ini masih diubah jadi teks. Tunggu sebentar, lalu coba lagi.',
 } as const;
-
-/** Background jobs still running; tests await them through `settleRecordings`. */
-const inFlight = new Set<Promise<void>>();
-
-/** Resolves when every background transcription has finished (a test hook, also usable at shutdown). */
-export async function settleRecordings(): Promise<void> {
-  await Promise.allSettled([...inFlight]);
-}
 
 /** Storage and speech-to-text switched on; checked before anything is validated or stored. */
 async function gateServices(): Promise<Failure | null> {
@@ -73,70 +51,6 @@ async function gateServices(): Promise<Failure | null> {
   if (await isMeetingAudioAvailable()) return null;
   const r = aiFailureResponse('disabled');
   return { ok: false, http: r.http, body: r.body };
-}
-
-/** The spelling hint for the model: event title and the guests' names, cut to `PROMPT_MAX`. */
-async function promptFor(a: Access): Promise<string> {
-  const names = (await loadParticipants(a.row.id)).map((p) => p.name).filter(Boolean);
-  const title = a.row.title.slice(0, MEETING_TITLE_MAX);
-  const text = names.length ? `${title}. Peserta: ${names.join(', ')}` : title;
-  return text.slice(0, PROMPT_MAX);
-}
-
-/** The error code a failed transcription is shown with. */
-function codeOf(err: unknown): string {
-  if (err instanceof AiQuotaError) return AI_QUOTA_CODE;
-  if (err instanceof AiNotConfiguredError) return MEETING_AI_CODES.disabled;
-  if (err instanceof AiUnavailableError) {
-    return err.reason === 'too_large' ? RECORDING_ERRORS.tooLarge : MEETING_AI_CODES.unavailable;
-  }
-  return RECORDING_ERRORS.failed;
-}
-
-/** Transcribes one stored recording and records the outcome; never throws. */
-async function runTranscription(a: Access, sourceId: string, bytes: Uint8Array, mime: string) {
-  const eventId = a.row.id;
-  const started = performance.now();
-  try {
-    const ext = Object.entries(NOTE_AUDIO_TYPES).find(([, m]) => m === mime)?.[0] ?? 'bin';
-    const r = await transcribeAudio(
-      { feature: 'meeting_audio', userId: a.principal.id, source: 'feature' },
-      {
-        audio: new Blob([bytes as BlobPart], { type: mime }),
-        filename: `rekaman.${ext}`,
-        language: LANGUAGE,
-        prompt: await promptFor(a),
-        timeoutMs: NOTE_AUDIO_TIMEOUT_MS,
-      },
-    );
-    await repo.setAudioDone(sourceId, {
-      transcript: r.text,
-      durationSeconds: r.durationSeconds === null ? null : Math.round(r.durationSeconds),
-      language: LANGUAGE,
-    });
-    logger.info(
-      { eventId, sourceId, length: r.text.length, ms: Math.round(performance.now() - started) },
-      'meeting recording transcribed',
-    );
-  } catch (err) {
-    const code = codeOf(err);
-    if (code === RECORDING_ERRORS.failed) {
-      logger.error({ err, eventId, sourceId, code }, 'meeting recording transcription failed');
-    } else {
-      logger.warn({ eventId, sourceId, code }, 'meeting recording transcription failed');
-    }
-    try {
-      await repo.setAudioFailed(sourceId, code);
-    } catch (dbErr) {
-      logger.error({ err: dbErr, eventId, sourceId }, 'failed to mark meeting recording as failed');
-    }
-  }
-}
-
-/** Starts the transcription in the background and tracks it. */
-function startInBackground(a: Access, sourceId: string, bytes: Uint8Array, mime: string): void {
-  const job = runTranscription(a, sourceId, bytes, mime).finally(() => inFlight.delete(job));
-  inFlight.add(job);
 }
 
 const viewOf = async (eventId: string, sourceId: string): Promise<RecordingView> => {
@@ -191,7 +105,7 @@ export async function uploadRecording(
     );
   }
   logger.info({ eventId, sourceId, bytes: bytes.byteLength, mime }, 'meeting recording stored');
-  startInBackground(access.value, sourceId, bytes, mime);
+  startTranscription(access.value, sourceId, bytes, mime);
   return ok({ source: await viewOf(eventId, sourceId) });
 }
 
@@ -211,7 +125,8 @@ export async function retryRecording(
   if (!src) return pmFail('NOT_FOUND');
   if (!src.storageKey) return pmFail('RAW_DELETED');
   const seen = toRecordingView(src);
-  if (seen.status === 'pending' && !seen.stale) {
+  const separating = seen.speakers?.status === 'pending' && !seen.speakers.stale;
+  if ((seen.status === 'pending' && !seen.stale) || separating) {
     return pmFail('WRONG_STATE', MESSAGES.pending);
   }
   const off = await gateServices();
@@ -226,7 +141,7 @@ export async function retryRecording(
     await repo.setAudioFailed(sourceId, RECORDING_ERRORS.failed);
     return pmFail('RAW_DELETED');
   }
-  startInBackground(access.value, sourceId, bytes, src.mime);
+  startTranscription(access.value, sourceId, bytes, src.mime);
   return ok({ source: await viewOf(eventId, sourceId) });
 }
 
