@@ -11,10 +11,13 @@ import {
   EVENT_TITLE_MAX,
 } from '@server/event/events.dto';
 import { EVENT_REMINDER_OFFSETS_MIN, type EventKind } from '@server/pm/enums';
-import { EVENT_FORM_COPY as C } from './event-form.copy';
+import { getActiveLocale, NAMESPACES } from '~/i18n';
 import { describeEventSaveError } from './event-form-errors';
 import { type CreateEventBody, createEvent, type GuestCandidate } from './events-api';
 import { timeToMinutes, zonedInstant } from './events-time';
+
+/** Form copy in the tab's language; these helpers run in submit handlers, never during render. */
+const copy = () => NAMESPACES.eventForm[getActiveLocale()].form;
 
 /** One choice of the Proyek select. */
 export type ProjectOption = { value: string; label: string };
@@ -90,27 +93,28 @@ function isWebUrl(text: string): boolean {
 export function validateEvent(v: EventFormValues, timeZone: string): EventFieldErrors {
   const errors: EventFieldErrors = {};
   const title = v.title.trim();
-  if (!title) errors.title = C.titleRequired;
-  else if (title.length > EVENT_TITLE_MAX) errors.title = C.titleTooLong(EVENT_TITLE_MAX);
+  if (!title) errors.title = copy().titleRequired;
+  else if (title.length > EVENT_TITLE_MAX) errors.title = copy().titleTooLong(EVENT_TITLE_MAX);
 
   const start = timeToMinutes(v.startTime);
   const end = timeToMinutes(v.endTime);
-  if (!v.date) errors.date = C.dateRequired;
-  if (start === null) errors.startTime = C.startRequired;
-  if (end === null) errors.endTime = C.endRequired;
+  if (!v.date) errors.date = copy().dateRequired;
+  if (start === null) errors.startTime = copy().startRequired;
+  if (end === null) errors.endTime = copy().endRequired;
   if (v.date && start !== null && zonedInstant(v.date, v.startTime, timeZone) === null)
-    errors.date = C.badTime;
+    errors.date = copy().badTime;
   Object.assign(errors, spanErrors(v, timeZone));
 
   if (v.location.trim().length > EVENT_LOCATION_TEXT_MAX)
-    errors.location = C.locationTooLong(EVENT_LOCATION_TEXT_MAX);
+    errors.location = copy().locationTooLong(EVENT_LOCATION_TEXT_MAX);
   if (v.participantIds.length > EVENT_PARTICIPANTS_MAX)
-    errors.participantIds = C.participantsTooMany(EVENT_PARTICIPANTS_MAX);
-  if (v.agenda.trim().length > EVENT_AGENDA_MAX) errors.agenda = C.agendaTooLong(EVENT_AGENDA_MAX);
+    errors.participantIds = copy().participantsTooMany(EVENT_PARTICIPANTS_MAX);
+  if (v.agenda.trim().length > EVENT_AGENDA_MAX)
+    errors.agenda = copy().agendaTooLong(EVENT_AGENDA_MAX);
   const url = v.meetingUrl.trim();
   if (url.length > EVENT_MEETING_URL_MAX)
-    errors.meetingUrl = C.meetingUrlTooLong(EVENT_MEETING_URL_MAX);
-  else if (url && !isWebUrl(url)) errors.meetingUrl = C.meetingUrlBad;
+    errors.meetingUrl = copy().meetingUrlTooLong(EVENT_MEETING_URL_MAX);
+  else if (url && !isWebUrl(url)) errors.meetingUrl = copy().meetingUrlBad;
   return errors;
 }
 
@@ -134,12 +138,12 @@ export function showsEndDate(v: EventFormValues): boolean {
 function spanErrors(v: EventFormValues, timeZone: string): EventFieldErrors {
   const endDay = endDayOf(v);
   if (!v.date || !endDay || timeToMinutes(v.endTime) === null) return {};
-  if (endDay < v.date) return { endDate: C.endDateBeforeStart };
+  if (endDay < v.date) return { endDate: copy().endDateBeforeStart };
   const endsAt = zonedInstant(endDay, v.endTime, timeZone);
-  if (endsAt === null) return { endDate: C.badTime };
+  if (endsAt === null) return { endDate: copy().badTime };
   const startsAt = zonedInstant(v.date, v.startTime, timeZone);
   if (startsAt === null || Date.parse(endsAt) > Date.parse(startsAt)) return {};
-  return { endTime: endDay === v.date ? C.endBeforeStart : C.endBeforeStartLater };
+  return { endTime: endDay === v.date ? copy().endBeforeStart : copy().endBeforeStartLater };
 }
 
 /** Form values to the POST body; blanks are left out so the server applies its defaults. Null when the date or time is unusable. */
@@ -182,7 +186,8 @@ export async function saveEvent(
 ): Promise<SaveResult> {
   const fields = validateEvent(v, timeZone);
   const body = toCreateEventBody(v, timeZone);
-  if (Object.keys(fields).length > 0 || !body) return { ok: false, message: C.checkFields, fields };
+  if (Object.keys(fields).length > 0 || !body)
+    return { ok: false, message: copy().checkFields, fields };
   try {
     return { ok: true, id: (await create(body)).id };
   } catch (err) {

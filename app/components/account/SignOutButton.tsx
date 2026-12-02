@@ -4,7 +4,7 @@ import { FiLogOut } from 'react-icons/fi';
 import { useNavigate } from 'react-router';
 import { confirmAction } from '~/components/ui/confirmAction';
 import { notify } from '~/components/ui/notify';
-import { useT } from '~/i18n';
+import { getActiveLocale, NAMESPACES, useT } from '~/i18n';
 import { signOut } from '~/lib/auth-client';
 
 /** "Keluar dari akun" with the shared T2 confirm dialog; spins until the session is gone. */
@@ -17,7 +17,10 @@ export function SignOutButton() {
     setLeaving(true);
     try {
       const { error } = await signOut();
-      if (error) throw new Error(error.message ?? 'Server menolak. Coba lagi.');
+      if (error)
+        throw new Error(
+          error.message ?? NAMESPACES.security[getActiveLocale()].sessions.serverRefusedRetry,
+        );
       navigate('/login');
     } catch (err) {
       // The session is still valid, so the user stays here and can try again.

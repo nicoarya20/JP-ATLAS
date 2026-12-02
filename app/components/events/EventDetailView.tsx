@@ -11,6 +11,7 @@ import { useNavigate } from 'react-router';
 import { WRAP_ANYWHERE, WRAP_PRE_ANYWHERE } from '~/components/pm/text-wrap';
 import { BackLink } from '~/components/ui/BackLink';
 import { PageContainer } from '~/components/ui/PageContainer';
+import { useT } from '~/i18n';
 import { EVENTS_PATH, type EventDetail, eventHref } from '~/lib/events-api';
 import { type EventsClock, eventStatus } from '~/lib/events-format';
 import type { OutcomesView } from '~/lib/events-outcomes-api';
@@ -20,7 +21,6 @@ import { EventDetailPeople } from './EventDetailPeople';
 import { EventKindBadge } from './EventKindBadge';
 import { EventNotes } from './EventNotes';
 import { EventStatusBadge } from './EventStatusBadge';
-import { DETAIL_COPY } from './event-detail.copy';
 import { OutcomesSummary } from './OutcomesSummary';
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
@@ -35,6 +35,7 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 }
 
 function CanceledBanner({ event }: { event: EventDetail }) {
+  const DETAIL_COPY = useT('events').detail;
   return (
     <Alert
       color="danger"
@@ -65,6 +66,7 @@ type Props = {
 };
 
 export function EventDetailView({ event, clock, outcomes = null }: Props) {
+  const DETAIL_COPY = useT('events').detail;
   const navigate = useNavigate();
   const status = eventStatus(event, clock.now);
   return (

@@ -7,8 +7,8 @@ import { Badge, Button, Group, Paper, Stack, Text } from '@mantine/core';
 import { FiAlertTriangle, FiCalendar, FiEdit2, FiTrash2, FiUser } from 'react-icons/fi';
 import { WRAP_ANYWHERE } from '~/components/pm/text-wrap';
 import { longDate } from '~/components/tasks/task-draft';
+import { useLocale, useT } from '~/i18n';
 import type { OutcomeView } from '~/lib/events-outcomes-api';
-import { OUTCOMES_COPY as C } from './event-outcomes.copy';
 
 type Props = {
   item: OutcomeView;
@@ -25,6 +25,7 @@ type Props = {
 };
 
 function FillFirst() {
+  const C = useT('eventOutcomes').outcomes;
   return (
     <Badge variant="light" color="warn" tt="none">
       {C.fillFirst}
@@ -33,6 +34,8 @@ function FillFirst() {
 }
 
 export function OutcomeCard({ item, readOnly, busy, locked, refusal, onEdit, onDiscard }: Props) {
+  const C = useT('eventOutcomes').outcomes;
+  const locale = useLocale();
   return (
     <Paper
       withBorder
@@ -66,7 +69,7 @@ export function OutcomeCard({ item, readOnly, busy, locked, refusal, onEdit, onD
         <Group gap="xs" wrap="wrap">
           <FiCalendar size="1.25em" aria-hidden />
           {item.dueDate ? (
-            <Text size="sm">{C.dueLabel(longDate(item.dueDate))}</Text>
+            <Text size="sm">{C.dueLabel(longDate(item.dueDate, locale))}</Text>
           ) : (
             <>
               <Text size="sm" c="dimmed">

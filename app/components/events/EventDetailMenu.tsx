@@ -8,24 +8,30 @@ import { ActionIcon, Menu, Stack, Text } from '@mantine/core';
 import { FiEdit2, FiMoreHorizontal, FiTrash2, FiXCircle } from 'react-icons/fi';
 import { useNavigate } from 'react-router';
 import { capReason, isShown } from '~/components/tasks/task-caps';
+import { DEFAULT_LOCALE, type Locale, NAMESPACES, useLocale, useT } from '~/i18n';
 import { FROM_EVENT_DETAIL } from '~/lib/event-return';
 import type { EventDetail } from '~/lib/events-api';
 import { eventEditHref } from '~/lib/events-api';
 import type { EventStatus } from '~/lib/events-format';
 import { openCancelEventModal } from './CancelEventModal';
-import { ACTION_COPY, DETAIL_COPY } from './event-detail.copy';
 import { useEventActions } from './useEventActions';
 
 export type EventMenuEvent = Pick<EventDetail, 'id' | 'can'>;
 
 /** Whether "Batalkan acara" is listed, usable, and why not; the server never hides it for an ended event. */
-export function cancelItemState(can: EventDetail['can'], status: EventStatus) {
+export function cancelItemState(
+  can: EventDetail['can'],
+  status: EventStatus,
+  locale: Locale = DEFAULT_LOCALE,
+) {
   const shown = isShown(can.cancel) && status !== 'canceled';
   const ended = status === 'ended';
   return {
     shown,
     enabled: shown && can.cancel === true && !ended,
-    reason: capReason(can.cancel) ?? (shown && ended ? ACTION_COPY.cancelEnded : null),
+    reason:
+      capReason(can.cancel) ??
+      (shown && ended ? NAMESPACES.events[locale].action.cancelEnded : null),
   };
 }
 
@@ -44,11 +50,14 @@ type Props = {
 };
 
 export function EventDetailMenu({ event, status, afterDelete, afterRestore }: Props) {
+  const locale = useLocale();
+  const DETAIL_COPY = useT('events').detail;
+  const ACTION_COPY = useT('events').action;
   const { cancel, remove } = useEventActions({ afterDelete, afterRestore });
   const navigate = useNavigate();
   const items = eventMenuItems(event.can, status);
   if (items.length === 0) return null;
-  const cancelState = cancelItemState(event.can, status);
+  const cancelState = cancelItemState(event.can, status, locale);
   const cannotEdit = capReason(event.can.update);
   const blocked = capReason(event.can.trash);
   const openCancel = () =>

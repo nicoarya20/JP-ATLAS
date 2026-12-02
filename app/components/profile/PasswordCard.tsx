@@ -3,6 +3,7 @@ import { notifications } from '@mantine/notifications';
 import { useMutation } from '@tanstack/react-query';
 import { useState } from 'react';
 import { FiInfo } from 'react-icons/fi';
+import { useT } from '~/i18n';
 import { authClient } from '~/lib/auth-client';
 import { SettingsCard } from '../settings/SettingsParts';
 
@@ -19,17 +20,19 @@ export function PasswordCard({
   loading?: boolean;
   onChanged: () => void;
 }) {
+  const t = useT('security').password;
+  const common = useT('security').common;
   const [current, setCurrent] = useState('');
   const [next, setNext] = useState('');
   const [confirm, setConfirm] = useState('');
   const [revokeOthers, setRevokeOthers] = useState(true);
   const nextError =
     next && next.length < MIN_LEN
-      ? `Minimal ${MIN_LEN} karakter`
+      ? t.minLength(MIN_LEN)
       : next && next === current
-        ? 'Harus berbeda dari kata sandi saat ini'
+        ? t.mustDiffer
         : null;
-  const confirmError = confirm && confirm !== next ? 'Konfirmasi tidak sama' : null;
+  const confirmError = confirm && confirm !== next ? t.mismatch : null;
   const ready = current && next && confirm && !nextError && !confirmError;
 
   const change = useMutation({
@@ -39,7 +42,7 @@ export function PasswordCard({
         newPassword: next,
         revokeOtherSessions: revokeOthers,
       });
-      if (error) throw new Error(error.message ?? 'Kata sandi saat ini salah');
+      if (error) throw new Error(error.message ?? t.wrongCurrent);
     },
     onSuccess: () => {
       setCurrent('');
@@ -47,21 +50,19 @@ export function PasswordCard({
       setConfirm('');
       notifications.show({
         color: 'teal',
-        message: revokeOthers
-          ? 'Kata sandi diubah. Perangkat lain telah dikeluarkan.'
-          : 'Kata sandi diubah.',
+        message: revokeOthers ? t.changedAndRevoked : t.changed,
       });
       onChanged();
     },
     onError: (e: Error) =>
-      notifications.show({ color: 'red', title: 'Gagal mengubah kata sandi', message: e.message }),
+      notifications.show({ color: 'red', title: t.changeFailed, message: e.message }),
   });
 
   if (loading) {
     return (
-      <SettingsCard title="Kata sandi" description="Keamanan masuk dengan email dan kata sandi.">
+      <SettingsCard title={t.title} description={t.descriptionLocked}>
         <Text size="sm" c="dimmed">
-          Memuat…
+          {common.loading}
         </Text>
       </SettingsCard>
     );
@@ -69,30 +70,26 @@ export function PasswordCard({
 
   if (!hasPassword) {
     return (
-      <SettingsCard title="Kata sandi" description="Keamanan masuk dengan email dan kata sandi.">
+      <SettingsCard title={t.title} description={t.descriptionLocked}>
         <Alert color="blue" variant="light" icon={<FiInfo size="1.25em" />}>
-          Akun ini masuk lewat provider eksternal dan belum punya kata sandi. Untuk menambahkan
-          password, hubungi admin.
+          {t.external}
         </Alert>
       </SettingsCard>
     );
   }
 
   return (
-    <SettingsCard
-      title="Kata sandi"
-      description="Ubah kata sandi secara berkala. Minimal 8 karakter."
-    >
+    <SettingsCard title={t.title} description={t.description}>
       <Stack gap="sm" maw={420}>
         <PasswordInput
-          label="Kata sandi saat ini"
+          label={t.current}
           value={current}
           onChange={(e) => setCurrent(e.currentTarget.value)}
           autoComplete="current-password"
           required
         />
         <PasswordInput
-          label="Kata sandi baru"
+          label={t.new}
           value={next}
           onChange={(e) => setNext(e.currentTarget.value)}
           autoComplete="new-password"
@@ -100,7 +97,7 @@ export function PasswordCard({
           required
         />
         <PasswordInput
-          label="Ulangi kata sandi baru"
+          label={t.repeat}
           value={confirm}
           onChange={(e) => setConfirm(e.currentTarget.value)}
           autoComplete="new-password"
@@ -108,17 +105,17 @@ export function PasswordCard({
           required
         />
         <Checkbox
-          label="Keluarkan semua perangkat lain setelah ganti"
+          label={t.revokeOthers}
           checked={revokeOthers}
           onChange={(e) => setRevokeOthers(e.currentTarget.checked)}
         />
       </Stack>
       <Group justify="flex-end">
         <Text size="xs" c="dimmed" flex={1}>
-          Sesi di perangkat ini tetap masuk.
+          {t.keepThisDevice}
         </Text>
         <Button onClick={() => change.mutate()} loading={change.isPending} disabled={!ready}>
-          Ubah kata sandi
+          {t.submit}
         </Button>
       </Group>
     </SettingsCard>

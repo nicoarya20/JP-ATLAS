@@ -2,8 +2,8 @@
 import { Button, Stack, Text } from '@mantine/core';
 import type { TeamPerson } from '@server/team/team.dto';
 import type { ReactNode } from 'react';
+import { useT } from '~/i18n';
 import { TeamPersonCard } from './TeamPersonCard';
-import { TEAM_COPY } from './team.copy';
 
 type Props = {
   people: TeamPerson[];
@@ -16,6 +16,7 @@ type Props = {
 };
 
 export function TeamList({ people, total, empty, hasMore, loadingMore, onMore }: Props) {
+  const TEAM_COPY = useT('team').list;
   if (people.length === 0) return <>{empty}</>;
   return (
     <Stack gap="md">

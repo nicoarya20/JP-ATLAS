@@ -1,7 +1,7 @@
 /** Client for `GET /api/app/team/:userId` (S6 layar ②): one person's profile, shared projects and open work. */
 import type { GetPersonOk } from '@server/team/team.dto';
 import { useQuery } from '@tanstack/react-query';
-import { NOT_FOUND_TEXT } from '../components/team/team.detail.copy';
+import { DEFAULT_LOCALE, type Locale, NAMESPACES } from '~/i18n';
 import { client } from './eden';
 import { ApiError, describeApiError, redirectToSession } from './http';
 
@@ -14,8 +14,8 @@ export const teamPersonKeys = {
 };
 
 /** One Indonesian sentence for a failed call; a 404 reads as a person, not a project or task. */
-export function personErrorMessage(err: unknown): string {
-  if (err instanceof ApiError && err.code === 'NOT_FOUND') return NOT_FOUND_TEXT;
+export function personErrorMessage(err: unknown, locale: Locale = DEFAULT_LOCALE): string {
+  if (err instanceof ApiError && err.code === 'NOT_FOUND') return NAMESPACES.team[locale].notFound;
   return describeApiError(err);
 }
 

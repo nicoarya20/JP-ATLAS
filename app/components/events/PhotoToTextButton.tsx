@@ -5,11 +5,11 @@
  * the photo on the server, so the message offers "Coba lagi" on that same photo.
  */
 import { Alert, Button, FileButton, Group, Stack, Text, Tooltip } from '@mantine/core';
-import { MEETING_AI_MESSAGES } from '@server/ai/meeting.limits';
 import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { FiAlertTriangle, FiCamera, FiRefreshCw } from 'react-icons/fi';
 import { notify } from '~/components/ui/notify';
+import { DEFAULT_LOCALE, type Locale, NAMESPACES, useLocale, useT } from '~/i18n';
 import { formatEventTime } from '~/lib/events-format';
 import {
   PHOTO_ACCEPT,
@@ -20,7 +20,6 @@ import {
 } from '~/lib/events-photos-api';
 import { describeApiError } from '~/lib/http';
 import { ImagePrepareError, prepareImage } from '~/lib/image-prepare';
-import { OUTCOMES_COPY as C } from './event-outcomes.copy';
 
 type Failure = { message: string; sourceId: string | null };
 
@@ -34,10 +33,21 @@ type Props = {
 };
 
 /** The block inserted into the editor for the text read from one photo. */
-export const photoBlock = (createdAt: string, timeZone: string, text: string) =>
-  C.photoBlock(formatEventTime(createdAt, timeZone), text.trim());
+export const photoBlock = (
+  createdAt: string,
+  timeZone: string,
+  text: string,
+  locale: Locale = DEFAULT_LOCALE,
+) =>
+  NAMESPACES.eventOutcomes[locale].outcomes.photoBlock(
+    formatEventTime(createdAt, timeZone, locale),
+    text.trim(),
+  );
 
 export function PhotoToTextButton({ eventId, timeZone, disabledReason, onText }: Props) {
+  const C = useT('eventOutcomes').outcomes;
+  const AI_COPY = useT('eventOutcomes').ai;
+  const locale = useLocale();
   const queryClient = useQueryClient();
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState<Failure | null>(null);
@@ -46,7 +56,7 @@ export function PhotoToTextButton({ eventId, timeZone, disabledReason, onText }:
     await queryClient.invalidateQueries({ queryKey: photoKeys.list(eventId) });
     if (res.ok) {
       setFailure(null);
-      onText(photoBlock(res.source.createdAt, timeZone, res.text));
+      onText(photoBlock(res.source.createdAt, timeZone, res.text, locale));
       notify.success(C.photoInserted);
       return;
     }
@@ -90,7 +100,7 @@ export function PhotoToTextButton({ eventId, timeZone, disabledReason, onText }:
           )}
         </FileButton>
         <Text size="xs" c="dimmed">
-          {busy ? `${C.photoReading} ${MEETING_AI_MESSAGES.waitHint}` : C.photoNote}
+          {busy ? `${C.photoReading} ${AI_COPY.waitHint}` : C.photoNote}
         </Text>
       </Group>
       {disabledReason && (

@@ -3,7 +3,7 @@ import { Menu } from '@mantine/core';
 import type { CapValue } from '@server/access/capabilities';
 import type { IsoDate } from '@server/metrics/types';
 import { FiTrash2 } from 'react-icons/fi';
-import { TRASH_CONFIRM_COPY } from './trash.copy';
+import { useT } from '~/i18n';
 import { type TrashTarget, useTrashActions } from './useTrashActions';
 
 /**
@@ -15,6 +15,7 @@ export function showsDeleteProject(can: { trash?: CapValue }): boolean {
 }
 
 export function ProjectDeleteItem({ target, today }: { target: TrashTarget; today: IsoDate }) {
+  const TRASH_CONFIRM_COPY = useT('trash').confirm;
   const { remove } = useTrashActions();
   return (
     <Menu.Item

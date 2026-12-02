@@ -6,17 +6,15 @@
 import { Button, Group, Modal, Select, Stack, Text, TextInput } from '@mantine/core';
 import { DateInput } from '@mantine/dates';
 import { MEETING_OUTCOME_TASK_TEXT_MAX, MEETING_OUTCOME_TEXT_MAX } from '@server/ai/meeting.limits';
-import { OUTCOME_MESSAGES } from '@server/event/outcomes.dto';
 import { EVENT_OUTCOME_KINDS, type EventOutcomeKind } from '@server/pm/enums';
 import { useState } from 'react';
 import { WRAP_PRE_ANYWHERE } from '~/components/pm/text-wrap';
 import { CANCEL_LABEL } from '~/components/ui/confirmAction';
+import { DEFAULT_LOCALE, type Locale, NAMESPACES, useLocale, useT } from '~/i18n';
 import type { PersonRef } from '~/lib/events-api';
 import type { OutcomeView, PatchOutcomeInput } from '~/lib/events-outcomes-api';
-import { OUTCOMES_COPY as C, KIND_COPY } from './event-outcomes.copy';
 
 const DATE_FORMAT = 'D MMMM YYYY';
-const KIND_OPTIONS = EVENT_OUTCOME_KINDS.map((k) => ({ value: k, label: KIND_COPY[k] }));
 
 export type OutcomeValues = {
   text: string;
@@ -33,11 +31,15 @@ export const valuesOf = (item: OutcomeView): OutcomeValues => ({
 });
 
 /** The error under the text box, or null; a task title is shorter than the other kinds. */
-export function textProblem(values: Pick<OutcomeValues, 'text' | 'kind'>): string | null {
+export function textProblem(
+  values: Pick<OutcomeValues, 'text' | 'kind'>,
+  locale: Locale = DEFAULT_LOCALE,
+): string | null {
+  const M = NAMESPACES.eventOutcomes[locale].messages;
   const text = values.text.trim();
-  if (!text) return OUTCOME_MESSAGES.emptyText;
+  if (!text) return M.emptyText;
   const max = values.kind === 'task' ? MEETING_OUTCOME_TASK_TEXT_MAX : MEETING_OUTCOME_TEXT_MAX;
-  return text.length > max ? OUTCOME_MESSAGES.textTooLong(max) : null;
+  return text.length > max ? M.textTooLong(max) : null;
 }
 
 /** Only what changed; an empty object means there is nothing to save. */
@@ -59,10 +61,14 @@ type FormProps = {
 };
 
 function OutcomeEditForm({ item, assignees, onClose, onSave }: FormProps) {
+  const C = useT('eventOutcomes').outcomes;
+  const locale = useLocale();
+  const KIND_COPY = useT('eventOutcomes').kind;
+  const KIND_OPTIONS = EVENT_OUTCOME_KINDS.map((k) => ({ value: k, label: KIND_COPY[k] }));
   const [values, setValues] = useState<OutcomeValues>(() => valuesOf(item));
   const [tried, setTried] = useState(false);
   const [saving, setSaving] = useState(false);
-  const problem = textProblem(values);
+  const problem = textProblem(values, locale);
   // The current assignee stays choosable even when they left the project since.
   const people =
     item.assignee && !assignees.some((p) => p.id === item.assignee?.id)
@@ -147,6 +153,7 @@ type Props = Omit<FormProps, 'item'> & { item: OutcomeView | null };
 
 /** The dialog; the form inside is keyed by the outcome so each opening starts from its values. */
 export function OutcomeEditModal({ item, ...rest }: Props) {
+  const C = useT('eventOutcomes').outcomes;
   return (
     <Modal opened={item !== null} onClose={rest.onClose} title={C.editTitle}>
       {item && <OutcomeEditForm key={item.id} item={item} {...rest} />}

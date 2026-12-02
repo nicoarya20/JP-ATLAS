@@ -2,6 +2,7 @@ import { Avatar, Button, FileButton, Group, Stack, Text } from '@mantine/core';
 import { modals } from '@mantine/modals';
 import { notifications } from '@mantine/notifications';
 import { useMutation } from '@tanstack/react-query';
+import { useT } from '~/i18n';
 import { AVATAR_ACCEPT, AVATAR_MAX_MB, removeAvatar, uploadAvatar } from '~/lib/avatar-api';
 
 const MAX_BYTES = AVATAR_MAX_MB * 1024 * 1024;
@@ -11,7 +12,7 @@ export function AvatarField({
   image,
   name,
   onChanged,
-  uploadLabel = 'Unggah foto',
+  uploadLabel,
 }: {
   image: string | null;
   name: string;
@@ -19,23 +20,25 @@ export function AvatarField({
   /** Text of the pick button; the edit screen says "Ganti foto". */
   uploadLabel?: string;
 }) {
+  const t = useT('security').avatar;
+  const common = useT('security').common;
   const fail = (title: string) => (e: Error) =>
     notifications.show({ color: 'red', title, message: e.message });
   const upload = useMutation({
     mutationFn: uploadAvatar,
     onSuccess: () => {
-      notifications.show({ color: 'teal', message: 'Foto profil diperbarui.' });
+      notifications.show({ color: 'teal', message: t.uploaded });
       onChanged();
     },
-    onError: fail('Gagal mengunggah foto'),
+    onError: fail(t.uploadFailed),
   });
   const remove = useMutation({
     mutationFn: removeAvatar,
     onSuccess: () => {
-      notifications.show({ color: 'teal', message: 'Foto profil dihapus.' });
+      notifications.show({ color: 'teal', message: t.removed });
       onChanged();
     },
-    onError: fail('Gagal menghapus foto'),
+    onError: fail(t.removeFailed),
   });
 
   const pick = (file: File | null) => {
@@ -43,8 +46,8 @@ export function AvatarField({
     if (file.size > MAX_BYTES) {
       notifications.show({
         color: 'red',
-        title: 'Foto terlalu besar',
-        message: `Ukuran maksimal ${AVATAR_MAX_MB} MB. Pilih gambar yang lebih kecil.`,
+        title: t.tooLargeTitle,
+        message: t.tooLargeBody(AVATAR_MAX_MB),
       });
       return;
     }
@@ -53,9 +56,9 @@ export function AvatarField({
 
   const confirmRemove = () =>
     modals.openConfirmModal({
-      title: 'Hapus foto profil?',
-      children: <Text size="sm">Foto profil akan dihapus permanen dan diganti inisial nama.</Text>,
-      labels: { confirm: 'Hapus foto', cancel: 'Batal' },
+      title: t.confirmTitle,
+      children: <Text size="sm">{t.confirmBody}</Text>,
+      labels: { confirm: t.confirmLabel, cancel: common.cancel },
       confirmProps: { color: 'red' },
       onConfirm: () => remove.mutate(),
     });
@@ -76,7 +79,7 @@ export function AvatarField({
           <FileButton onChange={pick} accept={AVATAR_ACCEPT} disabled={busy}>
             {(props) => (
               <Button {...props} variant="light" loading={upload.isPending}>
-                {uploadLabel}
+                {uploadLabel ?? t.upload}
               </Button>
             )}
           </FileButton>
@@ -88,12 +91,12 @@ export function AvatarField({
               loading={remove.isPending}
               disabled={upload.isPending}
             >
-              Hapus foto
+              {t.remove}
             </Button>
           )}
         </Group>
         <Text size="xs" c="dimmed">
-          PNG, JPEG, WEBP, atau GIF, maksimal {AVATAR_MAX_MB} MB.
+          {t.formats(AVATAR_MAX_MB)}
         </Text>
       </Stack>
     </Group>

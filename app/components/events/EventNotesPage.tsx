@@ -8,11 +8,11 @@ import { FiArrowLeft, FiCheckCircle } from 'react-icons/fi';
 import { Link } from 'react-router';
 import { WRAP_ANYWHERE } from '~/components/pm/text-wrap';
 import { PageContainer } from '~/components/ui/PageContainer';
+import { useT } from '~/i18n';
 import { type EventDetail, eventHref } from '~/lib/events-api';
 import type { NoteStep, OutcomesView } from '~/lib/events-outcomes-api';
 import type { NoteSourceView } from '~/lib/events-photos-api';
 import type { RecordingView } from '~/lib/events-recordings-api';
-import { OUTCOMES_COPY as C } from './event-outcomes.copy';
 import { NoteTextStep } from './NoteTextStep';
 import { OutcomesStep } from './OutcomesStep';
 import { OutcomesSummary } from './OutcomesSummary';
@@ -35,6 +35,7 @@ type Props = {
 };
 
 function Body(props: Props) {
+  const C = useT('eventOutcomes').outcomes;
   const { step, event, outcomes } = props;
   if (outcomes?.note.status === 'confirmed') {
     return (
@@ -53,6 +54,7 @@ function Body(props: Props) {
 }
 
 export function EventNotesPage(props: Props) {
+  const C = useT('eventOutcomes').outcomes;
   const { event } = props;
   const { onLinkClick } = useReturnToEvent(event.id);
   return (

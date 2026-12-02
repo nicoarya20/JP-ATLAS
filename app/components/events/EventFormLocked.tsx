@@ -5,7 +5,7 @@
  * page — so the form reads them out rather than pretending they can be changed here.
  */
 import { Input, Stack, Text } from '@mantine/core';
-import { EVENT_FORM_COPY as COPY } from '~/lib/event-form.copy';
+import { useT } from '~/i18n';
 
 /** What the edit page knows about the two locked fields; absent on the create form. */
 export type EventFormLocked = {
@@ -33,6 +33,7 @@ function LockedField({
 }
 
 export function LockedProject({ projectName }: { projectName: string | null }) {
+  const COPY = useT('eventForm').form;
   return (
     <LockedField label={COPY.project} description={COPY.projectLocked}>
       {projectName ?? COPY.projectPlaceholder}
@@ -41,6 +42,7 @@ export function LockedProject({ projectName }: { projectName: string | null }) {
 }
 
 export function LockedParticipants({ participants }: { participants: readonly string[] }) {
+  const COPY = useT('eventForm').form;
   return (
     <Stack gap={0} data-event-field="participants">
       <LockedField label={COPY.participants} description={COPY.participantsLocked}>

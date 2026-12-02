@@ -5,23 +5,15 @@
  */
 import { METRICS } from '@server/metrics/config';
 import { isoDateIn } from '@server/metrics/dates';
+import { DEFAULT_LOCALE, type Locale, localeTag, NAMESPACES } from '~/i18n';
 import type { TrashCounts, TrashItem, TrashTab } from './trash-api';
 
 export const TRASH_TABS: readonly TrashTab[] = ['all', 'project', 'task', 'event'];
 
-const TAB_NAME: Record<TrashTab, string> = {
-  all: 'Semua',
-  project: 'Proyek',
-  task: 'Tugas',
-  event: 'Acara',
-};
+const copy = (locale: Locale) => NAMESPACES.trash[locale].view;
 
-/** The chip on a card, by kind. */
-export const KIND_CHIP: Record<TrashItem['kind'], string> = {
-  project: 'Proyek',
-  task: 'Tugas',
-  event: 'Acara',
-};
+/** The chip on a card, by kind (Indonesian; `describeItem` takes a language). */
+export const KIND_CHIP: Record<TrashItem['kind'], string> = NAMESPACES.trash.id.view.kinds;
 
 /** How many items one tab holds: the sum of the kinds for `all`. */
 export function tabCount(counts: TrashCounts, tab: TrashTab): number {
@@ -29,10 +21,13 @@ export function tabCount(counts: TrashCounts, tab: TrashTab): number {
 }
 
 /** The segments of the tab control: "Semua (5)", "Proyek (1)", "Tugas (3)", "Event (1)". */
-export function tabOptions(counts: TrashCounts): { value: TrashTab; label: string }[] {
+export function tabOptions(
+  counts: TrashCounts,
+  locale: Locale = DEFAULT_LOCALE,
+): { value: TrashTab; label: string }[] {
   return TRASH_TABS.map((value) => ({
     value,
-    label: `${TAB_NAME[value]} (${tabCount(counts, value)})`,
+    label: `${copy(locale).tabs[value]} (${tabCount(counts, value)})`,
   }));
 }
 
@@ -58,17 +53,25 @@ export function mergePages(pages: readonly { items: readonly TrashItem[] }[]): T
   return out;
 }
 
-const SHORT_DATE = new Intl.DateTimeFormat('id-ID', {
-  day: 'numeric',
-  month: 'short',
-  timeZone: 'UTC', // the team-zone calendar day is already decided below; a zone here would move it
-});
+const shortDates = new Map<Locale, Intl.DateTimeFormat>();
+function shortDateFormat(locale: Locale): Intl.DateTimeFormat {
+  let f = shortDates.get(locale);
+  if (!f) {
+    f = new Intl.DateTimeFormat(localeTag(locale), {
+      day: 'numeric',
+      month: 'short',
+      timeZone: 'UTC', // the team-zone calendar day is already decided below; a zone here would move it
+    });
+    shortDates.set(locale, f);
+  }
+  return f;
+}
 
-/** "6 Okt": the day of an instant in the team zone, without the year. */
-export function formatShortDate(instant: string): string {
+/** "6 Okt" / "6 Oct": the day of an instant in the team zone, without the year. */
+export function formatShortDate(instant: string, locale: Locale = DEFAULT_LOCALE): string {
   const d = new Date(instant);
   if (Number.isNaN(d.getTime())) return '—';
-  return SHORT_DATE.format(new Date(`${isoDateIn(d, METRICS.TIME_ZONE)}T00:00:00Z`));
+  return shortDateFormat(locale).format(new Date(`${isoDateIn(d, METRICS.TIME_ZONE)}T00:00:00Z`));
 }
 
 /** What a card shows, as plain text, so the wording is tested without rendering. */
@@ -86,35 +89,26 @@ export type TrashCardView = {
   purgeLabel: string;
 };
 
-const TEXT = {
-  noProject: 'Tanpa proyek',
-  inTrash: '(ada di Sampah)',
-  deletedBy: (name: string) => `Dihapus oleh ${name}`,
-  deleterGone: 'Dihapus oleh akun yang sudah tidak ada',
-  daysLeft: (n: number) => `Sisa ${n} hari`,
-  cascade: (tasks: number, events: number) => `Termasuk ${tasks} tugas dan ${events} acara`,
-  project: (name: string) => `Proyek ${name}`,
-  restore: (what: string) => `Pulihkan ${what}`,
-  purge: (what: string) => `Hapus permanen ${what}`,
-};
-
-function projectPart(item: TrashItem): string | null {
+function projectPart(item: TrashItem, locale: Locale): string | null {
+  const TEXT = copy(locale);
   if (item.kind === 'project') return null;
   if (!item.project) return TEXT.noProject;
   return `${TEXT.project(item.project.name)}${item.projectInTrash ? ` ${TEXT.inTrash}` : ''}`;
 }
 
 /** Title, info line and restore label of one item, in the wireframe's wording. */
-export function describeItem(item: TrashItem): TrashCardView {
+export function describeItem(item: TrashItem, locale: Locale = DEFAULT_LOCALE): TrashCardView {
+  const TEXT = copy(locale);
+  const KIND = TEXT.kinds;
   const title = item.kind === 'task' ? `#${item.number} ${item.title}` : titleOf(item);
   const cascade =
     item.kind === 'project' && item.cascade.tasks + item.cascade.events > 0
       ? TEXT.cascade(item.cascade.tasks, item.cascade.events)
       : null;
   const info = [
-    projectPart(item),
+    projectPart(item, locale),
     item.deletedBy ? TEXT.deletedBy(item.deletedBy.name) : TEXT.deleterGone,
-    formatShortDate(item.deletedAt),
+    formatShortDate(item.deletedAt, locale),
     TEXT.daysLeft(item.daysLeft),
     cascade,
   ]
@@ -123,15 +117,15 @@ export function describeItem(item: TrashItem): TrashCardView {
   return {
     key: itemKey(item),
     kind: item.kind,
-    chip: KIND_CHIP[item.kind],
+    chip: KIND[item.kind],
     title,
     info,
     blocked:
       item.kind !== 'project' && item.blockedBy
         ? { projectId: item.blockedBy.projectId, visible: item.blockedBy.visible }
         : null,
-    restoreLabel: TEXT.restore(`${KIND_CHIP[item.kind].toLowerCase()} ${title}`),
-    purgeLabel: TEXT.purge(`${KIND_CHIP[item.kind].toLowerCase()} ${title}`),
+    restoreLabel: TEXT.restore(`${KIND[item.kind].toLowerCase()} ${title}`),
+    purgeLabel: TEXT.purge(`${KIND[item.kind].toLowerCase()} ${title}`),
   };
 }
 

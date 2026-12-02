@@ -6,6 +6,7 @@
  */
 import { useQueryClient } from '@tanstack/react-query';
 import { notify } from '~/components/ui/notify';
+import { DEFAULT_LOCALE, type Locale, NAMESPACES, useLocale } from '~/i18n';
 import {
   cancelEvent,
   type EventDetail,
@@ -16,7 +17,6 @@ import {
 } from '~/lib/events-api';
 import { trashKeys } from '~/lib/trash-api';
 import { type MutationOptions, useApiMutation } from '~/lib/use-api-mutation';
-import { ACTION_COPY } from './event-detail.copy';
 
 /** The calls the flows make, injected so a test can watch them. */
 export type EventFlow = {
@@ -30,7 +30,9 @@ export type EventFlow = {
 /** "Batalkan acara": the reason goes to the guests; lists and the detail reload to show Dibatalkan. */
 export function cancelOptions(
   flow: Pick<EventFlow, 'cancel' | 'refresh'>,
+  locale: Locale = DEFAULT_LOCALE,
 ): MutationOptions<{ id: string; reason: string }, EventDetail> {
+  const ACTION_COPY = NAMESPACES.events[locale].action;
   return {
     mutationFn: ({ id, reason }) => flow.cancel(id, reason),
     successMessage: ACTION_COPY.canceled,
@@ -47,7 +49,9 @@ export function cancelOptions(
 export function restoreOptions(
   flow: Pick<EventFlow, 'restore' | 'refresh'>,
   afterRestore?: (id: string) => void,
+  locale: Locale = DEFAULT_LOCALE,
 ): MutationOptions<{ id: string }, { id: string }> {
+  const ACTION_COPY = NAMESPACES.events[locale].action;
   return {
     mutationFn: ({ id }) => flow.restore(id),
     successMessage: ACTION_COPY.restored,
@@ -68,7 +72,9 @@ export function deleteOptions(
   flow: EventFlow,
   undoRun: (id: string) => void,
   afterDelete?: () => void,
+  locale: Locale = DEFAULT_LOCALE,
 ): MutationOptions<{ id: string }, TrashedEvent> {
+  const ACTION_COPY = NAMESPACES.events[locale].action;
   return {
     mutationFn: ({ id }) => flow.trash(id),
     errorTitle: ACTION_COPY.deleteFailed,
@@ -102,8 +108,11 @@ type Hooks = { afterDelete?: () => void; afterRestore?: (id: string) => void };
 /** `cancel.run({ id, reason })` and `remove.run({ id })`; each has its own `loading` flag. */
 export function useEventActions({ afterDelete, afterRestore }: Hooks = {}) {
   const flow = useFlow();
-  const restore = useApiMutation(restoreOptions(flow, afterRestore));
-  const cancel = useApiMutation(cancelOptions(flow));
-  const remove = useApiMutation(deleteOptions(flow, (id) => void restore.run({ id }), afterDelete));
+  const locale = useLocale();
+  const restore = useApiMutation(restoreOptions(flow, afterRestore, locale));
+  const cancel = useApiMutation(cancelOptions(flow, locale));
+  const remove = useApiMutation(
+    deleteOptions(flow, (id) => void restore.run({ id }), afterDelete, locale),
+  );
   return { cancel, remove };
 }

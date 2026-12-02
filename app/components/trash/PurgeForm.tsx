@@ -7,16 +7,18 @@ import { Button, Group, Stack, Text, TextInput } from '@mantine/core';
 import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { CANCEL_LABEL } from '~/components/ui/confirmAction';
+import { useLocale, useT } from '~/i18n';
 import { ApiError } from '~/lib/http';
 import { purgeTrashItem, type TrashItem, trashKeys } from '~/lib/trash-api';
 import { useApiMutation } from '~/lib/use-api-mutation';
-import { TRASH_PURGE_COPY } from './trash.copy';
 import { purgeDialogText, purgeName, purgeNameMatches } from './trash-purge';
 
 /** Statuses that mean the row changed under the user: nothing left to retry in this dialog. */
 const GONE_STATUSES: ReadonlySet<number> = new Set([404, 409]);
 
 export function PurgeForm({ item, onClose }: { item: TrashItem; onClose: () => void }) {
+  const TRASH_PURGE_COPY = useT('trash').purge;
+  const locale = useLocale();
   const queryClient = useQueryClient();
   const [typed, setTyped] = useState('');
   const name = purgeName(item);
@@ -39,7 +41,7 @@ export function PurgeForm({ item, onClose }: { item: TrashItem; onClose: () => v
   const ready = purgeNameMatches(typed, name);
   return (
     <Stack gap="sm">
-      <Text size="sm">{purgeDialogText(item).impact}</Text>
+      <Text size="sm">{purgeDialogText(item, locale).impact}</Text>
       <Text size="sm" fw={600}>
         {TRASH_PURGE_COPY.irreversible}
       </Text>

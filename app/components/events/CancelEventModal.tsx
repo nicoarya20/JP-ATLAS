@@ -9,12 +9,14 @@ import { modals } from '@mantine/modals';
 import { EVENT_CANCEL_REASON_MAX } from '@server/event/events.dto';
 import { useState } from 'react';
 import { CANCEL_LABEL } from '~/components/ui/confirmAction';
+import { DEFAULT_LOCALE, getActiveLocale, type Locale, NAMESPACES, useLocale } from '~/i18n';
 import { describeApiError } from '~/lib/http';
-import { ACTION_COPY } from './event-detail.copy';
 
 /** The message to show when the reason cannot be sent yet, or null; the server also refuses an empty one. */
-export const cancelReasonProblem = (reason: string): string | null =>
-  reason.trim() === '' ? ACTION_COPY.reasonRequired : null;
+export const cancelReasonProblem = (
+  reason: string,
+  locale: Locale = DEFAULT_LOCALE,
+): string | null => (reason.trim() === '' ? NAMESPACES.events[locale].action.reasonRequired : null);
 
 type FormProps = {
   /** Sends the trimmed reason; a throw keeps the dialog open and is shown inside it. */
@@ -23,13 +25,15 @@ type FormProps = {
 };
 
 export function CancelEventForm({ onSubmit, onClose }: FormProps) {
+  const locale = useLocale();
+  const ACTION_COPY = NAMESPACES.events[locale].action;
   const [reason, setReason] = useState('');
   const [problem, setProblem] = useState<string | null>(null);
   const [failure, setFailure] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
   const submit = async () => {
-    const missing = cancelReasonProblem(reason);
+    const missing = cancelReasonProblem(reason, locale);
     setProblem(missing);
     setFailure(null);
     if (missing) return;
@@ -78,7 +82,7 @@ export function CancelEventForm({ onSubmit, onClose }: FormProps) {
 /** Opens the dialog; `onSubmit` receives the trimmed reason. */
 export function openCancelEventModal(onSubmit: FormProps['onSubmit']) {
   const id = modals.open({
-    title: ACTION_COPY.cancelTitle,
+    title: NAMESPACES.events[getActiveLocale()].action.cancelTitle,
     children: <CancelEventForm onSubmit={onSubmit} onClose={() => modals.close(id)} />,
   });
   return id;

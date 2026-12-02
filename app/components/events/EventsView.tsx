@@ -2,6 +2,7 @@
 import { Stack } from '@mantine/core';
 import { PageContainer } from '~/components/ui/PageContainer';
 import { PageHeader } from '~/components/ui/PageHeader';
+import { useT } from '~/i18n';
 import type { EventsSeed } from '~/lib/events-api';
 import { clearEventFiltersPatch, parseEventFilters } from '~/lib/events-filters';
 import type { EventsClock } from '~/lib/events-format';
@@ -10,7 +11,6 @@ import { CreateEventButton } from './CreateEventButton';
 import { EventCalendar } from './EventCalendar';
 import { EventFilters, type EventOption } from './EventFilters';
 import { EventList } from './EventList';
-import { EVENTS_COPY } from './events.copy';
 
 export type EventsViewProps = {
   seed: EventsSeed;
@@ -21,6 +21,7 @@ export type EventsViewProps = {
 };
 
 export function EventsView({ seed, clock, canCreate, projects }: EventsViewProps) {
+  const EVENTS_COPY = useT('events').list;
   const { filters, setFilters } = useUrlFilters(parseEventFilters);
   return (
     <PageContainer>

@@ -1,11 +1,12 @@
 /** Failed load of the Events list: one clear sentence and a way to try again. */
 import { Alert, Button, Stack } from '@mantine/core';
 import { FiAlertCircle } from 'react-icons/fi';
-import { EVENTS_COPY } from './events.copy';
+import { useT } from '~/i18n';
 
 type Props = { message: string; retrying: boolean; onRetry: () => void };
 
 export function EventLoadError({ message, retrying, onRetry }: Props) {
+  const EVENTS_COPY = useT('events').list;
   return (
     <Alert
       color="red"

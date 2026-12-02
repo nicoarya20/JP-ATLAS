@@ -5,15 +5,15 @@
 import { Box, Button, Tooltip } from '@mantine/core';
 import { modals } from '@mantine/modals';
 import { FiTrash2 } from 'react-icons/fi';
+import { getActiveLocale, useT } from '~/i18n';
 import type { TrashItem } from '~/lib/trash-api';
 import { PurgeForm } from './PurgeForm';
-import { TRASH_PURGE_COPY } from './trash.copy';
 import { purgeControl, purgeDialogText } from './trash-purge';
 
 /** Opens the T3 dialog for `item`; nothing is deleted until the name is typed and confirmed. */
 export function openPurgeModal(item: TrashItem) {
   const id = modals.open({
-    title: purgeDialogText(item).title,
+    title: purgeDialogText(item, getActiveLocale()).title,
     children: <PurgeForm item={item} onClose={() => modals.close(id)} />,
   });
 }
@@ -27,6 +27,7 @@ type Props = {
 };
 
 export function PurgeAction({ item, ariaLabel, busy }: Props) {
+  const TRASH_PURGE_COPY = useT('trash').purge;
   const control = purgeControl(item.can.purge);
   if (!control.show) return null;
   const button = (

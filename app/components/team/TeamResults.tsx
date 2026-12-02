@@ -2,9 +2,9 @@
 import { Stack } from '@mantine/core';
 import type { TeamPerson } from '@server/team/team.dto';
 import type { ReactNode } from 'react';
+import { useT } from '~/i18n';
 import { TeamList } from './TeamList';
 import { TeamSummaryLine } from './TeamSummaryLine';
-import { TEAM_COPY } from './team.copy';
 
 /** The previous answer stays readable but visibly out of date while the new one loads. */
 const STALE_OPACITY = 0.6;
@@ -33,6 +33,7 @@ type Props = {
 };
 
 export function TeamResults({ scopeName, work, stale, ...list }: Props) {
+  const TEAM_COPY = useT('team').list;
   return (
     <Stack gap="md" aria-busy={stale} opacity={stale ? STALE_OPACITY : 1}>
       <TeamSummaryLine

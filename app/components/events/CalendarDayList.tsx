@@ -5,15 +5,17 @@
  */
 import { Stack, Text } from '@mantine/core';
 import type { IsoDate } from '@server/metrics/dates';
+import { useLocale, useT } from '~/i18n';
 import type { EventListItem } from '~/lib/events-api';
 import { dayHeading, type EventsClock } from '~/lib/events-format';
 import { EventRow } from './EventRow';
-import { CALENDAR_COPY as C } from './events-calendar.copy';
 
 type Props = { day: IsoDate; events: readonly EventListItem[]; clock: EventsClock };
 
 export function CalendarDayList({ day, events, clock }: Props) {
-  const heading = dayHeading(day, clock.today);
+  const C = useT('events').calendar;
+  const locale = useLocale();
+  const heading = dayHeading(day, clock.today, locale);
   return (
     <Stack gap="xs" component="section" aria-label={heading} data-calendar-day={day}>
       <Text fw={700} size="sm">

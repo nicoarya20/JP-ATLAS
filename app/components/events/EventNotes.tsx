@@ -13,13 +13,13 @@ import { useEffect, useReducer, useState } from 'react';
 import { LabelBadge } from '~/components/pm/LabelBadge';
 import { WRAP_PRE_ANYWHERE } from '~/components/pm/text-wrap';
 import { notify } from '~/components/ui/notify';
+import { useLocale, useT } from '~/i18n';
 import { type EventDetail, eventKeys } from '~/lib/events-api';
 import { saveEventNote } from '~/lib/events-notes-api';
 import { useApiMutation } from '~/lib/use-api-mutation';
 import { EventNoteEditor } from './EventNoteEditor';
 import { EventNoteEntry } from './EventNoteEntry';
 import { noteBadgeSpec } from './event-note-badge';
-import { NOTES_COPY as C } from './event-notes.copy';
 import { canEditNote, initialNoteState, noteEditorReducer } from './event-notes.state';
 
 /** Belum ada / Draf / Menunggu dikonfirmasi / Dikonfirmasi (N tugas), as icon and words. */
@@ -30,10 +30,12 @@ export function EventNoteBadge({
   status: EventNoteStatus | null;
   tasks: number;
 }) {
-  return <LabelBadge spec={noteBadgeSpec(status, tasks)} />;
+  const locale = useLocale();
+  return <LabelBadge spec={noteBadgeSpec(status, tasks, undefined, locale)} />;
 }
 
 function ReadOnlyNote({ body, canceled }: { body: string; canceled: boolean }) {
+  const C = useT('events').notes;
   if (body.trim()) return <Text style={WRAP_PRE_ANYWHERE}>{body}</Text>;
   return <Text c="dimmed">{canceled ? C.emptyCanceled : C.empty}</Text>;
 }
@@ -45,6 +47,7 @@ type Props = {
 };
 
 export function EventNotes({ event, canConfirm = null }: Props) {
+  const C = useT('events').notes;
   const queryClient = useQueryClient();
   const [state, dispatch] = useReducer(noteEditorReducer, event.note, initialNoteState);
   const [saving, setSaving] = useState<EventNoteWritableStatus | null>(null);

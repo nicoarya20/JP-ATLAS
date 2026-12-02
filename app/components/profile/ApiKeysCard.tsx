@@ -2,6 +2,7 @@ import { Alert, Badge, Button, Group, Skeleton, Stack, Text } from '@mantine/cor
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { FiAlertCircle, FiClock, FiKey, FiPlus } from 'react-icons/fi';
+import { useT } from '~/i18n';
 import {
   type ApiKeyRow,
   daysUntil,
@@ -22,6 +23,7 @@ const SKELETON_KEYS = ['s0', 's1'];
 /** Personal API keys: create (revealed once), rotate, revoke, usage — scoped to the caller's role. */
 export function ApiKeysCard({ role }: { role: string }) {
   const [selected, setSelected] = useState<ApiKeyRow | null>(null);
+  const t = useT('security').apiKeys;
   const keys = useQuery({ queryKey: ['me-api-keys'], queryFn: fetchPersonalKeys });
   const actions = useApiKeyActions(personalKeyClient, QUERY_KEYS);
   const rows = keys.data?.rows ?? [];
@@ -50,32 +52,31 @@ export function ApiKeysCard({ role }: { role: string }) {
     <Stack align="center" gap={4} py="lg">
       <FiKey size="1.5em" opacity={0.4} />
       <Text size="sm" fw={500}>
-        Belum ada kunci pribadi
+        {t.emptyTitle}
       </Text>
       <Text size="xs" c="dimmed" ta="center">
-        Buat kunci untuk mengakses API dari skrip atau integrasi tanpa cookie sesi.
+        {t.emptyBody}
       </Text>
     </Stack>
   );
 
   return (
     <SettingsCard
-      title="API keys pribadi"
-      description="Akses API atas nama akun Anda dari skrip atau integrasi. Scope dibatasi role Anda; kunci hanya ditampilkan sekali saat dibuat."
+      title={t.title}
+      description={t.description}
       aside={
         <Badge variant="light" color={live > 0 ? 'teal' : 'gray'}>
-          {keys.data ? `${live} / ${max} aktif` : '…'}
+          {keys.data ? t.liveCount(live, max) : '…'}
         </Badge>
       }
     >
       {expiring.length > 0 && (
         <Alert color="yellow" variant="light" icon={<FiClock size="1.25em" />}>
-          {expiring.length} kunci berakhir dalam {SOON_DAYS} hari:{' '}
-          {expiring.map((k) => k.name).join(', ')}. Rotasi sekarang agar integrasi tidak putus.
+          {t.expiring(expiring.length, SOON_DAYS, expiring.map((k) => k.name).join(', '))}
         </Alert>
       )}
       {keys.isError && (
-        <Alert color="red" icon={<FiAlertCircle size="1.25em" />} title="Gagal memuat kunci">
+        <Alert color="red" icon={<FiAlertCircle size="1.25em" />} title={t.loadFailed}>
           {(keys.error as Error).message}
         </Alert>
       )}
@@ -100,7 +101,7 @@ export function ApiKeysCard({ role }: { role: string }) {
           disabled={atLimit || keys.isPending}
           onClick={() => actions.openCreate()}
         >
-          {atLimit ? `Batas ${max} kunci tercapai` : 'Buat kunci'}
+          {atLimit ? t.limitReached(max) : t.create}
         </Button>
       </Group>
       <ApiKeyDetailDrawer

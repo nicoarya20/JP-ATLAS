@@ -10,7 +10,7 @@ import type { Dispatch } from 'react';
 import { FiAlertTriangle } from 'react-icons/fi';
 import { WRAP_PRE_ANYWHERE } from '~/components/pm/text-wrap';
 import { confirmAction } from '~/components/ui/confirmAction';
-import { NOTES_COPY as C } from './event-notes.copy';
+import { useT } from '~/i18n';
 import {
   conflictIsFinal,
   isDirty,
@@ -31,6 +31,7 @@ function ConflictAlert({
   onTakeLatest: () => void;
   onKeepMine: () => void;
 }) {
+  const C = useT('events').notes;
   const final = conflictIsFinal(conflict);
   const body = final ? C.conflictFinal : conflict.latest ? C.conflictBody : C.conflictGone;
   return (
@@ -67,7 +68,11 @@ function ConflictAlert({
 }
 
 /** The line under the box: why "Tandai final" waits, unsaved typing, or the character count. */
-function status(state: NoteEditorState, empty: boolean): string {
+function status(
+  state: NoteEditorState,
+  empty: boolean,
+  C: ReturnType<typeof useT<'events'>>['notes'],
+): string {
   if (empty) return C.confirmNeedsText;
   return isDirty(state) ? C.unsaved : C.counter(state.text.length, EVENT_NOTE_BODY_MAX);
 }
@@ -97,8 +102,10 @@ export function EventNoteEditor({
   saving,
   allowFinal = true,
   withActions = true,
-  hint = C.hint,
+  hint: hintProp,
 }: Props) {
+  const C = useT('events').notes;
+  const hint = hintProp ?? C.hint;
   const tooLong = state.text.length > EVENT_NOTE_BODY_MAX;
   const blocked = state.conflict !== null || tooLong || saving !== null;
   const empty = state.text.trim() === '';
@@ -131,7 +138,7 @@ export function EventNoteEditor({
       />
       <Group justify="space-between" gap="xs" wrap="wrap">
         <Text size="xs" c="dimmed" aria-live="polite">
-          {status(state, empty && allowFinal)}
+          {status(state, empty && allowFinal, C)}
         </Text>
         {withActions && (
           <Group gap="xs" wrap="wrap">

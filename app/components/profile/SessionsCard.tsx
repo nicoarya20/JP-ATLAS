@@ -4,6 +4,7 @@ import { useMutation } from '@tanstack/react-query';
 import { FiAlertCircle, FiLogOut, FiMonitor, FiSmartphone } from 'react-icons/fi';
 import { confirmAction } from '~/components/ui/confirmAction';
 import { notify } from '~/components/ui/notify';
+import { useT } from '~/i18n';
 import { authClient } from '~/lib/auth-client';
 import { type DeviceSession, describeSession, isCurrentSession } from '~/lib/profile-api';
 import { useTimeFormat } from '~/lib/time-format';
@@ -28,52 +29,54 @@ export function SessionsCard({
   onRetry,
   onChanged,
 }: Props) {
+  const t = useT('security').sessions;
+  const common = useT('security').common;
   const { dateTime: formatDateTime, relative: formatRelative } = useTimeFormat();
   const others = sessions.filter((s) => !isCurrentSession(s, currentToken));
   const revokeOne = useMutation({
     mutationFn: async (token: string) => {
       const { error: err } = await authClient.revokeSession({ token });
-      if (err) throw new Error(err.message ?? 'Server menolak. Coba lagi.');
+      if (err) throw new Error(err.message ?? t.serverRefusedRetry);
     },
     onSuccess: () => {
-      notifications.show({ color: 'teal', message: 'Perangkat dikeluarkan.' });
+      notifications.show({ color: 'teal', message: t.revokedOne });
       onChanged();
     },
-    onError: (err) => notify.fail('Gagal mengeluarkan perangkat', err),
+    onError: (err) => notify.fail(t.revokeOneFailed, err),
   });
   const revokeOthers = useMutation({
     mutationFn: async () => {
       const { error: err } = await authClient.revokeOtherSessions();
-      if (err) throw new Error(err.message ?? 'Server menolak. Coba lagi.');
+      if (err) throw new Error(err.message ?? t.serverRefusedRetry);
     },
     onSuccess: () => {
-      notifications.show({ color: 'teal', message: 'Semua perangkat lain dikeluarkan.' });
+      notifications.show({ color: 'teal', message: t.revokedOthers });
       onChanged();
     },
-    onError: (err) => notify.fail('Gagal mengeluarkan perangkat lain', err),
+    onError: (err) => notify.fail(t.revokeOthersFailed, err),
   });
 
   const confirmOne = (s: DeviceSession) =>
     confirmAction({
-      title: 'Keluarkan perangkat ini?',
-      body: `${describeSession(s.userAgent).summary} akan diputus dan harus masuk ulang.`,
-      confirmLabel: 'Keluarkan perangkat',
+      title: t.confirmOneTitle,
+      body: t.confirmOneBody(describeSession(s.userAgent).summary),
+      confirmLabel: t.confirmOneLabel,
       danger: true,
       onConfirm: () => revokeOne.mutate(s.token),
     });
   const confirmOthers = () =>
     confirmAction({
-      title: 'Keluarkan semua perangkat lain?',
-      body: `${others.length} sesi lain akan diputus dan harus masuk ulang. Perangkat ini tetap masuk.`,
-      confirmLabel: 'Keluarkan perangkat lain',
+      title: t.confirmOthersTitle,
+      body: t.confirmOthersBody(others.length),
+      confirmLabel: t.confirmOthersLabel,
       danger: true,
       onConfirm: () => revokeOthers.mutate(),
     });
 
   return (
     <SettingsCard
-      title="Perangkat yang sedang masuk"
-      description="Sesi aktif akun ini. Keluarkan perangkat yang tidak Anda kenali."
+      title={t.title}
+      description={t.description}
       aside={
         others.length > 0 ? (
           <Button
@@ -83,23 +86,23 @@ export function SessionsCard({
             loading={revokeOthers.isPending}
             onClick={confirmOthers}
           >
-            {`Keluarkan ${others.length} perangkat lain`}
+            {t.revokeOthersButton(others.length)}
           </Button>
         ) : undefined
       }
     >
       {loading && (
         <Text size="sm" c="dimmed">
-          Memuat…
+          {common.loading}
         </Text>
       )}
       {error && (
-        <Alert color="red" icon={<FiAlertCircle size="1.25em" />} title="Gagal memuat perangkat">
+        <Alert color="red" icon={<FiAlertCircle size="1.25em" />} title={t.loadFailed}>
           <Group justify="space-between" wrap="wrap" gap="xs">
             <Text size="sm">{error}</Text>
             {onRetry && (
               <Button variant="light" color="red" onClick={onRetry}>
-                Coba lagi
+                {common.retry}
               </Button>
             )}
           </Group>
@@ -107,7 +110,7 @@ export function SessionsCard({
       )}
       {!loading && !error && sessions.length === 0 && (
         <Text size="sm" c="dimmed">
-          Tidak ada sesi aktif.
+          {t.empty}
         </Text>
       )}
       <Stack gap="sm">
@@ -127,17 +130,19 @@ export function SessionsCard({
                     </Text>
                     {current && (
                       <Badge variant="light" color="teal">
-                        Perangkat ini
+                        {t.thisDevice}
                       </Badge>
                     )}
                   </Group>
                   <Tooltip
-                    label={`Masuk ${formatDateTime(String(s.createdAt))} · berakhir ${formatDateTime(String(s.expiresAt))}`}
+                    label={t.signedIn(
+                      formatDateTime(String(s.createdAt)),
+                      formatDateTime(String(s.expiresAt)),
+                    )}
                     withArrow
                   >
                     <Text size="xs" c="dimmed" lh={1.3}>
-                      {s.ipAddress ?? 'IP tidak diketahui'} · aktif{' '}
-                      {formatRelative(String(s.updatedAt))}
+                      {s.ipAddress ?? t.unknownIp} · {t.active(formatRelative(String(s.updatedAt)))}
                     </Text>
                   </Tooltip>
                 </Stack>
@@ -149,7 +154,7 @@ export function SessionsCard({
                   loading={revokeOne.isPending && revokeOne.variables === s.token}
                   onClick={() => confirmOne(s)}
                 >
-                  Keluarkan perangkat ini
+                  {t.revokeOne}
                 </Button>
               )}
             </Group>

@@ -1,12 +1,14 @@
 import { Anchor, Group, Stack, Text } from '@mantine/core';
 import type { TeamProjectRef } from '@server/team/team.dto';
 import { Link } from 'react-router';
-import { MEMBER_ROLE_LABELS } from '~/components/projects/projects.copy';
 import { SectionCard } from '~/components/ui/SectionCard';
-import { DETAIL_COPY, PROJECTS_COPY } from './team.detail.copy';
+import { useT } from '~/i18n';
 
 /** Projects the viewer shares with the person (every live project for an Admin), each with the person's role there. */
 export function SharedProjectsCard({ projects }: { projects: readonly TeamProjectRef[] }) {
+  const PROJECTS_COPY = useT('team').projects;
+  const DETAIL_COPY = useT('team').detail;
+  const roles = useT('team').roles;
   return (
     <SectionCard title={PROJECTS_COPY.title}>
       {projects.length === 0 ? (
@@ -27,7 +29,7 @@ export function SharedProjectsCard({ projects }: { projects: readonly TeamProjec
                 {p.name}
               </Anchor>
               <Text size="sm" c="dimmed">
-                {MEMBER_ROLE_LABELS[p.role]}
+                {roles[p.role]}
               </Text>
             </Group>
           ))}

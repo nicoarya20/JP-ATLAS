@@ -1,18 +1,19 @@
 import { aiAvailable, isMeetingAudioAvailable } from '@server/ai/ai.resolve';
-import { MEETING_AI_MESSAGES } from '@server/ai/meeting.limits';
+import { meetingAiMessages } from '@server/ai/meeting.limits';
 import { requestEventClock } from '@server/event/events.clock';
 import { getEvent } from '@server/event/events.query';
 import { listRecordings } from '@server/event/note-recordings.service';
 import { listPhotos } from '@server/event/note-sources.service';
 import { getOutcomes } from '@server/event/outcomes.read';
 import { requireUser } from '@server/guard';
+import { resolveLocale } from '@server/locale.loader';
 import { PM_ERRORS } from '@server/pm/errors';
 import { toPrincipal } from '@server/project/membership.query';
 import { storageEnabled } from '@server/storage';
 import { useQuery } from '@tanstack/react-query';
 import { data, useSearchParams } from 'react-router';
 import { EventNotesPage } from '~/components/events/EventNotesPage';
-import { DETAIL_COPY } from '~/components/events/event-detail.copy';
+import { errorText, type Locale, metaMessages, NAMESPACES } from '~/i18n';
 import { type EventDetail, eventKeys, fetchEvent } from '~/lib/events-api';
 import {
   fetchOutcomes,
@@ -25,20 +26,24 @@ import type { RecordingView } from '~/lib/events-recordings-api';
 import { toJson } from '~/lib/loader-json';
 import type { Route } from './+types/event-notes';
 
-export function meta() {
-  return [{ title: 'Notulensi rapat — Simple PM' }];
+export function meta({ matches }: Route.MetaArgs) {
+  return [{ title: `${metaMessages('events', matches).meta.notes} — Simple PM` }];
 }
 
 /** Why a photo cannot be read on this server, or null when it can. */
-function photoReason(aiOn: boolean): string | null {
-  if (!aiOn) return MEETING_AI_MESSAGES.disabled;
-  return storageEnabled() ? null : PM_ERRORS.STORAGE_DISABLED.message;
+function photoReason(aiOn: boolean, locale: Locale): string | null {
+  if (!aiOn) return meetingAiMessages(locale).disabled;
+  return storageEnabled()
+    ? null
+    : errorText(locale, 'STORAGE_DISABLED', PM_ERRORS.STORAGE_DISABLED.message);
 }
 
 /** Why a recording cannot be transcribed on this server, or null when it can. */
-function recordingReason(audioOn: boolean): string | null {
-  if (!audioOn) return MEETING_AI_MESSAGES.disabled;
-  return storageEnabled() ? null : PM_ERRORS.STORAGE_DISABLED.message;
+function recordingReason(audioOn: boolean, locale: Locale): string | null {
+  if (!audioOn) return meetingAiMessages(locale).disabled;
+  return storageEnabled()
+    ? null
+    : errorText(locale, 'STORAGE_DISABLED', PM_ERRORS.STORAGE_DISABLED.message);
 }
 
 export async function loader({ request, params }: Route.LoaderArgs) {
@@ -46,9 +51,10 @@ export async function loader({ request, params }: Route.LoaderArgs) {
   const actor = await requireUser(request);
   const principal = toPrincipal(actor);
   const clock = requestEventClock();
+  const locale = await resolveLocale(request);
   const res = await getEvent(principal, params.id);
   // Missing, in the Trash and hidden from this viewer all answer the same friendly 404 as the detail.
-  if (!res.ok) throw data(DETAIL_COPY.notFound, { status: 404 });
+  if (!res.ok) throw data(NAMESPACES.events[locale].detail.notFound, { status: 404 });
   const [outcomes, photos, recordings, aiOn, photoOn, audioOn] = await Promise.all([
     getOutcomes(principal, params.id, clock.today),
     listPhotos(principal, params.id),
@@ -63,9 +69,9 @@ export async function loader({ request, params }: Route.LoaderArgs) {
     photos: photos.ok ? toJson<NoteSourceView[]>(photos.value.items) : [],
     recordings: recordings.ok ? toJson<RecordingView[]>(recordings.value.items) : [],
     aiEnabled: aiOn,
-    photoReason: photoReason(photoOn),
-    recordingAvailable: recordingReason(audioOn) === null,
-    recordingReason: recordingReason(audioOn),
+    photoReason: photoReason(photoOn, locale),
+    recordingAvailable: recordingReason(audioOn, locale) === null,
+    recordingReason: recordingReason(audioOn, locale),
     viewerId: actor.user.id,
     timeZone: clock.timeZone,
     loadedAt: Date.now(),

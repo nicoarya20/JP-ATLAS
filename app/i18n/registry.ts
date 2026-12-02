@@ -35,6 +35,22 @@ import { tasksEn } from './tasks.en';
 import { tasksId } from './tasks.id';
 import { taskViewsEn } from './taskViews.en';
 import { taskViewsId } from './taskViews.id';
+import { eventFormEn } from './eventForm.en';
+import { eventFormId } from './eventForm.id';
+import { eventOutcomesEn } from './eventOutcomes.en';
+import { eventOutcomesId } from './eventOutcomes.id';
+import { eventsEn } from './events.en';
+import { eventsId } from './events.id';
+import { leaveEn } from './leave.en';
+import { leaveId } from './leave.id';
+import { securityEn } from './security.en';
+import { securityId } from './security.id';
+import { shellEn } from './shell.en';
+import { shellId } from './shell.id';
+import { teamEn } from './team.en';
+import { teamId } from './team.id';
+import { trashEn } from './trash.en';
+import { trashId } from './trash.id';
 import type { Locale, Messages } from './types';
 
 export const NAMESPACES = {
@@ -56,6 +72,12 @@ export const NAMESPACES = {
   projectPlan: { id: projectPlanId, en: projectPlanEn },
   projectSummary: { id: projectSummaryId, en: projectSummaryEn },
   projectCreate: { id: projectCreateId, en: projectCreateEn },
+  events: { id: eventsId, en: eventsEn },
+  eventOutcomes: { id: eventOutcomesId, en: eventOutcomesEn },
+  eventForm: { id: eventFormId, en: eventFormEn },
+  team: { id: teamId, en: teamEn },
+  trash: { id: trashId, en: trashEn },
+  security: { id: securityId, en: securityEn },
 } as const satisfies Record<string, Record<Locale, unknown>>;
 
 export type NamespaceName = keyof typeof NAMESPACES;

@@ -24,7 +24,7 @@ export const eventOutcomesExtractApi = new Elysia()
    */
   .post(
     '/:id/outcomes/extract',
-    async ({ actor, body, params, set, status }) => {
+    async ({ actor, body, params, set, status, getLocale }) => {
       let r: Awaited<ReturnType<typeof extractEventOutcomes>>;
       try {
         r = await extractEventOutcomes(
@@ -41,8 +41,8 @@ export const eventOutcomesExtractApi = new Elysia()
       if (r.kind === 'refused') return fail(status, r.code, r.error ? { error: r.error } : {});
       const res =
         r.kind === 'rate'
-          ? aiRateLimitedResponse(r.retryAfterSeconds)
-          : aiFailureResponse(r.reason);
+          ? aiRateLimitedResponse(r.retryAfterSeconds, await getLocale())
+          : aiFailureResponse(r.reason, await getLocale());
       if (res.headers) Object.assign(set.headers, res.headers);
       return (status as StatusFn)(res.http, res.body);
     },

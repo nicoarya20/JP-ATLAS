@@ -41,6 +41,15 @@ const SAME_IN_BOTH = new Set([
   'taskViews.kanban.steps',
   'taskViews.gantt.range',
   ...PROJECTS_SAME_IN_BOTH,
+  'events.detail.agenda',
+  'eventForm.form.agenda',
+  'eventOutcomes.outcomes.taskRef',
+  'events.format.online',
+  'team.profile.email',
+  'security.history.methods.email',
+  'security.history.methods.google',
+  'security.history.methods.social',
+  'eventForm.form.meetingUrlPlaceholder',
 ]);
 
 /** Sample arguments so a function leaf can be rendered and compared. */

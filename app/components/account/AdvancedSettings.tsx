@@ -5,7 +5,7 @@ import { LinkedAccountsCard } from '~/components/profile/LinkedAccountsCard';
 import { LoginHistoryCard } from '~/components/profile/LoginHistoryCard';
 import { PasswordCard } from '~/components/profile/PasswordCard';
 import { SessionsCard } from '~/components/profile/SessionsCard';
-import { useT } from '~/i18n';
+import { getActiveLocale, NAMESPACES, useT } from '~/i18n';
 import { authClient } from '~/lib/auth-client';
 import type { LoginRow } from '~/lib/login-logs-api';
 import { type DeviceSession, hasPasswordAccount, type LinkedAccount } from '~/lib/profile-api';
@@ -57,7 +57,10 @@ export function AdvancedCards({ email, role, logins, currentToken, flags }: Adva
     queryKey: ['me-sessions'],
     queryFn: async () => {
       const { data: rows, error } = await authClient.listSessions();
-      if (error) throw new Error(error.message ?? 'Gagal memuat sesi');
+      if (error)
+        throw new Error(
+          error.message ?? NAMESPACES.security[getActiveLocale()].common.loadSessionsFailed,
+        );
       return (rows ?? []) as unknown as DeviceSession[];
     },
   });
@@ -67,7 +70,10 @@ export function AdvancedCards({ email, role, logins, currentToken, flags }: Adva
     enabled: flags.emailAuthEnabled || flags.canDeleteAccount,
     queryFn: async () => {
       const { data: rows, error } = await authClient.listAccounts();
-      if (error) throw new Error(error.message ?? 'Gagal memuat akun tertaut');
+      if (error)
+        throw new Error(
+          error.message ?? NAMESPACES.security[getActiveLocale()].common.loadAccountsFailed,
+        );
       return (rows ?? []) as unknown as LinkedAccount[];
     },
   });

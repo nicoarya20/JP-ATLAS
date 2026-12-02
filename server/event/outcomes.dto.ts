@@ -6,6 +6,7 @@
  * A person is only ever `{ id, name }` (Q8): no email or phone travels with an outcome.
  */
 
+import { eventOutcomesId } from '../../app/i18n/eventOutcomes.id';
 import type {
   EventNoteStatus,
   EventOutcomeKind,
@@ -108,14 +109,5 @@ export type ConfirmOutcomesResponse = {
   replayed: boolean;
 };
 
-/** User-facing refusals of the outcome routes, in Indonesian and actionable (R04). */
-export const OUTCOME_MESSAGES = {
-  confirmed: 'Hasil rapat ini sudah dikonfirmasi, jadi tidak bisa diubah lagi.',
-  notWaiting: 'Pilah notulensinya dulu dengan AI, baru hasilnya bisa dikonfirmasi.',
-  canceled: 'Acara ini sudah dibatalkan, jadi hasil rapatnya tidak bisa dipilah.',
-  emptyText: 'Isi hasil rapat tidak boleh kosong.',
-  textTooLong: (max: number) => `Isi hasil rapat maksimal ${max} karakter.`,
-  badDate: 'Tenggat bukan tanggal yang sah.',
-  badBase: 'Versi notulensi tidak dikenali. Muat versi terbaru, lalu coba lagi.',
-  taskRefused: 'Ada hasil rapat yang tidak bisa dijadikan tugas. Periksa lalu coba lagi.',
-} as const;
+/** User-facing refusals of the outcome routes, in Indonesian and actionable (R04); text lives in the `eventOutcomes` dictionary. */
+export const OUTCOME_MESSAGES = eventOutcomesId.messages;

@@ -3,9 +3,9 @@ import type { ReactNode } from 'react';
 import { FiShield } from 'react-icons/fi';
 import { WRAP_ANYWHERE } from '~/components/pm/text-wrap';
 import { SectionCard } from '~/components/ui/SectionCard';
+import { useT } from '~/i18n';
 import { ROLE_LABEL } from '~/lib/admin-users-api';
 import type { PersonDetail } from '~/lib/team-person-api';
-import { PROFILE_COPY } from './team.detail.copy';
 
 function Field({ label, children }: { label: string; children: ReactNode }) {
   return (
@@ -21,23 +21,26 @@ function Field({ label, children }: { label: string; children: ReactNode }) {
   );
 }
 
-const orEmpty = (value: string | null | undefined) =>
+const orEmpty = (value: string | null | undefined, empty: string) =>
   value ? (
     value
   ) : (
     <Text span c="dimmed">
-      {PROFILE_COPY.empty}
+      {empty}
     </Text>
   );
 
 /** Contact details; the phone only when the server sent it, the account role only for Admin (D10). */
 export function PersonProfileCard({ detail }: { detail: PersonDetail }) {
+  const PROFILE_COPY = useT('team').profile;
   const { person, accountRole } = detail;
   return (
     <SectionCard title={PROFILE_COPY.title}>
       <Stack gap="sm">
-        <Field label={PROFILE_COPY.jobTitle}>{orEmpty(person.jobTitle)}</Field>
-        <Field label={PROFILE_COPY.department}>{orEmpty(person.department)}</Field>
+        <Field label={PROFILE_COPY.jobTitle}>{orEmpty(person.jobTitle, PROFILE_COPY.empty)}</Field>
+        <Field label={PROFILE_COPY.department}>
+          {orEmpty(person.department, PROFILE_COPY.empty)}
+        </Field>
         <Field label={PROFILE_COPY.email}>
           <Anchor href={`mailto:${person.email}`}>{person.email}</Anchor>
         </Field>

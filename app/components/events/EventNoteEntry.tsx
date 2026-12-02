@@ -8,10 +8,10 @@ import { Button, Group } from '@mantine/core';
 import type { EventNoteStatus } from '@server/pm/enums';
 import { FiCamera, FiCheckSquare, FiEye } from 'react-icons/fi';
 import { Link } from 'react-router';
+import { useT } from '~/i18n';
 import { FROM_EVENT_DETAIL } from '~/lib/event-return';
 import type { EventDetail } from '~/lib/events-api';
 import { eventNotesHref } from '~/lib/events-outcomes-api';
-import { NOTES_COPY as C } from './event-notes.copy';
 
 type Props = {
   event: Pick<EventDetail, 'id' | 'project' | 'canceledAt'>;
@@ -25,6 +25,7 @@ type Props = {
 };
 
 export function EventNoteEntry({ event, status, hasText, editable, canConfirm }: Props) {
+  const C = useT('events').notes;
   if (event.canceledAt || status === 'confirmed') return null;
   if (status === 'waiting_confirm') {
     const review = canConfirm === true;

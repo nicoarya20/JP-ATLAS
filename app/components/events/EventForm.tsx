@@ -13,6 +13,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { notify } from '~/components/ui/notify';
+import { useT } from '~/i18n';
 import {
   type EventFormValues,
   hasDetailError,
@@ -20,7 +21,6 @@ import {
   saveEvent,
   validateEvent,
 } from '~/lib/event-form';
-import { EVENT_FORM_COPY as COPY } from '~/lib/event-form.copy';
 import { saveEventChanges } from '~/lib/event-form.edit';
 import { eventHref, eventKeys } from '~/lib/events-api';
 import { useUnsavedGuard } from '~/lib/use-unsaved-guard';
@@ -41,6 +41,7 @@ type Props = {
 };
 
 export function EventForm({ initial, projects, timeZone, cancelTo, eventId, locked }: Props) {
+  const COPY = useT('eventForm').form;
   const navigate = useNavigate();
   const { goBack, onLinkClick } = useReturnToEvent(eventId ?? '');
   const queryClient = useQueryClient();

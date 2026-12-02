@@ -5,6 +5,7 @@
  * read keeps the photo too, so it comes back as a value carrying `source` ("Coba lagi").
  */
 import type { NoteSourceView } from '@server/event/note-sources.dto';
+import { getActiveLocale, NAMESPACES } from '~/i18n';
 import { client } from './eden';
 import { unwrapEvent } from './events-api';
 import { redirectToSession } from './http';
@@ -21,7 +22,7 @@ export type PhotoReadResult =
   | { ok: false; code: string; message: string; source: NoteSourceView | null };
 
 export const PHOTO_ACCEPT = 'image/jpeg,image/png,image/webp';
-export const PHOTO_FALLBACK_ERROR = 'Foto gagal dibaca. Coba lagi sebentar lagi.';
+export const PHOTO_FALLBACK_ERROR = NAMESPACES.eventOutcomes.id.transport.photoFallback;
 
 const pathId = (id: string) => encodeURIComponent(id);
 
@@ -42,7 +43,10 @@ function toReadResult(res: EdenAnswer): PhotoReadResult {
   return {
     ok: false,
     code: typeof v.code === 'string' ? v.code : 'UNKNOWN',
-    message: typeof v.error === 'string' && v.error ? v.error : PHOTO_FALLBACK_ERROR,
+    message:
+      typeof v.error === 'string' && v.error
+        ? v.error
+        : NAMESPACES.eventOutcomes[getActiveLocale()].transport.photoFallback,
     source: (v.source as NoteSourceView | undefined) ?? null,
   };
 }

@@ -3,8 +3,8 @@ import { Alert, Button, Checkbox, FileButton, Modal, Progress, Stack, Text } fro
 import { useMediaQuery } from '@mantine/hooks';
 import { useEffect, useState } from 'react';
 import { FiAlertTriangle, FiUpload } from 'react-icons/fi';
+import { useLocale, useT } from '~/i18n';
 import { RECORDING_ACCEPT } from '~/lib/events-recordings-api';
-import { RECORDING_COPY as C } from './event-recordings.copy';
 import { checkRecordingSize } from './event-recordings.logic';
 import type { RecordingJob } from './useRecordingJob';
 
@@ -16,6 +16,8 @@ type Props = {
 };
 
 export function RecordingUploadModal({ opened, onClose, job, onFile }: Props) {
+  const C = useT('eventOutcomes').recordings;
+  const locale = useLocale();
   const [consent, setConsent] = useState(false);
   const [sizeError, setSizeError] = useState<string | null>(null);
   // Same breakpoint the AppShell collapses at, so a phone gets the full-screen dialog.
@@ -31,7 +33,7 @@ export function RecordingUploadModal({ opened, onClose, job, onFile }: Props) {
 
   const pick = async (file: File | null) => {
     if (!file) return;
-    const problem = checkRecordingSize(file.size);
+    const problem = checkRecordingSize(file.size, locale);
     setSizeError(problem);
     if (problem) return;
     await onFile(file);

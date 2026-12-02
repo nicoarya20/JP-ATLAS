@@ -9,8 +9,8 @@ import { useDisclosure } from '@mantine/hooks';
 import { useState } from 'react';
 import { FiAlertTriangle, FiMic, FiRefreshCw } from 'react-icons/fi';
 import { notify } from '~/components/ui/notify';
+import { useLocale, useT } from '~/i18n';
 import type { RecordingView } from '~/lib/events-recordings-api';
-import { RECORDING_COPY as C } from './event-recordings.copy';
 import { recordingBlock } from './event-recordings.logic';
 import { RecordingUploadModal } from './RecordingUploadModal';
 import { useRecordingJob } from './useRecordingJob';
@@ -25,12 +25,14 @@ type Props = {
 };
 
 export function RecordingToTextButton(props: Props) {
+  const C = useT('eventOutcomes').recordings;
+  const locale = useLocale();
   const { eventId, timeZone, disabledReason, onText } = props;
   const [opened, { open, close }] = useDisclosure(false);
   const [retrying, setRetrying] = useState(false);
 
   const onDone = (source: RecordingView) => {
-    const block = recordingBlock(source.createdAt, timeZone, source.transcript ?? '');
+    const block = recordingBlock(source.createdAt, timeZone, source.transcript ?? '', locale);
     if (onText(block)) notify.success(C.inserted);
   };
   const { job, upload, retry, dismiss } = useRecordingJob(eventId, onDone);

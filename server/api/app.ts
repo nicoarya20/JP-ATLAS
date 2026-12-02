@@ -51,14 +51,14 @@ export const appApi = new Elysia({ prefix: '/app' })
   /** Upload/replace the caller's profile photo (multipart field `file`, PNG/JPEG/WEBP/GIF ≤ 2 MB). */
   .post(
     '/avatar',
-    async ({ actor, body, status }) => {
-      const r = await uploadAvatar(actor.user.id, actor.user.image, body.file);
+    async ({ actor, body, status, getLocale }) => {
+      const r = await uploadAvatar(actor.user.id, actor.user.image, body.file, await getLocale());
       return r.ok ? { image: r.image } : status(r.status, { error: r.error, code: r.code });
     },
     { body: t.Object({ file: t.Optional(t.File()) }) },
   )
   /** Remove the caller's profile photo. */
-  .delete('/avatar', async ({ actor, status }) => {
-    const r = await removeAvatar(actor.user.id, actor.user.image);
+  .delete('/avatar', async ({ actor, status, getLocale }) => {
+    const r = await removeAvatar(actor.user.id, actor.user.image, await getLocale());
     return r.ok ? { image: r.image } : status(r.status, { error: r.error, code: r.code });
   });

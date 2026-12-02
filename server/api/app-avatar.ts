@@ -1,7 +1,9 @@
 /** Profile photo upload/removal on object storage; routes live in app.ts so the /api/app guard covers them. */
 import { eq } from 'drizzle-orm';
+import { NAMESPACES } from '../../app/i18n/registry';
 import { db } from '../db';
 import { user } from '../db/schema';
+import { DEFAULT_LOCALE, type Locale } from '../locale';
 import { logger } from '../logger';
 import { storage, storageEnabled } from '../storage';
 
@@ -50,7 +52,8 @@ const fail = (status: Fail['status'], code: string, error: string): AvatarResult
   code,
   error,
 });
-const disabled = () => fail(503, STORAGE_DISABLED.code, STORAGE_DISABLED.error);
+const disabled = (locale: Locale) =>
+  fail(503, STORAGE_DISABLED.code, NAMESPACES.security[locale].avatar.storageOff);
 
 async function dropObject(userId: string, image: string | null | undefined): Promise<void> {
   const key = ownAvatarKey(userId, image);
@@ -74,18 +77,20 @@ export async function uploadAvatar(
   userId: string,
   oldImage: string | null | undefined,
   file: unknown,
+  locale: Locale = DEFAULT_LOCALE,
 ): Promise<AvatarResult> {
-  if (!storageEnabled()) return disabled();
+  const t = NAMESPACES.security[locale].avatar;
+  if (!storageEnabled()) return disabled(locale);
   if (!(file instanceof Blob) || file.size === 0) {
-    return fail(400, 'FILE_REQUIRED', 'Pilih file gambar untuk diunggah.');
+    return fail(400, 'FILE_REQUIRED', t.fileRequired);
   }
   if (file.size > AVATAR_MAX_BYTES) {
-    return fail(413, 'FILE_TOO_LARGE', 'Ukuran foto maksimal 2 MB. Pilih gambar yang lebih kecil.');
+    return fail(413, 'FILE_TOO_LARGE', t.fileTooLarge(AVATAR_MAX_BYTES / (1024 * 1024)));
   }
   const bytes = new Uint8Array(await file.arrayBuffer());
   const ext = sniffImage(bytes);
   if (!ext) {
-    return fail(415, 'UNSUPPORTED_TYPE', 'Format foto harus PNG, JPEG, WEBP, atau GIF.');
+    return fail(415, 'UNSUPPORTED_TYPE', t.badType);
   }
   const name = `${crypto.randomUUID()}.${ext}`;
   await storage().write(`avatars/${userId}/${name}`, bytes, { type: AVATAR_TYPES[ext] });
@@ -99,8 +104,9 @@ export async function uploadAvatar(
 export async function removeAvatar(
   userId: string,
   oldImage: string | null | undefined,
+  locale: Locale = DEFAULT_LOCALE,
 ): Promise<AvatarResult> {
-  if (ownAvatarKey(userId, oldImage) && !storageEnabled()) return disabled();
+  if (ownAvatarKey(userId, oldImage) && !storageEnabled()) return disabled(locale);
   await db.update(user).set({ image: null, updatedAt: new Date() }).where(eq(user.id, userId));
   await dropObject(userId, oldImage);
   return { ok: true, image: null };

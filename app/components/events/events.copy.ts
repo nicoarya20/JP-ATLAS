@@ -1,29 +1,4 @@
-/** Indonesian copy of the Events list (S7 E-09). */
-export const EVENTS_COPY = {
-  title: 'Acara',
-  description: 'Rapat dan acara tim',
-  create: 'Acara baru',
-  tabLabel: 'Waktu acara',
-  upcoming: 'Akan datang',
-  past: 'Sudah lewat',
-  searchLabel: 'Cari acara',
-  searchPlaceholder: 'Cari judul atau lokasi...',
-  kindLabel: 'Jenis acara',
-  allKinds: 'Semua jenis',
-  projectLabel: 'Proyek acara',
-  allProjects: 'Semua proyek',
-  more: 'Tampilkan lebih banyak',
-  shown: (n: number) => `Menampilkan ${n} acara`,
-  loading: 'Memuat daftar acara',
-  loadFailed: 'Gagal memuat daftar acara',
-  retry: 'Coba lagi',
-  emptyUpcomingTitle: 'Belum ada acara mendatang',
-  emptyUpcomingBody: 'Rapat dan acara tim yang akan datang tampil di sini.',
-  emptyPastTitle: 'Belum ada acara yang lewat',
-  emptyPastBody: 'Acara yang sudah berlalu tampil di sini.',
-  participants: (n: number) => (n === 1 ? '1 peserta' : `${n} peserta`),
-  invited: 'Anda diundang',
-  creator: 'Anda pembuat',
-  noParticipants: 'Belum ada peserta',
-  participantsLabel: 'Daftar peserta',
-} as const;
+/** Indonesian copy, now in the `events` dictionary; components read it through `useT('events')`, this export is the source for code without a hook. */
+import { eventsId } from '~/i18n/events.id';
+
+export const EVENTS_COPY = eventsId.list;
