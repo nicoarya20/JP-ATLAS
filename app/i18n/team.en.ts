@@ -1,4 +1,5 @@
 /** English copy of the Team area; must mirror team.id.ts key for key. */
+import { projectsEn } from './projects.en';
 import type { teamId } from './team.id';
 import type { Messages } from './types';
 
@@ -66,7 +67,7 @@ export const teamEn = {
     otherProject: 'Other project',
     taskList: 'List of active tasks',
   },
-  roles: { manager: 'Manager', member: 'Member', viewer: 'Viewer' },
+  roles: projectsEn.memberRole,
   notFound: "This person doesn't exist or you don't have access.",
   loadSummary: (active: number, overdue: number) => `${active} active · ${overdue} overdue`,
   tasksCapped: (shown: number, active: number) =>

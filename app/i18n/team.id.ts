@@ -1,4 +1,5 @@
 /** Copy of the Team area: list and person detail. Source dictionary (Indonesian); `team.en.ts` must mirror it key for key. */
+import { projectsId } from './projects.id';
 export const teamId = {
   list: {
     title: 'Tim',
@@ -65,8 +66,8 @@ export const teamId = {
     otherProject: 'Proyek lain',
     taskList: 'Daftar tugas aktif',
   },
-  /** Role inside one project, as the Team screens spell it. */
-  roles: { manager: 'Pengelola', member: 'Anggota', viewer: 'Pemantau' },
+  /** Role inside one project: one source, the projects dictionary, so both screens spell it alike. */
+  roles: projectsId.memberRole,
   notFound: 'Orang ini tidak ditemukan atau Anda tidak punya akses.',
   loadSummary: (active: number, overdue: number) => `${active} tugas aktif · ${overdue} terlambat`,
   tasksCapped: (shown: number, active: number) =>
