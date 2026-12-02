@@ -1,5 +1,5 @@
-/** Queries on `event_note_source`: one event's photos and the rows the sweeper picks up. */
-import { and, count, desc, eq, isNotNull, isNull, lte, ne, or, sql } from 'drizzle-orm';
+/** Queries on `event_note_source`: one event's photos and recordings, claims and results. */
+import { and, count, desc, eq, ne, or, sql } from 'drizzle-orm';
 import { db } from '../db';
 import { eventNoteSource, profile, user } from '../db/schema';
 import type { EventNoteSourceKind, EventNoteSourceStatus } from '../pm/enums';
