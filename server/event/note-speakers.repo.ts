@@ -79,3 +79,23 @@ export async function claimSpeakers(
     .returning({ id: eventNoteSource.id });
   return rows.length === 1 ? startedAt : null;
 }
+
+/** Replaces the speaker names of a separated (`done`) recording; false when it is not `done`. */
+export async function setSpeakerNames(
+  eventId: string,
+  id: string,
+  names: Record<string, string>,
+): Promise<boolean> {
+  const rows = await db
+    .update(eventNoteSource)
+    .set({ speakerNames: names })
+    .where(
+      and(
+        eq(eventNoteSource.id, id),
+        eq(eventNoteSource.eventId, eventId),
+        eq(eventNoteSource.speakersStatus, 'done'),
+      ),
+    )
+    .returning({ id: eventNoteSource.id });
+  return rows.length === 1;
+}
