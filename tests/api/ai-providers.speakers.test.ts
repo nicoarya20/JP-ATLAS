@@ -14,7 +14,11 @@ import Elysia from 'elysia';
 import { resetTestRate } from '../../server/ai/ai.provider-test';
 import { invalidateAiSlots } from '../../server/ai/ai.resolve';
 import { upsertSlot } from '../../server/ai/ai.slots.repo';
-import { aiProvidersSpeakersApi } from '../../server/api/ai-providers.speakers';
+import {
+  aiProvidersSpeakersApi,
+  BUN_IDLE_TIMEOUT_MAX_SECONDS,
+  SAMPLE_MAX_WAIT_MS,
+} from '../../server/api/ai-providers.speakers';
 import { auth } from '../../server/auth';
 import { db } from '../../server/db';
 import { aiProviderSlot, auditLog, user } from '../../server/db/schema';
@@ -40,6 +44,8 @@ const MP3 = new Uint8Array([0x49, 0x44, 0x33, 4, 0, 0, 0, 0, 0, 0]); // "ID3" he
 let providerUrls: string[] = [];
 let providerAuth: string[] = [];
 let providerStatus = 200;
+/** When set, every status poll fails as if the provider kept us waiting past the deadline. */
+let pollTimesOut = false;
 
 async function sample(file?: Blob) {
   const form = new FormData();
@@ -97,6 +103,7 @@ beforeEach(async () => {
   providerUrls = [];
   providerAuth = [];
   providerStatus = 200;
+  pollTimesOut = false;
   globalThis.fetch = (async (input: unknown, init?: RequestInit) => {
     const url = String(input);
     providerUrls.push(url);
@@ -104,6 +111,7 @@ beforeEach(async () => {
     if (providerStatus !== 200) return new Response('{}', { status: providerStatus });
     if (url.endsWith('/v2/upload')) return Response.json({ upload_url: 'https://cdn.test/u' });
     if (init?.method === 'POST') return Response.json({ id: 'tr_9', status: 'queued' });
+    if (init?.method === 'GET' && pollTimesOut) throw new DOMException('slow', 'TimeoutError');
     return Response.json({
       status: 'completed',
       audio_duration: 95,
@@ -206,5 +214,32 @@ describe('round trip', () => {
     expect(res.status).toBe(200);
     expect(res.body).toMatchObject({ ok: false, failure: 'auth', httpStatus: 401 });
     expect(JSON.stringify(res.body)).not.toContain(KEY);
+  });
+});
+
+describe('long recordings', () => {
+  test('asks Bun for an idle timeout within its 0-255 s range, above the sample wait', async () => {
+    await saveSlot();
+    const calls: Array<[Request, number]> = [];
+    const fake = { timeout: (r: Request, seconds: number) => calls.push([r, seconds]) };
+    (app as unknown as { server: unknown }).server = fake;
+    try {
+      expect((await sample(new Blob([MP3]))).status).toBe(200);
+    } finally {
+      (app as unknown as { server: unknown }).server = null;
+    }
+    expect(calls).toHaveLength(1);
+    const seconds = calls[0]?.[1] ?? -1;
+    expect(seconds).toBeLessThanOrEqual(BUN_IDLE_TIMEOUT_MAX_SECONDS);
+    expect(seconds * 1000).toBeGreaterThan(SAMPLE_MAX_WAIT_MS);
+  });
+
+  test('a sample that takes too long is 504 AI_SAMPLE_TIMEOUT and the transcript is deleted', async () => {
+    await saveSlot();
+    pollTimesOut = true;
+    const res = await sample(new Blob([MP3]));
+    expect(res.status).toBe(504);
+    expect(res.body.code).toBe('AI_SAMPLE_TIMEOUT');
+    expect(providerUrls.at(-1)).toBe('https://aai.example.test/v2/transcript/tr_9');
   });
 });
