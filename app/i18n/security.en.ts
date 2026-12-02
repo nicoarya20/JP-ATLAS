@@ -5,6 +5,7 @@ import type { Messages } from './types';
 export const securityEn = {
   common: {
     loadSessionsFailed: 'Could not load sessions',
+    sessionNotFresh: 'For your security, sign in again to manage devices.',
     loadAccountsFailed: 'Could not load linked accounts',
     profileTitle: 'Edit profile',
     profileNotFound: 'Profile not found',
@@ -88,6 +89,7 @@ export const securityEn = {
       email: 'Email',
       google: 'Google',
       social: 'Social',
+      callback: 'Provider sign-in',
       impersonation: 'Impersonation',
       switch: 'Account switch',
       unknown: 'Unknown',

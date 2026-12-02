@@ -6,6 +6,7 @@ import { confirmAction } from '~/components/ui/confirmAction';
 import { notify } from '~/components/ui/notify';
 import { useT } from '~/i18n';
 import { authClient } from '~/lib/auth-client';
+import { authErrorText } from '~/lib/auth-error';
 import { type DeviceSession, describeSession, isCurrentSession } from '~/lib/profile-api';
 import { useTimeFormat } from '~/lib/time-format';
 import { SettingsCard } from '../settings/SettingsParts';
@@ -36,7 +37,7 @@ export function SessionsCard({
   const revokeOne = useMutation({
     mutationFn: async (token: string) => {
       const { error: err } = await authClient.revokeSession({ token });
-      if (err) throw new Error(err.message ?? t.serverRefusedRetry);
+      if (err) throw new Error(authErrorText(err, t.serverRefusedRetry));
     },
     onSuccess: () => {
       notifications.show({ color: 'teal', message: t.revokedOne });
@@ -47,7 +48,7 @@ export function SessionsCard({
   const revokeOthers = useMutation({
     mutationFn: async () => {
       const { error: err } = await authClient.revokeOtherSessions();
-      if (err) throw new Error(err.message ?? t.serverRefusedRetry);
+      if (err) throw new Error(authErrorText(err, t.serverRefusedRetry));
     },
     onSuccess: () => {
       notifications.show({ color: 'teal', message: t.revokedOthers });

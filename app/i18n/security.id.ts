@@ -2,6 +2,7 @@
 export const securityId = {
   common: {
     loadSessionsFailed: 'Gagal memuat sesi',
+    sessionNotFresh: 'Demi keamanan, masuk ulang dulu untuk mengelola perangkat.',
     loadAccountsFailed: 'Gagal memuat akun tertaut',
     profileTitle: 'Ubah Profil',
     profileNotFound: 'Profil tidak ditemukan',
@@ -84,6 +85,7 @@ export const securityId = {
       email: 'Email',
       google: 'Google',
       social: 'Social',
+      callback: 'Masuk lewat penyedia',
       impersonation: 'Impersonasi',
       switch: 'Ganti akun',
       unknown: 'Tidak diketahui',

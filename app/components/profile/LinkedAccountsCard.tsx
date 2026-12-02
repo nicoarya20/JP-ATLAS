@@ -7,6 +7,7 @@ import { FiAlertCircle, FiKey, FiLink, FiLink2 } from 'react-icons/fi';
 import { notify } from '~/components/ui/notify';
 import { useLocale, useT } from '~/i18n';
 import { authClient } from '~/lib/auth-client';
+import { authErrorText } from '~/lib/auth-error';
 import { type LinkedAccount, providerLabel } from '~/lib/profile-api';
 import { useTimeFormat } from '~/lib/time-format';
 import { SettingRow, SettingsCard } from '../settings/SettingsParts';
@@ -42,7 +43,7 @@ export function LinkedAccountsCard({
       const { error } = await authClient.unlinkAccount({
         accountId: account.accountId ?? account.id,
       });
-      if (error) throw new Error(error.message ?? common.serverRefused);
+      if (error) throw new Error(authErrorText(error, common.serverRefused));
     },
     onSuccess: () => {
       notifications.show({ color: 'teal', message: t.unlinked });
@@ -56,7 +57,7 @@ export function LinkedAccountsCard({
         provider: 'google',
         callbackURL: '/app/settings',
       });
-      if (error) throw new Error(error.message ?? common.serverRefused);
+      if (error) throw new Error(authErrorText(error, common.serverRefused));
     },
     onError: (err) => notify.fail(t.linkFailed, err),
   });

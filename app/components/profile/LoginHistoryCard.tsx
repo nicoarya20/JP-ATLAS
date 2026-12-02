@@ -31,7 +31,7 @@ export function LoginHistoryCard({ rows, total }: { rows: LoginRow[]; total: num
                   </Text>
                 </Tooltip>
                 <TruncatedText size="xs" c="dimmed" lh={1.3}>
-                  {`${l.ip ?? '—'} · ${countryFlag(l.country)} ${locationLabel(l)} · ${deviceSummary(l)}`}
+                  {`${l.ip ?? '—'} · ${countryFlag(l.country)} ${locationLabel(l, locale)} · ${deviceSummary(l, locale)}`}
                 </TruncatedText>
               </Stack>
               {/* A Tooltip needs one element that forwards a ref; Badge does not, so Box carries it. */}

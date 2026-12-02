@@ -117,6 +117,7 @@ const METHOD_COLORS: Record<string, string> = {
   email: 'blue',
   google: 'red',
   social: 'grape',
+  callback: 'grape',
   impersonation: 'orange',
   switch: 'gray',
 };

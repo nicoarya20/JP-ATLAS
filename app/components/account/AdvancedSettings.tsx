@@ -7,6 +7,7 @@ import { PasswordCard } from '~/components/profile/PasswordCard';
 import { SessionsCard } from '~/components/profile/SessionsCard';
 import { getActiveLocale, NAMESPACES, useT } from '~/i18n';
 import { authClient } from '~/lib/auth-client';
+import { authErrorText } from '~/lib/auth-error';
 import type { LoginRow } from '~/lib/login-logs-api';
 import { type DeviceSession, hasPasswordAccount, type LinkedAccount } from '~/lib/profile-api';
 import { DeleteAccountCard } from './DeleteAccountCard';
@@ -59,7 +60,7 @@ export function AdvancedCards({ email, role, logins, currentToken, flags }: Adva
       const { data: rows, error } = await authClient.listSessions();
       if (error)
         throw new Error(
-          error.message ?? NAMESPACES.security[getActiveLocale()].common.loadSessionsFailed,
+          authErrorText(error, NAMESPACES.security[getActiveLocale()].common.loadSessionsFailed),
         );
       return (rows ?? []) as unknown as DeviceSession[];
     },
@@ -72,7 +73,7 @@ export function AdvancedCards({ email, role, logins, currentToken, flags }: Adva
       const { data: rows, error } = await authClient.listAccounts();
       if (error)
         throw new Error(
-          error.message ?? NAMESPACES.security[getActiveLocale()].common.loadAccountsFailed,
+          authErrorText(error, NAMESPACES.security[getActiveLocale()].common.loadAccountsFailed),
         );
       return (rows ?? []) as unknown as LinkedAccount[];
     },

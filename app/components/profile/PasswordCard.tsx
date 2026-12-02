@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { FiInfo } from 'react-icons/fi';
 import { useT } from '~/i18n';
 import { authClient } from '~/lib/auth-client';
+import { authErrorText } from '~/lib/auth-error';
 import { SettingsCard } from '../settings/SettingsParts';
 
 const MIN_LEN = 8;
@@ -42,7 +43,7 @@ export function PasswordCard({
         newPassword: next,
         revokeOtherSessions: revokeOthers,
       });
-      if (error) throw new Error(error.message ?? t.wrongCurrent);
+      if (error) throw new Error(authErrorText(error, t.wrongCurrent));
     },
     onSuccess: () => {
       setCurrent('');

@@ -7,6 +7,7 @@ import { Link } from 'react-router';
 import { notify } from '~/components/ui/notify';
 import { useT } from '~/i18n';
 import { authClient } from '~/lib/auth-client';
+import { authErrorText } from '~/lib/auth-error';
 import { canConfirmDelete, type DeleteCheck, fetchDeleteCheck } from '~/lib/profile-api';
 import { SettingsCard } from '../settings/SettingsParts';
 
@@ -26,7 +27,7 @@ export function DeleteForm({
   const remove = useMutation({
     mutationFn: async () => {
       const { error } = await authClient.deleteUser(needsPassword ? { password } : {});
-      if (error) throw new Error(error.message ?? COPY.failedFallback);
+      if (error) throw new Error(authErrorText(error, COPY.failedFallback));
     },
     onSuccess: () => {
       onClose();
