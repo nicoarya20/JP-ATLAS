@@ -77,6 +77,14 @@ export function LiveRecordingModal({ eventId, opened, onClose, onFinished }: Pro
       danger: true,
       onConfirm: () => void live.skipRefused(),
     });
+  const askFinishOrphan = () =>
+    confirmAction({
+      title: C.orphanFinish.title,
+      body: C.orphanFinish.body,
+      confirmLabel: C.orphanFinish.confirm,
+      onConfirm: () => void live.finishOrphan(),
+    });
+
   const discardButton = (sourceId?: string) => (
     <Button
       variant="subtle"
@@ -210,7 +218,12 @@ export function LiveRecordingModal({ eventId, opened, onClose, onFinished }: Pro
         return (
           <>
             <Warn>{C.orphan}</Warn>
-            <Group>{discardButton(phase.sourceId)}</Group>
+            <Group gap="xs" wrap="wrap">
+              <Button leftSection={<FiSend size="1.25em" aria-hidden />} onClick={askFinishOrphan}>
+                {C.orphanFinish.button}
+              </Button>
+              {discardButton(phase.sourceId)}
+            </Group>
           </>
         );
       case 'gaps':

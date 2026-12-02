@@ -215,6 +215,27 @@ describe('LiveRecordingModal', () => {
     expect(screen.queryByRole('timer')).toBeNull();
   });
 
+  test("another tab's session can be finished here with what was sent, after a confirm", async () => {
+    const other = {
+      ...SOURCE,
+      createdAt: '2026-12-02T08:00:00.000Z',
+      live: { lastChunkAt: '2026-12-02T08:10:00.000Z' },
+    };
+    replies.push((c) => (c.url.endsWith('/live') ? json(200, { source: other }) : undefined));
+    const { screen, onFinished } = await open('e-h');
+    await startRecording(screen);
+    expect(screen.getByRole('button', { name: L.resume.discard })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: L.orphanFinish.button }));
+    await settle();
+    expect(finishCalls()).toHaveLength(0);
+    await confirmTop(screen, L.orphanFinish.confirm);
+    expect(finishCalls()[0]).toMatchObject({
+      url: '/api/app/events/e-h/note/recordings/s1/live/finish',
+      body: { pieces: 0, parts: 0, durationSeconds: 600, acceptGaps: true },
+    });
+    expect(onFinished).toHaveBeenCalledTimes(1);
+  });
+
   test('a refused chunk stops sending; finishing without it needs a confirm and drops it', async () => {
     replies.push((c) =>
       c.url.includes('/parts/') ? json(413, { error: 'x', code: 'FILE_TOO_LARGE' }) : undefined,

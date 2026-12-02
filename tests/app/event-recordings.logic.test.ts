@@ -15,6 +15,7 @@ import {
   recordingBlock,
   recordingErrorMessage,
   recordingText,
+  sentDurationSeconds,
   speakerSamples,
 } from '../../app/components/events/event-recordings.logic';
 import { EVENT_NOTE_BODY_MAX } from '../../server/event/events.dto';
@@ -112,6 +113,16 @@ describe('liveBadge', () => {
   });
   it('is null once the row left recording', () => {
     expect(liveBadge({ status: 'done', live: null }, t0 + 99 * 3_600_000)).toBeNull();
+  });
+});
+
+describe('sentDurationSeconds', () => {
+  const createdAt = '2026-12-02T08:00:00.000Z';
+  it('runs from the start to the last chunk, capped at 3 hours', () => {
+    const at = (iso: string) => ({ createdAt, live: { lastChunkAt: iso } });
+    expect(sentDurationSeconds(at('2026-12-02T08:20:30.400Z'))).toBe(1230);
+    expect(sentDurationSeconds(at('2026-12-02T13:00:00.000Z'))).toBe(3 * 3600);
+    expect(sentDurationSeconds({ createdAt, live: null })).toBe(0);
   });
 });
 

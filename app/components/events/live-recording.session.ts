@@ -21,7 +21,8 @@ import { type LiveSessionMeta, liveSessionKey, parseLiveSession } from './event-
 export type LivePhase =
   | { kind: 'consent' }
   | { kind: 'resume'; leftovers: number }
-  | { kind: 'orphan'; sourceId: string }
+  /** `durationSeconds`: start to last chunk, the best length a finish from here can give. */
+  | { kind: 'orphan'; sourceId: string; durationSeconds: number }
   | { kind: 'asking' }
   | { kind: 'denied' }
   | { kind: 'unsupported' }
@@ -80,6 +81,28 @@ export function writeMeta(eventId: string, meta: LiveSessionMeta | null): void {
 export const stopTracks = (stream?: MediaStream) => {
   for (const t of stream?.getTracks() ?? []) t.stop();
 };
+
+/**
+ * Finishes an open session of another tab or device with whatever reached the server
+ * (`acceptGaps`; this browser holds none of its chunks).
+ */
+export async function finishWithSent(
+  eventId: string,
+  sourceId: string,
+  durationSeconds: number,
+): Promise<FinishOutcome> {
+  try {
+    const body = { pieces: 0, parts: 0, durationSeconds, acceptGaps: true };
+    const res = await finishLiveRecording(eventId, sourceId, body);
+    if (res.ok) return { kind: 'done', source: res.source };
+    return { kind: 'stopped', phase: { kind: 'gaps', missing: res.missing } };
+  } catch (err) {
+    return {
+      kind: 'stopped',
+      phase: { kind: 'failed', message: describeApiError(err), resumable: false },
+    };
+  }
+}
 
 export type FinishOutcome =
   | { kind: 'done'; source: RecordingView }

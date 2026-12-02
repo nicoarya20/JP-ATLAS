@@ -1,5 +1,6 @@
 /** Pure rules of the recording flow: size pre-check, polling decision, messages, the inserted block, live session meta. */
 import { EVENT_NOTE_BODY_MAX } from '@server/event/events.dto';
+import { LIVE_MAX_DURATION_MS } from '@server/event/note-live.dto';
 import { NOTE_AUDIO_MAX_BYTES } from '@server/event/note-recordings.storage';
 import { labelledTranscript, type SpeakerUtterance } from '@server/event/note-speakers.format';
 import { DEFAULT_LOCALE, type Locale, NAMESPACES } from '~/i18n';
@@ -86,6 +87,17 @@ export function liveBadge(
   if (source.status !== 'recording') return null;
   const last = source.live ? Date.parse(source.live.lastChunkAt) : Number.NaN;
   return nowMs - last > LIVE_IDLE_MS ? 'interrupted' : 'recording';
+}
+
+/**
+ * Length of an open live session this browser did not record (another tab or device): from its
+ * start to its last chunk, at most the 3-hour cap. Pure.
+ */
+export function sentDurationSeconds(source: Pick<RecordingView, 'createdAt' | 'live'>): number {
+  const start = Date.parse(source.createdAt);
+  const last = source.live ? Date.parse(source.live.lastChunkAt) : start;
+  const ms = Number.isFinite(last - start) ? Math.max(0, last - start) : 0;
+  return Math.round(Math.min(ms, LIVE_MAX_DURATION_MS) / 1000);
 }
 
 /** What this browser remembers of its own unfinished live session, so a reload can finish it. */

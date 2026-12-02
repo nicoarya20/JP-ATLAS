@@ -12,11 +12,12 @@ import { liveChunkSender, startLiveRecording } from '~/lib/events-recordings-liv
 import { ApiError, describeApiError } from '~/lib/http';
 import { pickMimeType, type RecorderEvent, startLiveRecorder } from '~/lib/live-recording/recorder';
 import { createUploadQueue } from '~/lib/live-recording/upload-queue';
-import type { LiveSessionMeta } from './event-recordings.logic';
+import { type LiveSessionMeta, sentDurationSeconds } from './event-recordings.logic';
 import {
   chunkStore,
   type FinishOutcome,
   finishSession,
+  finishWithSent,
   type LivePhase,
   type LiveSession,
   readMeta,
@@ -135,7 +136,11 @@ export function useLiveRecording(
         // An open session this tab cannot continue (its recorder is gone): finish or discard it first.
         stopTracks(stream);
         if (readMeta(eventId)?.sourceId !== source.id) {
-          setPhase({ kind: 'orphan', sourceId: source.id });
+          setPhase({
+            kind: 'orphan',
+            sourceId: source.id,
+            durationSeconds: sentDurationSeconds(source),
+          });
           return;
         }
         setPhase({ kind: 'resume', leftovers: (await chunkStore().list(source.id)).length });
@@ -176,6 +181,13 @@ export function useLiveRecording(
     s.halt.error = null;
     s.halt.chunk = undefined;
     await finish(s, true);
+  };
+
+  /** Finishes a session of another tab or device with what reached the server. */
+  const finishOrphan = async () => {
+    if (phase.kind !== 'orphan') return;
+    setPhase({ kind: 'sending' });
+    settle(await finishWithSent(eventId, phase.sourceId, phase.durationSeconds));
   };
 
   /** Deletes the session (and its buffered blobs); `sourceId` for a session of another tab. */
@@ -262,6 +274,7 @@ export function useLiveRecording(
     stop,
     sendRest,
     skipRefused,
+    finishOrphan,
     discard,
     reset: () => setPhase({ kind: 'consent' }),
   };

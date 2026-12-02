@@ -72,7 +72,13 @@ export const eventRecordingLiveId = {
     discard: 'Buang rekaman',
   },
   orphan:
-    'Rekaman rapat Anda dari tab atau perangkat lain belum selesai. Selesaikan di sana, atau buang rekaman itu untuk mulai merekam baru.',
+    'Rekaman rapat Anda dari tab atau perangkat lain belum selesai. Selesaikan di sana, selesaikan di sini dengan bagian yang sudah terkirim, atau buang rekaman itu untuk mulai merekam baru.',
+  orphanFinish: {
+    button: 'Selesaikan dengan yang sudah terkirim',
+    title: 'Selesaikan dengan yang sudah terkirim?',
+    body: 'Rekaman diubah jadi teks hanya dari bagian yang sudah sampai ke server. Bagian yang masih tersimpan di tab atau perangkat lain tidak ikut.',
+    confirm: 'Selesaikan',
+  },
   skipRefused: {
     button: 'Selesaikan tanpa bagian yang ditolak',
     title: 'Selesaikan tanpa bagian yang ditolak?',

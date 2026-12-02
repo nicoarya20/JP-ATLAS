@@ -75,7 +75,13 @@ export const eventRecordingLiveEn = {
     discard: 'Discard recording',
   },
   orphan:
-    'Your meeting recording from another tab or device is not finished. Finish it there, or discard it to start a new recording.',
+    'Your meeting recording from another tab or device is not finished. Finish it there, finish it here with what was already sent, or discard it to start a new recording.',
+  orphanFinish: {
+    button: 'Finish with what was sent',
+    title: 'Finish with what was sent?',
+    body: 'Only the parts that reached the server are turned into text. Parts still stored in the other tab or device are left out.',
+    confirm: 'Finish',
+  },
   skipRefused: {
     button: 'Finish without the refused part',
     title: 'Finish without the refused part?',
