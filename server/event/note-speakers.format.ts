@@ -13,7 +13,7 @@ export const SPEAKER_ERRORS = { failed: 'SPEAKERS_FAILED' } as const;
 export const SPEAKER_DEFAULT_LABEL = 'Pembicara';
 
 /**
- * A `pending` speaker separation older than this died with its process. Longer than the adapter's
+ * A `pending` speaker separation older than this died with the server process; longer than the adapter's
  * total wait (`DIARIZE_MAX_WAIT_MS`, 8 min) plus the upload of a 25 MB file.
  */
 export const NOTE_SPEAKERS_STUCK_MS = 12 * 60_000;
