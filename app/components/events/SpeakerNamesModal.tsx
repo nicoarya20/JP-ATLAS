@@ -5,9 +5,11 @@
  */
 import {
   ActionIcon,
+  Alert,
   Autocomplete,
   Button,
   Group,
+  Loader,
   Modal,
   Stack,
   Text,
@@ -15,12 +17,17 @@ import {
 } from '@mantine/core';
 import { useMediaQuery } from '@mantine/hooks';
 import { SPEAKER_NAME_MAX, speakerLabel } from '@server/event/note-speakers.format';
-import { useQueryClient } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { FiPlay, FiSave } from 'react-icons/fi';
 import { useT } from '~/i18n';
 import { type RecordingView, recordingKeys } from '~/lib/events-recordings-api';
-import { recordingAudioUrl, saveSpeakerNames } from '~/lib/events-recordings-live-api';
+import {
+  fetchRecordingSpeakers,
+  recordingAudioUrl,
+  saveSpeakerNames,
+} from '~/lib/events-recordings-live-api';
+import { describeApiError } from '~/lib/http';
 import { useApiMutation } from '~/lib/use-api-mutation';
 import { speakerSamples } from './event-recordings.logic';
 
@@ -41,7 +48,13 @@ export function SpeakerNamesModal({ opened, onClose, eventId, item, participants
   const queryClient = useQueryClient();
   const audio = useRef<HTMLAudioElement>(null);
   const speakers = item.speakers;
-  const samples = useMemo(() => speakerSamples(speakers?.utterances ?? []), [speakers]);
+  // The utterances are not in the list: they load for this recording when the dialog opens.
+  const detail = useQuery({
+    queryKey: recordingKeys.speakers(eventId, item.id),
+    queryFn: () => fetchRecordingSpeakers(eventId, item.id),
+    enabled: opened && speakers?.status === 'done',
+  });
+  const samples = useMemo(() => speakerSamples(detail.data?.utterances ?? []), [detail.data]);
   const [names, setNames] = useState<Record<string, string>>({});
   const suggestions = useMemo(
     () => [...new Set(participants.filter((p) => p.trim()))],
@@ -93,7 +106,13 @@ export function SpeakerNamesModal({ opened, onClose, eventId, item, participants
             style={{ width: '100%' }}
           />
         )}
-        {samples.length === 0 && <Text size="sm">{C.speakers.empty}</Text>}
+        {detail.isPending && <Loader size="sm" aria-label={C.speakers.title} />}
+        {detail.isError && (
+          <Alert color="danger" title={C.speakers.loadFailed}>
+            {describeApiError(detail.error)}
+          </Alert>
+        )}
+        {detail.isSuccess && samples.length === 0 && <Text size="sm">{C.speakers.empty}</Text>}
         {samples.map((s) => {
           const key = String(s.speaker);
           const label = speakerLabel(s.speaker, {}, C.speakerDefault);

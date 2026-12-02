@@ -239,3 +239,32 @@ describe('PUT speakers', () => {
     expect((await rename(s, { '1': 'X' })).status).toBe(404);
   });
 });
+
+describe('GET speakers', () => {
+  const speakersOf = async (s: { eventId: string; id: string }) => {
+    const res = await router.handle(
+      new Request(`http://localhost/api/app/events/${s.eventId}/note/recordings/${s.id}/speakers`),
+    );
+    return { status: res.status, body: (await res.json()) as Json };
+  };
+
+  it('gives any viewer of the event the utterances and names, 409 before separation', async () => {
+    const s = await seed({ count: 3 });
+    auth.as(member);
+    const r = await speakersOf(s);
+    expect(r.status).toBe(200);
+    expect(r.body.speakers).toMatchObject({ count: 3, names: {} });
+    expect((r.body.speakers as Json).utterances).toHaveLength(3);
+    auth.as(host);
+    for (const speakers of [null, 'pending'] as const) {
+      const pending = await speakersOf(await seed({ speakers }));
+      expect([pending.status, pending.body.code]).toEqual([409, 'WRONG_STATE']);
+    }
+  });
+
+  it('hides the recording from an outsider', async () => {
+    const s = await seed();
+    auth.as(outsider);
+    expect((await speakersOf(s)).status).toBe(404);
+  });
+});

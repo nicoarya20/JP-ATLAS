@@ -6,7 +6,11 @@ import { canViewEvent, canWriteNote } from '../access/event.policy';
 import type { Principal } from '../access/types';
 import { storage } from '../storage';
 import { refuse } from './events.validate';
-import { type RecordingView, toRecordingView } from './note-recordings.dto';
+import {
+  type RecordingSpeakerDetail,
+  type RecordingView,
+  toRecordingView,
+} from './note-recordings.dto';
 import { parseRange } from './note-recordings.range';
 import { forView, ok, pmFail, type Result, raw, subject } from './note-sources.access';
 import * as repo from './note-sources.repo';
@@ -68,6 +72,27 @@ export async function openRecordingAudio(
     contentRange: `bytes ${range.start}-${range.end}/${size}`,
     stream: obj.slice(range.start, range.end + 1).stream(),
   });
+}
+
+/** The utterances and names of one separated recording; same access as reading recordings. */
+export async function getSpeakers(
+  p: Principal,
+  eventId: string,
+  sourceId: string,
+): Promise<Result<{ speakers: RecordingSpeakerDetail }>> {
+  const access = await forView(p, eventId);
+  if (!access.ok) return access;
+  const src = await repo.getSource(eventId, sourceId, 'audio');
+  if (!src) return pmFail('NOT_FOUND');
+  if (src.status !== 'done' || src.speakersStatus !== 'done' || src.speakerCount === null) {
+    return pmFail('WRONG_STATE', MESSAGES.notDone);
+  }
+  const speakers = {
+    utterances: src.utterances ?? [],
+    names: src.speakerNames,
+    count: src.speakerCount,
+  };
+  return ok({ speakers });
 }
 
 /** Trims every name; null when one is not a string or too long. Empty names stay (they remove). */

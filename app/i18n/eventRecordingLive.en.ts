@@ -97,5 +97,6 @@ export const eventRecordingLiveEn = {
     saved: 'Speaker names saved.',
     saveFailed: 'Could not save the speaker names',
     empty: 'Nothing was said in this recording.',
+    loadFailed: 'Could not load what the speakers said. Try again.',
   },
 } satisfies Messages<typeof eventRecordingLiveId>;

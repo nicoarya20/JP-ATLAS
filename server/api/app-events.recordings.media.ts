@@ -3,7 +3,7 @@
  * The audio is streamed by us with HTTP Range so the browser can seek; see `event/note-recordings.media.ts`.
  */
 import { Elysia, t } from 'elysia';
-import { openRecordingAudio, renameSpeakers } from '../event/note-recordings.media';
+import { getSpeakers, openRecordingAudio, renameSpeakers } from '../event/note-recordings.media';
 import { toPrincipal } from '../project/membership.query';
 import { appContext } from './app-context';
 
@@ -41,6 +41,17 @@ export const eventRecordingsMediaApi = new Elysia()
       };
       if (v.contentRange) headers['Content-Range'] = v.contentRange;
       return new Response(v.stream, { status: v.http, headers });
+    },
+    { params: SourceParams },
+  )
+  /** Who said what in one separated recording: `{ speakers: { utterances, names, count } }`. */
+  .get(
+    '/:id/note/recordings/:sourceId/speakers',
+    async ({ actor, params, set, status }) => {
+      const r = await getSpeakers(toPrincipal(actor), params.id, params.sourceId);
+      if (r.ok) return r.value;
+      Object.assign((set as Set).headers, r.headers);
+      return (status as StatusFn)(r.http, r.body);
     },
     { params: SourceParams },
   )

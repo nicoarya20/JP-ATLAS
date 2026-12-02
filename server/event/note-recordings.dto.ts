@@ -15,8 +15,6 @@ export type RecordingSpeakers = {
   stale: boolean;
   /** How many speakers were heard (only when `status` is `done`). */
   count: number | null;
-  /** Only when `status` is `done`; speakers are numbered 1, 2, ... */
-  utterances: SpeakerUtterance[] | null;
   /** Names given to speakers, keyed by their number; unnamed ones use the default label. */
   names: Record<string, string>;
   /** Why the separation failed (only when `status` is `failed`); the plain text stays usable. */
@@ -27,6 +25,14 @@ export type RecordingSpeakers = {
 export type RecordingLive = {
   /** When the last chunk arrived (the session start before the first); see `insertChunk`. */
   lastChunkAt: string;
+};
+
+/** `GET /:sid/speakers`: what was said by whom in one separated recording (never in a list). */
+export type RecordingSpeakerDetail = {
+  /** Speakers are numbered 1, 2, ... in order of first appearance. */
+  utterances: SpeakerUtterance[];
+  names: Record<string, string>;
+  count: number;
 };
 
 export type RecordingView = {
@@ -70,7 +76,6 @@ function speakersOf(row: NoteSourceRow, now: number): RecordingSpeakers | null {
       started !== undefined &&
       now - started >= speakersStuckMs(row.durationSeconds),
     count: status === 'done' ? row.speakerCount : null,
-    utterances: status === 'done' ? row.utterances : null,
     names: row.speakerNames,
     errorCode: status === 'failed' ? (row.speakersErrorCode ?? SPEAKER_ERRORS.failed) : null,
   };

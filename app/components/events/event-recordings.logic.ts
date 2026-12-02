@@ -4,7 +4,7 @@ import { NOTE_AUDIO_MAX_BYTES } from '@server/event/note-recordings.storage';
 import { labelledTranscript, type SpeakerUtterance } from '@server/event/note-speakers.format';
 import { DEFAULT_LOCALE, type Locale, NAMESPACES } from '~/i18n';
 import { formatEventTime } from '~/lib/events-format';
-import type { RecordingView } from '~/lib/events-recordings-api';
+import type { RecordingSpeakerDetail, RecordingView } from '~/lib/events-recordings-api';
 import { appendBlock } from './event-notes.state';
 
 const copy = (locale: Locale) => NAMESPACES.eventOutcomes[locale].recordings;
@@ -51,19 +51,19 @@ export const listNeedsPolling = (items: readonly PollState[]): boolean =>
   items.some((r) => (r.status === 'pending' && !r.stale) || isSeparating(r));
 
 /**
- * The text of a finished recording: "Label: text" lines when its speakers were separated (labels in
- * the reader's language via `defaultLabel`), else the plain transcript.
+ * The text of a finished recording: "Label: text" lines when its speakers were separated and loaded
+ * (`GET /:sid/speakers`; labels in the reader's language via `defaultLabel`), else the plain transcript.
  */
 export function recordingText(
-  source: Pick<RecordingView, 'transcript' | 'speakers'>,
+  transcript: string | null,
+  speakers: Pick<RecordingSpeakerDetail, 'utterances' | 'names'> | null,
   defaultLabel: string,
 ): string {
-  const sp = source.speakers;
-  if (sp?.status === 'done' && sp.utterances && sp.utterances.length > 0) {
-    const labelled = labelledTranscript(sp.utterances, sp.names, defaultLabel);
+  if (speakers && speakers.utterances.length > 0) {
+    const labelled = labelledTranscript(speakers.utterances, speakers.names, defaultLabel);
     if (labelled) return labelled;
   }
-  return source.transcript ?? '';
+  return transcript ?? '';
 }
 
 /** First non-empty utterance of each speaker, in speaker order: the sample line of the rename dialog. */

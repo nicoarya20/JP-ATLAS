@@ -69,29 +69,21 @@ describe('recordingText and speakerSamples', () => {
     { speaker: 2, startMs: 2000, endMs: 2600, text: '  ' },
     { speaker: 2, startMs: 3000, endMs: 3900, text: 'Siap.' },
   ];
-  const speakers = (names: Record<string, string>) => ({
-    status: 'done' as const,
-    stale: false,
-    count: 2,
-    utterances,
-    names,
-    errorCode: null,
-  });
+  const speakers = (names: Record<string, string>) => ({ utterances, names });
 
   it('labels turns in the reader language and uses given names', () => {
-    expect(recordingText({ transcript: 'plain', speakers: speakers({}) }, 'Speaker')).toBe(
+    expect(recordingText('plain', speakers({}), 'Speaker')).toBe(
       'Speaker 1: Selamat pagi. Kita mulai.\nSpeaker 2: Siap.',
     );
-    expect(
-      recordingText({ transcript: 'plain', speakers: speakers({ '2': 'Budi' }) }, 'Pembicara'),
-    ).toBe('Pembicara 1: Selamat pagi. Kita mulai.\nBudi: Siap.');
+    expect(recordingText('plain', speakers({ '2': 'Budi' }), 'Pembicara')).toBe(
+      'Pembicara 1: Selamat pagi. Kita mulai.\nBudi: Siap.',
+    );
   });
 
   it('falls back to the plain transcript without separated speakers', () => {
-    expect(recordingText({ transcript: 'plain', speakers: null }, 'Speaker')).toBe('plain');
-    const failed = { ...speakers({}), status: 'failed' as const, utterances: null };
-    expect(recordingText({ transcript: 'plain', speakers: failed }, 'Speaker')).toBe('plain');
-    expect(recordingText({ transcript: null, speakers: null }, 'Speaker')).toBe('');
+    expect(recordingText('plain', null, 'Speaker')).toBe('plain');
+    expect(recordingText('plain', { utterances: [], names: {} }, 'Speaker')).toBe('plain');
+    expect(recordingText(null, null, 'Speaker')).toBe('');
   });
 
   it('takes the first spoken line of each speaker as its sample', () => {

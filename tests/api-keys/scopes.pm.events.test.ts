@@ -79,6 +79,10 @@ describe('meeting recording routes are session only', () => {
     ['PUT', '/app/events/e1/note/recordings/s1/live/pieces/0'],
     ['PUT', '/app/events/e1/note/recordings/s1/live/parts/0'],
     ['POST', '/app/events/e1/note/recordings/s1/live/finish'],
+    // Playback and speakers: audio, who said what (contract item 8), names.
+    ['GET', '/app/events/e1/note/recordings/s1/audio'],
+    ['GET', '/app/events/e1/note/recordings/s1/speakers'],
+    ['PUT', '/app/events/e1/note/recordings/s1/speakers'],
   ] as const;
 
   test.each(recordings)('%s %s is denied to every API key and has no scope', (method, path) => {

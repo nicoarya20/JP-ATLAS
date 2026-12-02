@@ -14,7 +14,7 @@ import type {
   LiveStartRequest,
   LiveStartResponse,
 } from '@server/event/note-live.dto';
-import type { RecordingView } from '@server/event/note-recordings.dto';
+import type { RecordingSpeakerDetail, RecordingView } from '@server/event/note-recordings.dto';
 import { apiRequest, jsonRequest, parseApiError, redirectToSession } from './http';
 import type { ChunkSender } from './live-recording/upload-queue';
 
@@ -130,6 +130,17 @@ export function liveChunkSender(eventId: string, sid: string): ChunkSender {
 
 /** Where `<audio>` streams the stored recording from (Range requests, same session cookie). */
 export const recordingAudioUrl = (eventId: string, sid: string) => `${one(eventId, sid)}/audio`;
+
+/** Who said what in one separated recording (contract item 8); lists never carry the utterances. */
+export async function fetchRecordingSpeakers(
+  eventId: string,
+  sid: string,
+): Promise<RecordingSpeakerDetail> {
+  const res = await apiRequest<{ speakers: RecordingSpeakerDetail }>(
+    `${one(eventId, sid)}/speakers`,
+  );
+  return res.speakers;
+}
 
 /** Saves speaker names keyed by speaker number ("1".."N"); an empty name removes it. */
 export async function saveSpeakerNames(

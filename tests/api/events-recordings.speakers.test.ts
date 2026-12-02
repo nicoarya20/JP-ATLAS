@@ -82,6 +82,12 @@ async function view(eventId: string, id: string): Promise<Json> {
   return ((await res.json()) as Json).source as Json;
 }
 
+/** GET of one recording's speakers, or of the event's list. */
+async function get(path: string): Promise<{ status: number; body: Json }> {
+  const res = await router.handle(new Request(`http://localhost/api/app/events/${path}`));
+  return { status: res.status, body: (await res.json()) as Json };
+}
+
 async function dropSlot() {
   await purgeLedgerForFeatureSlots(['meeting_speakers']);
   await db.delete(aiUsageEvent).where(eq(aiUsageEvent.model, SLOT_MODEL));
@@ -186,12 +192,21 @@ describe('upload with a meeting_speakers slot', () => {
       status: 'done',
       stale: false,
       count: 2,
+      names: {},
+      errorCode: null,
+    });
+    // The utterances come only from GET /:sid/speakers, never in a list.
+    const list = await get(`${e.id}/note/recordings`);
+    expect(JSON.stringify(list.body)).not.toContain('Selamat pagi');
+    const one = await get(`${e.id}/note/recordings/${v.id}/speakers`);
+    expect(one.status).toBe(200);
+    expect(one.body.speakers).toEqual({
       utterances: [
         { speaker: 1, startMs: 0, endMs: 900, text: 'Selamat pagi.' },
         { speaker: 2, startMs: 1000, endMs: 2000, text: 'Kita mulai.' },
       ],
       names: {},
-      errorCode: null,
+      count: 2,
     });
     // The stored file went to AssemblyAI, and the transcript was then deleted there.
     const sent = provider.calls.find((c) => c.url.endsWith('/v2/upload'));
@@ -213,11 +228,9 @@ describe('upload with a meeting_speakers slot', () => {
     await settleRecordings();
     const v = await view(e.id, (r.body.source as Json).id as string);
     expect(v).toMatchObject({ status: 'done', transcript: GROQ_TEXT });
-    expect(v.speakers).toMatchObject({
-      status: 'failed',
-      errorCode: 'AI_UNAVAILABLE',
-      utterances: null,
-    });
+    expect(v.speakers).toMatchObject({ status: 'failed', errorCode: 'AI_UNAVAILABLE' });
+    const one = await get(`${e.id}/note/recordings/${v.id}/speakers`);
+    expect([one.status, one.body.code]).toEqual([409, 'WRONG_STATE']);
   });
 
   it('does not separate when the plain text failed', async () => {

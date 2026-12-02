@@ -10,7 +10,9 @@ import { useState } from 'react';
 import { FiAlertTriangle, FiMic, FiRadio, FiRefreshCw } from 'react-icons/fi';
 import { notify } from '~/components/ui/notify';
 import { useLocale, useT } from '~/i18n';
-import type { RecordingView } from '~/lib/events-recordings-api';
+import type { RecordingSpeakerDetail, RecordingView } from '~/lib/events-recordings-api';
+import { fetchRecordingSpeakers } from '~/lib/events-recordings-live-api';
+import { describeApiError } from '~/lib/http';
 import { recordingBlock, recordingText } from './event-recordings.logic';
 import { LiveRecordingModal } from './LiveRecordingModal';
 import { RecordingUploadModal } from './RecordingUploadModal';
@@ -34,8 +36,17 @@ export function RecordingToTextButton(props: Props) {
   const [liveOpened, liveModal] = useDisclosure(false);
   const [retrying, setRetrying] = useState(false);
 
-  const onDone = (source: RecordingView) => {
-    const text = recordingText(source, L.speakerDefault);
+  const onDone = async (source: RecordingView) => {
+    let speakers: RecordingSpeakerDetail | null = null;
+    if (source.speakers?.status === 'done') {
+      try {
+        speakers = await fetchRecordingSpeakers(eventId, source.id);
+      } catch (err) {
+        // The text still goes in, unlabelled; "Sisipkan" on the recording can add the labelled lines.
+        notify.error(L.speakers.loadFailed, describeApiError(err));
+      }
+    }
+    const text = recordingText(source.transcript, speakers, L.speakerDefault);
     const block = recordingBlock(source.createdAt, timeZone, text, locale);
     if (onText(block)) notify.success(C.inserted);
   };

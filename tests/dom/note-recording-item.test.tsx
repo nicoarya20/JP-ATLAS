@@ -37,7 +37,6 @@ function recording(over: Partial<RecordingView> = {}): RecordingView {
       status: 'done',
       stale: false,
       count: 2,
-      utterances: UTTERANCES,
       names: { '2': 'Budi' },
       errorCode: null,
     },
@@ -60,6 +59,10 @@ beforeEach(() => {
   globalThis.fetch = (async (url: string, init: RequestInit = {}) => {
     const body = typeof init.body === 'string' ? JSON.parse(init.body) : undefined;
     calls.push({ url, method: init.method ?? 'GET', body });
+    if (url.endsWith('/speakers') && !init.method) {
+      const speakers = { utterances: UTTERANCES, names: { '2': 'Budi' }, count: 2 };
+      return new Response(JSON.stringify({ speakers }), { status: 200 });
+    }
     return new Response(JSON.stringify({ source: recording(), items: [] }), { status: 200 });
   }) as unknown as typeof fetch;
   HTMLMediaElement.prototype.play = mock(() => Promise.resolve());
@@ -93,16 +96,17 @@ const nameInput = (dialog: ReturnType<typeof within>, label: string): HTMLInputE
 };
 
 describe('NoteRecordingItem', () => {
-  test('shows labelled text, the length from the row and a player that loads nothing up front', async () => {
+  test('shows the plain text, the length and a player; Sisipkan loads the labelled lines', async () => {
     const { screen, onInsert } = await renderItem(recording());
-    expect(
-      screen.getByText(/Pembicara 1: Selamat pagi semua\.\s+Budi: Siap, kita mulai\./),
-    ).toBeTruthy();
+    expect(screen.getByText('teks polos')).toBeTruthy();
     expect(screen.getByText('01:05')).toBeTruthy();
     const audio = document.querySelector('audio') as HTMLAudioElement;
     expect(audio.getAttribute('preload')).toBe('none');
     expect(audio.getAttribute('src')).toBe('/api/app/events/e1/note/recordings/r1/audio');
+    expect(calls).toHaveLength(0); // the list item fetches nothing up front
     fireEvent.click(screen.getByRole('button', { name: 'Sisipkan' }));
+    for (let i = 0; i < 3; i++) await settle();
+    expect(calls.map((c) => c.url)).toEqual(['/api/app/events/e1/note/recordings/r1/speakers']);
     expect(onInsert).toHaveBeenCalledTimes(1);
     expect((onInsert.mock.calls[0] as unknown as [string])[0]).toContain('Budi: Siap');
   });
@@ -147,7 +151,7 @@ describe('NoteRecordingItem', () => {
   test('rename: a row per speaker, play jumps to its first line, Save PUTs the names', async () => {
     const { screen } = await renderItem(recording());
     fireEvent.click(screen.getByRole('button', { name: L.speakers.open }));
-    await settle();
+    for (let i = 0; i < 3; i++) await settle();
     const dialog = within(screen.getByRole('dialog'));
     expect(dialog.getByText('Siap, kita mulai.')).toBeTruthy();
     const second = nameInput(dialog, 'Pembicara 2');

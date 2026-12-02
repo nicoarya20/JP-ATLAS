@@ -96,5 +96,6 @@ export const eventRecordingLiveId = {
     saved: 'Nama pembicara disimpan.',
     saveFailed: 'Gagal menyimpan nama pembicara',
     empty: 'Tidak ada ucapan di rekaman ini.',
+    loadFailed: 'Gagal memuat ucapan pembicara. Coba lagi.',
   },
 };

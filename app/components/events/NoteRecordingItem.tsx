@@ -17,7 +17,7 @@ import {
   recordingKeys,
   retryNoteRecording,
 } from '~/lib/events-recordings-api';
-import { recordingAudioUrl } from '~/lib/events-recordings-live-api';
+import { fetchRecordingSpeakers, recordingAudioUrl } from '~/lib/events-recordings-live-api';
 import { useApiMutation } from '~/lib/use-api-mutation';
 import {
   formatDuration,
@@ -66,6 +66,18 @@ export function NoteRecordingItem(props: NoteRecordingItemProps) {
     errorTitle: C.retryFailed,
     onSuccess: refresh,
   });
+  const insert = useApiMutation({
+    mutationFn: async () =>
+      recordingText(
+        item.transcript,
+        item.speakers?.status === 'done' ? await fetchRecordingSpeakers(eventId, item.id) : null,
+        L.speakerDefault,
+      ),
+    errorTitle: L.speakers.loadFailed,
+    onSuccess: (labelled: string) => {
+      onInsert(recordingBlock(item.createdAt, timeZone, labelled, locale));
+    },
+  });
   const askDelete = () =>
     confirmAction({
       title: C.deleteTitle,
@@ -78,7 +90,8 @@ export function NoteRecordingItem(props: NoteRecordingItemProps) {
   const live = liveBadge(item, props.nowMs);
   // Text is offered only once the speakers settled, so it is never inserted twice in two shapes.
   const separating = isSeparating(item);
-  const text = item.status === 'done' && !separating ? recordingText(item, L.speakerDefault) : '';
+  // The list carries no utterances: the plain text is shown, the labelled lines load on insert.
+  const text = item.status === 'done' && !separating ? (item.transcript ?? '') : '';
   const speakersFailed = item.speakers?.status === 'failed' || item.speakers?.stale === true;
   return (
     <Paper withBorder p="sm">
@@ -138,7 +151,8 @@ export function NoteRecordingItem(props: NoteRecordingItemProps) {
             <Button
               variant="light"
               leftSection={<FiCornerDownLeft size="1.25em" aria-hidden />}
-              onClick={() => onInsert(recordingBlock(item.createdAt, timeZone, text, locale))}
+              loading={insert.loading}
+              onClick={() => void insert.run(undefined)}
             >
               {C.insert}
             </Button>

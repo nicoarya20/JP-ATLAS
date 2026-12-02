@@ -3,14 +3,17 @@
  * An upload or a retry answers 202 while the server transcribes in the background; the page polls
  * the single recording. The upload goes through XMLHttpRequest because `fetch` reports no progress.
  */
-import type { RecordingView } from '@server/event/note-recordings.dto';
+import type { RecordingSpeakerDetail, RecordingView } from '@server/event/note-recordings.dto';
 import { getActiveLocale, NAMESPACES } from '~/i18n';
 import { type ApiError, apiRequest, parseApiError, redirectToSession } from './http';
 
-export type { RecordingView };
+export type { RecordingSpeakerDetail, RecordingView };
 
 export const recordingKeys = {
   list: (eventId: string) => ['events', 'recordings', eventId] as const,
+  /** Utterances and names of one separated recording (`GET /:sid/speakers`). */
+  speakers: (eventId: string, sid: string) =>
+    ['events', 'recordings', eventId, sid, 'speakers'] as const,
 };
 
 export const RECORDING_ACCEPT = 'audio/*,.mp3,.m4a,.wav,.webm,.ogg,.flac';

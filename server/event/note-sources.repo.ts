@@ -32,9 +32,15 @@ const columns = {
   deleteRawAfter: eventNoteSource.deleteRawAfter,
 } as const;
 
-const withUploader = () =>
+/**
+ * A list leaves the utterances out (they can be large and only one recording's are ever shown);
+ * `GET /:sid/speakers` loads them for one recording.
+ */
+const listColumns = { ...columns, utterances: sql<NoteSourceRow['utterances']>`null` };
+
+const withUploader = (cols: typeof columns | typeof listColumns = columns) =>
   db
-    .select(columns)
+    .select(cols)
     .from(eventNoteSource)
     .leftJoin(user, eq(user.id, eventNoteSource.uploadedBy))
     .leftJoin(profile, eq(profile.userId, eventNoteSource.uploadedBy));
@@ -103,7 +109,7 @@ export const listSources = (
   eventId: string,
   kind?: EventNoteSourceKind,
 ): Promise<NoteSourceRow[]> =>
-  withUploader()
+  withUploader(listColumns)
     .where(
       and(eq(eventNoteSource.eventId, eventId), kind ? eq(eventNoteSource.kind, kind) : undefined),
     )
