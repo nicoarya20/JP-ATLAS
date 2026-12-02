@@ -13,7 +13,13 @@ export type RecorderEvent =
   | { kind: 'piece'; seq: number; startMs: number; blob: Blob }
   | { kind: 'part'; seq: number; blob: Blob }
   | { kind: 'level'; rms: number }
-  | { kind: 'stopped'; reason: 'user' | 'max-duration'; durationMs: number; pieces: number; parts: number }
+  | {
+      kind: 'stopped';
+      reason: 'user' | 'max-duration';
+      durationMs: number;
+      pieces: number;
+      parts: number;
+    }
   | { kind: 'error'; error: unknown };
 
 export type RecorderDeps = {
@@ -38,7 +44,10 @@ export function browserRecorderDeps(): RecorderDeps {
       const analyser = ctx.createAnalyser();
       analyser.fftSize = 2048;
       ctx.createMediaStreamSource(stream).connect(analyser);
-      return { read: (f) => analyser.getFloatTimeDomainData(f as Float32Array<ArrayBuffer>), close: () => void ctx.close() };
+      return {
+        read: (f) => analyser.getFloatTimeDomainData(f as Float32Array<ArrayBuffer>),
+        close: () => void ctx.close(),
+      };
     },
     now: () => performance.now(),
     setInterval: (fn, ms) => window.setInterval(fn, ms),
@@ -132,7 +141,13 @@ export function startLiveRecorder(
       for (const a of active) if (a.rec.state !== 'inactive') a.rec.stop();
       if (partRec.state !== 'inactive') partRec.stop();
       await Promise.all([...pending, ...active.map((a) => a.done), partDone]);
-      onEvent({ kind: 'stopped', reason, durationMs: elapsed(), pieces: piecesEmitted, parts: partSeq });
+      onEvent({
+        kind: 'stopped',
+        reason,
+        durationMs: elapsed(),
+        pieces: piecesEmitted,
+        parts: partSeq,
+      });
     })().catch((error) => onEvent({ kind: 'error', error }));
     return finished;
   }

@@ -2,8 +2,9 @@
  * Client of the live recording endpoints (`/api/app/events/:id/note/recordings/.../live*`).
  * TODO(speakers-T2): the types below mirror the plan; switch to the server DTO types once T2 lands.
  */
-import type { ChunkSender } from './live-recording/upload-queue';
+
 import { apiRequest, jsonRequest } from './http';
+import type { ChunkSender } from './live-recording/upload-queue';
 
 export type LiveSource = { id: string; status: string; origin?: 'live' | 'upload' };
 export type LiveStartRequest = { consent: true; mime: string };
@@ -21,8 +22,14 @@ const base = (eventId: string) => `/api/app/events/${encodeURIComponent(eventId)
 const live = (eventId: string, sid: string) => `${base(eventId)}/${encodeURIComponent(sid)}/live`;
 
 /** Opens (or resumes) the live session of this user for the event. */
-export async function startLiveRecording(eventId: string, body: LiveStartRequest): Promise<LiveSource> {
-  const res = await apiRequest<{ source: LiveSource }>(`${base(eventId)}/live`, jsonRequest('POST', body));
+export async function startLiveRecording(
+  eventId: string,
+  body: LiveStartRequest,
+): Promise<LiveSource> {
+  const res = await apiRequest<{ source: LiveSource }>(
+    `${base(eventId)}/live`,
+    jsonRequest('POST', body),
+  );
   return res.source;
 }
 
@@ -41,7 +48,12 @@ export async function uploadLivePiece(
 }
 
 /** Sends one slice of the continuous recording; the raw bytes are the body. */
-export async function uploadLivePart(eventId: string, sid: string, seq: number, blob: Blob): Promise<void> {
+export async function uploadLivePart(
+  eventId: string,
+  sid: string,
+  seq: number,
+  blob: Blob,
+): Promise<void> {
   await apiRequest<void>(`${live(eventId, sid)}/parts/${seq}`, {
     method: 'PUT',
     headers: { 'content-type': blob.type || 'application/octet-stream' },
@@ -55,7 +67,10 @@ export async function finishLiveRecording(
   sid: string,
   body: LiveFinishRequest,
 ): Promise<LiveSource> {
-  const res = await apiRequest<{ source: LiveSource }>(`${live(eventId, sid)}/finish`, jsonRequest('POST', body));
+  const res = await apiRequest<{ source: LiveSource }>(
+    `${live(eventId, sid)}/finish`,
+    jsonRequest('POST', body),
+  );
   return res.source;
 }
 

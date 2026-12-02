@@ -30,7 +30,11 @@ function idbOpen(factory: IDBFactory): Promise<IDBDatabase> {
   });
 }
 
-function idbRun<T>(db: IDBDatabase, mode: IDBTransactionMode, op: (s: IDBObjectStore) => IDBRequest<T>) {
+function idbRun<T>(
+  db: IDBDatabase,
+  mode: IDBTransactionMode,
+  op: (s: IDBObjectStore) => IDBRequest<T>,
+) {
   return new Promise<T>((resolve, reject) => {
     const tx = db.transaction(STORE_NAME, mode);
     const req = op(tx.objectStore(STORE_NAME));
@@ -42,7 +46,8 @@ function idbRun<T>(db: IDBDatabase, mode: IDBTransactionMode, op: (s: IDBObjectS
 
 /** Store backed by IndexedDB (`factory`, default the browser's), or by memory when it is missing or fails to open. */
 export function createChunkStore(factory?: IDBFactory | null): ChunkStore {
-  const idb = factory === undefined ? (globalThis as { indexedDB?: IDBFactory }).indexedDB : factory;
+  const idb =
+    factory === undefined ? (globalThis as { indexedDB?: IDBFactory }).indexedDB : factory;
   const memory = new Map<string, StoredChunk>();
   let dbPromise: Promise<IDBDatabase | null> | null = null;
 
@@ -88,7 +93,9 @@ export function createChunkStore(factory?: IDBFactory | null): ChunkStore {
       try {
         await idbRun(db, 'readwrite', (s) => s.delete(key));
       } catch (err) {
-        throw new Error(`Failed to remove ${kind} ${seq} of ${sourceId} from the chunk store: ${String(err)}`);
+        throw new Error(
+          `Failed to remove ${kind} ${seq} of ${sourceId} from the chunk store: ${String(err)}`,
+        );
       }
     },
   };

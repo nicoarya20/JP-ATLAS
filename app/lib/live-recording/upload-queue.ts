@@ -84,7 +84,7 @@ export function createUploadQueue(opts: UploadQueueOptions) {
       }
       attempt = 0;
       await store.remove(sourceId, chunk.kind, chunk.seq);
-      lanes[kind].shift();
+      lanes[kind] = lanes[kind].filter((c) => c !== chunk);
       changed();
     }
     running[kind] = false;
