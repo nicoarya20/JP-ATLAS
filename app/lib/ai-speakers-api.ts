@@ -44,6 +44,7 @@ export function sampleErrorText(err: unknown, t: Copy): string {
     if (err.code === 'FILE_TOO_LARGE') return t.errors.tooLarge(SAMPLE_MAX_MB);
     if (err.code === 'UNSUPPORTED_MEDIA') return t.errors.badType;
     if (err.code === 'AI_DISABLED') return t.errors.notConfigured;
+    if (err.code === 'AI_SAMPLE_TIMEOUT') return t.errors.sampleTimeout;
     if (err.code === 'AI_TEST_RATE_LIMITED' || err.status === 429) return t.errors.rateLimited;
   }
   return describeApiError(err);

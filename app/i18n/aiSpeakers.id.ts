@@ -29,6 +29,8 @@ export const aiSpeakersId = {
     badType: 'Jenis berkas tidak didukung. Pakai MP3, M4A, WAV, WebM, OGG, atau FLAC.',
     notConfigured: 'Pemisah pembicara belum diatur. Simpan slot AssemblyAI dengan key dulu.',
     rateLimited: 'Terlalu sering menguji. Tunggu satu menit, lalu coba lagi.',
+    sampleTimeout:
+      'Rekaman terlalu lama diproses untuk uji. Coba berkas berdurasi 15 menit atau kurang.',
     providerSaid: (text: string) => `Pesan AssemblyAI: ${text}`,
   },
   /** Why the provider failed, by failure kind; each says what to do next. */

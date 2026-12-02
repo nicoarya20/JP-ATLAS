@@ -4,7 +4,6 @@
  * AssemblyAI slot and answers the speaker-labelled transcript. Super-admin only; nothing is stored.
  */
 import { Elysia, status, t } from 'elysia';
-import { DIARIZE_MAX_WAIT_MS } from '../ai/adapters/assemblyai.adapter';
 import { AI_FEATURE_LABEL } from '../ai/ai.features';
 import { checkTestRate } from '../ai/ai.provider-test';
 import { resolveAi } from '../ai/ai.resolve';
@@ -15,9 +14,18 @@ import { requireRole } from '../guard';
 import { ROLES } from '../permissions';
 import { hostOf } from './ai-providers';
 
-/** Idle allowance on top of the provider wait, so the connection outlives the slowest poll. */
-const IDLE_MARGIN_SECONDS = 30;
+/** Bun's per-request idle timeout accepts 0-255 s; the sample has to finish inside it. */
+export const BUN_IDLE_TIMEOUT_MAX_SECONDS = 255;
+/** Longest the sample waits for AssemblyAI; below the idle cap with room for the clean-up DELETE. */
+export const SAMPLE_MAX_WAIT_MS = 240_000;
 const MS_PER_SECOND = 1000;
+/** Idle allowance on top of the sample wait: the clean-up DELETE runs after a give-up. */
+const IDLE_MARGIN_SECONDS = 15;
+/** Idle timeout this request asks Bun for (255 s at most). */
+export const SAMPLE_IDLE_TIMEOUT_SECONDS = Math.min(
+  BUN_IDLE_TIMEOUT_MAX_SECONDS,
+  Math.ceil(SAMPLE_MAX_WAIT_MS / MS_PER_SECOND) + IDLE_MARGIN_SECONDS,
+);
 const MAX_MB = NOTE_AUDIO_MAX_BYTES / (1024 * 1024);
 
 export const aiProvidersSpeakersApi = new Elysia({ prefix: '/ai-providers' }).post(
@@ -56,8 +64,10 @@ export const aiProvidersSpeakersApi = new Elysia({ prefix: '/ai-providers' }).po
       });
     }
     // The provider may take minutes; keep this connection open past the server-wide idle timeout.
-    server?.timeout(request, Math.ceil(DIARIZE_MAX_WAIT_MS / MS_PER_SECOND) + IDLE_MARGIN_SECONDS);
-    const result = await runSpeakerTest(cfg, new Blob([bytes]), user.id);
+    server?.timeout(request, SAMPLE_IDLE_TIMEOUT_SECONDS);
+    const result = await runSpeakerTest(cfg, new Blob([bytes]), user.id, {
+      maxWaitMs: SAMPLE_MAX_WAIT_MS,
+    });
     void audit({
       actor: user,
       headers: request.headers,
@@ -75,6 +85,13 @@ export const aiProvidersSpeakersApi = new Elysia({ prefix: '/ai-providers' }).po
         ok: result.ok,
       },
     });
+    if (!result.ok && result.failure === 'timeout') {
+      return status(504, {
+        error:
+          'Rekaman terlalu lama diproses untuk uji. Coba berkas berdurasi 15 menit atau kurang.',
+        code: 'AI_SAMPLE_TIMEOUT',
+      });
+    }
     return result;
   },
   { body: t.Object({ file: t.Optional(t.File()) }) },

@@ -34,6 +34,8 @@ export const aiSpeakersEn = {
     badType: 'This file type is not supported. Use MP3, M4A, WAV, WebM, OGG or FLAC.',
     notConfigured: 'Speaker separation is not set up. Save an AssemblyAI slot with a key first.',
     rateLimited: 'Too many tests. Wait a minute, then try again.',
+    sampleTimeout:
+      'The recording took too long to process for a test. Try a file of 15 minutes or less.',
     providerSaid: (text: string) => `AssemblyAI says: ${text}`,
   },
   failure: {

@@ -32,6 +32,10 @@ describe('sampleErrorText', () => {
     );
     expect(sampleErrorText(refused(415, 'UNSUPPORTED_MEDIA'), id)).toBe(id.errors.badType);
     expect(sampleErrorText(refused(409, 'AI_DISABLED'), en)).toBe(en.errors.notConfigured);
+    expect(sampleErrorText(refused(504, 'AI_SAMPLE_TIMEOUT'), id)).toBe(
+      'Rekaman terlalu lama diproses untuk uji. Coba berkas berdurasi 15 menit atau kurang.',
+    );
+    expect(sampleErrorText(refused(504, 'AI_SAMPLE_TIMEOUT'), en)).toBe(en.errors.sampleTimeout);
     expect(sampleErrorText(refused(429, 'AI_TEST_RATE_LIMITED'), id)).toBe(id.errors.rateLimited);
   });
 });
