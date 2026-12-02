@@ -136,4 +136,15 @@ describe('events-recordings-live-api', () => {
     const err = await uploadLivePart('e 1', 's1', 0, new Blob(['p'])).catch((e) => e);
     expect(err.status).toBe(413);
   });
+
+  test('a 409 NOT_RECORDING from a piece upload throws instead of counting as stored', async () => {
+    reply = () =>
+      new Response('{"error":"x","code":"NOT_RECORDING","status":409}', { status: 409 });
+    const send = liveChunkSender('e 1', 's1');
+    const err = await send({ sourceId: 's1', kind: 'piece', seq: 1, blob: new Blob(['a']) }).catch(
+      (e) => e,
+    );
+    expect(err.status).toBe(409);
+    expect(err.code).toBe('NOT_RECORDING');
+  });
 });

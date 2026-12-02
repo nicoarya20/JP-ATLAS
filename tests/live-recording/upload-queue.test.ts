@@ -86,15 +86,32 @@ describe('upload queue', () => {
     expect(queue.unsent().total).toBe(0);
   });
 
-  test('a 409 means the server already holds the chunk: counted as done', async () => {
-    const { queue, store, halts } = setup(async () => {
-      throw httpError(409);
+  test('a 409 NOT_RECORDING halts without deleting the stored chunk', async () => {
+    let calls = 0;
+    const { queue, store, halts, sleeps } = setup(async () => {
+      calls++;
+      throw Object.assign(httpError(409), { code: 'NOT_RECORDING' });
     });
     await queue.enqueue(chunk('piece', 0));
     await queue.idle();
-    expect(queue.unsent().total).toBe(0);
-    expect(await store.list('s1')).toHaveLength(0);
+    expect(calls).toBe(1);
+    expect(sleeps).toHaveLength(0);
+    expect(queue.isHalted()).toBe(true);
+    expect(halts).toHaveLength(1);
+    expect(queue.unsent().total).toBe(1);
+    expect(await store.list('s1')).toHaveLength(1);
+  });
+
+  test('retries 408 and 500 before counting the chunk as done', async () => {
+    const failures = [httpError(408), httpError(500)];
+    const { queue, store, halts } = setup(async () => {
+      const f = failures.shift();
+      if (f) throw f;
+    });
+    await queue.enqueue(chunk('part', 0));
+    await queue.idle();
     expect(halts).toHaveLength(0);
+    expect(await store.list('s1')).toHaveLength(0);
   });
 
   test('stops on another 4xx and keeps the blob; resume continues', async () => {

@@ -1,13 +1,17 @@
-/** Serial per-kind upload of buffered chunks with backoff; a chunk leaves the store only after a 2xx. */
+/**
+ * Serial per-kind upload of buffered chunks with backoff; a chunk leaves the store only after the
+ * sender resolves, i.e. a 2xx (the server answers 202/204 for a new chunk and 200/204 for a repeat).
+ * 408, 429, 5xx and network errors are retried; any other 4xx (409 NOT_RECORDING included) halts the
+ * queue and keeps the chunk in the store.
+ */
 import type { ChunkKind, ChunkStore, StoredChunk } from './chunk-store';
 
 export const RETRY_BASE_MS = 1_000;
 export const RETRY_MAX_MS = 30_000;
 /** Statuses that mean "try again later" instead of "this chunk will never be accepted". */
 const RETRYABLE_4XX = new Set([408, 429]);
-/** The server already holds this chunk. */
-const ALREADY_STORED = 409;
 
+/** Uploads one chunk: resolves on a 2xx, throws an error carrying `status` otherwise. */
 export type ChunkSender = (chunk: StoredChunk) => Promise<void>;
 
 export type UploadQueueOptions = {
@@ -36,7 +40,7 @@ function statusOf(error: unknown): number | null {
 /** True when sending the same chunk again cannot succeed, so the queue must stop. */
 function isFatal(error: unknown): boolean {
   const status = statusOf(error);
-  if (status === null || status === ALREADY_STORED) return false;
+  if (status === null) return false;
   return status >= 400 && status < 500 && !RETRYABLE_4XX.has(status);
 }
 
@@ -77,10 +81,8 @@ export function createUploadQueue(opts: UploadQueueOptions) {
           onHalt?.(error, chunk);
           break;
         }
-        if (statusOf(error) !== ALREADY_STORED) {
-          await sleep(backoffMs(attempt++));
-          continue;
-        }
+        await sleep(backoffMs(attempt++));
+        continue;
       }
       attempt = 0;
       await store.remove(sourceId, chunk.kind, chunk.seq);
