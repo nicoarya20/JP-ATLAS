@@ -122,7 +122,7 @@ export const eventOutcomesId = {
     formats: 'mp3, m4a, wav, webm, ogg, atau flac · maksimal 25 MB (±50 menit mp3)',
     sentToAi: 'Rekaman dikirim ke layanan suara-ke-teks untuk diubah jadi teks.',
     tooLarge: (mb: string) =>
-      `Rekaman ${mb} MB melebihi batas 25 MB. Potong rekamannya atau kecilkan kualitasnya, lalu pilih lagi.`,
+      `Rekaman ${mb} MB melebihi batas 25 MB. Potong rekamannya atau kecilkan kualitasnya, atau pakai Rekam rapat.`,
     uploading: (pct: number) => `Mengunggah… ${pct}%`,
     processing: 'Sedang mengubah rekaman jadi teks… Anda boleh meninggalkan halaman ini.',
     close: 'Tutup',
