@@ -2,6 +2,7 @@
 import { describe, expect, test } from 'bun:test';
 import { GLOSSARY } from '../app/i18n/glossary';
 import { NAMESPACES } from '../app/i18n/registry';
+import { PROJECTS_SAME_IN_BOTH } from './support/i18n-same.projects';
 
 type Leaf = string | ((...args: never[]) => string);
 
@@ -29,6 +30,7 @@ const SAME_IN_BOTH = new Set([
   'common.device.mobile',
   'common.device.tablet',
   'common.device.bot',
+  ...PROJECTS_SAME_IN_BOTH,
 ]);
 
 /** Sample arguments so a function leaf can be rendered and compared. */
