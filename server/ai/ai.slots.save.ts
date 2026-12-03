@@ -123,6 +123,7 @@ export async function saveSlot(
       apiKey: newKey,
       clearKey,
       authHeader: body.authHeader ?? null,
+      // Like authHeader, a PUT without the field resets it (here to false): the form always sends it.
       systemInUser: body.systemInUser ?? false,
       timeoutMs: body.timeoutMs ?? null,
       maxTokens: body.maxTokens ?? null,

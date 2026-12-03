@@ -52,6 +52,7 @@ export const aiProvidersApi = new Elysia({ prefix: '/ai-providers' })
           host: hostOf(baseUrl),
           model: row.model,
           keyChanged,
+          systemInUser: row.systemInUser,
         },
       });
       return toSlotView(row);

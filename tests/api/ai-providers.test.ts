@@ -253,6 +253,7 @@ describe('/api/ai-providers settings', () => {
       host: 'api.openai.com',
       model: 'gpt-test',
       keyChanged: true,
+      systemInUser: false,
     });
     expect(JSON.stringify(rows)).not.toContain(PLAIN_KEY);
   });
