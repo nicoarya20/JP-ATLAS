@@ -62,7 +62,7 @@ describe('entry points from the detail pass the marker', () => {
     const src = await read('components/events/EventNoteEntry.tsx');
     const links = src.match(/to=\{eventNotesHref/g)?.length ?? 0;
     const states = src.match(/state=\{FROM_EVENT_DETAIL\}/g)?.length ?? 0;
-    expect(links).toBe(3);
+    expect(links).toBe(4); // Notulensi AI, Lanjut, Periksa/Lihat hasil, Buka notulensi
     expect(states).toBe(links);
   });
   it('the edit link in the notes step passes the notes marker', async () => {
