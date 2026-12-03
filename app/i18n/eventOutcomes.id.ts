@@ -99,6 +99,8 @@ export const eventOutcomesId = {
 
     // ⑦ Hasil dikonfirmasi
     resultTitle: 'Hasil rapat',
+    /** A personal event's minutes once marked final: no outcomes exist to confirm. */
+    alreadyFinal: 'Notulensi sudah final.',
     alreadyConfirmed:
       'Hasil rapat ini sudah dikonfirmasi. Tugasnya bisa dibuka dari daftar di bawah.',
     confirmedBadge: (n: number) => `Dikonfirmasi · ${n} tugas`,

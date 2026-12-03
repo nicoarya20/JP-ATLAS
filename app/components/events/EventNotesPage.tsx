@@ -1,7 +1,8 @@
 /**
  * The meeting notes steps page (05-events #17, `/app/events/:id/notes`): one job per screen.
  * `?langkah=teks` is ⑤b (check the text), `?langkah=tugas` is ⑥ (tasks from the meeting). Voice
- * minutes do not exist yet, so there are two steps. Confirmed outcomes show ⑦ instead of a step.
+ * minutes do not exist yet, so there are two steps. Confirmed outcomes show ⑦ instead of a step;
+ * final minutes of an event without a project show only that they are final.
  */
 import { Alert, Box, Button, Group, Stack, Text, Title } from '@mantine/core';
 import { FiArrowLeft, FiCheckCircle } from 'react-icons/fi';
@@ -39,6 +40,14 @@ type Props = {
 function Body(props: Props) {
   const C = useT('eventOutcomes').outcomes;
   const { step, event, outcomes } = props;
+  if (outcomes?.note.status === 'confirmed' && !event.project) {
+    // Without a project there are no outcomes: the minutes were marked final (like the detail page).
+    return (
+      <Alert color="ok" icon={<FiCheckCircle size="1.25em" aria-hidden />}>
+        {C.alreadyFinal}
+      </Alert>
+    );
+  }
   if (outcomes?.note.status === 'confirmed') {
     return (
       <Stack gap="md">

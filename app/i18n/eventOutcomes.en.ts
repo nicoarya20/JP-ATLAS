@@ -98,6 +98,7 @@ export const eventOutcomesEn = {
     savedItem: 'Meeting result updated.',
 
     resultTitle: 'Meeting results',
+    alreadyFinal: 'The minutes are final.',
     alreadyConfirmed:
       'These meeting results are already confirmed. You can open the tasks from the list below.',
     confirmedBadge: (n: number) => `Confirmed · ${n} ${n === 1 ? 'task' : 'tasks'}`,

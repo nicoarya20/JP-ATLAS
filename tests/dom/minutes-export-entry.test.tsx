@@ -11,6 +11,7 @@ import { EventNotesPage } from '../../app/components/events/EventNotesPage';
 import { MinutesExportButton } from '../../app/components/events/MinutesExportButton';
 import { minutesExportBlock } from '../../app/components/events/minutes-export.rule';
 import { eventMinutesId as M } from '../../app/i18n/eventMinutes.id';
+import { eventOutcomesId as O } from '../../app/i18n/eventOutcomes.id';
 import { eventsId as E } from '../../app/i18n/events.id';
 import type { EventDetail } from '../../app/lib/events-api';
 import type { OutcomesView } from '../../app/lib/events-outcomes-api';
@@ -124,6 +125,42 @@ describe('notes page: disabled reason', () => {
       outcomesView({ note: { ...outcomesView().note, status: 'draft' }, items: [] }),
       M.exportBlocked.markFinal,
     ));
+});
+
+describe('notes page: closed minutes', () => {
+  const closed = (event: EventDetail) =>
+    renderDom(
+      <EventNotesPage
+        step="teks"
+        event={event}
+        outcomes={outcomesView({
+          note: { ...outcomesView().note, status: 'confirmed' },
+          items: [],
+        })}
+        photos={[]}
+        aiEnabled
+        photoReason={null}
+        recordings={[]}
+        recordingReason={null}
+        viewerId="u-ana"
+        timeZone={CLOCK.timeZone}
+        loadedAt={CLOCK.now}
+      />,
+    );
+
+  test('an event without a project says the minutes are final, not that outcomes are confirmed', async () => {
+    const { screen } = await closed(withNote('confirmed', { project: null }));
+    expect(screen.getByText(O.outcomes.alreadyFinal)).toBeTruthy();
+    expect(screen.queryByText(O.outcomes.alreadyConfirmed)).toBeNull();
+    expect(screen.queryByRole('heading', { name: O.outcomes.resultTitle })).toBeNull();
+    expect(exportButton(screen)?.hasAttribute('disabled')).toBe(false);
+  });
+
+  test('a project event still says the outcomes are confirmed', async () => {
+    const { screen } = await closed(withNote('confirmed'));
+    expect(screen.getByText(O.outcomes.alreadyConfirmed)).toBeTruthy();
+    expect(screen.queryByText(O.outcomes.alreadyFinal)).toBeNull();
+  });
 });
 
 describe('MinutesExportButton', () => {
