@@ -1,0 +1,2 @@
+-- Why: Some AI proxies silently drop the system prompt; a per-slot flag sends the instructions inside the first user message instead.
+ALTER TABLE "ai_provider_slot" ADD COLUMN IF NOT EXISTS "system_in_user" boolean DEFAULT false NOT NULL;

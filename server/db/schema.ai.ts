@@ -29,6 +29,8 @@ export const aiProviderSlot = pgTable(
     authHeader: text('auth_header', { enum: AI_AUTH_HEADERS }),
     timeoutMs: integer('timeout_ms'),
     maxTokens: integer('max_tokens'),
+    // Migration 0045: send the system prompt inside the first user message (proxies that drop `system`).
+    systemInUser: boolean('system_in_user').notNull().default(false),
     enabled: boolean('enabled').notNull().default(true),
     lastTestedAt: timestamp('last_tested_at', { withTimezone: true }),
     lastTestOk: boolean('last_test_ok'),
