@@ -25,6 +25,8 @@ export type SaveSlotBody = {
   baseUrl: string;
   model: string;
   authHeader?: 'x-api-key' | 'bearer' | null;
+  /** Compatibility mode: send the system prompt inside the first user message. */
+  systemInUser?: boolean;
   apiKey?: string;
   clearKey?: boolean;
   timeoutMs?: number | null;
@@ -121,6 +123,7 @@ export async function saveSlot(
       apiKey: newKey,
       clearKey,
       authHeader: body.authHeader ?? null,
+      systemInUser: body.systemInUser ?? false,
       timeoutMs: body.timeoutMs ?? null,
       maxTokens: body.maxTokens ?? null,
       enabled: body.enabled,

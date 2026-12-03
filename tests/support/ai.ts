@@ -67,3 +67,11 @@ export function installProviderStub() {
     },
   };
 }
+
+/** The canary word of a connection test, as found in the request the provider received. */
+export const pingNonceOf = (requestBody: unknown): string =>
+  /PING-[0-9a-f]{8}/.exec(String(requestBody ?? ''))?.[0] ?? '';
+
+/** Fills the `__NONCE__` placeholder of a scripted ping answer with the canary the request carried. */
+export const withPingNonce = (answerJson: string, requestBody: unknown): string =>
+  answerJson.replaceAll('__NONCE__', pingNonceOf(requestBody));

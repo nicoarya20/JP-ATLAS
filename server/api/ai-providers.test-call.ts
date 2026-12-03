@@ -71,6 +71,7 @@ export const aiProvidersTestApi = new Elysia({ prefix: '/ai-providers' }).post(
               model,
               timeoutMs: form.timeoutMs ?? saved?.timeoutMs ?? DEFAULT_AI_TIMEOUT_MS,
               maxTokens: form.maxTokens ?? saved?.maxTokens ?? DEFAULT_AI_MAX_TOKENS,
+              systemInUser: form.systemInUser ?? saved?.systemInUser ?? false,
             },
             feature,
             user.id,
@@ -83,7 +84,8 @@ export const aiProvidersTestApi = new Elysia({ prefix: '/ai-providers' }).post(
       !typed &&
       baseUrl === saved.baseUrl &&
       model === saved.model &&
-      adapter === saved.adapter;
+      adapter === saved.adapter &&
+      (form.systemInUser ?? saved.systemInUser) === saved.systemInUser;
     if (saved && sameAsSaved) {
       await recordTest(saved.id, { ok: result.ok, reason: result.reason ?? null });
       if (result.ok) clearBreaker(saved.id);

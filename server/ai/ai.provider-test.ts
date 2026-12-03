@@ -38,10 +38,18 @@ export const AI_TEST_FAILURE_TEXT: Record<AiFailure, string> = {
   breaker_open: 'Semua penyedia AI sedang dijeda sementara, coba lagi sebentar lagi.',
 };
 
+/** Why a test that reached the provider still failed: the canary word of the system prompt never came back. */
+export type ProviderTestCode = 'system_ignored' | 'instructions_ignored';
+
+export const SYSTEM_IGNORED_TEXT = 'Provider mengabaikan system prompt. Aktifkan mode kompatibel.';
+export const INSTRUCTIONS_IGNORED_TEXT =
+  'Provider tidak mengikuti instruksi walau mode kompatibel aktif. Coba model lain.';
+
 export type ProviderTestResult = {
   ok: boolean;
   latencyMs: number;
   reason?: string;
+  code?: ProviderTestCode;
   httpStatus?: number;
 };
 
@@ -62,10 +70,15 @@ export function resetTestRate(): void {
   globalLimiter.reset();
 }
 
-function pingCall(feature: AiFeature): ToolCall {
+/** A fresh canary word per test; it appears only in the system prompt, so the model can echo it only if it saw it. */
+function newNonce(): string {
+  return `PING-${crypto.randomUUID().slice(0, 8)}`;
+}
+
+function pingCall(feature: AiFeature, nonce: string): ToolCall {
   const withImage = feature === 'meeting_photo';
   return {
-    system: 'Kamu dipakai untuk uji koneksi. Panggil tool ping dengan ok true.',
+    system: `Kamu dipakai untuk uji koneksi. Panggil tool ping dengan ok true dan isi word dengan persis ${nonce}.`,
     user: withImage
       ? [
           { type: 'image', source: { type: 'base64', media_type: 'image/png', data: TINY_PNG } },
@@ -77,11 +90,17 @@ function pingCall(feature: AiFeature): ToolCall {
       description: 'Balas uji koneksi.',
       input_schema: {
         type: 'object',
-        properties: { ok: { type: 'boolean' } },
-        required: ['ok'],
+        properties: { ok: { type: 'boolean' }, word: { type: 'string' } },
+        required: ['ok', 'word'],
       },
     },
   };
+}
+
+/** True when the ping tool input carries the canary word. */
+function echoesNonce(answer: unknown, nonce: string): boolean {
+  const word = (answer as { word?: unknown } | null)?.word;
+  return typeof word === 'string' && word.includes(nonce);
 }
 
 /** Writes the ledger row of one test ping (source 'test'; attempt 1, no failover). */
@@ -134,14 +153,31 @@ export async function runProviderTest(
       // Lists one transcript: proves address and key without uploading audio or being billed.
       await pingAssemblyAi(cfg, Math.min(cfg.timeoutMs, TEST_TIMEOUT_MS));
     } else {
-      await callTool(
+      const nonce = newNonce();
+      const answer = await callTool(
         cfg,
-        pingCall(feature),
+        pingCall(feature, nonce),
         (u) => {
           usage = u;
         },
         { timeoutMs: Math.min(cfg.timeoutMs, TEST_TIMEOUT_MS), maxTokens: TEST_MAX_TOKENS },
       );
+      if (!echoesNonce(answer, nonce)) {
+        recordPing(cfg, feature, userId, started, usage, null);
+        return cfg.systemInUser
+          ? {
+              ok: false,
+              latencyMs: Date.now() - started,
+              reason: INSTRUCTIONS_IGNORED_TEXT,
+              code: 'instructions_ignored',
+            }
+          : {
+              ok: false,
+              latencyMs: Date.now() - started,
+              reason: SYSTEM_IGNORED_TEXT,
+              code: 'system_ignored',
+            };
+      }
     }
     recordPing(cfg, feature, userId, started, usage, null);
     return { ok: true, latencyMs: Date.now() - started };

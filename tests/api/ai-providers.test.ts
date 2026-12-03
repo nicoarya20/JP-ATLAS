@@ -144,6 +144,18 @@ describe('/api/ai-providers settings', () => {
     expect(active?.active).toBe('db');
   });
 
+  test('compatibility mode is off by default, saved by PUT and shown by GET', async () => {
+    const off = await req('PUT', '/task_draft', { ...form, apiKey: PLAIN_KEY });
+    expect(off.body.systemInUser).toBe(false);
+    const on = await req('PUT', '/task_draft', { ...form, systemInUser: true });
+    expect(on.body.systemInUser).toBe(true);
+    const get = await req('GET', '/');
+    expect(get.body.features.find((f) => f.feature === 'task_draft')?.slot?.systemInUser).toBe(
+      true,
+    );
+    expect((await req('PUT', '/task_draft', { ...form, systemInUser: 'yes' })).status).toBe(422);
+  });
+
   test('PUT changing the base URL origin without a key is 422; the same origin keeps the key', async () => {
     await req('PUT', '/default', { ...form, apiKey: PLAIN_KEY });
     const [before] = await db.select().from(aiProviderSlot);

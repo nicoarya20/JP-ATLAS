@@ -19,6 +19,7 @@ import { db } from '../../server/db';
 import { aiProviderSlot, auditLog, user } from '../../server/db/schema';
 import * as rolesMod from '../../server/roles';
 import { testUser } from '../support/accounts';
+import { withPingNonce } from '../support/ai';
 import { purgeLedgerForFeatureSlots, purgeUsageForUser } from '../support/ai.ledger-cleanup';
 
 const actorId = `aipt-${crypto.randomUUID().slice(0, 8)}`;
@@ -60,7 +61,11 @@ const okAnswer = {
     {
       finish_reason: 'tool_calls',
       message: {
-        tool_calls: [{ function: { name: 'ping', arguments: JSON.stringify({ ok: true }) } }],
+        tool_calls: [
+          {
+            function: { name: 'ping', arguments: JSON.stringify({ ok: true, word: '__NONCE__' }) },
+          },
+        ],
       },
     },
   ],
@@ -97,7 +102,9 @@ beforeEach(async () => {
     if (!url.startsWith('http://localhost/api')) {
       fetchedBodies.push(String(init?.body ?? ''));
       fetchedAuth.push(JSON.stringify(init?.headers ?? {}));
-      return new Response(JSON.stringify(fetchBody), { status: fetchStatus });
+      return new Response(withPingNonce(JSON.stringify(fetchBody), init?.body), {
+        status: fetchStatus,
+      });
     }
     return realFetch(input as never, init as never);
   }) as typeof fetch;

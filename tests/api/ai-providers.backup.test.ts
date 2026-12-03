@@ -22,6 +22,7 @@ import { db } from '../../server/db';
 import { aiFailoverEvent, aiProviderSlot, auditLog, user } from '../../server/db/schema';
 import * as rolesMod from '../../server/roles';
 import { testUser } from '../support/accounts';
+import { withPingNonce } from '../support/ai';
 import { purgeLedgerForFeatureSlots, purgeUsageForUser } from '../support/ai.ledger-cleanup';
 
 const actorId = `aipb-${crypto.randomUUID().slice(0, 8)}`;
@@ -51,7 +52,9 @@ const okAnswer = {
   choices: [
     {
       finish_reason: 'tool_calls',
-      message: { tool_calls: [{ function: { name: 'ping', arguments: '{"ok":true}' } }] },
+      message: {
+        tool_calls: [{ function: { name: 'ping', arguments: '{"ok":true,"word":"__NONCE__"}' } }],
+      },
     },
   ],
   usage: { prompt_tokens: 1, completion_tokens: 1 },
@@ -100,10 +103,10 @@ beforeEach(async () => {
   resetBreakers();
   resetTestRate();
   invalidateAiSlots();
-  globalThis.fetch = (async (input: unknown, init?: unknown) => {
+  globalThis.fetch = (async (input: unknown, init?: { body?: unknown }) => {
     const url = String(input instanceof Request ? input.url : input);
     if (url.startsWith('http://localhost/api')) return realFetch(input as never, init as never);
-    return new Response(JSON.stringify(okAnswer), { status: 200 });
+    return new Response(withPingNonce(JSON.stringify(okAnswer), init?.body), { status: 200 });
   }) as typeof fetch;
 });
 

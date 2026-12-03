@@ -21,6 +21,8 @@ export type SlotInput = {
   clearKey?: boolean;
   /** Header the key is sent in; null/omitted = automatic. */
   authHeader?: 'x-api-key' | 'bearer' | null;
+  /** Compatibility mode (migration 0045); omitted = off. */
+  systemInUser?: boolean;
   timeoutMs?: number | null;
   maxTokens?: number | null;
   enabled?: boolean;
@@ -72,6 +74,7 @@ export async function upsertSlot(input: SlotInput, actorId: string): Promise<AiP
     baseUrl: input.baseUrl,
     model: input.model,
     authHeader: input.authHeader ?? null,
+    systemInUser: input.systemInUser ?? false,
     timeoutMs: input.timeoutMs ?? null,
     maxTokens: input.maxTokens ?? null,
     enabled: input.enabled ?? true,
