@@ -25,10 +25,17 @@ describe('checkRecordingSize', () => {
   it('accepts a file at the limit and refuses one byte over, naming its size', () => {
     expect(checkRecordingSize(NOTE_AUDIO_MAX_BYTES)).toBeNull();
     const msg = checkRecordingSize(NOTE_AUDIO_MAX_BYTES + 1);
-    expect(msg).toContain('25,0 MB');
-    expect(msg).toContain('melebihi batas 25 MB');
+    expect(msg).toContain('50,0 MB');
+    expect(msg).toContain('melebihi batas 50 MB');
     expect(msg).toContain('atau pakai Rekam rapat');
     expect(checkRecordingSize(NOTE_AUDIO_MAX_BYTES + 1, 'en')).toContain('or use Record meeting');
+  });
+});
+
+describe('recordingErrorMessage for a file over Groq’s limit', () => {
+  it('names the speaker-separation slot in both languages', () => {
+    expect(recordingErrorMessage('SPEAKERS_REQUIRED', 'id')).toContain('AI Pemisah pembicara');
+    expect(recordingErrorMessage('SPEAKERS_REQUIRED', 'en')).toContain('Speaker separation');
   });
 });
 

@@ -150,7 +150,7 @@ describe('upload gate', () => {
     expect(await rowsOf(e.id)).toHaveLength(0);
   });
 
-  it('answers 413 for a file over 25 MB', async () => {
+  it('answers 413 for a file over the 50 MB limit', async () => {
     const e = await newEvent();
     const big = new Uint8Array(NOTE_AUDIO_MAX_BYTES + 1024 * 1024);
     big.set(MP3_ID3);

@@ -161,6 +161,17 @@ describe('file checks', () => {
     expect(res.body.code).toBe('UNSUPPORTED_MEDIA');
   });
 
+  test('a 30 MB file (over Groq’s limit, under the recording limit) is accepted', async () => {
+    await saveSlot();
+    const mid = new Uint8Array(30 * 1024 * 1024);
+    mid.set(MP3);
+    const res = await sample(new Blob([mid]));
+    expect(res.status).toBe(200);
+    expect(res.body.ok).toBe(true);
+    await Bun.sleep(50); // the ledger write is fire-and-forget; later tests count their own rows
+    await db.delete(aiUsageEvent).where(eq(aiUsageEvent.userId, actorId));
+  });
+
   test('a file over the recording limit is 413 FILE_TOO_LARGE', async () => {
     const big = new Uint8Array(NOTE_AUDIO_MAX_BYTES + 1);
     big.set(MP3);

@@ -13,7 +13,10 @@ import { eventRecordingsApi } from '../../server/api/app-events.recordings';
 import { db } from '../../server/db';
 import { aiProviderSlot, aiUsageEvent, eventNoteSource, user } from '../../server/db/schema';
 import { settleRecordings } from '../../server/event/note-recordings.jobs';
-import { NOTE_AUDIO_MAX_BYTES } from '../../server/event/note-recordings.storage';
+import {
+  GROQ_MAX_AUDIO_BYTES,
+  NOTE_AUDIO_MAX_BYTES,
+} from '../../server/event/note-recordings.storage';
 import { NOTE_SPEAKERS_STUCK_MS, speakersStuckMs } from '../../server/event/note-speakers.format';
 import { claimSpeakers, setSpeakersDone } from '../../server/event/note-speakers.repo';
 import { logger } from '../../server/logger';
@@ -166,13 +169,68 @@ describe('upload without a meeting_speakers slot', () => {
     expect(provider.calls).toHaveLength(0);
   });
 
-  it('says to use Rekam rapat when the file is over 25 MB', async () => {
+  it('says to use Rekam rapat when the file is over the upload limit', async () => {
     const e = await newEvent();
     const big = new Uint8Array(NOTE_AUDIO_MAX_BYTES + 1);
     big.set(MP3);
     const r = await upload(e.id, big);
     expect([r.status, r.body.code]).toEqual([413, 'FILE_TOO_LARGE']);
     expect(String(r.body.error)).toContain('Rekam rapat');
+  });
+
+  it('rejects a file over Groq’s limit before storing it, naming the slot', async () => {
+    const e = await newEvent();
+    const mid = new Uint8Array(GROQ_MAX_AUDIO_BYTES + 5 * 1024 * 1024);
+    mid.set(MP3);
+    const r = await upload(e.id, mid);
+    expect([r.status, r.body.code]).toEqual([409, 'SPEAKERS_REQUIRED']);
+    expect(String(r.body.error)).toContain('AI Pemisah pembicara');
+    expect(fake.objects.size).toBe(0);
+    expect(run).not.toHaveBeenCalled();
+    expect(
+      await db.select().from(eventNoteSource).where(eq(eventNoteSource.eventId, e.id)),
+    ).toHaveLength(0);
+  });
+
+  it('accepts exactly Groq’s limit without the slot, through Groq as before', async () => {
+    const e = await newEvent();
+    const edge = new Uint8Array(GROQ_MAX_AUDIO_BYTES);
+    edge.set(MP3);
+    const r = await upload(e.id, edge);
+    expect(r.status).toBe(202);
+    await settleRecordings();
+    expect(run).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('upload over Groq’s limit with a meeting_speakers slot', () => {
+  it('skips Groq and builds the text from the utterances', async () => {
+    await addSlot();
+    assemblyAi(COMPLETED);
+    const e = await newEvent();
+    const mid = new Uint8Array(GROQ_MAX_AUDIO_BYTES + 5 * 1024 * 1024);
+    mid.set(MP3);
+    const r = await upload(e.id, mid);
+    expect(r.status).toBe(202);
+    await settleRecordings();
+    const v = await view(e.id, (r.body.source as Json).id as string);
+    expect(run).not.toHaveBeenCalled();
+    expect(v).toMatchObject({
+      status: 'done',
+      transcript: 'Selamat pagi.\nKita mulai.',
+      durationSeconds: 61,
+    });
+    expect(v.speakers).toMatchObject({ status: 'done', count: 2 });
+  });
+
+  it('answers 413 above the 50 MB limit even with the slot set up', async () => {
+    await addSlot();
+    const e = await newEvent();
+    const big = new Uint8Array(NOTE_AUDIO_MAX_BYTES + 1);
+    big.set(MP3);
+    const r = await upload(e.id, big);
+    expect([r.status, r.body.code]).toEqual([413, 'FILE_TOO_LARGE']);
+    expect(provider.calls).toHaveLength(0);
   });
 });
 
