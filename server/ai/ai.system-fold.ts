@@ -16,8 +16,9 @@ export function neutraliseTags(text: string): string {
   return text.replace(BLOCK_TAG, '&lt;$1');
 }
 
+// The system text is neutralised too: it embeds data rows (task titles) that could carry a closing tag.
 const head = (system: string) =>
-  `<instructions>\n${system}\n</instructions>\n${FOLD_NOTE}\n<user_message>\n`;
+  `<instructions>\n${neutraliseTags(system)}\n</instructions>\n${FOLD_NOTE}\n<user_message>\n`;
 const TAIL = '\n</user_message>';
 
 /** The user content wrapped in the instruction block; image blocks stay between the two text parts. */
