@@ -1,17 +1,20 @@
 /**
  * The ways from the Notulensi section into the notes steps (05-events #14 #17): "Notulensi AI ✦"
  * and "Lanjut ke hasil rapat ›" while the minutes are open, then "Periksa hasil" for whoever may
- * confirm the sorted outcomes, or "Lihat hasil" for everyone else. Confirmed minutes need no entry:
- * the detail shows their result below.
+ * confirm the sorted outcomes, or "Lihat hasil" for everyone else. Closed minutes (outcomes
+ * confirmed, or a personal event marked final) offer "Buka notulensi" and "Ekspor PDF", the one
+ * export entry on the detail page; it is hidden, not disabled, while the export is not allowed.
  */
 import { Button, Group, Text } from '@mantine/core';
 import type { EventNoteStatus } from '@server/pm/enums';
-import { FiCheckSquare, FiEye } from 'react-icons/fi';
+import { FiBookOpen, FiCheckSquare, FiEye } from 'react-icons/fi';
 import { Link } from 'react-router';
 import { useT } from '~/i18n';
 import { FROM_EVENT_DETAIL } from '~/lib/event-return';
 import type { EventDetail } from '~/lib/events-api';
 import { eventNotesHref } from '~/lib/events-outcomes-api';
+import { MinutesExportButton } from './MinutesExportButton';
+import { minutesExportBlock } from './minutes-export.rule';
 
 type Props = {
   event: Pick<EventDetail, 'id' | 'project' | 'canceledAt'>;
@@ -26,7 +29,23 @@ type Props = {
 
 export function EventNoteEntry({ event, status, hasText, editable, canConfirm }: Props) {
   const C = useT('events').notes;
-  if (event.canceledAt || status === 'confirmed') return null;
+  if (minutesExportBlock(event.project !== null, status, false) === null) {
+    return (
+      <Group gap="xs" wrap="wrap">
+        <Button
+          component={Link}
+          to={eventNotesHref(event.id)}
+          state={FROM_EVENT_DETAIL}
+          variant="subtle"
+          leftSection={<FiBookOpen size="1.25em" aria-hidden />}
+        >
+          {C.openNotes}
+        </Button>
+        <MinutesExportButton eventId={event.id} />
+      </Group>
+    );
+  }
+  if (event.canceledAt) return null;
   if (status === 'waiting_confirm') {
     const review = canConfirm === true;
     return (

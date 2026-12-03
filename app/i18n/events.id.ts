@@ -129,6 +129,7 @@ export const eventsId = {
     toOutcomes: 'Lanjut ke hasil rapat ›',
     reviewResult: 'Periksa hasil',
     seeResult: 'Lihat hasil',
+    openNotes: 'Buka notulensi',
     hintProject:
       'Simpan sebagai draf selama rapat. Sesudah rapat, lanjut ke hasil rapat agar AI memilah tugasnya.',
   },

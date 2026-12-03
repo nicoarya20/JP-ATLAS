@@ -1,13 +1,15 @@
 /**
- * "Ekspor PDF" on the notes page: a small modal to tick the optional appendices (transcript,
- * photos), then "Buka pratinjau" opens the print page in a new tab. Disabled, with the reason,
- * until a human confirmed the meeting outcomes (owner decision 2 Dec 2026).
+ * "Ekspor PDF" on the event detail and the notes page: a small modal to tick the optional
+ * appendices (transcript, photos), then "Buka pratinjau" opens the print page in a new tab.
+ * Disabled, naming the missing step (`minutesExportBlock`), until the minutes are closed (owner
+ * decisions 2 and 3 Dec 2026). The event detail shows it only once it is enabled.
  */
 import { Box, Button, Checkbox, Group, Modal, Stack, Text, Tooltip } from '@mantine/core';
 import { useDisclosure } from '@mantine/hooks';
 import { useState } from 'react';
 import { FiExternalLink, FiFileText } from 'react-icons/fi';
 import { useT } from '~/i18n';
+import type { MinutesExportBlock } from './minutes-export.rule';
 
 /** The print page of one event's minutes with the chosen appendices. */
 export function minutesPrintHref(eventId: string, transcript: boolean, photos: boolean): string {
@@ -18,20 +20,25 @@ export function minutesPrintHref(eventId: string, transcript: boolean, photos: b
   return `/app/events/${encodeURIComponent(eventId)}/minutes/print${query ? `?${query}` : ''}`;
 }
 
-type Props = { eventId: string; confirmed: boolean };
+type Props = {
+  eventId: string;
+  /** The step still missing; null (the default) means the minutes may be exported. */
+  blocked?: MinutesExportBlock | null;
+};
 
-export function MinutesExportButton({ eventId, confirmed }: Props) {
+export function MinutesExportButton({ eventId, blocked = null }: Props) {
   const M = useT('eventMinutes');
   const [opened, { open, close }] = useDisclosure(false);
   const [transcript, setTranscript] = useState(false);
   const [photos, setPhotos] = useState(false);
   const icon = <FiFileText size="1.25em" aria-hidden />;
 
-  if (!confirmed) {
+  if (blocked) {
+    const reason = M.exportBlocked[blocked];
     return (
-      <Tooltip label={M.exportDisabled} multiline maw={280}>
+      <Tooltip label={reason} multiline maw={280}>
         {/* A disabled button fires no mouse events, so the wrapper carries the tooltip. */}
-        <Box component="span" tabIndex={0} aria-label={M.exportDisabled}>
+        <Box component="span" tabIndex={0} aria-label={reason}>
           <Button variant="default" leftSection={icon} disabled>
             {M.exportButton}
           </Button>

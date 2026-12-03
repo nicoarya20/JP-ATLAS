@@ -4,8 +4,9 @@
  * layout so it renders without the sidebar and header; it guards itself like every /app page.
  *
  * Same access as the notes page: a hidden or missing event answers the same 404, a guest from
- * outside the project sees the created tasks as a count only, and the minutes print only after a
- * human confirmed the meeting outcomes (409 before).
+ * outside the project sees the created tasks as a count only, and the minutes print only once they
+ * are closed (409 before, naming the step: confirm the outcomes, or mark an event without a project
+ * final).
  */
 import { requestEventClock } from '@server/event/events.clock';
 import { getMinutes } from '@server/event/minutes.print';
@@ -40,7 +41,10 @@ export async function loader({ request, params }: Route.LoaderArgs) {
   if (!r.ok && r.code === 'NOT_FOUND') {
     throw data(NAMESPACES.events[locale].detail.notFound, { status: 404 });
   }
-  if (!r.ok) throw data(NAMESPACES.eventMinutes[locale].notConfirmed, { status: 409 });
+  if (!r.ok) {
+    const M = NAMESPACES.eventMinutes[locale];
+    throw data(r.needs === 'final' ? M.notFinal : M.notConfirmed, { status: 409 });
+  }
   return { view: r.view, timeZone: clock.timeZone };
 }
 

@@ -1,7 +1,7 @@
 /**
  * Meeting minutes export (DOM): the print page shows every section, the appendices only when they
- * were ticked, the "reviewed by" footer, and print CSS that cannot be broken out of; the notes-page
- * button stays disabled until the outcomes are confirmed and builds the preview link from the ticks.
+ * were ticked, the "reviewed by" footer, and print CSS that cannot be broken out of; the export
+ * button stays disabled with the missing step and builds the preview link from the ticks.
  */
 import '../support/dom-env';
 import { afterEach, beforeEach, describe, expect, mock, test } from 'bun:test';
@@ -30,6 +30,7 @@ function minutes(over: Partial<MinutesView> = {}): MinutesView {
       attendees: ['Ani', 'Budi'],
     },
     body: 'Rapat membahas anggaran.',
+    withOutcomes: true,
     decisions: ['Rilis ditunda ke Januari'],
     information: [],
     questions: ['Siapa vendor-nya?'],
@@ -102,6 +103,22 @@ describe('MinutesPrintView', () => {
     expect(img.getAttribute('src')).toBe('/api/app/events/e1/note/photos/p1/image');
   });
 
+  test('an event without a project prints no outcome sections and no unknown reviewer', async () => {
+    const view = minutes({
+      withOutcomes: false,
+      decisions: [],
+      questions: [],
+      tasks: [],
+      review: { by: null, at: null },
+    });
+    const { screen } = await renderDom(<MinutesPrintView view={view} timeZone={TZ} />);
+    expect(screen.getByText('Rapat membahas anggaran.')).toBeTruthy();
+    for (const heading of [M.doc.decisions, M.doc.information, M.doc.questions, M.doc.tasks]) {
+      expect(screen.queryByRole('heading', { name: heading })).toBeNull();
+    }
+    expect(screen.getByTestId('minutes-footer').textContent).toBe(M.doc.footerUnreviewed);
+  });
+
   test('a guest outside the project reads the task count only', async () => {
     const view = minutes({ tasks: [], hiddenTaskCount: 3 });
     const { screen } = await renderDom(<MinutesPrintView view={view} timeZone={TZ} />);
@@ -164,15 +181,17 @@ describe('print CSS escaping', () => {
 });
 
 describe('MinutesExportButton', () => {
-  test('stays disabled with the reason until the outcomes are confirmed', async () => {
-    const { screen } = await renderDom(<MinutesExportButton eventId="e1" confirmed={false} />);
+  test('stays disabled with the missing step while blocked', async () => {
+    const { screen } = await renderDom(
+      <MinutesExportButton eventId="e1" blocked="confirmOutcomes" />,
+    );
     const button = screen.getByRole('button', { name: M.exportButton }) as HTMLButtonElement;
     expect(button.disabled).toBe(true);
-    expect(screen.getByLabelText(M.exportDisabled)).toBeTruthy();
+    expect(screen.getByLabelText(M.exportBlocked.confirmOutcomes)).toBeTruthy();
   });
 
   test('builds the preview link from the ticked appendices', async () => {
-    const { screen } = await renderDom(<MinutesExportButton eventId="e1" confirmed />);
+    const { screen } = await renderDom(<MinutesExportButton eventId="e1" />);
     fireEvent.click(screen.getByRole('button', { name: M.exportButton }));
     await settle();
     const link = () => screen.getByRole('link', { name: M.openPreview });

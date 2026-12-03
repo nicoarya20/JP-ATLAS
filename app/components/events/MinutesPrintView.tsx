@@ -15,7 +15,7 @@ type Props = { view: MinutesView; timeZone: string };
 
 export function MinutesPrintView({ view, timeZone }: Props) {
   const M = useT('eventMinutes');
-  const footer = useMinutesFooter(view.review, timeZone);
+  const footer = useMinutesFooter(view, timeZone);
   return (
     <Box className={PAGE_CLASS} p={{ base: 'md', sm: 'xl' }}>
       <style

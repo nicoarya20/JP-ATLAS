@@ -6,7 +6,11 @@ import type { Messages } from './types';
 export const eventMinutesEn: Messages<typeof eventMinutesId> = {
   meta: { title: 'Print minutes' },
   exportButton: 'Export PDF',
-  exportDisabled: 'Export PDF is available once the meeting outcomes are confirmed.',
+  exportBlocked: {
+    confirmOutcomes: 'Confirm the meeting outcomes first',
+    waitingConfirm: 'Waiting for the event creator or the project manager to confirm',
+    markFinal: 'Mark the minutes as final first',
+  },
   modalTitle: 'Export minutes as PDF',
   modalIntro:
     'The preview opens in a new tab. Choose "Print / Save PDF", then pick "Save as PDF" in the print dialog.',
@@ -16,6 +20,8 @@ export const eventMinutesEn: Messages<typeof eventMinutesId> = {
   openPreview: 'Open preview',
   notConfirmed:
     'The minutes can be exported once the meeting outcomes are confirmed. Confirm the meeting outcomes first, then try again.',
+  notFinal:
+    'The minutes can be exported once they are marked as final. Mark the minutes as final first, then try again.',
   toolbar: { print: 'Print / Save PDF', back: 'Back' },
   doc: {
     kicker: 'Meeting minutes',
@@ -48,6 +54,7 @@ export const eventMinutesEn: Messages<typeof eventMinutesId> = {
     footer: (name: string, date: string) =>
       `Prepared with AI assistance, reviewed by ${name} on ${date}`,
     unknownReviewer: 'an unknown reviewer',
+    footerUnreviewed: 'Prepared with AI assistance',
     pageOf: { page: 'Page ', of: ' of ' },
   },
 };

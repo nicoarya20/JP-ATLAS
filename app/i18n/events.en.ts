@@ -134,6 +134,7 @@ export const eventsEn = {
     toOutcomes: 'Continue to meeting results ›',
     reviewResult: 'Review results',
     seeResult: 'View results',
+    openNotes: 'Open minutes',
     hintProject:
       'Save as a draft during the meeting. Afterward, continue to the meeting results so AI can sort out the tasks.',
   },

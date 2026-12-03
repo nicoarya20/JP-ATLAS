@@ -14,6 +14,7 @@ import type { NoteStep, OutcomesView } from '~/lib/events-outcomes-api';
 import type { NoteSourceView } from '~/lib/events-photos-api';
 import type { RecordingView } from '~/lib/events-recordings-api';
 import { MinutesExportButton } from './MinutesExportButton';
+import { minutesExportBlock } from './minutes-export.rule';
 import { NoteTextStep } from './NoteTextStep';
 import { OutcomesStep } from './OutcomesStep';
 import { OutcomesSummary } from './OutcomesSummary';
@@ -56,7 +57,13 @@ function Body(props: Props) {
 
 export function EventNotesPage(props: Props) {
   const C = useT('eventOutcomes').outcomes;
-  const { event } = props;
+  const { event, outcomes } = props;
+  // `can.edit` is the confirm policy while the minutes are open: may this viewer close them?
+  const blocked = minutesExportBlock(
+    event.project !== null,
+    outcomes?.note.status ?? event.note?.status ?? null,
+    outcomes?.can.edit === true || outcomes?.can.confirm === true,
+  );
   const { onLinkClick } = useReturnToEvent(event.id);
   return (
     <PageContainer size="narrow">
@@ -80,10 +87,7 @@ export function EventNotesPage(props: Props) {
             {event.title}
           </Text>
         </Stack>
-        <MinutesExportButton
-          eventId={event.id}
-          confirmed={props.outcomes?.note.status === 'confirmed'}
-        />
+        <MinutesExportButton eventId={event.id} blocked={blocked} />
       </Group>
       <Body {...props} />
     </PageContainer>

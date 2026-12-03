@@ -1,13 +1,16 @@
 /**
  * Loader of the minutes print page (`/app/events/:id/minutes/print`): the same access as the notes
  * page (hidden event = 404, guest outside the project sees the task count only), blocked with 409
- * until the outcomes are confirmed, and the transcript/photo appendices only when asked for.
+ * until the outcomes are confirmed (or, without a project, until the minutes are marked final), and
+ * the transcript/photo appendices only when asked for.
  */
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'bun:test';
 import { eq, inArray } from 'drizzle-orm';
 import { loader } from '../../app/routes/print/event-minutes';
 import { db } from '../../server/db';
 import { eventNoteSource, task } from '../../server/db/schema';
+import { saveNote } from '../../server/event/events.notes';
+import { toPrincipal } from '../../server/project/membership.query';
 import { seedOutcomes, send } from '../api/events-outcomes.harness';
 import { resetApiLimiters } from '../support/api';
 import { installAuthSpies } from '../support/auth';
@@ -239,5 +242,69 @@ describe('minutes print loader: content', () => {
     const e = await confirmed();
     const { view } = loaded(await load(host, e.id));
     expect(view.tasks[0]?.assignee).toBe(doer.name);
+  });
+});
+
+describe('minutes print loader: event without a project', () => {
+  const personal = (status: 'draft' | 'confirmed' = 'draft') =>
+    events.event({ creator: host, guests: [stranger], note: { body: 'Catatan pribadi.', status } });
+
+  /** Writes the minutes and marks them final in one real save, as "Tandai final" does. */
+  async function markedFinal() {
+    const e = await events.event({ creator: host, guests: [stranger] });
+    // An outcome left over in the table must still not reach the document.
+    await seedOutcomes(e.id, [{ text: 'Tidak dicetak', kind: 'decision' }]);
+    const p = toPrincipal({ user: host, role: host.role });
+    const r = await saveNote(p, { eventId: e.id, body: 'Catatan final.', status: 'confirmed' });
+    if (!r.ok) throw new Error(`saveNote refused: ${r.code}`);
+    return e;
+  }
+
+  it('answers 409 naming "Tandai final" while the minutes are a draft', async () => {
+    const e = await personal();
+    const r = await load(host, e.id);
+    expect(r).toMatchObject({ status: 409 });
+    expect(String((r as { message: unknown }).message)).toContain('ditandai final');
+  });
+
+  it('prints final minutes without outcome sections, reviewed by whoever marked them final', async () => {
+    const e = await markedFinal();
+    const { view } = loaded(await load(host, e.id));
+    expect(view.withOutcomes).toBe(false);
+    expect(view.body).toBe('Catatan final.');
+    expect([view.decisions, view.information, view.questions, view.tasks]).toEqual([
+      [],
+      [],
+      [],
+      [],
+    ]);
+    expect(view.hiddenTaskCount).toBe(0);
+    expect(view.review.by).toBe(host.name);
+    expect(JSON.stringify(view)).not.toContain('Tidak dicetak');
+  });
+
+  it('keeps the access rules: a guest reads it, an outsider gets 404', async () => {
+    const e = await markedFinal();
+    expect(loaded(await load(stranger, e.id)).view.body).toBe('Catatan final.');
+    expect(await load(outsider, e.id)).toMatchObject({ status: 404 });
+  });
+
+  it('records no reviewer when nobody is stored as marking the minutes final', async () => {
+    const e = await personal('confirmed');
+    expect(loaded(await load(host, e.id)).view.review).toEqual({ by: null, at: null });
+  });
+});
+
+describe('minutes print loader: project event rule', () => {
+  it('names the outcomes, not "Tandai final", while a project event is unconfirmed', async () => {
+    const e = await newEvent();
+    const r = await load(host, e.id);
+    expect(r).toMatchObject({ status: 409 });
+    expect(String((r as { message: unknown }).message)).toContain('hasil rapat dikonfirmasi');
+  });
+
+  it('prints the outcome sections once confirmed', async () => {
+    const e = await confirmed();
+    expect(loaded(await load(host, e.id)).view.withOutcomes).toBe(true);
   });
 });

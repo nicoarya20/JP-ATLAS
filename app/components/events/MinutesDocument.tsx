@@ -1,7 +1,9 @@
 /**
  * The printed meeting minutes (owner decision 2 Dec 2026): header facts, the notes text, decisions,
  * information, open questions, follow-up tasks, the optional appendices (transcript, photos) and
- * the "reviewed by" footer. Pure rendering of a `MinutesView`; dates in the team zone.
+ * the "reviewed by" footer. An event without a project has no outcomes, so it prints neither the
+ * four outcome sections nor, when nobody is recorded as marking it final, the "reviewed by" clause.
+ * Pure rendering of a `MinutesView`; dates in the team zone.
  */
 import { Box, Image, List, SimpleGrid, Stack, Table, Text, Title } from '@mantine/core';
 import type { MinutesTask, MinutesView } from '@server/event/minutes.print';
@@ -20,9 +22,11 @@ const EMPTY = '—';
 type Props = { view: MinutesView; timeZone: string };
 
 /** "Disusun dengan bantuan AI, ditinjau oleh … pada …" in the reader's language. */
-export function useMinutesFooter(review: MinutesView['review'], timeZone: string): string {
+export function useMinutesFooter(view: MinutesView, timeZone: string): string {
   const D = useT('eventMinutes').doc;
   const locale = useLocale();
+  const { review } = view;
+  if (!view.withOutcomes && !review.by) return D.footerUnreviewed;
   const at = review.at ? formatEventDay(review.at, timeZone, locale) : EMPTY;
   return D.footer(review.by ?? D.unknownReviewer, at);
 }
@@ -145,7 +149,7 @@ function Appendices({ view, timeZone }: Props) {
 export function MinutesDocument({ view, timeZone }: Props) {
   const D = useT('eventMinutes').doc;
   const locale = useLocale();
-  const footer = useMinutesFooter(view.review, timeZone);
+  const footer = useMinutesFooter(view, timeZone);
   const e = view.event;
   return (
     <Box component="article" className={MINUTES_CLASS} p={{ base: 'md', sm: 'xl' }}>
@@ -171,18 +175,22 @@ export function MinutesDocument({ view, timeZone }: Props) {
             {view.body.trim() || D.summaryEmpty}
           </Text>
         </Section>
-        <Section title={D.decisions}>
-          <Items items={view.decisions} empty={D.empty} />
-        </Section>
-        <Section title={D.information}>
-          <Items items={view.information} empty={D.empty} />
-        </Section>
-        <Section title={D.questions}>
-          <Items items={view.questions} empty={D.empty} />
-        </Section>
-        <Section title={D.tasks}>
-          <Tasks tasks={view.tasks} hidden={view.hiddenTaskCount} />
-        </Section>
+        {view.withOutcomes && (
+          <>
+            <Section title={D.decisions}>
+              <Items items={view.decisions} empty={D.empty} />
+            </Section>
+            <Section title={D.information}>
+              <Items items={view.information} empty={D.empty} />
+            </Section>
+            <Section title={D.questions}>
+              <Items items={view.questions} empty={D.empty} />
+            </Section>
+            <Section title={D.tasks}>
+              <Tasks tasks={view.tasks} hidden={view.hiddenTaskCount} />
+            </Section>
+          </>
+        )}
         <Appendices view={view} timeZone={timeZone} />
         <Text component="footer" size="xs" c="dimmed" data-testid="minutes-footer">
           {footer}

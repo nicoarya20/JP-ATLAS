@@ -4,8 +4,10 @@
  *
  * One read with the visibility of the notes page: `getEvent` (a hidden event answers the 404 a
  * missing one gives) and `getOutcomes` (a guest from outside the project gets the created tasks as a
- * count only). Refused with `WRONG_STATE` until a human confirmed the minutes. Transcripts and
- * photos are appendices the viewer opts into; their text is never logged.
+ * count only). Refused with `WRONG_STATE` until the minutes are closed: on a project event by
+ * confirming the meeting outcomes, on an event without a project (which has no outcomes) by marking
+ * the minutes final. Both end in note status `confirmed`. A personal event prints no outcome
+ * sections. Transcripts and photos are appendices the viewer opts into; their text is never logged.
  */
 import { and, asc, eq } from 'drizzle-orm';
 import type { Principal } from '../access/types';
@@ -44,13 +46,15 @@ export type MinutesView = {
     attendees: string[];
   };
   body: string;
+  /** False on an event without a project: no outcomes exist, so their sections are left out. */
+  withOutcomes: boolean;
   decisions: string[];
   information: string[];
   questions: string[];
   tasks: MinutesTask[];
   /** Tasks this viewer may not see by name (a guest from outside the project); 0 otherwise. */
   hiddenTaskCount: number;
-  /** Who confirmed the minutes and when (ISO); either may be null on old rows. */
+  /** Who confirmed (or marked final) the minutes and when (ISO); either may be null on old rows. */
   review: { by: string | null; at: string | null };
   transcripts: MinutesTranscript[] | null;
   photos: MinutesPhoto[] | null;
@@ -65,17 +69,26 @@ export type MinutesOptions = {
 
 export type GetMinutesResult =
   | { ok: true; view: MinutesView }
-  | { ok: false; code: 'NOT_FOUND' | 'WRONG_STATE' };
+  | { ok: false; code: 'NOT_FOUND' }
+  /** `needs` names the missing step: confirm the outcomes (project event) or mark the minutes final. */
+  | { ok: false; code: 'WRONG_STATE'; needs: MinutesStep };
+
+/** The step that closes the minutes: outcomes on a project event, "Tandai final" without one. */
+export type MinutesStep = 'outcomes' | 'final';
 
 type Review = MinutesView['review'];
 
-/** The document without appendices: only confirmed outcomes, tasks only as far as the viewer may see them. */
+/**
+ * The document without appendices: only confirmed outcomes, tasks only as far as the viewer may
+ * see them. An event without a project prints no outcomes at all.
+ */
 export function toMinutesView(
   event: EventDetail,
   outcomes: OutcomesView,
   review: Review,
 ): MinutesView {
-  const kept = outcomes.items.filter((i) => i.status === 'confirmed');
+  const withOutcomes = event.project !== null;
+  const kept = withOutcomes ? outcomes.items.filter((i) => i.status === 'confirmed') : [];
   const textsOf = (kind: string) => kept.filter((i) => i.kind === kind).map((i) => i.text);
   const created = new Map(outcomes.createdTasks.map((t) => [t.id, t]));
   const tasks = kept.flatMap((i) => {
@@ -97,11 +110,13 @@ export function toMinutesView(
       attendees: event.participants.map((p) => p.name),
     },
     body: event.note?.body ?? '',
+    withOutcomes,
     decisions: textsOf('decision'),
     information: textsOf('info'),
     questions: textsOf('question'),
     tasks,
-    hiddenTaskCount: outcomes.createdTasks.length === 0 ? outcomes.createdTaskCount : 0,
+    hiddenTaskCount:
+      withOutcomes && outcomes.createdTasks.length === 0 ? outcomes.createdTaskCount : 0,
     review,
     transcripts: null,
     photos: null,
@@ -163,7 +178,10 @@ async function loadPhotos(p: Principal, eventId: string): Promise<MinutesPhoto[]
     .reverse();
 }
 
-/** The printable minutes in one call; a hidden event answers 404, unconfirmed minutes `WRONG_STATE`. */
+/**
+ * The printable minutes in one call; a hidden event answers 404, minutes that are not closed yet
+ * `WRONG_STATE` with the missing step (status `confirmed` is both "outcomes confirmed" and "final").
+ */
 export async function getMinutes(
   p: Principal,
   eventId: string,
@@ -174,7 +192,9 @@ export async function getMinutes(
   if (!ev.ok) return { ok: false, code: 'NOT_FOUND' };
   const outcomes = await getOutcomes(p, eventId, today);
   if (!outcomes.ok) return { ok: false, code: 'NOT_FOUND' };
-  if (outcomes.view.note.status !== 'confirmed') return { ok: false, code: 'WRONG_STATE' };
+  if (outcomes.view.note.status !== 'confirmed') {
+    return { ok: false, code: 'WRONG_STATE', needs: ev.event.project ? 'outcomes' : 'final' };
+  }
   const [review, transcripts, photos] = await Promise.all([
     loadReview(eventId),
     opts.transcript ? loadTranscripts(eventId, opts.speakerLabel) : null,

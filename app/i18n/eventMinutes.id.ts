@@ -1,9 +1,14 @@
 /** Copy of the meeting minutes export (PDF via the browser's print dialog). Source dictionary (Indonesian); `eventMinutes.en.ts` mirrors it. */
 export const eventMinutesId = {
   meta: { title: 'Cetak notulensi' },
-  /** "Ekspor PDF" on the notes page and its options modal. */
+  /** "Ekspor PDF" on the event detail and the notes page, and its options modal. */
   exportButton: 'Ekspor PDF',
-  exportDisabled: 'Ekspor PDF tersedia setelah hasil rapat dikonfirmasi.',
+  /** Why the notes page's button is disabled: the step still missing. */
+  exportBlocked: {
+    confirmOutcomes: 'Konfirmasi hasil rapat dulu',
+    waitingConfirm: 'Menunggu dikonfirmasi oleh pembuat acara atau Pengelola proyek',
+    markFinal: 'Tandai notulensi final dulu',
+  },
   modalTitle: 'Ekspor notulensi ke PDF',
   modalIntro:
     'Pratinjau terbuka di tab baru. Pilih "Cetak / Simpan PDF", lalu pilih "Simpan sebagai PDF" di dialog cetak.',
@@ -14,6 +19,9 @@ export const eventMinutesId = {
   /** Refusal of the print page before the outcomes are confirmed (409). */
   notConfirmed:
     'Notulensi baru bisa diekspor setelah hasil rapat dikonfirmasi. Konfirmasi hasil rapat dulu, lalu coba lagi.',
+  /** Refusal of the print page of an event without a project before the minutes are final (409). */
+  notFinal:
+    'Notulensi baru bisa diekspor setelah ditandai final. Tandai notulensi final dulu, lalu coba lagi.',
   /** On-screen toolbar of the print page (hidden on paper). */
   toolbar: { print: 'Cetak / Simpan PDF', back: 'Kembali' },
   doc: {
@@ -47,6 +55,8 @@ export const eventMinutesId = {
     footer: (name: string, date: string) =>
       `Disusun dengan bantuan AI, ditinjau oleh ${name} pada ${date}`,
     unknownReviewer: 'peninjau tidak diketahui',
+    /** The footer of a personal event's minutes when nobody is recorded as marking them final. */
+    footerUnreviewed: 'Disusun dengan bantuan AI',
     /** CSS page counter around the number: "Halaman 2 dari 5". */
     pageOf: { page: 'Halaman ', of: ' dari ' },
   },
