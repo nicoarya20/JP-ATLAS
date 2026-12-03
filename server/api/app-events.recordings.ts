@@ -36,7 +36,7 @@ function answer<T>(r: Result<T>, status: StatusFn, set: Set, ok: (v: T) => unkno
 export const eventRecordingsApi = new Elysia()
   .use(appContext)
   .use(eventRecordingsMediaApi)
-  /** Upload a recording (multipart `file`, MP3/M4A/WAV/WebM/OGG/FLAC up to 25 MB, and `consent=true`). */
+  /** Upload a recording (multipart `file`, MP3/M4A/WAV/WebM/OGG/FLAC up to 50 MB, and `consent=true`). */
   .post(
     '/:id/note/recordings',
     async ({ actor, body, params, set, status }) => {

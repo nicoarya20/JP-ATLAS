@@ -1,5 +1,14 @@
 /** Raw meeting recordings: limits, audio type sniffing from magic bytes, and the storage key. */
-export const NOTE_AUDIO_MAX_BYTES = 25 * 1024 * 1024;
+const BYTES_PER_MB = 1024 * 1024;
+/** Largest recording an upload (and the speaker-separation sample) accepts, in MB; the one place this number lives. */
+export const NOTE_AUDIO_MAX_MB = 50;
+export const NOTE_AUDIO_MAX_BYTES = NOTE_AUDIO_MAX_MB * BYTES_PER_MB;
+/**
+ * Largest file the plain-text provider (Groq, `meeting_audio`) takes: its free tier refuses more
+ * ("25 MB (free tier), 100MB (dev tier)"). Bigger uploads go to AssemblyAI (`meeting_speakers`) alone.
+ */
+export const GROQ_MAX_AUDIO_MB = 25;
+export const GROQ_MAX_AUDIO_BYTES = GROQ_MAX_AUDIO_MB * BYTES_PER_MB;
 export const NOTE_AUDIO_MAX_PER_EVENT = 5;
 /** A `pending` recording untouched this long is a transcription that died with its process (10 min). */
 export const NOTE_AUDIO_STUCK_MS = 10 * 60_000;

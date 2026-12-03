@@ -7,6 +7,7 @@
 import { canManageEvent } from '../access/event.policy';
 import type { Principal } from '../access/types';
 import { isMeetingAudioAvailable } from '../ai/ai.resolve';
+import { isSpeakerSeparationAvailable } from '../ai/ai.run.diarize';
 import { aiFailureResponse } from '../ai/ai.respond';
 import { logger } from '../logger';
 import { storageEnabled } from '../storage';
@@ -17,12 +18,16 @@ import { type RecordingView, toRecordingView } from './note-recordings.dto';
 import {
   RECORDING_ERRORS,
   RECORDING_LANGUAGE,
+  SPEAKERS_REQUIRED_CODE,
   startSpeakerSeparation,
   startTranscription,
 } from './note-recordings.jobs';
 import {
   audioKey,
+  GROQ_MAX_AUDIO_BYTES,
+  GROQ_MAX_AUDIO_MB,
   NOTE_AUDIO_MAX_BYTES,
+  NOTE_AUDIO_MAX_MB,
   NOTE_AUDIO_MAX_PER_EVENT,
   NOTE_AUDIO_STUCK_MS,
   NOTE_AUDIO_TYPES,
@@ -51,7 +56,8 @@ const MESSAGES = {
   fileRequired: 'Pilih rekaman rapat untuk diunggah.',
   consent: 'Konfirmasi dulu bahwa semua peserta rapat setuju direkam.',
   tooLarge:
-    'Ukuran rekaman maksimal 25 MB. Potong rekamannya atau kecilkan kualitasnya, atau pakai Rekam rapat.',
+    `Ukuran rekaman maksimal ${NOTE_AUDIO_MAX_MB} MB. Potong rekamannya atau kecilkan kualitasnya, atau pakai Rekam rapat.`,
+  needsSpeakers: `Rekaman di atas ${GROQ_MAX_AUDIO_MB} MB butuh slot AI Pemisah pembicara. Hubungi admin, atau pakai Rekam rapat.`,
   badType: 'Format rekaman harus MP3, M4A, WAV, WebM, OGG, atau FLAC.',
   limit: 'Jumlah rekaman acara ini sudah mencapai batas. Hapus salah satu dulu.',
   pending: 'Rekaman ini masih diubah jadi teks. Tunggu sebentar, lalu coba lagi.',
@@ -87,6 +93,10 @@ export async function uploadRecording(
   if (!(file instanceof Blob) || file.size === 0)
     return raw(400, 'FILE_REQUIRED', MESSAGES.fileRequired);
   if (file.size > NOTE_AUDIO_MAX_BYTES) return raw(413, 'FILE_TOO_LARGE', MESSAGES.tooLarge);
+  // Over Groq's limit the file goes to AssemblyAI alone; without that slot refuse before storing.
+  if (file.size > GROQ_MAX_AUDIO_BYTES && !(await isSpeakerSeparationAvailable())) {
+    return raw(409, SPEAKERS_REQUIRED_CODE, MESSAGES.needsSpeakers);
+  }
   const bytes = new Uint8Array(await file.arrayBuffer());
   const ext = sniffAudio(bytes);
   if (!ext) return raw(415, 'UNSUPPORTED_MEDIA', MESSAGES.badType);

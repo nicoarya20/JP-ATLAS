@@ -86,10 +86,11 @@ export function useRecordingJob(eventId: string, onDone: (source: RecordingView)
   }, [processingId, eventId, refreshList, locale]);
 
   const fail = (err: unknown) => {
-    const rawGone = err instanceof ApiError && err.code === 'RAW_DELETED';
+    const known =
+      err instanceof ApiError && (err.code === 'RAW_DELETED' || err.code === 'SPEAKERS_REQUIRED');
     setJob({
       kind: 'failed',
-      message: rawGone ? recordingErrorMessage('RAW_DELETED', locale) : describeApiError(err),
+      message: known ? recordingErrorMessage(err.code, locale) : describeApiError(err),
       retryId: null,
     });
   };

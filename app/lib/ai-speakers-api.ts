@@ -1,6 +1,6 @@
 /** Client of the speaker-separation recording test (`POST /api/ai-providers/meeting_speakers/sample`) and its text helpers. */
 import type { SpeakerTestOutcome } from '@server/ai/ai.speakers-test';
-import { NOTE_AUDIO_MAX_BYTES } from '@server/event/note-recordings.storage';
+import { NOTE_AUDIO_MAX_BYTES, NOTE_AUDIO_MAX_MB } from '@server/event/note-recordings.storage';
 import type { NamespaceMessages } from '~/i18n';
 import { ApiError, apiRequest, describeApiError } from './http';
 
@@ -9,12 +9,11 @@ export type { SpeakerTestOutcome };
 type Copy = NamespaceMessages<'aiSpeakers'>;
 
 const SAMPLE_URL = '/api/ai-providers/meeting_speakers/sample';
-const BYTES_PER_MB = 1024 * 1024;
 const SECONDS_PER_MINUTE = 60;
 const SECONDS_PER_HOUR = 3600;
 
 /** Largest recording the test accepts, in whole MB (same limit as meeting recordings). */
-export const SAMPLE_MAX_MB = NOTE_AUDIO_MAX_BYTES / BYTES_PER_MB;
+export const SAMPLE_MAX_MB = NOTE_AUDIO_MAX_MB;
 
 /** True when `file` is over the recording limit, so the client can refuse it before uploading. */
 export const isSampleTooLarge = (file: File) => file.size > NOTE_AUDIO_MAX_BYTES;

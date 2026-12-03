@@ -7,15 +7,21 @@
 import { AiQuotaError } from '../ai/ai.quota';
 import { AI_QUOTA_CODE } from '../ai/ai.respond';
 import { AiNotConfiguredError } from '../ai/ai.run';
-import { isSpeakerSeparationAvailable } from '../ai/ai.run.diarize';
+import { diarizeAudio, isSpeakerSeparationAvailable } from '../ai/ai.run.diarize';
 import { transcribeAudio } from '../ai/ai.run.transcribe';
 import { AiUnavailableError } from '../ai/ai.types';
 import { MEETING_AI_CODES, MEETING_TITLE_MAX } from '../ai/meeting.limits';
 import { logger } from '../logger';
 import { loadParticipants } from './events.participants';
-import { NOTE_AUDIO_TIMEOUT_MS, NOTE_AUDIO_TYPES } from './note-recordings.storage';
+import {
+  GROQ_MAX_AUDIO_BYTES,
+  NOTE_AUDIO_TIMEOUT_MS,
+  NOTE_AUDIO_TYPES,
+} from './note-recordings.storage';
 import type { Access } from './note-sources.access';
 import * as repo from './note-sources.repo';
+import { speakersWaitMs } from './note-speakers.format';
+import * as speakersRepo from './note-speakers.repo';
 import {
   runSpeakerSeparation,
   type SeparationAudio,
@@ -27,6 +33,8 @@ export const RECORDING_ERRORS = {
   tooLarge: 'AUDIO_TOO_LARGE',
   failed: 'TRANSCRIBE_FAILED',
 } as const;
+/** Refusal code of an upload over Groq's limit while no `meeting_speakers` slot is set up. */
+export const SPEAKERS_REQUIRED_CODE = 'SPEAKERS_REQUIRED';
 const PROMPT_MAX = 800;
 /** Spoken language of the meetings; both stages are asked for it. */
 export const RECORDING_LANGUAGE = 'id';
@@ -128,13 +136,81 @@ async function runTranscription(
   }
 }
 
-/** Starts both stages in the background: the plain text, then speaker separation if it is set up. */
+/**
+ * A recording over Groq's limit: one AssemblyAI call gives the speakers and the text (the
+ * utterances joined line by line); records the outcome on the row and never throws.
+ */
+async function runDiarizedTranscription(
+  a: Access,
+  sourceId: string,
+  bytes: Uint8Array,
+  mime: string,
+): Promise<void> {
+  const eventId = a.row.id;
+  const started = performance.now();
+  const startedAt = new Date();
+  try {
+    const r = await diarizeAudio(
+      { feature: 'meeting_speakers', userId: a.principal.id, source: 'feature' },
+      { audio: new Blob([bytes as BlobPart], { type: mime }), language: RECORDING_LANGUAGE },
+      { maxWaitMs: speakersWaitMs(null) },
+    );
+    const durationSeconds = r.durationSeconds === null ? null : Math.round(r.durationSeconds);
+    const transcript = r.utterances
+      .map((u) => u.text.trim())
+      .filter(Boolean)
+      .join('\n');
+    await repo.setAudioDone(
+      sourceId,
+      { transcript, durationSeconds, language: RECORDING_LANGUAGE },
+      startedAt,
+    );
+    await speakersRepo.setSpeakersDone(sourceId, startedAt, {
+      utterances: r.utterances,
+      speakerCount: r.speakerCount,
+    });
+    logger.info(
+      {
+        eventId,
+        sourceId,
+        length: transcript.length,
+        speakers: r.speakerCount,
+        ms: Math.round(performance.now() - started),
+      },
+      'meeting recording transcribed by speaker separation only',
+    );
+  } catch (err) {
+    const code = codeOf(err);
+    if (code === RECORDING_ERRORS.failed) {
+      logger.error(
+        { ...safeErrFields(err), eventId, sourceId, code },
+        'meeting recording transcription failed',
+      );
+    } else {
+      logger.warn({ eventId, sourceId, code }, 'meeting recording transcription failed');
+    }
+    try {
+      await repo.setAudioFailed(sourceId, code);
+    } catch (dbErr) {
+      logger.error({ err: dbErr, eventId, sourceId }, 'failed to mark meeting recording as failed');
+    }
+  }
+}
+
+/**
+ * Starts the background work: the plain text, then speaker separation if it is set up. A file over
+ * Groq's limit (`GROQ_MAX_AUDIO_BYTES`) skips Groq and goes to the separation slot alone.
+ */
 export function startTranscription(
   a: Access,
   sourceId: string,
   bytes: Uint8Array,
   mime: string,
 ): void {
+  if (bytes.byteLength > GROQ_MAX_AUDIO_BYTES) {
+    track(runDiarizedTranscription(a, sourceId, bytes, mime));
+    return;
+  }
   track(
     (async () => {
       const stage1 = await runTranscription(a, sourceId, bytes, mime);

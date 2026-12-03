@@ -1,4 +1,5 @@
 /** English copy of the meeting-result steps, photo notes and recordings; must mirror eventOutcomes.id.ts. */
+import { GROQ_MAX_AUDIO_MB, NOTE_AUDIO_MAX_MB } from '@server/event/note-recordings.storage';
 import type { eventOutcomesId } from './eventOutcomes.id';
 import type { Messages } from './types';
 
@@ -118,10 +119,10 @@ export const eventOutcomesEn = {
     consent: 'Participants have been told this meeting is recorded',
     consentHint: 'Select this first before choosing a file.',
     pickFile: 'Choose recording',
-    formats: 'mp3, m4a, wav, webm, ogg or flac · up to 25 MB (about 50 minutes of mp3)',
+    formats: `mp3, m4a, wav, webm, ogg or flac · up to ${NOTE_AUDIO_MAX_MB} MB (about 100 minutes of mp3)`,
     sentToAi: 'The recording is sent to a speech-to-text service to be turned into text.',
     tooLarge: (mb: string) =>
-      `The recording is ${mb} MB, over the 25 MB limit. Trim it or lower its quality, or use Record meeting.`,
+      `The recording is ${mb} MB, over the ${NOTE_AUDIO_MAX_MB} MB limit. Trim it or lower its quality, or use Record meeting.`,
     uploading: (pct: number) => `Uploading… ${pct}%`,
     processing: 'Turning the recording into text… You can leave this page.',
     close: 'Close',
@@ -162,6 +163,7 @@ export const eventOutcomesEn = {
       AI_QUOTA_EXCEEDED:
         'The speech-to-text quota is used up. Contact an admin, or try again later.',
       RATE_LIMITED: 'You are using this service too often. Wait a moment, then try again.',
+      SPEAKERS_REQUIRED: `Recordings over ${GROQ_MAX_AUDIO_MB} MB need the Speaker separation AI slot. Contact an admin, or use Record meeting.`,
       TRANSCRIBE_FAILED:
         'The recording could not be turned into text. Try again; if it keeps failing, type the notes instead.',
     } as Record<string, string>,

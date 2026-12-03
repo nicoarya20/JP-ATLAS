@@ -1,4 +1,5 @@
 /** Copy of the meeting-result steps (AI task sorting), photo notes and meeting recordings. Source dictionary (Indonesian); `eventOutcomes.en.ts` must mirror it key for key. */
+import { GROQ_MAX_AUDIO_MB, NOTE_AUDIO_MAX_MB } from '@server/event/note-recordings.storage';
 export const eventOutcomesId = {
   outcomes: {
     pageTitle: 'Notulensi rapat',
@@ -119,10 +120,10 @@ export const eventOutcomesId = {
     consent: 'Peserta sudah diberi tahu rapat ini direkam',
     consentHint: 'Centang dulu sebelum memilih berkas.',
     pickFile: 'Pilih rekaman',
-    formats: 'mp3, m4a, wav, webm, ogg, atau flac · maksimal 25 MB (±50 menit mp3)',
+    formats: `mp3, m4a, wav, webm, ogg, atau flac · maksimal ${NOTE_AUDIO_MAX_MB} MB (±100 menit mp3)`,
     sentToAi: 'Rekaman dikirim ke layanan suara-ke-teks untuk diubah jadi teks.',
     tooLarge: (mb: string) =>
-      `Rekaman ${mb} MB melebihi batas 25 MB. Potong rekamannya atau kecilkan kualitasnya, atau pakai Rekam rapat.`,
+      `Rekaman ${mb} MB melebihi batas ${NOTE_AUDIO_MAX_MB} MB. Potong rekamannya atau kecilkan kualitasnya, atau pakai Rekam rapat.`,
     uploading: (pct: number) => `Mengunggah… ${pct}%`,
     processing: 'Sedang mengubah rekaman jadi teks… Anda boleh meninggalkan halaman ini.',
     close: 'Tutup',
@@ -164,6 +165,7 @@ export const eventOutcomesId = {
       AI_UNAVAILABLE: 'Layanan suara-ke-teks sedang tidak bisa dipakai. Coba lagi sebentar lagi.',
       AI_QUOTA_EXCEEDED: 'Kuota layanan suara-ke-teks habis. Hubungi admin, atau coba lagi nanti.',
       RATE_LIMITED: 'Terlalu sering memakai layanan ini. Tunggu sebentar, lalu coba lagi.',
+      SPEAKERS_REQUIRED: `Rekaman di atas ${GROQ_MAX_AUDIO_MB} MB butuh slot AI Pemisah pembicara. Hubungi admin, atau pakai Rekam rapat.`,
       TRANSCRIBE_FAILED:
         'Rekaman gagal diubah jadi teks. Coba lagi; bila tetap gagal, ketik notulensinya.',
     } as Record<string, string>,

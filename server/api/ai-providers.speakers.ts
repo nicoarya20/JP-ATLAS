@@ -1,6 +1,6 @@
 /**
  * POST /api/ai-providers/meeting_speakers/sample: the "Uji" of the speaker-separation slot. Takes one
- * recording (multipart `file`, the meeting-recording types up to 25 MB), sends it to the saved
+ * recording (multipart `file`, the meeting-recording types up to 50 MB), sends it to the saved
  * AssemblyAI slot and answers the speaker-labelled transcript. Super-admin only; nothing is stored.
  */
 import { Elysia, status, t } from 'elysia';
@@ -9,7 +9,7 @@ import { checkTestRate } from '../ai/ai.provider-test';
 import { resolveAi } from '../ai/ai.resolve';
 import { runSpeakerTest } from '../ai/ai.speakers-test';
 import { AUDIT_ACTIONS, audit } from '../audit';
-import { NOTE_AUDIO_MAX_BYTES, sniffAudio } from '../event/note-recordings.storage';
+import { NOTE_AUDIO_MAX_BYTES, NOTE_AUDIO_MAX_MB, sniffAudio } from '../event/note-recordings.storage';
 import { requireRole } from '../guard';
 import { ROLES } from '../permissions';
 import { hostOf } from './ai-providers';
@@ -26,7 +26,6 @@ export const SAMPLE_IDLE_TIMEOUT_SECONDS = Math.min(
   BUN_IDLE_TIMEOUT_MAX_SECONDS,
   Math.ceil(SAMPLE_MAX_WAIT_MS / MS_PER_SECOND) + IDLE_MARGIN_SECONDS,
 );
-const MAX_MB = NOTE_AUDIO_MAX_BYTES / (1024 * 1024);
 
 export const aiProvidersSpeakersApi = new Elysia({ prefix: '/ai-providers' }).post(
   '/meeting_speakers/sample',
@@ -38,7 +37,7 @@ export const aiProvidersSpeakersApi = new Elysia({ prefix: '/ai-providers' }).po
     }
     if (file.size > NOTE_AUDIO_MAX_BYTES) {
       return status(413, {
-        error: `Rekaman terlalu besar. Maksimal ${MAX_MB} MB.`,
+        error: `Rekaman terlalu besar. Maksimal ${NOTE_AUDIO_MAX_MB} MB.`,
         code: 'FILE_TOO_LARGE',
       });
     }
