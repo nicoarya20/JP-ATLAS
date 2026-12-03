@@ -11,6 +11,7 @@ import * as streamMod from '../../server/ai/ai.stream';
 import { AiUnavailableError, type ResolvedAi } from '../../server/ai/ai.types';
 import { db } from '../../server/db';
 import { aiUsageEvent } from '../../server/db/schema.ai-usage';
+import { pingNonceOf } from '../support/ai';
 import { purgeOrphanFailoverSince } from '../support/ai.ledger-cleanup';
 
 const SECRET_PROMPT = 'RAHASIA-PROMPT-b1';
@@ -317,7 +318,13 @@ describe('runStream abort errors', () => {
 
 describe('runProviderTest', () => {
   it('calls the adapter directly and records a source=test row', async () => {
-    const fn = spyOn(clientMod, 'callTool').mockResolvedValue({ ok: true });
+    const fn = spyOn(clientMod, 'callTool').mockImplementation((async (
+      _cfg: unknown,
+      call: { system: string },
+    ) => ({
+      ok: true,
+      word: pingNonceOf(call.system),
+    })) as never);
     spies.push(fn);
     const admit = spyOn(quotaMod, 'admitCall');
     spies.push(admit);
