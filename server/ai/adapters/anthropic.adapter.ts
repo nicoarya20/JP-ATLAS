@@ -52,7 +52,7 @@ export async function callAnthropicTool(
     {
       model: cfg.model,
       max_tokens: maxTokens,
-      system: call.system,
+      ...(call.system ? { system: call.system } : {}),
       messages: [{ role: 'user', content: call.user }],
       tools: [call.tool],
       tool_choice: { type: 'tool', name: call.tool.name },

@@ -2,6 +2,7 @@
 import { streamAnthropicChat } from './adapters/anthropic.stream';
 import { streamOpenAiChat } from './adapters/openai.stream';
 import type { ChatRequest, StreamEvent } from './ai.stream.types';
+import { foldChatRequest } from './ai.system-fold';
 import {
   type AiAdapterKind,
   AiUnavailableError,
@@ -32,5 +33,5 @@ export async function* streamChat(
     ? ADAPTERS[cfg.adapter ?? 'anthropic_messages']
     : undefined;
   if (!adapter) throw new AiUnavailableError('unsupported');
-  yield* adapter(cfg, req, opts);
+  yield* adapter(cfg, cfg.systemInUser ? foldChatRequest(req) : req, opts);
 }

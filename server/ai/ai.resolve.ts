@@ -93,6 +93,7 @@ function toResolved(l: Loaded, source: 'db' | 'default'): ResolvedAi {
         ? Math.min(row.timeoutMs ?? DEFAULT_AUDIO_TIMEOUT_MS, MAX_AUDIO_TIMEOUT_MS)
         : Math.min(row.timeoutMs ?? DEFAULT_AI_TIMEOUT_MS, MAX_AI_TIMEOUT_MS),
     maxTokens: Math.min(row.maxTokens ?? DEFAULT_AI_MAX_TOKENS, MAX_AI_MAX_TOKENS),
+    systemInUser: row.systemInUser,
   };
 }
 

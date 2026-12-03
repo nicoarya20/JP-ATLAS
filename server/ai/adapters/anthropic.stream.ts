@@ -54,7 +54,7 @@ export async function* streamAnthropicChat(
         model: cfg.model,
         max_tokens: maxTokens,
         stream: true,
-        system: req.system,
+        ...(req.system ? { system: req.system } : {}),
         messages: req.messages,
       }),
       redirect: 'manual',

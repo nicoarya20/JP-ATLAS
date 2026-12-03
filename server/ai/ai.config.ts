@@ -53,6 +53,8 @@ export type AiConfig = {
   model: string;
   timeoutMs: number;
   maxTokens: number;
+  /** Compatibility mode: the system prompt travels in the first user message (proxies that drop `system`). */
+  systemInUser?: boolean;
 };
 
 type Env = Record<string, string | undefined>;

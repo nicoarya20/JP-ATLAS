@@ -60,7 +60,10 @@ async function open(
         [tokenField(cfg.baseUrl)]: maxTokens,
         stream: true,
         ...(withUsage ? { stream_options: { include_usage: true } } : {}),
-        messages: [{ role: 'system', content: req.system }, ...req.messages],
+        messages: [
+          ...(req.system ? [{ role: 'system', content: req.system }] : []),
+          ...req.messages,
+        ],
       }),
       redirect: 'manual',
       signal,

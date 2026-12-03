@@ -78,7 +78,7 @@ export async function callOpenAiTool(
       model: cfg.model,
       [tokenField(cfg.baseUrl)]: maxTokens,
       messages: [
-        { role: 'system', content: call.system },
+        ...(call.system ? [{ role: 'system', content: call.system }] : []),
         {
           role: 'user',
           content: typeof call.user === 'string' ? call.user : call.user.map(partOf),

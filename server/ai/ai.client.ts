@@ -1,6 +1,7 @@
 /** Entry point for AI calls: picks the wire adapter by `cfg.adapter` (absent means Anthropic). */
 import { anthropicAdapter } from './adapters/anthropic.adapter';
 import { openAiAdapter } from './adapters/openai.adapter';
+import { foldToolCall } from './ai.system-fold';
 import type {
   AiAdapter,
   AiAdapterKind,
@@ -44,5 +45,6 @@ export function callTool(
   onUsage?: (usage: AiUsage) => void,
   opts: CallOptions = {},
 ): Promise<unknown> {
-  return ADAPTERS[cfg.adapter ?? 'anthropic_messages'].callTool(cfg, call, onUsage, opts);
+  const sent = cfg.systemInUser ? foldToolCall(call) : call;
+  return ADAPTERS[cfg.adapter ?? 'anthropic_messages'].callTool(cfg, sent, onUsage, opts);
 }
