@@ -44,9 +44,10 @@ describe('the Notulensi section', () => {
     expect(html).toContain(NOTES_COPY.hintProject);
   });
 
-  it('offers the photo entry but never voice minutes (out of scope, hidden)', async () => {
+  it('offers the AI minutes entry with its hint but never voice minutes (out of scope, hidden)', async () => {
     const html = await view(detail({ can: { writeNote: true } }));
-    expect(html).toContain(NOTES_COPY.photoEntry);
+    expect(html).toContain(NOTES_COPY.notesEntry);
+    expect(html).toContain(NOTES_COPY.notesEntryHint);
     for (const word of ['segera hadir', 'Suara', 'Rekam']) {
       expect(html).not.toContain(word);
     }

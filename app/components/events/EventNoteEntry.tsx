@@ -1,12 +1,12 @@
 /**
- * The ways from the Notulensi section into the notes steps (05-events #14 #17): "Foto catatan ✦"
+ * The ways from the Notulensi section into the notes steps (05-events #14 #17): "Notulensi AI ✦"
  * and "Lanjut ke hasil rapat ›" while the minutes are open, then "Periksa hasil" for whoever may
  * confirm the sorted outcomes, or "Lihat hasil" for everyone else. Confirmed minutes need no entry:
  * the detail shows their result below.
  */
-import { Button, Group } from '@mantine/core';
+import { Button, Group, Text } from '@mantine/core';
 import type { EventNoteStatus } from '@server/pm/enums';
-import { FiCamera, FiCheckSquare, FiEye } from 'react-icons/fi';
+import { FiCheckSquare, FiEye } from 'react-icons/fi';
 import { Link } from 'react-router';
 import { useT } from '~/i18n';
 import { FROM_EVENT_DETAIL } from '~/lib/event-return';
@@ -57,10 +57,12 @@ export function EventNoteEntry({ event, status, hasText, editable, canConfirm }:
         to={eventNotesHref(event.id, 'teks')}
         state={FROM_EVENT_DETAIL}
         variant="default"
-        leftSection={<FiCamera size="1.25em" aria-hidden />}
       >
-        {C.photoEntry}
+        {C.notesEntry}
       </Button>
+      <Text size="sm" c="dimmed">
+        {C.notesEntryHint}
+      </Text>
       {event.project && hasText && (
         <Button
           component={Link}
