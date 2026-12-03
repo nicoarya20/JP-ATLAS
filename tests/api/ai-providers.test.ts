@@ -146,9 +146,9 @@ describe('/api/ai-providers settings', () => {
 
   test('compatibility mode is off by default, saved by PUT and shown by GET', async () => {
     const off = await req('PUT', '/task_draft', { ...form, apiKey: PLAIN_KEY });
-    expect(off.body.systemInUser).toBe(false);
+    expect(off.body).toMatchObject({ systemInUser: false });
     const on = await req('PUT', '/task_draft', { ...form, systemInUser: true });
-    expect(on.body.systemInUser).toBe(true);
+    expect(on.body).toMatchObject({ systemInUser: true });
     const get = await req('GET', '/');
     expect(get.body.features.find((f) => f.feature === 'task_draft')?.slot?.systemInUser).toBe(
       true,

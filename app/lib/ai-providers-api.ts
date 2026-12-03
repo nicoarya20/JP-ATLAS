@@ -29,11 +29,20 @@ export type SlotForm = {
   clearKey?: boolean;
   /** Header the key is sent in; null = automatic. */
   authHeader?: 'x-api-key' | 'bearer' | null;
+  /** Compatibility mode: the system prompt travels in the first user message. */
+  systemInUser?: boolean;
   timeoutMs?: number | null;
   maxTokens?: number | null;
   enabled: boolean;
 };
-export type TestResult = { ok: boolean; latencyMs: number; reason?: string; httpStatus?: number };
+export type TestResult = {
+  ok: boolean;
+  latencyMs: number;
+  reason?: string;
+  /** Set when the provider answered but ignored the system prompt (see `ai.provider-test.ts`). */
+  code?: 'system_ignored' | 'instructions_ignored';
+  httpStatus?: number;
+};
 
 export const fetchAiProviders = () => apiRequest<AiProvidersOverview>(BASE);
 const saveSlot = (feature: AiFeature, form: SlotForm) =>
@@ -43,10 +52,16 @@ const removeSlot = (feature: AiFeature) =>
 const testSlot = (feature: AiFeature, form?: Partial<SlotForm>) =>
   apiRequest<TestResult>(`${BASE}/${feature}/test`, jsonRequest('POST', form));
 
+const COMPAT_KEY = {
+  system_ignored: 'systemIgnored',
+  instructions_ignored: 'instructionsIgnored',
+} as const;
+
 /** Save, test and delete with loading flags, toasts, the T2 delete confirmation and a refresh of the overview. */
 export function useAiProviderActions() {
   const qc = useQueryClient();
   const speakersCopy = useT('aiSpeakers').slot;
+  const compatCopy = useT('aiCompat');
   const refresh = () => qc.invalidateQueries({ queryKey: AI_PROVIDERS_KEY });
   const [testingFeature, setTestingFeature] = useState<AiFeature | null>(null);
 
@@ -82,7 +97,9 @@ export function useAiProviderActions() {
     if (!res.ok) return;
     if (res.data.ok) notify.success(`Koneksi berhasil (${res.data.latencyMs} ms).`);
     else {
-      const reason = res.data.reason ?? 'Penyedia tidak menjawab dengan benar.';
+      const reason =
+        (res.data.code && compatCopy[COMPAT_KEY[res.data.code]]) ||
+        (res.data.reason ?? 'Penyedia tidak menjawab dengan benar.');
       notify.error(
         'Koneksi gagal',
         res.data.httpStatus ? `${reason} (HTTP ${res.data.httpStatus})` : reason,

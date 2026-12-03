@@ -35,6 +35,7 @@ import {
   presetDefaultsFor,
   presetsFor,
 } from '~/lib/ai-providers-presets';
+import { AiCompatSwitch } from './AiCompatSwitch';
 import { AiSpeakerSamplePanel } from './AiSpeakerSamplePanel';
 
 type Actions = ReturnType<typeof useAiProviderActions>;
@@ -72,6 +73,7 @@ function initialForm(row: ProviderRow): SlotForm {
       baseUrl: slot.baseUrl,
       model: slot.model,
       authHeader: slot.authHeader,
+      systemInUser: slot.systemInUser,
       timeoutMs: slot.timeoutMs,
       maxTokens: slot.maxTokens,
       enabled: slot.enabled,
@@ -284,6 +286,13 @@ function FormBody({
           />
         )}
       </Group>
+      {!speech && (
+        <AiCompatSwitch
+          checked={Boolean(form.systemInUser)}
+          onChange={(systemInUser) => patch({ systemInUser })}
+          disabled={locked}
+        />
+      )}
       <Switch
         label="Slot aktif"
         description={
