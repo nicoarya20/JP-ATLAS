@@ -14,6 +14,7 @@ import { MEETING_AI_CODES, MEETING_TITLE_MAX } from '../ai/meeting.limits';
 import { logger } from '../logger';
 import { loadParticipants } from './events.participants';
 import {
+  estimatedAudioSeconds,
   GROQ_MAX_AUDIO_BYTES,
   NOTE_AUDIO_TIMEOUT_MS,
   NOTE_AUDIO_TYPES,
@@ -153,7 +154,7 @@ async function runDiarizedTranscription(
     const r = await diarizeAudio(
       { feature: 'meeting_speakers', userId: a.principal.id, source: 'feature' },
       { audio: new Blob([bytes as BlobPart], { type: mime }), language: RECORDING_LANGUAGE },
-      { maxWaitMs: speakersWaitMs(null) },
+      { maxWaitMs: speakersWaitMs(estimatedAudioSeconds(bytes.byteLength)) },
     );
     const durationSeconds = r.durationSeconds === null ? null : Math.round(r.durationSeconds);
     const transcript = r.utterances

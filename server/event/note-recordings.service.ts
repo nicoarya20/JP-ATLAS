@@ -29,7 +29,7 @@ import {
   NOTE_AUDIO_MAX_BYTES,
   NOTE_AUDIO_MAX_MB,
   NOTE_AUDIO_MAX_PER_EVENT,
-  NOTE_AUDIO_STUCK_MS,
+  audioStuckMs,
   NOTE_AUDIO_TYPES,
   sniffAudio,
 } from './note-recordings.storage';
@@ -134,7 +134,7 @@ export async function uploadRecording(
 
 /**
  * Retry: transcribe the stored raw audio again. A `pending` row is refused while its job may still
- * run; past `NOTE_AUDIO_STUCK_MS` it died and the retry may take it over (conditional claim, so of
+ * run; past `audioStuckMs` it died and the retry may take it over (conditional claim, so of
  * two racing retries only one starts). A transcribed row whose speaker separation failed only runs
  * the separation again; a live row runs its finish job again (`note-live.assemble.ts`).
  */
@@ -166,7 +166,7 @@ export async function retryRecording(
   }
   // A finish job still running here (past the stale window) keeps the row; no second job.
   if (live && isFinishing(sourceId)) return pmFail('WRONG_STATE', MESSAGES.pending);
-  const claim = await repo.claimForRead(eventId, sourceId, NOTE_AUDIO_STUCK_MS);
+  const claim = await repo.claimForRead(eventId, sourceId, audioStuckMs(src));
   if (!claim) return pmFail('WRONG_STATE', MESSAGES.pending);
   if (live) {
     // The finish job again: retry what is left of the pieces, join parts still stored, separate.

@@ -223,6 +223,39 @@ describe('upload over Groq’s limit with a meeting_speakers slot', () => {
     expect(v.speakers).toMatchObject({ status: 'done', count: 2 });
   });
 
+  it('keeps a long-running row fresh for the scaled window, then lets it be retried', async () => {
+    await addSlot();
+    assemblyAi(COMPLETED);
+    const e = await newEvent();
+    const mid = new Uint8Array(GROQ_MAX_AUDIO_BYTES + 5 * 1024 * 1024);
+    mid.set(MP3);
+    const r = await upload(e.id, mid);
+    await settleRecordings();
+    const id = (r.body.source as Json).id as string;
+    const setAge = (minutes: number) =>
+      db
+        .update(eventNoteSource)
+        .set({ status: 'pending', updatedAt: new Date(Date.now() - minutes * 60_000) })
+        .where(eq(eventNoteSource.id, id));
+    const retry = () =>
+      router.handle(
+        new Request(`http://localhost/api/app/events/${e.id}/note/recordings/${id}/transcribe`, {
+          method: 'POST',
+        }),
+      );
+    // Past the short window (10 min) but inside the scaled one: still running, retry refused.
+    await setAge(15);
+    expect((await view(e.id, id)).stale).toBe(false);
+    expect((await retry()).status).toBe(409);
+    // Past the scaled window (45 min wait + upload slack): dead, retry takes it over.
+    await setAge(60);
+    expect((await view(e.id, id)).stale).toBe(true);
+    expect((await retry()).status).toBe(202);
+    await settleRecordings();
+    expect(await view(e.id, id)).toMatchObject({ status: 'done', stale: false });
+    expect(run).not.toHaveBeenCalled();
+  });
+
   it('answers 413 above the 50 MB limit even with the slot set up', async () => {
     await addSlot();
     const e = await newEvent();

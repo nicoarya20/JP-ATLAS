@@ -4,7 +4,7 @@ import type {
   EventNoteSourceStatus,
   EventNoteSpeakersStatus,
 } from '../pm/enums';
-import { NOTE_AUDIO_STUCK_MS } from './note-recordings.storage';
+import { audioStuckMs } from './note-recordings.storage';
 import type { NoteSourceRow } from './note-sources.dto';
 import { SPEAKER_ERRORS, type SpeakerUtterance, speakersStuckMs } from './note-speakers.format';
 
@@ -41,7 +41,7 @@ export type RecordingView = {
   /** `recording` while a live session still receives audio. */
   status: EventNoteSourceStatus;
   origin: EventNoteSourceOrigin;
-  /** A `pending` row older than `NOTE_AUDIO_STUCK_MS`: the work died, the user may retry. */
+  /** A `pending` row older than `audioStuckMs`: the work died, the user may retry. */
   stale: boolean;
   mime: string;
   byteSize: number;
@@ -87,7 +87,7 @@ export function toRecordingView(row: NoteSourceRow, now = Date.now()): Recording
     kind: 'audio',
     status: row.status,
     origin: row.origin,
-    stale: row.status === 'pending' && now - row.updatedAt.getTime() >= NOTE_AUDIO_STUCK_MS,
+    stale: row.status === 'pending' && now - row.updatedAt.getTime() >= audioStuckMs(row),
     mime: row.mime,
     byteSize: row.byteSize,
     durationSeconds: row.durationSeconds,

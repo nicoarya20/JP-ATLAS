@@ -1,4 +1,6 @@
 /** Raw meeting recordings: limits, audio type sniffing from magic bytes, and the storage key. */
+import { speakersStuckMs } from './note-speakers.format';
+
 const BYTES_PER_MB = 1024 * 1024;
 /** Largest recording an upload (and the speaker-separation sample) accepts, in MB; the one place this number lives. */
 export const NOTE_AUDIO_MAX_MB = 50;
@@ -12,6 +14,26 @@ export const GROQ_MAX_AUDIO_BYTES = GROQ_MAX_AUDIO_MB * BYTES_PER_MB;
 export const NOTE_AUDIO_MAX_PER_EVENT = 5;
 /** A `pending` recording untouched this long is a transcription that died with its process (10 min). */
 export const NOTE_AUDIO_STUCK_MS = 10 * 60_000;
+/**
+ * Slowest audio the size estimate assumes (32 kbit/s): a recording of `bytes` is taken to be at most
+ * `bytes / this` seconds long, which is when its length is not yet known (the row is `pending`).
+ */
+const NOTE_AUDIO_MIN_BYTES_PER_SECOND = 4000;
+
+/** Longest the audio of `bytes` can run, in seconds, at `NOTE_AUDIO_MIN_BYTES_PER_SECOND`. */
+export const estimatedAudioSeconds = (bytes: number): number =>
+  bytes / NOTE_AUDIO_MIN_BYTES_PER_SECOND;
+
+/**
+ * How long a `pending` upload may go untouched before it counts as dead. Uploads over Groq's limit
+ * wait on AssemblyAI alone, whose wait scales with the audio (`speakersStuckMs`); the rest keep
+ * `NOTE_AUDIO_STUCK_MS`. Live rows always use the short window.
+ */
+export const audioStuckMs = (row: { origin: string; byteSize: number }): number =>
+  row.origin === 'upload' && row.byteSize > GROQ_MAX_AUDIO_BYTES
+    ? speakersStuckMs(estimatedAudioSeconds(row.byteSize))
+    : NOTE_AUDIO_STUCK_MS;
+
 /** One background transcription may run this long; longer recordings need the provider's patience. */
 export const NOTE_AUDIO_TIMEOUT_MS = 300_000;
 
