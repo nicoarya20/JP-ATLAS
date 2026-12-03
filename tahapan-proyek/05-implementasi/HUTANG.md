@@ -259,6 +259,8 @@ Dicatat dari run `run_515e4a543da2` (cabang induk `feature/ai-phase-bcd`, belum 
 | H-J6 | Circuit breaker per proses (globalThis); bila app jalan lebih dari satu instance, status jeda tidak dibagi | X1 |
 | H-J7 | `ai_turn` tidak punya status `aborted`: jawaban yang dihentikan tersimpan `aborted` di `ai_message` dan ledger, tetapi `error` di `ai_turn` | D2 |
 | H-J8 | Alasan `breaker_open` baru punya teks Indonesia di uji koneksi; rute fitur (draf, rapat) masih menampilkan pesan "AI tidak tersedia" umum | koordinator |
+| H-J9 | Persona Asisten (sesudah MVP): Admin mengatur nama, gaya bicara (Formal/Ramah/Santai, sekaligus menjawab "Anda" vs "kamu"), larangan tambahan, dan pratinjau di `/dashboard/settings`. Aturan inti di `server/assistant/assistant.rules.ts` tetap terkunci; larangan admin hanya menambah batasan. Kata ekspresif opsional; semua bagian suara di luar lingkup (lihat H-J3). Baru berguna setelah slot meneruskan system prompt (H-J10) | keputusan pemilik 3 Des 2026 |
+| H-J10 | Uji koneksi slot hanya memeriksa panggilan tool, jadi lolos walau provider/proxy membuang system prompt (penyebab Asisten menjawab tanpa data proyek, 3 Des 2026: proxy slot membuang `system`, tagihan masukan hanya 18 token). Perlu kanari di system prompt pada `server/ai/ai.provider-test.ts` dan alasan gagal baru (mis. `system_ignored`) + tes dengan fetch palsu | debugger 3 Des 2026 |
 
 ## H-K. Pilihan bahasa Indonesia/English (2 Des 2026)
 
