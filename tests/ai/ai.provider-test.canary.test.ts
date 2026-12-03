@@ -23,7 +23,7 @@ const cfg = (over: Partial<CallConfig> = {}): CallConfig => ({
 });
 
 const provider = installProviderStub();
-let ledger: { mockRestore(): void } | null = null;
+let ledger: ReturnType<typeof spyOn<typeof usageRecord, 'recordUsage'>> | null = null;
 beforeEach(() => {
   // The ledger write is fire-and-forget; keep these unit tests off the database.
   ledger = spyOn(usageRecord, 'recordUsage').mockImplementation(() => undefined);
@@ -111,5 +111,36 @@ describe('flag on but the model still ignores the canary', () => {
     const [a, b] = provider.calls.map((c) => pingNonceOf(JSON.stringify(c.body)));
     expect(a).toMatch(/^PING-[0-9a-f]{8}$/);
     expect(a).not.toBe(b);
+  });
+
+  it('matches the canary regardless of case', async () => {
+    provider.on((call) =>
+      openAiPing({ ok: true, word: pingNonceOf(JSON.stringify(call.body)).toLowerCase() }),
+    );
+    expect((await runProviderTest(cfg(), 'task_draft')).ok).toBe(true);
+  });
+
+  it('writes a failed canary to the ledger as an error, a passed one as ok', async () => {
+    provider.on(() => openAiPing({ ok: true, word: 'hello' }));
+    await runProviderTest(cfg(), 'task_draft');
+    expect(ledger?.mock.calls.at(-1)?.[0]).toMatchObject({
+      source: 'test',
+      status: 'error',
+      failureKind: 'bad_response',
+    });
+    provider.on((call) => openAiPing({ ok: true, word: pingNonceOf(JSON.stringify(call.body)) }));
+    await runProviderTest(cfg(), 'task_draft');
+    expect(ledger?.mock.calls.at(-1)?.[0]).toMatchObject({ status: 'ok', failureKind: null });
+  });
+
+  it('leaves room for the canary in the token ceiling of the ping', async () => {
+    provider.on(() => openAiPing({ ok: true, word: 'x' }));
+    await runProviderTest(cfg(), 'task_draft');
+    const sent = JSON.stringify(provider.calls[0]?.body);
+    const nonce = pingNonceOf(sent);
+    const ceiling =
+      provider.calls[0]?.body.max_tokens ?? provider.calls[0]?.body.max_completion_tokens;
+    // Worst case: one token per character of the whole tool input.
+    expect(JSON.stringify({ ok: true, word: nonce }).length).toBeLessThanOrEqual(ceiling);
   });
 });

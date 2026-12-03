@@ -100,7 +100,7 @@ function pingCall(feature: AiFeature, nonce: string): ToolCall {
 /** True when the ping tool input carries the canary word. */
 function echoesNonce(answer: unknown, nonce: string): boolean {
   const word = (answer as { word?: unknown } | null)?.word;
-  return typeof word === 'string' && word.includes(nonce);
+  return typeof word === 'string' && word.toLowerCase().includes(nonce.toLowerCase());
 }
 
 /** Writes the ledger row of one test ping (source 'test'; attempt 1, no failover). */
@@ -163,7 +163,8 @@ export async function runProviderTest(
         { timeoutMs: Math.min(cfg.timeoutMs, TEST_TIMEOUT_MS), maxTokens: TEST_MAX_TOKENS },
       );
       if (!echoesNonce(answer, nonce)) {
-        recordPing(cfg, feature, userId, started, usage, null);
+        // The call itself worked but its answer is unusable, so the ledger row is an error, not an ok.
+        recordPing(cfg, feature, userId, started, usage, new AiUnavailableError('bad_response'));
         return cfg.systemInUser
           ? {
               ok: false,
