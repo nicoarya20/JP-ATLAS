@@ -59,6 +59,9 @@ export function useRecordGuards(rec: Input): LeaveGuard {
     [active],
   );
 
+  // Read through a ref so the guard keeps one identity while the clock ticks and copy objects change.
+  const latest = useRef({ C, expand });
+  latest.current = { C, expand };
   const confirmLeave = useCallback(
     (kind: 'navigate' | 'signOut') =>
       new Promise<boolean>((resolve) => {
@@ -69,6 +72,7 @@ export function useRecordGuards(rec: Input): LeaveGuard {
           decided = true;
           resolve(go);
         };
+        const { C, expand } = latest.current;
         modals.openConfirmModal({
           title: C.leave.title,
           children: kind === 'signOut' ? C.leave.bodySignOut : C.leave.body,
@@ -93,7 +97,7 @@ export function useRecordGuards(rec: Input): LeaveGuard {
           onClose: () => !confirmed && decide(false),
         });
       }),
-    [C, controller, expand],
+    [controller],
   );
 
   return useMemo(() => ({ active, blocks, confirmLeave }), [active, blocks, confirmLeave]);

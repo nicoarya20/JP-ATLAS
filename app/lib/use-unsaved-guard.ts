@@ -1,12 +1,14 @@
 /** Warns before leaving a form with unsaved changes (in-app navigation and tab close). */
 import { modals } from '@mantine/modals';
-import { useEffect } from 'react';
+import { useCallback, useContext, useEffect, useId, useRef, useState } from 'react';
 import { useBlocker } from 'react-router';
+import { getActiveLocale, NAMESPACES } from '~/i18n';
 import {
+  type DirtyRegistry,
+  DirtyRegistryContext,
   type LeaveGuard,
   useRecordLeaveGuard,
-} from '~/components/recording/record-anywhere.context';
-import { getActiveLocale, NAMESPACES } from '~/i18n';
+} from './record-leave-guard';
 
 // Indonesian source text for callers and tests; the dialog itself shows the active language.
 export const DISCARD_TITLE = NAMESPACES.common.id.unsaved.title;
@@ -41,37 +43,35 @@ export function openDiscardConfirm(handlers: { onDiscard: () => void; onStay: ()
  * and asks first: the recording question, then the discard question if the form is dirty. Also arms the
  * browser's own tab-close prompt for a dirty form.
  *
- * ONE `useBlocker` serves both: React Router honours only the last blocker, so any other `useBlocker`
- * in the tree bypasses the leave guard. `guard` defaults to the one in context; the provider that
- * publishes it passes it explicitly (it sits above its own context).
+ * ONE `useBlocker` per tree: React Router honours only the last registered, so any other `useBlocker`
+ * bypasses the leave guard. This is the one; under the recording provider pages only report `dirty`
+ * (`useUnsavedGuard`), and the provider's `useAreaBlocker` blocks for all of them.
  */
-export function useUnsavedGuard(dirty: boolean, guard?: LeaveGuard | null) {
-  const inContext = useRecordLeaveGuard();
-  const leave = guard === undefined ? inContext : guard;
+export function useBlockerGuard(dirty: boolean, leave: LeaveGuard | null) {
   const blocker = useBlocker(({ nextLocation }) => dirty || !!leave?.blocks(nextLocation));
+  const latest = useRef({ blocker, dirty, leave });
+  latest.current = { blocker, dirty, leave };
+  const asking = useRef(false);
 
+  // A re-render while a question is open (the clock ticks) must not open a second one.
   useEffect(() => {
-    if (blocker.state !== 'blocked') return;
-    let cancelled = false;
-    const afterRecording = () => {
-      if (dirty)
-        openDiscardConfirm({ onDiscard: () => blocker.proceed(), onStay: () => blocker.reset() });
-      else blocker.proceed();
+    if (blocker.state !== 'blocked' || asking.current) return;
+    asking.current = true;
+    const next = (go: boolean) => {
+      asking.current = false;
+      const { blocker: b, dirty: d } = latest.current;
+      if (b.state !== 'blocked') return;
+      if (!go) b.reset();
+      else if (d) openDiscardConfirm({ onDiscard: () => b.proceed(), onStay: () => b.reset() });
+      else b.proceed();
     };
-    if (leave?.active && leave.blocks(blocker.location)) {
-      leave
-        .confirmLeave('navigate')
-        .then((ok) => {
-          if (cancelled) return;
-          if (ok) afterRecording();
-          else blocker.reset();
-        })
-        .catch(() => blocker.reset());
-    } else afterRecording();
-    return () => {
-      cancelled = true;
-    };
-  }, [blocker, dirty, leave]);
+    const { leave: l } = latest.current;
+    if (l?.active && l.blocks(blocker.location)) {
+      l.confirmLeave('navigate')
+        .then(next)
+        .catch(() => next(false));
+    } else next(true);
+  }, [blocker]);
 
   useEffect(() => {
     if (!dirty) return;
@@ -79,4 +79,39 @@ export function useUnsavedGuard(dirty: boolean, guard?: LeaveGuard | null) {
     window.addEventListener('beforeunload', warn);
     return () => window.removeEventListener('beforeunload', warn);
   }, [dirty]);
+}
+
+/**
+ * Warns before leaving a form with unsaved changes. Inside the recording provider the form only
+ * reports to the registry; elsewhere (or with an explicit `guard`) it blocks by itself.
+ */
+export function useUnsavedGuard(dirty: boolean, guard?: LeaveGuard | null) {
+  const registry = useContext(DirtyRegistryContext);
+  const inContext = useRecordLeaveGuard();
+  const shared = registry !== null && guard === undefined;
+  const id = useId();
+  useEffect(() => {
+    if (!shared) return;
+    registry.report(id, dirty);
+    return () => registry.report(id, false);
+  }, [shared, registry, id, dirty]);
+  // biome-ignore lint/correctness/useHookAtTopLevel: `shared` never changes for a mounted component (the provider sits above the page), so the hook order is stable.
+  if (!shared) useBlockerGuard(dirty, guard === undefined ? inContext : guard);
+}
+
+/** The area's blocker: the recording leave guard plus every form that reported unsaved changes. */
+export function useAreaBlocker(leave: LeaveGuard | null): DirtyRegistry {
+  const [dirtyIds, setDirtyIds] = useState<ReadonlySet<string>>(new Set());
+  const report = useCallback((id: string, dirty: boolean) => {
+    setDirtyIds((prev) => {
+      if (prev.has(id) === dirty) return prev;
+      const next = new Set(prev);
+      if (dirty) next.add(id);
+      else next.delete(id);
+      return next;
+    });
+  }, []);
+  useBlockerGuard(dirtyIds.size > 0, leave);
+  const registry = useRef<DirtyRegistry>({ report });
+  return registry.current;
 }

@@ -2,7 +2,15 @@
  * Keeps the one live recording of this tab alive across /app: holds the controller, the dialog state
  * and the clock, renders the dialog (the layout renders the dock inside the page frame, so its phone spacer ends the scrolling content), and hands the rest of the app the context.
  */
-import { type ReactNode, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import {
+  type ReactNode,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from 'react';
 import { useNavigate } from 'react-router';
 import { LiveRecordingModal } from '~/components/events/LiveRecordingModal';
 import {
@@ -15,7 +23,8 @@ import { notify } from '~/components/ui/notify';
 import { useT } from '~/i18n';
 import { eventNotesHref } from '~/lib/events-outcomes-api';
 import { describeApiError } from '~/lib/http';
-import { useUnsavedGuard } from '~/lib/use-unsaved-guard';
+import { DirtyRegistryContext } from '~/lib/record-leave-guard';
+import { useAreaBlocker } from '~/lib/use-unsaved-guard';
 import { createLiveController, type LiveControllerCallbacks } from './live-session.controller';
 import {
   holdsSession,
@@ -23,6 +32,7 @@ import {
   type RecordAnywhere,
   RecordAnywhereContext,
   RecordLeaveGuardContext,
+  type RecordTarget,
 } from './record-anywhere.context';
 import { useRecordGuards } from './useRecordGuards';
 import { useTranscriptWatch } from './useTranscriptWatch';
@@ -89,12 +99,28 @@ export function RecordAnywhereProvider({ children }: { children: ReactNode }) {
   // Leaving /app or closing the tab mid-meeting: keep the blobs and the meta, so reopening can finish.
   useEffect(() => () => controller.abandon(), [controller]);
 
-  const value = useMemo<RecordAnywhere>(() => {
-    const clearPending = (eventId: string) => {
-      writePending(eventId, null);
-      setPending(readPending());
-    };
-    return {
+  const expand = useCallback(() => setDialogOpen(true), []);
+  const minimize = useCallback(() => {
+    setDialogOpen(false);
+    if (!holdsSession(controller.getSnapshot().phase)) controller.reset();
+  }, [controller]);
+  const clearPending = useCallback((eventId: string) => {
+    writePending(eventId, null);
+    setPending(readPending());
+  }, []);
+  const open = useCallback(
+    (target: RecordTarget) => {
+      const s = controller.getSnapshot();
+      const other = s.target && s.target.eventId !== target.eventId;
+      if (other && holdsSession(s.phase)) return;
+      if (!holdsSession(s.phase)) controller.checkRemembered(target);
+      setDialogOpen(true);
+    },
+    [controller],
+  );
+
+  const value = useMemo<RecordAnywhere>(
+    () => ({
       controller,
       snapshot,
       elapsedMs,
@@ -102,32 +128,38 @@ export function RecordAnywhereProvider({ children }: { children: ReactNode }) {
       dialogOpen,
       wakeLockOk: screen.wakeLockOk,
       wasHidden: screen.wasHidden,
-      open(target) {
-        const s = controller.getSnapshot();
-        const other = s.target && s.target.eventId !== target.eventId;
-        if (other && holdsSession(s.phase)) return;
-        if (!holdsSession(s.phase)) controller.checkRemembered(target);
-        setDialogOpen(true);
-      },
-      expand: () => setDialogOpen(true),
-      minimize() {
-        setDialogOpen(false);
-        if (!holdsSession(controller.getSnapshot().phase)) controller.reset();
-      },
+      open,
+      expand,
+      minimize,
       pending,
       clearPending,
-    };
-  }, [controller, snapshot, elapsedMs, dialogOpen, screen.wakeLockOk, screen.wasHidden, pending]);
+    }),
+    [
+      controller,
+      snapshot,
+      elapsedMs,
+      dialogOpen,
+      screen.wakeLockOk,
+      screen.wasHidden,
+      open,
+      expand,
+      minimize,
+      pending,
+      clearPending,
+    ],
+  );
 
   const guard = useRecordGuards(value);
-  // The single blocker of this area also carries the recording question (see use-unsaved-guard.ts).
-  useUnsavedGuard(false, guard);
+  // The area's one blocker: the recording question plus every form that reports unsaved changes.
+  const dirtyRegistry = useAreaBlocker(guard);
   useTranscriptWatch(pending, value.clearPending, snapshot.target?.title ?? L.title);
 
   return (
     <RecordAnywhereContext.Provider value={value}>
       <RecordLeaveGuardContext.Provider value={guard}>
-        {children}
+        <DirtyRegistryContext.Provider value={dirtyRegistry}>
+          {children}
+        </DirtyRegistryContext.Provider>
         <LiveRecordingModal />
       </RecordLeaveGuardContext.Provider>
     </RecordAnywhereContext.Provider>

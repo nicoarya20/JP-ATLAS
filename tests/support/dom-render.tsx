@@ -19,7 +19,7 @@ import { registerDom, unregisterDom } from './dom-env';
 registerDom();
 // Loaded only now, with `window` in place (see the header).
 const rtl = await import('@testing-library/react');
-export const { fireEvent, within } = rtl;
+export const { act, fireEvent, within } = rtl;
 
 const CLOCK = { now: Date.parse('2026-10-07T03:00:00.000Z'), timeZone: 'UTC' }; // test-only
 
