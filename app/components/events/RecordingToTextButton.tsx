@@ -6,20 +6,22 @@
  */
 import { Alert, Button, Group, Loader, Stack, Text, Tooltip } from '@mantine/core';
 import { useDisclosure } from '@mantine/hooks';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { FiAlertTriangle, FiMic, FiRadio, FiRefreshCw } from 'react-icons/fi';
+import { holdsSession, useRecordAnywhere } from '~/components/recording/record-anywhere.context';
 import { notify } from '~/components/ui/notify';
 import { useLocale, useT } from '~/i18n';
 import type { RecordingSpeakerDetail, RecordingView } from '~/lib/events-recordings-api';
 import { fetchRecordingSpeakers } from '~/lib/events-recordings-live-api';
 import { describeApiError } from '~/lib/http';
 import { recordingBlock, recordingText } from './event-recordings.logic';
-import { LiveRecordingModal } from './LiveRecordingModal';
 import { RecordingUploadModal } from './RecordingUploadModal';
 import { useRecordingJob } from './useRecordingJob';
 
 type Props = {
   eventId: string;
+  /** Names the event in the dock and in "Recording in …" on other events' buttons. */
+  eventTitle: string;
   timeZone: string;
   /** Why a recording cannot be used now (speech-to-text off, storage off, read-only), or null. */
   disabledReason: string | null;
@@ -31,12 +33,17 @@ export function RecordingToTextButton(props: Props) {
   const C = useT('eventOutcomes').recordings;
   const L = useT('eventRecordingLive');
   const locale = useLocale();
-  const { eventId, timeZone, disabledReason, onText } = props;
+  const { eventId, eventTitle, timeZone, disabledReason, onText } = props;
   const [opened, { open, close }] = useDisclosure(false);
-  const [liveOpened, liveModal] = useDisclosure(false);
+  const rec = useRecordAnywhere();
+  const { target, phase } = rec.snapshot;
+  const sessionHere = target?.eventId === eventId && holdsSession(phase);
+  const sessionElsewhere = target !== null && target.eventId !== eventId && holdsSession(phase);
+  const pendingId = rec.pending[eventId]?.sourceId;
   const [retrying, setRetrying] = useState(false);
 
   const onDone = async (source: RecordingView) => {
+    rec.clearPending(eventId);
     let speakers: RecordingSpeakerDetail | null = null;
     if (source.speakers?.status === 'done') {
       try {
@@ -53,6 +60,14 @@ export function RecordingToTextButton(props: Props) {
   const { job, upload, retry, track, dismiss } = useRecordingJob(eventId, onDone);
   const busy = job.kind === 'uploading' || job.kind === 'processing';
 
+  // A recording finished elsewhere (or before a reload) still owes its text to this page.
+  useEffect(() => {
+    if (pendingId) track(pendingId);
+  }, [pendingId, track]);
+  useEffect(() => {
+    if (job.kind === 'failed' && pendingId) rec.clearPending(eventId);
+  }, [job.kind, pendingId, rec, eventId]);
+
   const onRetry = async (id: string) => {
     setRetrying(true);
     await retry(id);
@@ -65,10 +80,14 @@ export function RecordingToTextButton(props: Props) {
         <Tooltip label={disabledReason} disabled={disabledReason === null} multiline maw={280}>
           <Button
             leftSection={<FiRadio size="1.25em" aria-hidden />}
-            disabled={disabledReason !== null || busy}
-            onClick={liveModal.open}
+            disabled={sessionElsewhere || (!sessionHere && (disabledReason !== null || busy))}
+            onClick={sessionHere ? rec.expand : () => rec.open({ eventId, title: eventTitle })}
           >
-            {L.button}
+            {sessionElsewhere && target
+              ? L.busyElsewhere(target.title)
+              : sessionHere
+                ? L.showRecording
+                : L.button}
           </Button>
         </Tooltip>
         <Tooltip label={disabledReason} disabled={disabledReason === null} multiline maw={280}>
@@ -121,12 +140,6 @@ export function RecordingToTextButton(props: Props) {
         </Alert>
       )}
       <RecordingUploadModal opened={opened} onClose={close} job={job} onFile={upload} />
-      <LiveRecordingModal
-        eventId={eventId}
-        opened={liveOpened}
-        onClose={liveModal.close}
-        onFinished={(source) => track(source.id)}
-      />
     </Stack>
   );
 }

@@ -3,10 +3,27 @@
  * dialog state and the leave guard. The provider (`RecordAnywhereProvider`) fills both contexts.
  */
 import { createContext, useContext } from 'react';
-import type { PendingInsert } from '~/components/events/live-recording.session';
+import type { LivePhase, PendingInsert } from '~/components/events/live-recording.session';
 import type { LiveController, RecordSnapshot, RecordTarget } from './live-session.controller';
 
 export type { LiveController, PendingInsert, RecordSnapshot, RecordTarget };
+
+const SESSION_FREE: ReadonlySet<LivePhase['kind']> = new Set([
+  'consent',
+  'processing',
+  'resume',
+  'orphan',
+  'denied',
+  'unsupported',
+]);
+/** True while this tab holds a session (microphone asked, recording, sending, or needing a fix). */
+export const holdsSession = (phase: LivePhase) => !SESSION_FREE.has(phase.kind);
+/** True while leaving the page would cut the meeting: recording, paused, sending or halted. */
+export const isLiveActive = (phase: LivePhase) =>
+  phase.kind === 'recording' ||
+  phase.kind === 'paused' ||
+  phase.kind === 'sending' ||
+  phase.kind === 'halted';
 
 /** Stops a recording from being lost by leaving: navigation out of /app and sign-out ask first. */
 export type LeaveGuard = {

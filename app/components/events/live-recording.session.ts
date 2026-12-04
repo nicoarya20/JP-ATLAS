@@ -55,7 +55,7 @@ export type LiveSession = {
 };
 
 /** A finished recording whose text still has to be inserted into the notes of its event. */
-export type PendingInsert = { sourceId: string; at: number };
+export type PendingInsert = { sourceId: string; at: number; title?: string };
 
 const MS_PER_SECOND = 1000;
 const PENDING_KEY = 'live-recording-pending';
