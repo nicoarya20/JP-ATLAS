@@ -58,3 +58,21 @@ describe('resolveLinks label period', () => {
     expect(resolveLinks('Lihat [[proyek:p]] ya', fact('Nanti...')).text).toBe('Lihat Nanti... ya');
   });
 });
+
+describe('resolveLinks chip label', () => {
+  it('drops a single final period on the chip too, but keeps "..." and inner dots', () => {
+    const label = (l: string) =>
+      resolveLinks('[[proyek:p]]', [{ kind: 'project', id: 'p', label: l }]).links[0]?.label;
+    expect(label('Bangun desa.')).toBe('Bangun desa');
+    expect(label('Nanti...')).toBe('Nanti...');
+    expect(label('Rapat 3 p.m. harian')).toBe('Rapat 3 p.m. harian');
+  });
+
+  it('applies the same to an auto-added project chip', () => {
+    const facts: AssistantFact[] = [
+      { kind: 'task', id: 't', label: 'T', number: 1, projectId: 'p' },
+      { kind: 'project', id: 'p', label: 'Swagger).' },
+    ];
+    expect(resolveLinks('[[tugas:t]]', facts).links[1]?.label).toBe('Swagger)');
+  });
+});

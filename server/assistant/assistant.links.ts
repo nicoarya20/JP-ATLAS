@@ -30,6 +30,9 @@ function hrefOf(f: AssistantFact): string | null {
   return f.number === undefined ? null : `/app/tasks/${f.number}`;
 }
 
+/** A label as shown, in the text and on its chip: a single final period goes ("..." and inner dots like "p.m." stay). */
+const shownLabel = (label: string): string => (/[^.]\.$/.test(label) ? label.slice(0, -1) : label);
+
 /** Adds the link of a resolved task's project right after the task (once: the map dedupes), written by the model or not. */
 function addProjectLink(
   links: Map<string, AssistantLink>,
@@ -41,7 +44,7 @@ function addProjectLink(
   const project = byKey.get(key);
   const href = project ? hrefOf(project) : null;
   if (!project || !href || links.has(key)) return;
-  links.set(key, { kind: 'project', id: project.id, label: project.label, href });
+  links.set(key, { kind: 'project', id: project.id, label: shownLabel(project.label), href });
 }
 
 /** Whether the text right before or after a marker already is the label (the model wrote the title next to it). */
@@ -75,13 +78,14 @@ export function resolveLinks(
       const fact = byKey.get(`${kind}:${id}`);
       const href = fact ? hrefOf(fact) : null;
       if (!fact || !href) return '';
-      links.set(`${kind}:${id}`, { kind, id, label: fact.label, href });
+      const shown = shownLabel(fact.label);
+      links.set(`${kind}:${id}`, { kind, id, label: shown, href });
       addProjectLink(links, fact, byKey);
       const before = sentTail + answer.slice(0, offset);
       const after = answer.slice(offset + m.length);
       if (labelBeside(before, after, fact.label)) return '';
       // A single final period ("Swagger).", "desa.") would double the sentence's own punctuation: drop it; "..." stays.
-      return /[^.]\.$/.test(fact.label) ? fact.label.slice(0, -1) : fact.label;
+      return shown;
     })
     .replace(/[ \t]{2,}/g, ' ')
     .replace(/[ \t]+\n/g, '\n')
