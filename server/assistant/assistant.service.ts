@@ -25,6 +25,7 @@ import {
   HISTORY_MAX_MESSAGES,
 } from './assistant.prompt';
 import { runAssistantTools } from './assistant.tools';
+import type { AssistantToolCall } from './assistant.tools.defs';
 import { attachTurnConversation, finishTurn, type TurnOutcome } from './assistant.turn';
 
 /** Shown when the model produced no text at all (e.g. a reasoning model that spent its whole budget); Indonesian source. */
@@ -83,6 +84,10 @@ function contextOf(a: ReplyArgs): AssistantContext {
   };
 }
 
+/** A stored tool entry: the name, plus the planner's args as JSON when it chose any (no migration: `tools` is jsonb text). */
+const toolLabel = (c: AssistantToolCall): string =>
+  Object.keys(c.args).length > 0 ? `${c.name} ${JSON.stringify(c.args)}` : c.name;
+
 /** Plans, runs tools and streams the answer, pushing events through `send`; mutates `state`. */
 async function answer(
   a: ReplyArgs,
@@ -111,10 +116,10 @@ async function answer(
   await attachTurnConversation(a.turnId, conv.id);
   send({ event: 'meta', data: { conversationId: conv.id, turnId: a.turnId } });
 
-  const plan = await runTool(ctx, buildPlanCall(a.text));
+  const plan = await runTool(ctx, buildPlanCall(a.text, contextOf(a)));
   const calls = parsePlan(plan.value);
   const run = await runAssistantTools(a.principal, calls, a.now);
-  state.tools = calls.map((c) => c.name);
+  state.tools = calls.map(toolLabel);
   const policy = await getAiPolicy();
   const req = buildAnswerRequest({
     tone: policy.assistantTone,

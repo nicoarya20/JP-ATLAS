@@ -5,7 +5,11 @@ import {
   PLAN_TOOL_NAME,
   parsePlan,
 } from '../../server/assistant/assistant.plan';
-import { ASSISTANT_TOOL_NAMES } from '../../server/assistant/assistant.tools.defs';
+import type { AssistantContext } from '../../server/assistant/assistant.prompt';
+import {
+  ASSISTANT_TOOL_DEFS,
+  ASSISTANT_TOOL_NAMES,
+} from '../../server/assistant/assistant.tools.defs';
 
 describe('buildPlanCall', () => {
   it('forces one tool listing every data tool and carries the question', () => {
@@ -15,6 +19,52 @@ describe('buildPlanCall', () => {
     expect(JSON.stringify(call.tool.input_schema)).toContain(ASSISTANT_TOOL_NAMES[0]);
     for (const n of ASSISTANT_TOOL_NAMES)
       expect(JSON.stringify(call.tool.input_schema)).toContain(n);
+  });
+});
+
+const CONTEXT: AssistantContext = {
+  today: '2026-12-04',
+  dateLabel: 'Jumat, 4 Desember 2026',
+  timeZone: 'Asia/Jakarta', // test-only
+  userName: 'Budi',
+  userId: 'u-1',
+};
+
+describe('buildPlanCall tool knowledge', () => {
+  const call = buildPlanCall('tugas saya minggu ini', CONTEXT);
+  const schema = JSON.stringify(call.tool.input_schema);
+
+  it('carries every tool description and the due enum in the schema, the tool text and the system', () => {
+    for (const t of ASSISTANT_TOOL_DEFS) {
+      expect(call.system).toContain(t.description);
+      expect(call.tool.description).toContain(t.description);
+    }
+    expect(schema).toContain('"enum":["overdue","today","tomorrow","week","later","none"]');
+    expect(schema).toContain('"properties"');
+  });
+
+  it('has the context line with today, zone and user, and the week/today instruction', () => {
+    expect(call.system).toContain('KONTEKS:');
+    expect(call.system).toContain('2026-12-04');
+    expect(call.system).toContain('Asia/Jakarta');
+    expect(call.system).toContain('id=u-1');
+    expect(call.system).toContain('"minggu ini"/"pekan ini"/"this week" -> due="week"');
+    expect(call.system).toContain('"hari ini"/"today" -> due="today"');
+    expect(call.system).toContain('my_tasks');
+  });
+
+  it('is one plain tool whose input schema both adapters pass through unchanged', () => {
+    expect(call.tool.name).toBe(PLAN_TOOL_NAME);
+    expect((call.tool.input_schema as { type: string }).type).toBe('object');
+  });
+
+  it('still builds without a context', () => {
+    expect(buildPlanCall('x').system).not.toContain('KONTEKS:');
+  });
+
+  it('keeps the planner args validation: a bad due is rejected', () => {
+    expect(parsePlan({ calls: [{ name: 'my_tasks', args: { due: 'week' } }] })).toHaveLength(1);
+    expect(parsePlan({ calls: [{ name: 'my_tasks', args: { due: 'minggu' } }] })).toEqual([]);
   });
 });
 

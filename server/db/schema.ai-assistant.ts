@@ -28,7 +28,7 @@ export const aiConversation = pgTable(
   (t) => [index('ai_conversation_user_last_message_idx').on(t.userId, t.lastMessageAt.desc())],
 );
 
-/** One message in a conversation; `tools` lists tool names only, never their results. */
+/** One message in a conversation; `tools` lists tool names (plus the planner args as JSON), never their results. */
 export const aiMessage = pgTable(
   'ai_message',
   {
