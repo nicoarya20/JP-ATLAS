@@ -8,6 +8,7 @@ import {
 import { useState } from 'react';
 import { FiChevronDown, FiLogOut, FiMoreVertical, FiPlus, FiSettings } from 'react-icons/fi';
 import { useNavigate } from 'react-router';
+import { useRecordLeaveGuard } from '~/components/recording/record-anywhere.context';
 import { useT } from '~/i18n';
 import type { AppUser } from '~/lib/app-context';
 import { authClient, signOut, useSession } from '~/lib/auth-client';
@@ -45,6 +46,7 @@ export function UserMenu({
   const topbar = placement === 'topbar';
   const navigate = useNavigate();
   const { data } = useSession();
+  const leaveGuard = useRecordLeaveGuard();
   const current = data?.user ?? user;
 
   const [accounts, setAccounts] = useState<AccountOption[]>([]);
@@ -68,6 +70,26 @@ export function UserMenu({
     }
     // Full reload through /go so loaders re-run and route to the new role's home.
     window.location.assign('/go');
+  }
+
+  // A running recording asks first (stop and send); once it finished, signing out needs no second dialog.
+  async function askSignOut() {
+    if (leaveGuard?.active) {
+      if (await leaveGuard.confirmLeave('signOut')) await signOutAndLeave();
+      return;
+    }
+    modals.openConfirmModal({
+      title: SIGN_OUT_COPY.title,
+      children: <Text size="sm">{SIGN_OUT_COPY.body}</Text>,
+      labels: { confirm: SIGN_OUT_COPY.confirm, cancel: t.cancel },
+      confirmProps: { color: 'red' },
+      onConfirm: signOutAndLeave,
+    });
+  }
+
+  async function signOutAndLeave() {
+    await signOut();
+    navigate('/login');
   }
 
   return (
@@ -160,22 +182,7 @@ export function UserMenu({
           {t.addAccount}
         </Menu.Item>
         <Menu.Divider />
-        <Menu.Item
-          color="red"
-          leftSection={<FiLogOut size="1.25em" />}
-          onClick={() =>
-            modals.openConfirmModal({
-              title: SIGN_OUT_COPY.title,
-              children: <Text size="sm">{SIGN_OUT_COPY.body}</Text>,
-              labels: { confirm: SIGN_OUT_COPY.confirm, cancel: t.cancel },
-              confirmProps: { color: 'red' },
-              onConfirm: async () => {
-                await signOut();
-                navigate('/login');
-              },
-            })
-          }
-        >
+        <Menu.Item color="red" leftSection={<FiLogOut size="1.25em" />} onClick={askSignOut}>
           {t.signOut}
         </Menu.Item>
       </Menu.Dropdown>

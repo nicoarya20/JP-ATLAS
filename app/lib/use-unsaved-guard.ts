@@ -2,6 +2,10 @@
 import { modals } from '@mantine/modals';
 import { useEffect } from 'react';
 import { useBlocker } from 'react-router';
+import {
+  type LeaveGuard,
+  useRecordLeaveGuard,
+} from '~/components/recording/record-anywhere.context';
 import { getActiveLocale, NAMESPACES } from '~/i18n';
 
 // Indonesian source text for callers and tests; the dialog itself shows the active language.
@@ -32,14 +36,42 @@ export function openDiscardConfirm(handlers: { onDiscard: () => void; onStay: ()
   });
 }
 
-/** Blocks navigation while `dirty` is true and asks first; also arms the browser's own tab-close prompt. */
-export function useUnsavedGuard(dirty: boolean) {
-  const blocker = useBlocker(dirty);
+/**
+ * Blocks navigation while `dirty` is true or the recording leave guard says the target leaves /app,
+ * and asks first: the recording question, then the discard question if the form is dirty. Also arms the
+ * browser's own tab-close prompt for a dirty form.
+ *
+ * ONE `useBlocker` serves both: React Router honours only the last blocker, so any other `useBlocker`
+ * in the tree bypasses the leave guard. `guard` defaults to the one in context; the provider that
+ * publishes it passes it explicitly (it sits above its own context).
+ */
+export function useUnsavedGuard(dirty: boolean, guard?: LeaveGuard | null) {
+  const inContext = useRecordLeaveGuard();
+  const leave = guard === undefined ? inContext : guard;
+  const blocker = useBlocker(({ nextLocation }) => dirty || !!leave?.blocks(nextLocation));
 
   useEffect(() => {
     if (blocker.state !== 'blocked') return;
-    openDiscardConfirm({ onDiscard: () => blocker.proceed(), onStay: () => blocker.reset() });
-  }, [blocker]);
+    let cancelled = false;
+    const afterRecording = () => {
+      if (dirty)
+        openDiscardConfirm({ onDiscard: () => blocker.proceed(), onStay: () => blocker.reset() });
+      else blocker.proceed();
+    };
+    if (leave?.active && leave.blocks(blocker.location)) {
+      leave
+        .confirmLeave('navigate')
+        .then((ok) => {
+          if (cancelled) return;
+          if (ok) afterRecording();
+          else blocker.reset();
+        })
+        .catch(() => blocker.reset());
+    } else afterRecording();
+    return () => {
+      cancelled = true;
+    };
+  }, [blocker, dirty, leave]);
 
   useEffect(() => {
     if (!dirty) return;

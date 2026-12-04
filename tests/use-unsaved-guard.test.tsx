@@ -79,4 +79,22 @@ describe('useUnsavedGuard', () => {
       expect(html).toContain(dirty ? 'kotor' : 'bersih');
     }
   });
+
+  it('mounts with an explicit leave guard, an explicit null and a dirty form', async () => {
+    const guard = { active: true, blocks: () => true, confirmLeave: async () => true };
+    for (const g of [guard, null, undefined]) {
+      function Form() {
+        useUnsavedGuard(true, g);
+        return <p>form {g === null ? 'tanpa' : 'dengan'}</p>;
+      }
+      const handler = createStaticHandler([{ id: 'r', path: '/', Component: Form }]);
+      const context = await handler.query(new Request('http://x/'));
+      if (context instanceof Response) throw new Error('unexpected redirect');
+      const router = createStaticRouter(handler.dataRoutes, context);
+      const html = renderToString(
+        <StaticRouterProvider router={router} context={context} hydrate={false} />,
+      );
+      expect(html).toContain('form ');
+    }
+  });
 });
