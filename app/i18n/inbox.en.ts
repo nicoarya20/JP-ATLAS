@@ -173,6 +173,11 @@ export const inboxEn = {
       system: 'The event {title} was canceled',
       button: 'View event',
     },
+    event_transcript_ready: {
+      sentence: 'The meeting transcript for {title} is ready',
+      system: 'The meeting transcript for {title} is ready',
+      button: 'Open notes',
+    },
     leave_recorded: {
       sentence: 'Your leave was {outcome} by {actor}',
       system: 'Your leave was {outcome}',

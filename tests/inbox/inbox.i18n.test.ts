@@ -82,6 +82,11 @@ describe('notification sentences (server)', () => {
     expect(cardSentence('task_overdue', { number: 3 }, 'en')).toBe('#3 is past its due date');
     expect(cardButton('event_canceled', 'en')).toBe('View event');
     expect(cardButton('event_canceled')).toBe('Lihat acara');
+    expect(cardSentence('event_transcript_ready', { title: 'Sync' }, 'en')).toBe(
+      'The meeting transcript for Sync is ready',
+    );
+    expect(cardButton('event_transcript_ready', 'en')).toBe('Open notes');
+    expect(cardButton('event_transcript_ready')).toBe('Buka notulen');
   });
 
   it('renders the same stored card in the READER language, not the actor one', async () => {

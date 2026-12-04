@@ -32,6 +32,7 @@ const SHIPPED: NotificationKind[] = [
   'event_invited',
   'event_changed',
   'event_canceled',
+  'event_transcript_ready',
   'leave_recorded',
   // H-C10: the daily overdue card and the help request it sends to the managers.
   'task_overdue',
@@ -99,7 +100,12 @@ describe('NOTIFICATION_KINDS', () => {
     expect(prefCategoryOf('project_member_added')).toBe('news');
     expect(prefCategoryOf('event_reminder')).toBe('event_reminder');
     // Invitation, change and cancellation are news; the reminder has its own switch.
-    for (const kind of ['event_invited', 'event_changed', 'event_canceled'] as const) {
+    for (const kind of [
+      'event_invited',
+      'event_changed',
+      'event_canceled',
+      'event_transcript_ready',
+    ] as const) {
       expect(prefCategoryOf(kind)).toBe('news');
       expect(NOTIFICATION_KINDS[kind].lane).toBe('info');
     }
@@ -193,6 +199,10 @@ describe('copy', () => {
     expect(cardSentence('event_canceled', { title })).toBe('Acara Rapat kickoff dibatalkan');
     expect(cardSentence('event_reminder', { title })).toBe('Pengingat acara Rapat kickoff');
     expect(cardButton('event_canceled')).toBe('Lihat acara');
+    expect(cardSentence('event_transcript_ready', { title })).toBe(
+      'Transkrip rapat Rapat kickoff sudah siap',
+    );
+    expect(cardButton('event_transcript_ready')).toBe('Buka notulen');
   });
 
   test('project and account cards name the project or the person, not an id', () => {
