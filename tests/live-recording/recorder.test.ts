@@ -41,6 +41,11 @@ function harness() {
     resume() {
       this.state = 'recording';
     }
+    requested = 0;
+    requestData() {
+      this.requested++;
+      this.emit('flushed');
+    }
     emit(text: string) {
       this.ondataavailable?.({ data: new Blob([text]) });
     }
@@ -178,6 +183,8 @@ describe('live recorder', () => {
       expect(h.pieces()).toHaveLength(1);
       expect(h.pieces()[0]).toMatchObject({ seq: 0, startMs: 0 });
       expect(h.recorders[0].state).toBe('paused');
+      // The buffered audio of the continuous recorder is flushed before it pauses.
+      expect(h.recorders[0].requested).toBe(1);
       expect(h.recorders[1].state).toBe('inactive');
       expect(h.cleared).toBe(1);
     });
@@ -231,7 +238,7 @@ describe('live recorder', () => {
       await Promise.all([h.rec.stop(), h.rec.stop()]);
       const stopped = h.events.filter((e) => e.kind === 'stopped');
       expect(stopped).toHaveLength(1);
-      expect(stopped[0]).toMatchObject({ reason: 'user', durationMs: 1_000, pieces: 1, parts: 1 });
+      expect(stopped[0]).toMatchObject({ reason: 'user', durationMs: 1_000, pieces: 1, parts: 2 });
       expect(h.recorders[0].state).toBe('inactive');
     });
 

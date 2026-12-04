@@ -177,6 +177,8 @@ export function startLiveRecorder(
     }
     current = null;
     preroll = null;
+    // Hand over what the continuous recorder holds so far: audio buffered at pause time must not wait for the resume.
+    if (partRec.state === 'recording') partRec.requestData();
     partRec.pause();
   }
 
