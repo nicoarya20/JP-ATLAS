@@ -139,7 +139,7 @@ export async function listMessages(
   return toPage(rows, size);
 }
 
-/** Input of `insertMessage`; `tools` holds tool names only. */
+/** Input of `insertMessage`; each `tools` entry is a tool name, optionally followed by the planner's args as JSON. */
 export type NewMessage = {
   conversationId: string;
   role: 'user' | 'assistant';

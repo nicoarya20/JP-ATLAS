@@ -74,6 +74,15 @@ export const ASSISTANT_TOOL_DEFS: {
   },
 ];
 
+/** Argument keys each tool owns; any other key a model sends with it is ignored. */
+const ARG_KEYS: Record<AssistantToolName, string[]> = {
+  my_tasks: ['status', 'due', 'projectId'],
+  search_tasks: ['q'],
+  project_summary: ['projectId'],
+  events_this_week: [],
+  my_inbox: [],
+};
+
 const isRecord = (v: unknown): v is Record<string, unknown> =>
   typeof v === 'object' && v !== null && !Array.isArray(v);
 
@@ -85,42 +94,40 @@ export function parseToolCall(raw: unknown): AssistantToolCall | null {
   if (!isRecord(raw) || typeof raw.name !== 'string') return null;
   const args = raw.args === undefined ? {} : raw.args;
   if (!isRecord(args)) return null;
-  const keys = Object.keys(args);
-  const only = (allowed: string[]) => keys.every((k) => allowed.includes(k));
+  // The planner's `args` schema is the union of all tools, so a model may add a key of another tool: drop it.
+  const own = ARG_KEYS[raw.name as AssistantToolName] ?? [];
+  const mine = Object.fromEntries(Object.entries(args).filter(([k]) => own.includes(k)));
   switch (raw.name) {
     case 'my_tasks': {
-      if (!only(['status', 'due', 'projectId'])) return null;
       const out: { status?: TaskStatus[]; due?: ScheduleGroup; projectId?: string } = {};
-      if (args.status !== undefined) {
-        const s = args.status;
+      if (mine.status !== undefined) {
+        const s = mine.status;
         if (!Array.isArray(s) || !s.every((x) => TASK_STATUSES.includes(x as TaskStatus)))
           return null;
         out.status = s as TaskStatus[];
       }
-      if (args.due !== undefined) {
-        if (!SCHEDULE_GROUPS.includes(args.due as ScheduleGroup)) return null;
-        out.due = args.due as ScheduleGroup;
+      if (mine.due !== undefined) {
+        if (!SCHEDULE_GROUPS.includes(mine.due as ScheduleGroup)) return null;
+        out.due = mine.due as ScheduleGroup;
       }
-      if (args.projectId !== undefined) {
-        const projectId = shortText(args.projectId);
+      if (mine.projectId !== undefined) {
+        const projectId = shortText(mine.projectId);
         if (!projectId) return null;
         out.projectId = projectId;
       }
       return { name: 'my_tasks', args: out };
     }
     case 'search_tasks': {
-      const q = shortText(args.q);
-      return q && only(['q']) ? { name: 'search_tasks', args: { q } } : null;
+      const q = shortText(mine.q);
+      return q ? { name: 'search_tasks', args: { q } } : null;
     }
     case 'project_summary': {
-      const projectId = shortText(args.projectId);
-      return projectId && only(['projectId'])
-        ? { name: 'project_summary', args: { projectId } }
-        : null;
+      const projectId = shortText(mine.projectId);
+      return projectId ? { name: 'project_summary', args: { projectId } } : null;
     }
     case 'events_this_week':
     case 'my_inbox':
-      return keys.length === 0 ? { name: raw.name, args: {} } : null;
+      return { name: raw.name, args: {} };
     default:
       return null;
   }

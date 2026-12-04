@@ -98,10 +98,16 @@ describe('assistant tools', () => {
 describe('parseToolCall', () => {
   it('rejects unknown tools and unknown or bad args', () => {
     expect(parseToolCall({ name: 'drop_tables', args: {} })).toBeNull();
-    expect(parseToolCall({ name: 'search_tasks', args: { q: 'a', extra: 1 } })).toBeNull();
+    expect(parseToolCall({ name: 'search_tasks', args: { q: 'a', extra: 1 } })).toEqual({
+      name: 'search_tasks',
+      args: { q: 'a' },
+    });
     expect(parseToolCall({ name: 'search_tasks', args: { q: '' } })).toBeNull();
     expect(parseToolCall({ name: 'my_tasks', args: { status: ['bogus'] } })).toBeNull();
-    expect(parseToolCall({ name: 'my_inbox', args: { x: 1 } })).toBeNull();
+    expect(parseToolCall({ name: 'my_inbox', args: { x: 1 } })).toEqual({
+      name: 'my_inbox',
+      args: {},
+    });
     expect(parseToolCall('nope')).toBeNull();
   });
 

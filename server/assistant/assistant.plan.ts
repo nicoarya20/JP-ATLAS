@@ -19,9 +19,19 @@ const PLAN_RULES = [
   'Jika pengguna menyebut "belum selesai"/"aktif", isi status dengan semua status yang belum selesai.',
 ].join('\n');
 
+/**
+ * The tools as the planner sees them. It never sees project ids, so `projectId` is left out of every schema and
+ * `project_summary` (which needs one) is not offered; the server still accepts both from a validated call.
+ */
+const PLANNER_DEFS = ASSISTANT_TOOL_DEFS.filter((t) => t.name !== 'project_summary').map((t) => {
+  const schema = t.input_schema as { properties?: Record<string, unknown> };
+  const { projectId: _hidden, ...properties } = schema.properties ?? {};
+  return { ...t, input_schema: { ...schema, properties } };
+});
+
 /** The system text of the planner: rules, then the date/user context, then every tool with its schema. */
 function planSystem(context?: AssistantContext): string {
-  const tools = ASSISTANT_TOOL_DEFS.map(
+  const tools = PLANNER_DEFS.map(
     (t) => `- ${t.name}: ${t.description}\n  args: ${JSON.stringify(t.input_schema)}`,
   ).join('\n');
   return [PLAN_RULES, context ? buildContextBlock(context) : '', `ALAT:\n${tools}`]
@@ -32,7 +42,7 @@ function planSystem(context?: AssistantContext): string {
 /** Union of every tool's argument properties (with their enums), so one `args` schema shows them all. */
 function mergedArgProperties(): Record<string, unknown> {
   const merged: Record<string, unknown> = {};
-  for (const t of ASSISTANT_TOOL_DEFS) {
+  for (const t of PLANNER_DEFS) {
     const props = (t.input_schema as { properties?: Record<string, unknown> }).properties ?? {};
     Object.assign(merged, props);
   }
@@ -46,7 +56,7 @@ function mergedArgProperties(): Record<string, unknown> {
  * are also in the system text and the tool description.
  */
 export function buildPlanCall(question: string, context?: AssistantContext): ToolCall {
-  const catalog = ASSISTANT_TOOL_DEFS.map((t) => `${t.name}: ${t.description}`).join(' | ');
+  const catalog = PLANNER_DEFS.map((t) => `${t.name}: ${t.description}`).join(' | ');
   return {
     system: planSystem(context),
     user: question,
@@ -62,7 +72,7 @@ export function buildPlanCall(question: string, context?: AssistantContext): Too
             items: {
               type: 'object',
               properties: {
-                name: { type: 'string', enum: ASSISTANT_TOOL_DEFS.map((t) => t.name) },
+                name: { type: 'string', enum: PLANNER_DEFS.map((t) => t.name) },
                 args: { type: 'object', properties: mergedArgProperties() },
               },
               required: ['name'],
