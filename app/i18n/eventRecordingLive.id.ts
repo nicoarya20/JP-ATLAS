@@ -25,6 +25,11 @@ export const eventRecordingLiveId = {
     stop: 'Selesai merekam',
     cancel: 'Batalkan',
     maxReached: 'Rekaman berhenti otomatis setelah 3 jam.',
+    pause: 'Jeda',
+    resume: 'Lanjutkan',
+    paused: 'Dijeda',
+    minimize: 'Kecilkan',
+    keepTab: 'Kamu bisa pindah menu; biarkan tab ini tetap terbuka sampai rapat selesai.',
   },
   wakeLock: {
     unsupported:
@@ -110,4 +115,29 @@ export const eventRecordingLiveId = {
     empty: 'Tidak ada ucapan di rekaman ini.',
     loadFailed: 'Gagal memuat ucapan pembicara. Coba lagi.',
   },
+  dock: {
+    label: 'Perekaman rapat',
+    expand: 'Buka perekaman',
+    openNotes: 'Buka catatan',
+    sending: 'Mengirim…',
+    halted: 'Pengiriman terhenti. Buka perekaman untuk memperbaikinya.',
+    skip: 'Lewati bagian yang ditolak',
+  },
+  busyElsewhere: (title: string) => `Sedang merekam di "${title}"`,
+  showRecording: 'Tampilkan perekaman',
+  tabPrefix: '● Merekam — ',
+  leave: {
+    title: 'Perekaman masih berjalan',
+    body: 'Perekaman dihentikan dan dikirim sekarang, lalu diubah jadi teks. Rekaman yang sudah selesai tidak bisa dilanjutkan.',
+    bodySignOut:
+      'Perekaman dihentikan dan dikirim dulu sebelum kamu keluar. Rekaman yang sudah selesai tidak bisa dilanjutkan.',
+    confirm: 'Hentikan dan kirim',
+    cancel: 'Lanjut merekam',
+  },
+  finished: {
+    message: 'Rekaman selesai, transkripsi sedang diproses.',
+    open: 'Buka catatan',
+  },
+  ready: (title: string) => `Transkrip rapat "${title}" sudah siap.`,
+  readyFailed: (title: string) => `Transkrip rapat "${title}" gagal dibuat.`,
 };

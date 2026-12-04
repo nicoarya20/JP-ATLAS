@@ -15,6 +15,8 @@ import {
   createChunkStore,
   type StoredChunk,
 } from '~/lib/live-recording/chunk-store';
+import type { startLiveRecorder } from '~/lib/live-recording/recorder';
+import { pickMimeType } from '~/lib/live-recording/recorder';
 import type { createUploadQueue } from '~/lib/live-recording/upload-queue';
 import { type LiveSessionMeta, liveSessionKey, parseLiveSession } from './event-recordings.logic';
 
@@ -27,6 +29,7 @@ export type LivePhase =
   | { kind: 'denied' }
   | { kind: 'unsupported' }
   | { kind: 'recording' }
+  | { kind: 'paused' }
   | { kind: 'sending' }
   | { kind: 'halted'; message: string }
   | { kind: 'gaps'; missing: MissingChunks }
@@ -34,19 +37,30 @@ export type LivePhase =
   /** `resumable`: a session exists, so its leftovers can be sent again or it can be discarded. */
   | { kind: 'failed'; message: string; resumable: boolean };
 
+/** Controls of a running recorder: stop, pause, resume and the recorded time. */
+export type LiveRecorder = ReturnType<typeof startLiveRecorder>;
+
 export type LiveSession = {
   meta: LiveSessionMeta;
   queue: ReturnType<typeof createUploadQueue>;
   /** Why the queue halted, and the chunk the server refused for good. */
   halt: { error: unknown; chunk?: Pick<StoredChunk, 'kind' | 'seq'> };
   stream?: MediaStream;
-  recorder?: { stop(): Promise<void> };
+  recorder?: LiveRecorder;
   startedAt: number;
   /** Discarded or left: a late `stopped` event must not finish the session. */
   abandoned: boolean;
+  /** A refused chunk was skipped while recording: the finish accepts the gap. */
+  acceptGaps?: boolean;
 };
 
+/** A finished recording whose text still has to be inserted into the notes of its event. */
+export type PendingInsert = { sourceId: string; at: number };
+
 const MS_PER_SECOND = 1000;
+const PENDING_KEY = 'live-recording-pending';
+/** A pending insert older than this is forgotten (the reader never came back). */
+const PENDING_TTL_MS = 24 * 60 * 60 * 1000;
 
 // One store per tab: its memory fallback (no IndexedDB) must outlive a closed and reopened dialog.
 let sharedStore: ChunkStore | null = null;
@@ -74,6 +88,62 @@ export function writeMeta(eventId: string, meta: LiveSessionMeta | null): void {
     else localStorage.removeItem(key);
   } catch {
     // Storage blocked: the recording still works, only resuming after a reload is lost.
+  }
+}
+
+/** Pending transcript inserts by event id; entries older than 24 h are left out. */
+export function readPending(now = Date.now()): Record<string, PendingInsert> {
+  const out: Record<string, PendingInsert> = {};
+  try {
+    const all = JSON.parse(localStorage.getItem(PENDING_KEY) ?? '{}') as Record<string, unknown>;
+    for (const [eventId, v] of Object.entries(all)) {
+      const e = v as Partial<PendingInsert> | null;
+      if (
+        typeof e?.sourceId === 'string' &&
+        typeof e.at === 'number' &&
+        now - e.at < PENDING_TTL_MS
+      )
+        out[eventId] = { sourceId: e.sourceId, at: e.at };
+    }
+  } catch {
+    // Storage blocked or garbled: nothing pending, the recording list still has the transcript.
+  }
+  return out;
+}
+
+/** Remembers (or forgets, with null) the transcript insert still owed to the event. */
+export function writePending(eventId: string, entry: PendingInsert | null): void {
+  const all = readPending();
+  if (entry) all[eventId] = entry;
+  else delete all[eventId];
+  try {
+    localStorage.setItem(PENDING_KEY, JSON.stringify(all));
+  } catch {
+    // Storage blocked: the transcript is still in the recording list, only the auto-insert is lost.
+  }
+}
+
+/** Removes the buffered blobs of a session from the chunk store. */
+export async function purgeChunks(sourceId: string): Promise<void> {
+  const store = chunkStore();
+  for (const c of await store.list(sourceId)) await store.remove(sourceId, c.kind, c.seq);
+}
+
+/** The microphone and the container to record in, or why neither is possible. */
+export async function openMicrophone(): Promise<
+  { stream: MediaStream; mime: string } | 'unsupported' | 'denied'
+> {
+  const media = typeof navigator === 'undefined' ? undefined : navigator.mediaDevices;
+  const mime =
+    typeof MediaRecorder === 'undefined'
+      ? null
+      : pickMimeType((m) => MediaRecorder.isTypeSupported(m));
+  if (!media?.getUserMedia || !mime) return 'unsupported';
+  try {
+    return { stream: await media.getUserMedia({ audio: true }), mime };
+  } catch {
+    // NotAllowedError / NotFoundError: either way the reader has to allow or plug in a microphone.
+    return 'denied';
   }
 }
 
