@@ -3,6 +3,7 @@ import { eq } from 'drizzle-orm';
 import type { Principal } from '../../server/access/types';
 import * as aiRun from '../../server/ai/ai.run';
 import type { ChatRequest } from '../../server/ai/ai.stream.types';
+import { foldChatRequest } from '../../server/ai/ai.system-fold';
 import { listMessages } from '../../server/assistant/assistant.conversations.repo';
 import type { AssistantLink } from '../../server/assistant/assistant.dto';
 import { streamAssistantReply } from '../../server/assistant/assistant.service';
@@ -45,14 +46,17 @@ afterAll(async () => {
 const principal = (): Principal => ({ id: me.id, appRole: me.role, impersonating: false });
 
 /** Runs one turn with a planner that picks `my_tasks` and a model that streams `chunks`. */
-async function turn(chunks: string[]) {
+async function turn(chunks: string[], end: 'done' | 'abort' | 'throw' = 'done') {
   let request: ChatRequest | undefined;
+  const ctrl = new AbortController();
   spyOn(aiRun, 'runTool').mockResolvedValue({
     value: { calls: [{ name: 'my_tasks', args: {} }] },
   } as Awaited<ReturnType<typeof aiRun.runTool>>);
   const fakeStream = async function* (_ctx: unknown, req: ChatRequest) {
     request = req;
     for (const text of chunks) yield { type: 'delta', text };
+    if (end === 'abort') ctrl.abort();
+    if (end === 'throw') throw new Error('provider down');
   };
   spyOn(aiRun, 'runStream').mockImplementation(fakeStream as unknown as typeof aiRun.runStream);
   const stream = streamAssistantReply({
@@ -61,7 +65,7 @@ async function turn(chunks: string[]) {
     turnId: crypto.randomUUID(),
     conversationId: null,
     text: 'tugas saya apa saja?',
-    signal: new AbortController().signal,
+    signal: ctrl.signal,
     userName: USER_NAME,
     now: FRIDAY,
   });
@@ -77,6 +81,80 @@ async function turn(chunks: string[]) {
   conversations.push(conversationId);
   return { request: request as ChatRequest, events, conversationId };
 }
+
+const sentText = (events: { event: string; data: { text?: string } }[]) =>
+  events
+    .filter((e) => e.event === 'delta')
+    .map((e) => e.data.text)
+    .join('');
+
+/** The stored assistant message of a conversation. */
+async function storedAnswer(conversationId: string) {
+  const page = await listMessages(me.id, conversationId);
+  return page?.items.find((m) => m.role === 'assistant');
+}
+
+describe('assistant turn with split chunks', () => {
+  it('writes the title once when it streamed on a plain line before the marker', async () => {
+    const { events } = await turn([
+      'Tugasmu: ',
+      TASK_TITLE,
+      ` [[tugas:`,
+      `${taskId}]] jatuh tempo besok.`,
+    ]);
+    expect(sentText(events)).toBe(`Tugasmu: ${TASK_TITLE} jatuh tempo besok.`);
+    expect(events.find((e) => e.event === 'links')?.data).toHaveLength(1);
+  });
+
+  it('writes the title once on a list line, whatever the chunk edges', async () => {
+    const { events } = await turn([
+      '- ',
+      TASK_TITLE,
+      ' ',
+      `[[tugas:${taskId}]]`,
+      '\n- 10 tugas lain.\n',
+    ]);
+    expect(sentText(events)).toBe(`- ${TASK_TITLE} \n- 10 tugas lain.\n`);
+  });
+
+  it('writes the title once when it follows the marker, and once when only the marker came', async () => {
+    const after = await turn([`[[tugas:${taskId}]]`, ` ${TASK_TITLE}`, ' selesai.']);
+    expect(sentText(after.events)).toBe(`${TASK_TITLE} selesai.`);
+    const bare = await turn(['Kerjakan ', `[[tugas:${taskId}`, ']] dulu.']);
+    expect(sentText(bare.events)).toBe(`Kerjakan ${TASK_TITLE} dulu.`);
+  });
+
+  it('keeps a held partial line in the stored text when the client aborts', async () => {
+    const { conversationId } = await turn(['Lihat ', `[[tugas:${taskId}]] dan seb`], 'abort');
+    const stored = await storedAnswer(conversationId);
+    expect(stored?.status).toBe('aborted');
+    expect(stored?.content).toBe(`Lihat ${TASK_TITLE} dan seb`);
+    expect(stored?.links).toHaveLength(1);
+  });
+
+  it('keeps a held partial line in the stored text when the provider fails', async () => {
+    const { conversationId, events } = await turn(
+      ['Lihat ', `[[tugas:${taskId}]] dan seb`],
+      'throw',
+    );
+    const stored = await storedAnswer(conversationId);
+    expect(events.at(-1)?.event).toBe('error');
+    expect(stored?.status).toBe('error');
+    expect(stored?.content).toBe(`Lihat ${TASK_TITLE} dan seb`);
+  });
+});
+
+describe('assistant turn in compatibility mode', () => {
+  it('folds the KONTEKS block into the first user message when the slot sends no system prompt', async () => {
+    const { request } = await turn(['Halo']);
+    const folded = foldChatRequest(request);
+    expect(folded.system).toBe('');
+    const first = String(folded.messages[0]?.content);
+    expect(first).toContain('KONTEKS:');
+    expect(first).toContain(`id=${me.id}`);
+    expect(first).toContain('2026-12-04');
+  });
+});
 
 describe('assistant turn', () => {
   it('gives the model the date, the zone, the name and id, and the reason a task is mine', async () => {

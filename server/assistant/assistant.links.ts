@@ -39,7 +39,12 @@ function labelBeside(before: string, after: string, label: string): boolean {
  * links. A marker stands in for the title: when the title already sits right before or after it, the marker
  * is only dropped, so the title is not written twice.
  */
-export function resolveLinks(answer: string, facts: AssistantFact[]): LinkedAnswer {
+export function resolveLinks(
+  answer: string,
+  facts: AssistantFact[],
+  /** Text of the current line already sent to the client; a title that ends it counts as written. */
+  sentTail = '',
+): LinkedAnswer {
   const byKey = new Map(facts.map((f) => [`${f.kind}:${f.id}`, f]));
   const links = new Map<string, AssistantLink>();
   const text = answer
@@ -49,27 +54,35 @@ export function resolveLinks(answer: string, facts: AssistantFact[]): LinkedAnsw
       const href = fact ? hrefOf(fact) : null;
       if (!fact || !href) return '';
       links.set(`${kind}:${id}`, { kind, id, label: fact.label, href });
-      const before = answer.slice(0, offset);
+      const before = sentTail + answer.slice(0, offset);
       const after = answer.slice(offset + m.length);
       return labelBeside(before, after, fact.label) ? '' : fact.label;
     })
     .replace(/[ \t]{2,}/g, ' ')
     .replace(/[ \t]+\n/g, '\n')
     .replace(/ +([.,;:!?])/g, '$1');
-  return { text, links: [...links.values()] };
+  // A marker that opens the line and was dropped (title follows) must not leave its space as an indent.
+  const opensLine = sentTail === '' && answer.startsWith(MARKER_OPEN);
+  return { text: opensLine ? text.replace(/^[ \t]+/, '') : text, links: [...links.values()] };
 }
 
 const MARKER_OPEN = '[[';
-/** A list line start ("- ", "1. ", or the bullet so far): its title may follow the marker, so the line is held whole. */
-const LIST_LINE = /^\s*(?:[-*•]|\d+[.)]?)(?:\s|$)/;
+/** Most characters of the sent line kept to look for a title before a marker. */
+export const SENT_TAIL_MAX = 300;
+
+/** The part of `sent + text` after its last newline, capped: what the client sees on the line being written. */
+export function lineTail(sent: string, text: string): string {
+  const all = sent + text;
+  return all.slice(all.lastIndexOf('\n') + 1).slice(-SENT_TAIL_MAX);
+}
 
 /**
- * Splits streamed text into a part safe to send and a tail to hold. A line that has a marker (or is a list
- * item) is held until its newline, so `resolveLinks` sees the title on both sides of the marker.
+ * Splits streamed text into a part safe to send and a tail to hold. A line that has a marker is held until
+ * its newline, so `resolveLinks` sees the title after the marker; the title before it comes from `lineTail`.
  */
 export function splitPending(buf: string): [string, string] {
   const start = buf.lastIndexOf('\n') + 1;
   const line = buf.slice(start);
-  if (line.includes(MARKER_OPEN) || LIST_LINE.test(line)) return [buf.slice(0, start), line];
+  if (line.includes(MARKER_OPEN)) return [buf.slice(0, start), line];
   return buf.endsWith('[') ? [buf.slice(0, -1), '['] : [buf, ''];
 }

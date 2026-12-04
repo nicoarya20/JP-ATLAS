@@ -17,7 +17,7 @@ import {
   touchConversation,
 } from './assistant.conversations.repo';
 import { type AssistantLink, type AssistantSseEvent, formatSse } from './assistant.dto';
-import { type AssistantFact, resolveLinks, splitPending } from './assistant.links';
+import { type AssistantFact, lineTail, resolveLinks, splitPending } from './assistant.links';
 import { buildPlanCall, parsePlan } from './assistant.plan';
 import {
   type AssistantContext,
@@ -128,27 +128,35 @@ async function answer(
   const links = new Map<string, AssistantLink>();
   let deltas = 0;
   let pending = '';
+  let sentTail = '';
   const emit = (raw: string, facts: AssistantFact[]) => {
     if (!raw) return;
-    const r = resolveLinks(raw, facts);
+    const r = resolveLinks(raw, facts, sentTail);
     for (const l of r.links) links.set(`${l.kind}:${l.id}`, l);
     state.links = [...links.values()];
     if (!r.text) return;
+    sentTail = lineTail(sentTail, r.text);
     state.text += r.text;
     send({ event: 'delta', data: { text: r.text } });
   };
-  for await (const ev of runStream(ctx, req, { signal: a.signal })) {
-    if (ev.type !== 'delta' || !ev.text) continue;
-    deltas += 1;
-    const [ready, rest] = splitPending(pending + ev.text);
-    pending = rest;
-    emit(ready, run.facts);
+  try {
+    for await (const ev of runStream(ctx, req, { signal: a.signal })) {
+      if (ev.type !== 'delta' || !ev.text) continue;
+      deltas += 1;
+      const [ready, rest] = splitPending(pending + ev.text);
+      pending = rest;
+      emit(ready, run.facts);
+    }
+  } catch (err) {
+    // A held partial line was already generated: keep it in the stored text instead of losing it.
+    emit(pending, run.facts);
+    throw err;
   }
+  emit(pending, run.facts);
   if (a.signal.aborted) {
     state.status = 'aborted';
     return;
   }
-  emit(pending, run.facts);
   if (deltas === 0 || !state.text.trim()) {
     state.status = 'error';
     state.terminal = {

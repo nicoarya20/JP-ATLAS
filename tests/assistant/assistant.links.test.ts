@@ -89,9 +89,10 @@ describe('splitPending', () => {
     expect(splitPending('Lihat [[tugas:T')).toEqual(['', 'Lihat [[tugas:T']);
   });
 
-  it('holds a whole line that has a marker, or is a list item, until its newline', () => {
+  it('holds a whole line that has a marker until its newline, and sends other lines at once', () => {
     expect(splitPending('Awal\n- [[tugas:T1]] Judul')).toEqual(['Awal\n', '- [[tugas:T1]] Judul']);
-    expect(splitPending('Awal\n- ')).toEqual(['Awal\n', '- ']);
+    expect(splitPending('Awal\n- ')).toEqual(['Awal\n- ', '']);
+    expect(splitPending('10 tugas terbuka')).toEqual(['10 tugas terbuka', '']);
     expect(splitPending('Awal\n- [[tugas:T1]] Judul\n')).toEqual([
       'Awal\n- [[tugas:T1]] Judul\n',
       '',
