@@ -29,7 +29,7 @@ export const eventRecordingLiveId = {
     resume: 'Lanjutkan',
     paused: 'Dijeda',
     minimize: 'Kecilkan',
-    keepTab: 'Kamu bisa pindah menu; biarkan tab ini tetap terbuka sampai rapat selesai.',
+    keepTab: 'Anda bisa pindah menu; biarkan tab ini tetap terbuka sampai rapat selesai.',
   },
   wakeLock: {
     unsupported:
@@ -130,7 +130,7 @@ export const eventRecordingLiveId = {
     title: 'Perekaman masih berjalan',
     body: 'Perekaman dihentikan dan dikirim sekarang, lalu diubah jadi teks. Rekaman yang sudah selesai tidak bisa dilanjutkan.',
     bodySignOut:
-      'Perekaman dihentikan dan dikirim dulu sebelum kamu keluar. Rekaman yang sudah selesai tidak bisa dilanjutkan.',
+      'Perekaman dihentikan dan dikirim dulu sebelum Anda keluar. Rekaman yang sudah selesai tidak bisa dilanjutkan.',
     confirm: 'Hentikan dan kirim',
     cancel: 'Lanjut merekam',
   },

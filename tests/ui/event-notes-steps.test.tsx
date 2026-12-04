@@ -1,4 +1,5 @@
 /** The meeting notes steps (05-events ⑤b ⑥ #10 #18): badges, "Lanjut", the task cards and the big button. */
+
 import { describe, expect, it } from 'bun:test';
 import { DENY_UI } from '@server/access/decision';
 import { MEETING_AI_MESSAGES } from '@server/ai/meeting.limits';
@@ -18,6 +19,7 @@ import {
 import { RECORDING_COPY as R } from '../../app/components/events/event-recordings.copy';
 import { NoteTextStep } from '../../app/components/events/NoteTextStep';
 import { OutcomesStep, waitingText } from '../../app/components/events/OutcomesStep';
+import { RecordAnywhereProvider } from '../../app/components/recording/RecordAnywhereProvider';
 import type { EventDetail } from '../../app/lib/events-api';
 import type { OutcomesView } from '../../app/lib/events-outcomes-api';
 import { CLOCK, detail, render, view } from '../app/event-detail.fixtures';
@@ -32,18 +34,20 @@ const textStep = (
   recordingReason: string | null = null,
 ) =>
   render(
-    <NoteTextStep
-      event={event}
-      outcomes={outcomes}
-      aiEnabled={aiEnabled}
-      photoReason={null}
-      photos={[]}
-      recordings={[]}
-      recordingReason={recordingReason}
-      loadedAt={0}
-      viewerId="u-ana"
-      timeZone={CLOCK.timeZone}
-    />,
+    <RecordAnywhereProvider>
+      <NoteTextStep
+        event={event}
+        outcomes={outcomes}
+        aiEnabled={aiEnabled}
+        photoReason={null}
+        photos={[]}
+        recordings={[]}
+        recordingReason={recordingReason}
+        loadedAt={0}
+        viewerId="u-ana"
+        timeZone={CLOCK.timeZone}
+      />
+    </RecordAnywhereProvider>,
   );
 
 const tasksStep = (v: OutcomesView) => render(<OutcomesStep eventId="ev-1" view={v} aiEnabled />);

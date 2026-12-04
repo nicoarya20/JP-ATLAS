@@ -4,10 +4,12 @@
  * the dialog, the tab title carries the recording mark and the tab-close warning is armed.
  */
 import '../support/dom-env';
-import { afterEach, describe, expect, mock, test } from 'bun:test';
+import { afterEach, beforeEach, describe, expect, mock, test } from 'bun:test';
 import { act } from 'react';
 import type { LeaveGuard } from '../../app/components/recording/record-anywhere.context';
 import { useRecordGuards } from '../../app/components/recording/useRecordGuards';
+import { getActiveLocale } from '../../app/i18n';
+import { setActiveLocale } from '../../app/i18n/active';
 import { eventRecordingLiveId as L } from '../../app/i18n/eventRecordingLive.id';
 import { DISCARD_LABEL, useUnsavedGuard } from '../../app/lib/use-unsaved-guard';
 import { fireEvent, renderDom, settle, setupDomFile, within } from '../support/dom-render';
@@ -60,6 +62,11 @@ const click = (name: string) => fireEvent.click(body().getByRole('button', { nam
 afterEach(() => {
   document.title = '';
 });
+
+// The discard dialog reads the process-wide active locale, which other files may have left on `en`.
+const savedLocale = getActiveLocale();
+beforeEach(() => setActiveLocale('id'));
+afterEach(() => setActiveLocale(savedLocale));
 
 describe('leave guard in navigation', () => {
   test('inside /app nothing blocks', async () => {
