@@ -71,6 +71,8 @@ export type LiveController = {
   finishNow(): Promise<boolean>;
   sendRest(acceptGaps?: boolean): void;
   skipRefused(): Promise<void>;
+  /** While recording with a halted queue: tries the refused chunk again; recording carries on. */
+  retryUpload(): void;
   finishOrphan(): Promise<void>;
   /** Deletes the session and its blobs; `sourceId` for a session of another tab. */
   discard(sourceId?: string): Promise<void>;
@@ -286,6 +288,15 @@ export function createLiveController(cb: LiveControllerCallbacks): LiveControlle
         return;
       }
       await finish(s, true);
+    },
+    retryUpload() {
+      const s = session;
+      if (!s || !snap.haltedLive) return;
+      s.halt.error = null;
+      s.halt.chunk = undefined;
+      set({ haltedLive: false });
+      // A chunk refused again halts the queue again and brings `haltedLive` back.
+      void s.queue.resume();
     },
     async finishOrphan() {
       if (snap.phase.kind !== 'orphan') return;

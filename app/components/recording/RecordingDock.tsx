@@ -16,7 +16,7 @@ import {
   Tooltip,
 } from '@mantine/core';
 import type { ReactNode } from 'react';
-import { FiMaximize2, FiPause, FiPlay, FiSkipForward, FiSquare } from 'react-icons/fi';
+import { FiMaximize2, FiPause, FiPlay, FiRefreshCw, FiSkipForward, FiSquare } from 'react-icons/fi';
 import { Link } from 'react-router';
 import { confirmAction } from '~/components/ui/confirmAction';
 import { useT } from '~/i18n';
@@ -118,6 +118,9 @@ export function RecordingDock() {
   const skipBtn = halted
     ? icon(C.dock.skip, askSkip, <FiSkipForward size="1.25em" />, 'orange')
     : null;
+  // Recording on: the queue only tries again. Recording over: the rest is sent and finished.
+  const retry = () => (snap.haltedLive ? controller.retryUpload() : controller.sendRest());
+  const retryBtn = halted ? icon(C.sending.retry, retry, <FiRefreshCw size="1.25em" />) : null;
   const nameText = halted ? C.dock.halted : target.title;
   const name = (
     <Text
@@ -162,7 +165,7 @@ export function RecordingDock() {
             )}
             {skipBtn}
             {halted && (
-              <Button size="compact-xs" variant="light" onClick={() => controller.sendRest()}>
+              <Button size="compact-xs" variant="light" onClick={retry}>
                 {C.sending.retry}
               </Button>
             )}
@@ -205,6 +208,7 @@ export function RecordingDock() {
             )}
             {name}
             {skipBtn}
+            {retryBtn}
             {pauseBtn}
             {stopBtn}
             {expandBtn}

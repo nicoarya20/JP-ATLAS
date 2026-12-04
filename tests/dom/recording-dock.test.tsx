@@ -27,6 +27,7 @@ function fake(over: Over = {}) {
     resume: mock(() => undefined),
     stop: mock(() => undefined),
     sendRest: mock(() => undefined),
+    retryUpload: mock(() => undefined),
     skipRefused: mock(async () => undefined),
   };
   const expand = mock(() => undefined);
@@ -117,8 +118,25 @@ describe('RecordingDock', () => {
     expect(controller.skipRefused).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole('button', { name: L.skipRefused.confirm }));
     expect(controller.skipRefused).toHaveBeenCalledTimes(1);
-    fireEvent.click(screen.getByRole('button', { name: L.sending.retry }));
+    // Still recording: Retry (desktop button and phone icon) only re-tries the queue, never finishes.
+    const phoneRetry = screen.getAllByLabelText(L.sending.retry);
+    expect(phoneRetry.length).toBeGreaterThan(0);
+    fireEvent.click(first(phoneRetry));
+    fireEvent.click(
+      screen
+        .getAllByText(L.sending.retry)
+        .find((e) => e.closest('button') && !e.closest('[aria-label]')) ?? first(phoneRetry),
+    );
+    expect(controller.retryUpload).toHaveBeenCalledTimes(2);
+    expect(controller.sendRest).not.toHaveBeenCalled();
+  });
+
+  test('after the recording ended and sending halted, Retry sends the rest', async () => {
+    const { value, controller } = fake({ phase: { kind: 'halted', message: 'x' } });
+    const { screen } = await renderDom(wrap(value));
+    fireEvent.click(first(screen.getAllByRole('button', { name: L.sending.retry })));
     expect(controller.sendRest).toHaveBeenCalledTimes(1);
+    expect(controller.retryUpload).not.toHaveBeenCalled();
   });
 
   test('sending shows the sending line and no Pause/Stop', async () => {
