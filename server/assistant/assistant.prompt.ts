@@ -31,15 +31,18 @@ export type AssistantContext = {
 
 /** The KONTEKS block of the system prompt; the name is one short line so it cannot carry instructions. */
 export function buildContextBlock(c: AssistantContext): string {
-  const name = c.userName
-    .replace(/\s+/g, ' ')
-    .replace(/\[\[|\]\]/g, '')
-    .trim()
-    .slice(0, CONTEXT_NAME_MAX);
+  const name = [
+    ...c.userName
+      .replace(/\s+/g, ' ')
+      .replace(/\[\[|\]\]|["\\]/g, '')
+      .trim(),
+  ]
+    .slice(0, CONTEXT_NAME_MAX)
+    .join('');
   return [
     'KONTEKS:',
     `- Hari ini: ${c.dateLabel} (${c.today}), zona waktu ${c.timeZone}.`,
-    `- Pengguna yang bertanya: ${name || '(tanpa nama)'} (id: ${c.userId}). "Saya"/"aku" dalam pertanyaan berarti dia.`,
+    `- Pengguna: id=${c.userId}, nama="${name}". "Saya"/"aku" dalam pertanyaan berarti dia.`,
   ].join('\n');
 }
 
