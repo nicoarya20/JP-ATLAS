@@ -5,7 +5,11 @@
  */
 import '../support/dom-env';
 import { afterEach, beforeEach, describe, expect, mock, test } from 'bun:test';
-import { readPending, writePending } from '../../app/components/events/live-recording.session';
+import {
+  clearAllPending,
+  readPending,
+  writePending,
+} from '../../app/components/events/live-recording.session';
 import { createLiveController } from '../../app/components/recording/live-session.controller';
 import { setupDomFile } from '../support/dom-render';
 
@@ -156,5 +160,51 @@ describe('live session controller', () => {
     expect(Object.keys(readPending(now))).toEqual(['c-a']);
     writePending('c-a', null);
     expect(readPending(now)).toEqual({});
+  });
+
+  test('pending inserts keep their title when another entry is written or removed', () => {
+    const now = Date.now();
+    writePending('c-a', { sourceId: 's1', at: now, title: 'Rapat A' });
+    writePending('c-b', { sourceId: 's2', at: now });
+    expect(readPending(now)['c-a']?.title).toBe('Rapat A');
+    clearAllPending();
+    expect(readPending(now)).toEqual({});
+  });
+
+  test('a recorder that fails to start leaves no session behind, so the dialog can be reset', async () => {
+    g.AudioContext = class {
+      constructor() {
+        throw new Error('no audio');
+      }
+    };
+    const { ctl } = make();
+    await ctl.start(A);
+    expect(ctl.getSnapshot().phase.kind).toBe('failed');
+    ctl.reset();
+    expect(ctl.getSnapshot()).toMatchObject({ target: null, phase: { kind: 'consent' } });
+  });
+
+  test('abandon while the microphone is still being asked stops the stream and opens no session', async () => {
+    let allow: () => void = () => {};
+    const stopped = mock(() => {});
+    Object.defineProperty(globalThis, 'navigator', {
+      configurable: true,
+      value: {
+        mediaDevices: {
+          getUserMedia: () =>
+            new Promise((resolve) => {
+              allow = () => resolve({ getTracks: () => [{ stop: stopped }] });
+            }),
+        },
+      },
+    });
+    const { ctl } = make();
+    const starting = ctl.start(A);
+    ctl.abandon();
+    allow();
+    await starting;
+    expect(stopped).toHaveBeenCalledTimes(1);
+    expect(urls.some((u) => u.endsWith('/live'))).toBe(false);
+    expect(ctl.getSnapshot().phase.kind).not.toBe('recording');
   });
 });

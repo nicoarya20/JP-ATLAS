@@ -103,7 +103,7 @@ export function readPending(now = Date.now()): Record<string, PendingInsert> {
         typeof e.at === 'number' &&
         now - e.at < PENDING_TTL_MS
       )
-        out[eventId] = { sourceId: e.sourceId, at: e.at };
+        out[eventId] = { sourceId: e.sourceId, at: e.at, title: e.title };
     }
   } catch {
     // Storage blocked or garbled: nothing pending, the recording list still has the transcript.
@@ -120,6 +120,15 @@ export function writePending(eventId: string, entry: PendingInsert | null): void
     localStorage.setItem(PENDING_KEY, JSON.stringify(all));
   } catch {
     // Storage blocked: the transcript is still in the recording list, only the auto-insert is lost.
+  }
+}
+
+/** Forgets every pending insert (sign-out: the next account must not inherit them). */
+export function clearAllPending(): void {
+  try {
+    localStorage.removeItem(PENDING_KEY);
+  } catch {
+    // Storage blocked: nothing was remembered in the first place.
   }
 }
 

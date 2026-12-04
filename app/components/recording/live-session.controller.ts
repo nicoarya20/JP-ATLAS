@@ -87,6 +87,8 @@ export function createLiveController(cb: LiveControllerCallbacks): LiveControlle
   let snap: RecordSnapshot = INITIAL;
   let session: LiveSession | null = null;
   let lastMs = 0;
+  /** Bumped by `abandon`: a `start` still waiting on the microphone or the server gives up. */
+  let startToken = 0;
   const listeners = new Set<() => void>();
 
   const set = (patch: Partial<RecordSnapshot>) => {
@@ -166,15 +168,25 @@ export function createLiveController(cb: LiveControllerCallbacks): LiveControlle
 
   const start = async (target: RecordTarget) => {
     if (busyElsewhere(target)) return;
+    const token = ++startToken;
     set({ target, phase: { kind: 'asking' } });
     const mic = await openMicrophone();
+    if (token !== startToken) {
+      if (typeof mic === 'object') stopTracks(mic.stream);
+      return;
+    }
     if (mic === 'unsupported' || mic === 'denied') {
       phase({ kind: mic });
       return;
     }
     const { stream, mime } = mic;
+    let opened: LiveSession | null = null;
     try {
       const { source, resumed } = await startLiveRecording(target.eventId, { consent: true, mime });
+      if (token !== startToken) {
+        stopTracks(stream);
+        return;
+      }
       if (resumed) {
         // An open session this tab cannot continue (its recorder is gone): finish or discard it first.
         stopTracks(stream);
@@ -191,6 +203,7 @@ export function createLiveController(cb: LiveControllerCallbacks): LiveControlle
       }
       const meta = { sourceId: source.id, pieces: 0, parts: 0, durationMs: 0 };
       const s = openSession(target.eventId, meta);
+      opened = s;
       s.stream = stream;
       writeMeta(target.eventId, meta);
       lastMs = 0;
@@ -198,6 +211,11 @@ export function createLiveController(cb: LiveControllerCallbacks): LiveControlle
       s.recorder = startLiveRecorder(stream, mime, (ev) => onEvent(s, ev));
     } catch (err) {
       stopTracks(stream);
+      if (opened) {
+        // The recorder never started: no session to keep here (the server row and meta stay for a resume).
+        opened.queue.dispose();
+        session = null;
+      }
       phase({ kind: 'failed', message: describeApiError(err), resumable: false });
     }
   };
@@ -338,6 +356,7 @@ export function createLiveController(cb: LiveControllerCallbacks): LiveControlle
       set({ ...INITIAL });
     },
     abandon() {
+      startToken++;
       const s = session;
       if (!s) return;
       s.abandoned = true;
