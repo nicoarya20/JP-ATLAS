@@ -123,13 +123,74 @@ describe('resolveLinks text tidying', () => {
     expect(resolveLinks('Ada [[proyek:p]] sekarang', facts).text).toBe('Ada Bangun desa. sekarang');
   });
 
+  it('strips paired bold from the model, including triple, but not a lone 2**3', () => {
+    expect(resolveLinks('Ini **penting** dan __juga__ ***sekali***.', FACTS).text).toBe(
+      'Ini penting dan juga sekali.',
+    );
+    expect(resolveLinks('Hasil 2**3 itu 8.', FACTS).text).toBe('Hasil 2**3 itu 8.');
+  });
+
+  it('keeps __ and ** inside an inserted label', () => {
+    const facts: AssistantFact[] = [
+      { kind: 'task', id: 'a', label: 'Refactor __init__ dan a**b', number: 1 },
+      { kind: 'task', id: 'b', label: 'snake__case', number: 2 },
+    ];
+    expect(resolveLinks('Ada [[tugas:a]] dan [[tugas:b]].', facts).text).toBe(
+      'Ada Refactor __init__ dan a**b dan snake__case.',
+    );
+  });
+
+  it('holds a line with an open bold pair until its newline', () => {
+    expect(splitPending('Ini **tebal')).toEqual(['', 'Ini **tebal']);
+    expect(splitPending('Ini **tebal** ok')).toEqual(['Ini **tebal** ok', '']);
+  });
+
+  it('holds a trailing single bracket and an unfinished marker', () => {
+    expect(splitPending('Lihat [')).toEqual(['Lihat ', '[']);
+    expect(splitPending('Lihat [[tugas:T')).toEqual(['', 'Lihat [[tugas:T']);
+  });
+
+  it('holds a whole line that has a marker until its newline, and sends other lines at once', () => {
+    expect(splitPending('Awal\n- [[tugas:T1]] Judul')).toEqual(['Awal\n', '- [[tugas:T1]] Judul']);
+    expect(splitPending('Awal\n- ')).toEqual(['Awal\n- ', '']);
+    expect(splitPending('10 tugas terbuka')).toEqual(['10 tugas terbuka', '']);
+    expect(splitPending('Awal\n- [[tugas:T1]] Judul\n')).toEqual([
+      'Awal\n- [[tugas:T1]] Judul\n',
+      '',
+    ]);
+  });
+});
+
+describe('resolveLinks text tidying', () => {
+  it('writes the project name for a known marker', () => {
+    expect(resolveLinks('Tugas ada di [[proyek:p-1]].', FACTS).text).toBe(
+      'Tugas ada di Proyek Alfa.',
+    );
+  });
+
+  it('leaves no space before punctuation or double space for an unknown marker', () => {
+    const t = resolveLinks('Tugas ini milik [[proyek:nope]] , status todo.', FACTS).text;
+    expect(t).not.toContain(' .');
+    expect(t).not.toContain(' ,');
+    expect(t).not.toContain('  ');
+    expect(resolveLinks('di [[proyek:nope]].', FACTS).text).toBe('di.');
+  });
+
+  it('drops the label period when sentence punctuation follows', () => {
+    const facts: AssistantFact[] = [{ kind: 'project', id: 'p', label: 'Bangun desa.' }];
+    expect(resolveLinks('Ada [[proyek:p]], lalu [[proyek:p]]. Selesai', facts).text).toBe(
+      'Ada Bangun desa, lalu Bangun desa. Selesai',
+    );
+    expect(resolveLinks('Ada [[proyek:p]] sekarang', facts).text).toBe('Ada Bangun desa. sekarang');
+  });
+
   it('strips bold and underline markers', () => {
     expect(resolveLinks('Ini **penting** dan __juga__.', FACTS).text).toBe('Ini penting dan juga.');
   });
 
   it('holds a trailing asterisk or underscore so a split marker is stripped whole', () => {
     expect(splitPending('Ini *')).toEqual(['Ini ', '*']);
-    expect(splitPending('Ini **')).toEqual(['Ini ', '**']);
+    expect(splitPending('Ini **')).toEqual(['', 'Ini **']);
     expect(splitPending('Ini ok')).toEqual(['Ini ok', '']);
   });
 });

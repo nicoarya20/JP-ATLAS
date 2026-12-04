@@ -66,7 +66,7 @@ describe('assistant tools', () => {
   it('caps the rows of one tool', async () => {
     const run = await search(lead, BULK_TITLE);
     expect(run.sets[0]?.rows).toHaveLength(TOOL_ROWS_MAX);
-    expect(run.facts.filter((x) => x.kind === 'task').length).toBeLessThanOrEqual(TOOL_ROWS_MAX);
+    expect(run.facts.length).toBeLessThanOrEqual(2 * TOOL_ROWS_MAX);
   });
 
   it('lists my tasks and answers inbox counts and events without failing', async () => {

@@ -90,6 +90,19 @@ describe('task tools project facts', () => {
   });
 });
 
+describe('task tools facts of an actor without access', () => {
+  it('gives no project or task fact of a project the actor cannot see', async () => {
+    const run = await mine(me, { projectId: hidden.id });
+    expect(run.facts).toEqual([]);
+    const found = await runAssistantTools(
+      principal(outsider),
+      [{ name: 'search_tasks', args: { q: titles.assigned } }],
+      FRIDAY,
+    );
+    expect(found.facts).toEqual([]);
+  });
+});
+
 describe('my_tasks projectId', () => {
   it('limits the rows to that project', async () => {
     const run = await mine(me, { projectId: project.id });

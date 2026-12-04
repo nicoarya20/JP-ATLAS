@@ -95,6 +95,18 @@ async function storedAnswer(conversationId: string) {
 }
 
 describe('assistant turn with split chunks', () => {
+  it('strips a ** pair split across chunks', async () => {
+    const { events } = await turn(['Ini *', '*pen', 'ting** ', 'ya.']);
+    expect(sentText(events)).toBe('Ini penting ya.');
+  });
+
+  it('loses no text when the client aborts while a * is held', async () => {
+    const { conversationId } = await turn(['Hasil 2*'], 'abort');
+    const stored = await storedAnswer(conversationId);
+    expect(stored?.status).toBe('aborted');
+    expect(stored?.content).toBe('Hasil 2*');
+  });
+
   it('writes the title once when it streamed on a plain line before the marker', async () => {
     const { events } = await turn([
       'Tugasmu: ',

@@ -12,8 +12,10 @@ export type AssistantFact = {
 export type LinkedAnswer = { text: string; links: AssistantLink[] };
 
 const MARKER = /\[\[(tugas|proyek):([^\]\s]*)\]\]/g;
-/** Bold markers the chat cannot render (it shows plain text), so they are dropped from the answer. */
-const EMPHASIS = /\*\*|__/g;
+/** Paired bold/underline the chat cannot render (plain text): `**x**`, `__x__`, `***x***`; lone `2**3` stays. */
+const EMPHASIS = /(?<![\w*_])(\*{2,3}|_{2,3})(?=[^\s*_])(.+?)(?<=[^\s*_])\1/g;
+/** Any bold/underline delimiter; an odd count on a line means a pair may still be open. */
+const EMPHASIS_MARK = /\*\*|__/g;
 const PUNCT_AFTER = /^[.,;:!?]/;
 const KIND_BY_WORD = { tugas: 'task', proyek: 'project' } as const;
 
@@ -43,11 +45,13 @@ function labelBeside(before: string, after: string, label: string): boolean {
  * is only dropped, so the title is not written twice.
  */
 export function resolveLinks(
-  answer: string,
+  rawAnswer: string,
   facts: AssistantFact[],
   /** Text of the current line already sent to the client; a title that ends it counts as written. */
   sentTail = '',
 ): LinkedAnswer {
+  // Only what the model wrote is stripped (labels are inserted afterwards, so `__init__` in a title survives).
+  const answer = rawAnswer.replace(EMPHASIS, '$2');
   const byKey = new Map(facts.map((f) => [`${f.kind}:${f.id}`, f]));
   const links = new Map<string, AssistantLink>();
   const text = answer
@@ -65,7 +69,6 @@ export function resolveLinks(
         ? fact.label.slice(0, -1)
         : fact.label;
     })
-    .replace(EMPHASIS, '')
     .replace(/[ \t]{2,}/g, ' ')
     .replace(/[ \t]+\n/g, '\n')
     .replace(/ +([.,;:!?])/g, '$1');
@@ -91,7 +94,8 @@ export function lineTail(sent: string, text: string): string {
 export function splitPending(buf: string): [string, string] {
   const start = buf.lastIndexOf('\n') + 1;
   const line = buf.slice(start);
-  if (line.includes(MARKER_OPEN)) return [buf.slice(0, start), line];
+  const openPair = (line.match(EMPHASIS_MARK)?.length ?? 0) % 2 === 1;
+  if (line.includes(MARKER_OPEN) || openPair) return [buf.slice(0, start), line];
   // A trailing `[`, `*` or `_` may be half of a marker or of `**`/`__`: hold it until the next chunk.
   const open = /[[*_]+$/.exec(buf)?.[0] ?? '';
   return open ? [buf.slice(0, -open.length), open] : [buf, ''];
