@@ -82,6 +82,7 @@ export const assistantApi = new Elysia({ prefix: '/assistant' })
         text: body.text,
         signal: request.signal,
         locale,
+        userName: actor.user.name,
       });
       return new Response(stream, { headers: SSE_HEADERS });
     },

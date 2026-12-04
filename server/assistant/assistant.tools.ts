@@ -3,9 +3,11 @@ import { listEvents } from '../event/events.query';
 import { homeNow } from '../home/home.now';
 import { weekStartDate } from '../home/home.week';
 import { shiftDate } from '../metrics/dates';
+import type { ScheduleGroup } from '../metrics/schedule';
 import { inboxCounts } from '../notification/notification.query';
 import { getProjectDetail } from '../project/project.query';
 import { getProjectPlan } from '../project/project-plan.query';
+import type { TaskListItem } from '../task/task.dto';
 import { listTasks } from '../task/task.query';
 import type { AssistantFact } from './assistant.links';
 import type { AssistantFactSet } from './assistant.prompt';
@@ -24,19 +26,40 @@ export type AssistantToolRun = {
 };
 
 type Clock = { now: Date; today: string; timeZone: string };
-type ToolOutput = { rows: Record<string, unknown>[]; facts: AssistantFact[] };
+type ToolOutput = { rows: Record<string, unknown>[]; facts: AssistantFact[]; note?: string };
 
 const EMPTY: ToolOutput = { rows: [], facts: [] };
+
+/** Explains the `mine` column of `my_tasks` rows; the same definition as the Tugas page. */
+const MINE_NOTE =
+  'mine: assigned = ditugaskan kepada pengguna; created_unassigned = dibuat pengguna dan belum ada penanggung jawab, jadi assignee null';
+
+/**
+ * Due groups behind the assistant's "this week": today, tomorrow (only while it is still this week) and the
+ * rest up to Sunday. The shared `week` group starts the day after tomorrow, because the Tugas page and
+ * Beranda list today and tomorrow as their own groups; the assistant needs them in one answer.
+ */
+function weekGroups(today: string): ScheduleGroup[] {
+  const sunday = shiftDate(weekStartDate(today), WEEK_LAST_OFFSET);
+  return shiftDate(today, 1) <= sunday ? ['today', 'tomorrow', 'week'] : ['today'];
+}
 
 async function taskTool(
   p: Principal,
   input: Parameters<typeof listTasks>[1],
   clock: Clock,
 ): Promise<ToolOutput> {
-  const res = await listTasks(p, { ...input, limit: TOOL_ROWS_MAX }, clock);
-  if (!res.ok) return EMPTY;
-  const items = res.items.slice(0, TOOL_ROWS_MAX);
+  const dues = input.due === 'week' ? weekGroups(clock.today) : [input.due];
+  const byId = new Map<string, TaskListItem>();
+  for (const due of dues) {
+    const res = await listTasks(p, { ...input, due, limit: TOOL_ROWS_MAX }, clock);
+    if (!res.ok) return EMPTY;
+    for (const t of res.items) byId.set(t.id, t);
+  }
+  const items = [...byId.values()].slice(0, TOOL_ROWS_MAX);
+  const mine = input.scope === 'mine';
   return {
+    note: mine ? MINE_NOTE : undefined,
     rows: items.map((t) => ({
       id: t.id,
       number: t.number,
@@ -47,6 +70,7 @@ async function taskTool(
       project: t.project.name,
       projectId: t.project.id,
       assignee: t.assignee?.name ?? null,
+      ...(mine ? { mine: t.assignee ? 'assigned' : 'created_unassigned' } : {}),
     })),
     facts: items.map((t) => ({ kind: 'task', id: t.id, label: t.title, number: t.number })),
   };
@@ -104,7 +128,16 @@ async function eventsTool(p: Principal, clock: Clock): Promise<ToolOutput> {
 async function runOne(p: Principal, call: AssistantToolCall, clock: Clock): Promise<ToolOutput> {
   switch (call.name) {
     case 'my_tasks':
-      return taskTool(p, { scope: 'mine', status: call.args.status, due: call.args.due }, clock);
+      return taskTool(
+        p,
+        {
+          scope: 'mine',
+          status: call.args.status,
+          due: call.args.due,
+          projectId: call.args.projectId,
+        },
+        clock,
+      );
     case 'search_tasks':
       return taskTool(p, { scope: 'all', q: call.args.q }, clock);
     case 'project_summary':
@@ -127,7 +160,7 @@ export async function runAssistantTools(
     try {
       const { today, timeZone } = homeNow(at);
       const out = await runOne(principal, call, { now: at, today, timeZone });
-      run.sets.push({ tool: call.name, rows: out.rows });
+      run.sets.push({ tool: call.name, note: out.note, rows: out.rows });
       run.facts.push(...out.facts);
     } catch (e) {
       run.errors.push({ tool: call.name, message: e instanceof Error ? e.message : String(e) });

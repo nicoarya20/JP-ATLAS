@@ -5,6 +5,7 @@ import { AiQuotaError } from '../ai/ai.quota';
 import { AI_QUOTA_CODE } from '../ai/ai.respond';
 import { type AiCallCtx, AiNotConfiguredError, runStream, runTool } from '../ai/ai.run';
 import { AiUnavailableError } from '../ai/ai.types';
+import { homeNow } from '../home/home.now';
 import { tServer } from '../i18n/translate';
 import { DEFAULT_LOCALE, type Locale } from '../locale';
 import { logger } from '../logger';
@@ -16,9 +17,13 @@ import {
   touchConversation,
 } from './assistant.conversations.repo';
 import { type AssistantLink, type AssistantSseEvent, formatSse } from './assistant.dto';
-import { type AssistantFact, resolveLinks } from './assistant.links';
+import { type AssistantFact, resolveLinks, splitPending } from './assistant.links';
 import { buildPlanCall, parsePlan } from './assistant.plan';
-import { buildAnswerRequest, HISTORY_MAX_MESSAGES } from './assistant.prompt';
+import {
+  type AssistantContext,
+  buildAnswerRequest,
+  HISTORY_MAX_MESSAGES,
+} from './assistant.prompt';
 import { runAssistantTools } from './assistant.tools';
 import { attachTurnConversation, finishTurn, type TurnOutcome } from './assistant.turn';
 
@@ -38,16 +43,11 @@ export type ReplyArgs = {
   signal: AbortSignal;
   /** The reader's language: errors and the model's answer follow it. */
   locale?: Locale;
+  /** Display name of the asker, told to the model in the KONTEKS block. */
+  userName?: string;
+  /** Clock of the turn; tests inject it. */
+  now?: Date;
 };
-
-const MARKER_OPEN = '[[';
-
-/** Splits text into a part safe to send and a tail that may be the start of an unfinished `[[marker]]`. */
-function splitPending(buf: string): [string, string] {
-  const open = buf.lastIndexOf(MARKER_OPEN);
-  if (open >= 0 && !buf.includes(']]', open)) return [buf.slice(0, open), buf.slice(open)];
-  return buf.endsWith('[') ? [buf.slice(0, -1), '['] : [buf, ''];
-}
 
 /** Turns failures into the SSE error shown to the user (reader's language, actionable, no internals). */
 function errorEvent(err: unknown, locale: Locale): AssistantSseEvent {
@@ -66,9 +66,22 @@ type TurnState = {
   conversationId: string | null;
   text: string;
   tools: string[];
+  links: AssistantLink[];
   status: 'ok' | 'error' | 'aborted';
   terminal: AssistantSseEvent | null;
 };
+
+/** Who asks and when, from the server's clock and the team zone (never the browser's). */
+function contextOf(a: ReplyArgs): AssistantContext {
+  const now = homeNow(a.now ?? new Date(), undefined, a.locale ?? DEFAULT_LOCALE);
+  return {
+    today: now.today,
+    dateLabel: now.dateLabel,
+    timeZone: now.timeZone,
+    userName: a.userName ?? '',
+    userId: a.userId,
+  };
+}
 
 /** Plans, runs tools and streams the answer, pushing events through `send`; mutates `state`. */
 async function answer(
@@ -100,7 +113,7 @@ async function answer(
 
   const plan = await runTool(ctx, buildPlanCall(a.text));
   const calls = parsePlan(plan.value);
-  const run = await runAssistantTools(a.principal, calls);
+  const run = await runAssistantTools(a.principal, calls, a.now);
   state.tools = calls.map((c) => c.name);
   const policy = await getAiPolicy();
   const req = buildAnswerRequest({
@@ -109,6 +122,7 @@ async function answer(
     history: history.map((m) => ({ role: m.role, content: m.content })),
     question: a.text,
     locale: a.locale,
+    context: contextOf(a),
   });
 
   const links = new Map<string, AssistantLink>();
@@ -118,6 +132,7 @@ async function answer(
     if (!raw) return;
     const r = resolveLinks(raw, facts);
     for (const l of r.links) links.set(`${l.kind}:${l.id}`, l);
+    state.links = [...links.values()];
     if (!r.text) return;
     state.text += r.text;
     send({ event: 'delta', data: { text: r.text } });
@@ -145,7 +160,7 @@ async function answer(
     };
     return;
   }
-  if (links.size > 0) send({ event: 'links', data: [...links.values()] });
+  if (links.size > 0) send({ event: 'links', data: state.links });
   state.terminal = { event: 'done', data: {} };
 }
 
@@ -160,6 +175,7 @@ async function persist(a: ReplyArgs, s: TurnState): Promise<void> {
         text: s.text,
         status: s.status,
         tools: s.tools,
+        links: s.links.length > 0 ? s.links : null,
       });
       await touchConversation(s.conversationId);
     }
@@ -195,6 +211,7 @@ export function streamAssistantReply(a: ReplyArgs): ReadableStream<Uint8Array> {
           conversationId: null,
           text: '',
           tools: [],
+          links: [],
           status: 'ok',
           terminal: null,
         };

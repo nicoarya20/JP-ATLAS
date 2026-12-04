@@ -28,6 +28,14 @@ describe('parsePlan', () => {
     expect(calls[0]).toEqual({ name: 'search_tasks', args: { q: 'x' } });
   });
 
+  it('passes a project id to my_tasks and rejects an empty or non-text one', () => {
+    expect(parsePlan({ calls: [{ name: 'my_tasks', args: { projectId: ' p1 ' } }] })).toEqual([
+      { name: 'my_tasks', args: { projectId: 'p1' } },
+    ]);
+    expect(parsePlan({ calls: [{ name: 'my_tasks', args: { projectId: '' } }] })).toEqual([]);
+    expect(parsePlan({ calls: [{ name: 'my_tasks', args: { projectId: 5 } }] })).toEqual([]);
+  });
+
   it('returns an empty plan for malformed output', () => {
     expect(parsePlan(null)).toEqual([]);
     expect(parsePlan({ calls: 'x' })).toEqual([]);

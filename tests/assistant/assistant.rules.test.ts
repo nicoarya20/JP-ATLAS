@@ -30,3 +30,29 @@ describe('buildRules', () => {
     expect(sanitizeTone('a\n\nb')).toBe('a b');
   });
 });
+
+describe('context rules', () => {
+  const id = buildRules(null, 'id');
+  const en = buildRules(null, 'en');
+
+  it('tells the model the marker stands in for the title', () => {
+    expect(id).toContain('jangan menulis judul itu lagi');
+  });
+
+  it('asks for the two groups of "my tasks" with Indonesian headings, English ones for an English reader', () => {
+    expect(id).toContain('"Ditugaskan ke kamu"');
+    expect(id).toContain('"Kamu buat, belum ada penanggung jawab"');
+    expect(en).toContain('"Assigned to you"');
+    expect(en).toContain('"Created by you, no assignee yet"');
+    expect(en).not.toContain('"Ditugaskan ke kamu"');
+  });
+
+  it('forbids claiming that data does not exist when no tool ran', () => {
+    expect(id).toContain('tidak ada alat data yang dijalankan');
+    expect(id).toContain('tawarkan untuk mencarinya');
+  });
+
+  it('keeps the answer language rule for English readers', () => {
+    expect(en).toContain('bahasa Inggris');
+  });
+});

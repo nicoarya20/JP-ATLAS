@@ -19,7 +19,7 @@ export type AssistantToolName = (typeof ASSISTANT_TOOL_NAMES)[number];
 
 /** A validated tool call, one variant per tool. */
 export type AssistantToolCall =
-  | { name: 'my_tasks'; args: { status?: TaskStatus[]; due?: ScheduleGroup } }
+  | { name: 'my_tasks'; args: { status?: TaskStatus[]; due?: ScheduleGroup; projectId?: string } }
   | { name: 'search_tasks'; args: { q: string } }
   | { name: 'project_summary'; args: { projectId: string } }
   | { name: 'events_this_week'; args: Record<string, never> }
@@ -33,12 +33,14 @@ export const ASSISTANT_TOOL_DEFS: {
 }[] = [
   {
     name: 'my_tasks',
-    description: 'Tugas milik pengguna, dapat disaring menurut status dan tenggat.',
+    description:
+      'Tugas milik pengguna (ditugaskan kepadanya, atau dibuatnya dan belum ada penanggung jawab), dapat disaring menurut status, tenggat, dan proyek. Tenggat "week" berarti hari ini sampai Minggu.',
     input_schema: {
       type: 'object',
       properties: {
         status: { type: 'array', items: { type: 'string', enum: [...TASK_STATUSES] } },
         due: { type: 'string', enum: [...SCHEDULE_GROUPS] },
+        projectId: { type: 'string', maxLength: TOOL_ARG_MAX_CHARS },
       },
     },
   },
@@ -87,8 +89,8 @@ export function parseToolCall(raw: unknown): AssistantToolCall | null {
   const only = (allowed: string[]) => keys.every((k) => allowed.includes(k));
   switch (raw.name) {
     case 'my_tasks': {
-      if (!only(['status', 'due'])) return null;
-      const out: { status?: TaskStatus[]; due?: ScheduleGroup } = {};
+      if (!only(['status', 'due', 'projectId'])) return null;
+      const out: { status?: TaskStatus[]; due?: ScheduleGroup; projectId?: string } = {};
       if (args.status !== undefined) {
         const s = args.status;
         if (!Array.isArray(s) || !s.every((x) => TASK_STATUSES.includes(x as TaskStatus)))
@@ -98,6 +100,11 @@ export function parseToolCall(raw: unknown): AssistantToolCall | null {
       if (args.due !== undefined) {
         if (!SCHEDULE_GROUPS.includes(args.due as ScheduleGroup)) return null;
         out.due = args.due as ScheduleGroup;
+      }
+      if (args.projectId !== undefined) {
+        const projectId = shortText(args.projectId);
+        if (!projectId) return null;
+        out.projectId = projectId;
       }
       return { name: 'my_tasks', args: out };
     }
