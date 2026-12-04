@@ -100,7 +100,7 @@ export function BrandHeader({
     <Stack gap={6}>
       <Group justify="space-between" wrap="nowrap" gap="xs" align="center">
         <Anchor component={Link} to={homePath} underline="never" c="inherit" miw={0}>
-          {/* Wordmark with a purple full stop, after Teamify's "Teamify." */}
+          {/* Wordmark with a violet full stop */}
           <Text fw={800} fz="xl" lh={1.2} truncate>
             {appName}
             <Text span c="atlas" inherit>

@@ -48,7 +48,7 @@ export function GlobalSearch({ nav, scopes }: Props) {
         input.current?.blur();
         if (to) navigate(to);
       }}
-      // Teamify: no box, just the icon and the prompt; the focus ring still marks the field.
+      // No box, just the icon and the prompt; the focus ring still marks the field.
       variant="unstyled"
       w="100%"
     />

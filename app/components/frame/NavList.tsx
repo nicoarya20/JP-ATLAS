@@ -40,10 +40,10 @@ function CountBadge({ item }: { item: NavItem }) {
   );
 }
 
-/** Teamify's marker on the active item: a white circle with an arrow inside the purple pill. */
+/** Marker on the active item: a violet circle with a white arrow inside the selected pill. */
 function ActiveArrow() {
   return (
-    <ThemeIcon variant="white" color="atlas" size={22} radius="xl" aria-hidden>
+    <ThemeIcon variant="filled" color="atlas" size={22} radius="xl" aria-hidden>
       <FiArrowRight size="0.875em" />
     </ThemeIcon>
   );
@@ -177,8 +177,8 @@ export function NavList({ groups, collapsed, onNavigate }: Props) {
                     active={active}
                     aria-current={active ? 'page' : undefined}
                     onClick={onNavigate}
-                    // Active = filled purple pill with white text; the rest stay quiet grey (Teamify).
-                    variant="filled"
+                    // Active = the handoff's selected pill (violet text on the selected tint); the rest stay quiet grey.
+                    variant="light"
                     c={active ? undefined : 'dimmed'}
                     fw={active ? 600 : 500}
                     py={10}

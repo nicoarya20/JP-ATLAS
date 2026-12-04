@@ -42,8 +42,8 @@ export type { NavBadge, NavGroup, NavItem } from './frame/nav';
 
 // Written to cookie so the server can read it on next request (no SSR flash).
 const COOKIE = 'mk-sidebar-collapsed';
-// Teamify-style flat white sidebar: expanded fits the brand beside the collapse icon and a nav pill
-// with its arrow; collapsed fits one 34 px icon with the panel padding.
+// Flat surface sidebar: expanded fits the brand beside the collapse icon and a nav pill
+// with its arrow; collapsed fits one 44 px icon with the panel padding.
 const WIDTH_EXPANDED = 260;
 const WIDTH_COLLAPSED = 76;
 /** Footer badge must never eat the name — short labels, full role in the tooltip. */
@@ -207,7 +207,7 @@ export function AppFrame(props: Props) {
         </Group>
       </AppShell.Header>
 
-      {/* Flat white panel against the grey canvas, a hairline on its right (Teamify). */}
+      {/* Flat white panel against the grey canvas, a hairline on its right (JP Atlas). */}
       <AppShell.Navbar
         p={collapsed ? 'sm' : 'md'}
         bg="var(--mantine-color-body)"

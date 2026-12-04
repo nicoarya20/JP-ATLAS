@@ -31,16 +31,15 @@ Project ini menggunakan **Mantine** (`@mantine/core`, `@mantine/hooks`, `@mantin
 
 **Blocker:** memakai `window.confirm`/`window.alert`/native HTML element yang sudah di-cover Mantine → STOP sebelum commit; ganti dengan komponen Mantine.
 
-## Design System — Teamify (redesign Nov 2026)
+## Design System — JP Atlas (diterapkan 4 Des 2026)
 
-Sejak redesign desktop (Nov 2026, branch `feature/desktop-ui-revamp`) tampilan mengikuti gaya **Teamify** atas permintaan pemilik proyek, menggantikan handoff **JP Atlas** (lime/violet). Nama produk, logo, dan favicon tetap Simple PM. Jangan kembalikan ke lime/ukuran 50 px tanpa keputusan baru dari pemilik.
+Sejak 4 Des 2026 tampilan mengikuti handoff **JP Atlas** (lime/violet, `JP-ATLAS-PF`) atas permintaan pemilik proyek, menggantikan gaya **Teamify** (Nov 2026, ungu, kontrol 36 px). Nama produk, logo, dan favicon tetap Simple PM (logo JP Atlas belum dipasang; butuh keputusan pemilik). Handoff adalah sumber kebenaran; jangan kembali ke ungu/kontrol 36 px tanpa keputusan baru dari pemilik.
 
-- **Satu sumber token:** `app/lib/theme-tokens.ts` (hex, skala radius/jarak/tipe). Jangan menulis hex di komponen; `theme-palette.ts` (palet Mantine), `theme-vars.ts` (variabel CSS per skema), dan `theme-components.ts` (default komponen) diturunkan darinya. Variabel `--jp-*` (kanvas, primary, fokus) tetap bernama `--jp-*` agar CSS lama tetap jalan.
-- **Peran warna:** satu aksen ungu `#5B4CF5` (`primaryColor` `atlas`, terang `#6658F6` di mode gelap) untuk aksi utama (`Button` terisi, teks **putih**), tautan, item aktif, dan fokus. Nama `blue/indigo/violet`, `teal/green`, `orange/yellow`, `red` tetap di-alias ke palet peran (`atlas`, `ok`, `warn`, `danger`). Status memakai teks + warna, tidak hanya warna.
-- **Kanvas vs permukaan:** kanvas abu sejuk `#F5F6FA` (gelap `#1B1B21`); permukaan putih (gelap `#25252D`) untuk sidebar, header, kartu, menu, modal.
-- **Shell desktop:** sidebar putih rata dengan item aktif berupa pil ungu + bulatan panah putih (`NavList`); header strip putih penuh yang menempel (`DesktopTopbar`: pencarian tanpa bingkai, **+ Tambah**, lonceng, tema, akun). Ponsel tetap memakai header + drawer AppShell.
-- **Skala:** radius kontrol 8 / kartu 12 (`md`) / modal 14 (`lg`) / identitas 16 (`xl`); jarak 8/12/16/24/32 (`xs`..`xl`); judul halaman `Title order={1}` 24 px (22 px ponsel), judul bagian 17 px, heading tebal 700; Manrope dari `public/fonts/` (lisensi OFL di folder yang sama). Badge = pil kecil 24 px, huruf biasa.
-- **Kontras:** `tests/theme-contrast.test.ts` menjaga pasangan teks ≥ 4,5:1 dan non-teks ≥ 3:1 untuk kedua skema; ubah token → jalankan tes itu.
+- **Satu sumber token:** `app/lib/theme-tokens.ts` (hex, skala radius/jarak/tipe). Jangan menulis hex di komponen; `theme-palette.ts` (palet Mantine), `theme-vars.ts` (variabel CSS per skema, tinggi kontrol 44 px) dan `theme-components.ts` (default komponen) diturunkan darinya. Variabel `--jp-*` (kanvas, primary, fokus) dipakai CSS dan komponen.
+- **Peran warna:** aksi utama = lime `#C8F904` dengan teks navy `#071321` (`Button` terisi; **jangan** teks putih di atas lime, dan lime bukan teks kecil di latar putih; di mode terang batas tombol `#647D00`). Violet (`primaryColor` `atlas`; `#5146C9` terang, `#B6B4FF` gelap) untuk tautan, fokus, item terpilih (`selected`/`selectedText`). Nama `blue/indigo/violet`, `teal/green`, `orange/yellow`, `red` di-alias ke palet peran (`atlas`, `ok`, `warn`, `danger`). Status memakai teks + warna.
+- **Kanvas vs permukaan:** gelap kanvas `#071321`, permukaan `#0E1A24`, terangkat `#162638`, teks `#F3F6FB`; terang kanvas `#F4F6FA`, permukaan `#FFFFFF`, teks `#122236`. Permukaan identitas `#0B1522`.
+- **Skala:** kontrol utama 44 px (`Button`/input `md` dengan tinggi dinaikkan, `ActionIcon` `xl`); radius kontrol 10 / kartu 14 (`md`) / modal 16 (`lg`) / identitas 20 (`xl`); jarak 4..64 (`xs`..`xl` = 8/12/16/24/32); judul halaman 32 px (26 px ponsel) bobot 600, judul bagian 20, isi 16, tabel 14, meta 12; Manrope dari `public/fonts/` (lisensi OFL di folder yang sama). Badge status 16 px tinggi 32.
+- **Kontras:** `tests/theme-contrast.test.ts` menjaga pasangan teks ≥ 4,5:1 dan non-teks ≥ 3:1 untuk kedua skema; ubah token → jalankan tes itu, perbaiki token, jangan longgarkan tes.
 
 ## UX Production-Ready — Wajib Dipatuhi Agent
 
@@ -245,7 +244,7 @@ Header halaman yang berisi judul + tombol-tombol wajib menggunakan `wrap="wrap"`
 
 ### 5. Touch Targets
 
-- Default kontrol (redesign Teamify, desktop-first): `Button`/input `size="sm"` (36 px) dan `ActionIcon` `size="lg"` (34 px) lewat `defaultProps` tema (`app/lib/theme-components.ts`); jangan menulis ulang `size` per komponen. Ini sengaja lebih kecil dari 44 px demi kepadatan desktop (keputusan pemilik, Nov 2026).
+- Default kontrol (JP Atlas): `Button`/input `size="md"` (44 px, tinggi dinaikkan di `theme-vars.ts`) dan `ActionIcon` `size="xl"` (44 px) lewat `defaultProps` tema (`app/lib/theme-components.ts`); jangan menulis ulang `size` per komponen.
 - `ActionIcon` kecil di dalam tabel: boleh `size="xs"` karena tabel sudah scrollable.
 - Jarak antar touch target: minimal `gap="xs"`.
 - Hindari link/button berdekatan tanpa jarak yang cukup.

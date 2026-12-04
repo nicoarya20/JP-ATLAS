@@ -1,5 +1,5 @@
 /**
- * Desktop-only header strip above every signed-in page (Teamify style): a full-width white bar with a
+ * Desktop-only header strip above every signed-in page (JP Atlas): a full-width surface bar with a
  * borderless search on the left; quick actions, bell, theme and account on the right. It sticks to the
  * top while the page scrolls. Phones keep the AppShell mobile header instead.
  */

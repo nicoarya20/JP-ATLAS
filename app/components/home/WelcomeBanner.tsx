@@ -1,5 +1,5 @@
 /**
- * Beranda's Teamify-style welcome banner: a purple panel with the server's date and greeting, the page
+ * Beranda's welcome banner: a violet panel with the server's date and greeting, the page
  * title and one line on what follows. The floating squares on the right are decoration only.
  */
 import { Box, Text, Title } from '@mantine/core';
@@ -18,7 +18,7 @@ const SQUARES: readonly [number, number, number, number, number][] = [
   [96, 58, -4, 8, 0.1],
 ];
 
-/** Fixed white, not a theme token: the banner is always purple, in light and dark mode alike. */
+/** Fixed white, not a theme token: the banner is always violet, in light and dark mode alike. */
 const ON_BANNER = '#ffffff';
 const BANNER_MIN_HEIGHT = 168;
 
