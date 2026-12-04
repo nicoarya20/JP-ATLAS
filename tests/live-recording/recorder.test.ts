@@ -21,9 +21,10 @@ function harness() {
   let now = 0;
   let level = 0.2;
   let tick: () => void = () => {};
+  let cleared = 0;
   const recorders: FakeRecorder[] = [];
   class FakeRecorder {
-    state: 'inactive' | 'recording' = 'inactive';
+    state: 'inactive' | 'recording' | 'paused' = 'inactive';
     timeslice?: number;
     ondataavailable: ((e: { data: Blob }) => void) | null = null;
     onstop: (() => void) | null = null;
@@ -33,6 +34,12 @@ function harness() {
     start(timeslice?: number) {
       this.state = 'recording';
       this.timeslice = timeslice;
+    }
+    pause() {
+      this.state = 'paused';
+    }
+    resume() {
+      this.state = 'recording';
     }
     emit(text: string) {
       this.ondataavailable?.({ data: new Blob([text]) });
@@ -54,7 +61,9 @@ function harness() {
       tick = fn;
       return 1;
     },
-    clearInterval: () => {},
+    clearInterval: () => {
+      cleared++;
+    },
   };
   const events: RecorderEvent[] = [];
   const rec = startLiveRecorder({} as MediaStream, MIME, (e) => events.push(e), deps);
@@ -68,7 +77,17 @@ function harness() {
   };
   const pieces = () =>
     events.filter((e) => e.kind === 'piece') as Extract<RecorderEvent, { kind: 'piece' }>[];
-  return { rec, run, events, recorders, pieces, setNow: (v: number) => (now = v) };
+  return {
+    rec,
+    run,
+    get cleared() {
+      return cleared;
+    },
+    events,
+    recorders,
+    pieces,
+    setNow: (v: number) => (now = v),
+  };
 }
 
 describe('pickMimeType', () => {
@@ -147,5 +166,82 @@ describe('live recorder', () => {
     const levels = h.events.filter((e) => e.kind === 'level') as Array<{ rms: number }>;
     expect(levels.length).toBe(3);
     expect(levels[0].rms).toBeCloseTo(0.2, 4);
+  });
+
+  describe('pause and resume', () => {
+    test('pause closes the open pieces, pauses the part recorder and stops polling', async () => {
+      const h = harness();
+      h.run(2_000, () => true);
+      h.rec.pause();
+      await Promise.resolve();
+      expect(h.rec.isPaused()).toBe(true);
+      expect(h.pieces()).toHaveLength(1);
+      expect(h.pieces()[0]).toMatchObject({ seq: 0, startMs: 0 });
+      expect(h.recorders[0].state).toBe('paused');
+      expect(h.recorders[1].state).toBe('inactive');
+      expect(h.cleared).toBe(1);
+    });
+
+    test('resume starts a new piece and continues the part recorder', async () => {
+      const h = harness();
+      h.run(2_000, () => true);
+      h.rec.pause();
+      h.setNow(10_000);
+      h.rec.resume();
+      expect(h.rec.isPaused()).toBe(false);
+      expect(h.recorders).toHaveLength(3);
+      expect(h.recorders[0].state).toBe('recording');
+      expect(h.recorders[2].state).toBe('recording');
+      await h.rec.stop();
+      expect(h.pieces().map((p) => p.seq)).toEqual([0, 1]);
+    });
+
+    test('startMs and durationMs exclude paused time', async () => {
+      const h = harness();
+      h.run(2_000, () => true);
+      h.rec.pause();
+      h.setNow(62_000);
+      expect(h.rec.activeMs()).toBe(2_000);
+      h.rec.resume();
+      h.run(63_000, () => true);
+      expect(h.rec.activeMs()).toBe(3_000);
+      await h.rec.stop();
+      expect(h.pieces()[1].startMs).toBe(2_000);
+      expect(h.events.at(-1)).toMatchObject({ kind: 'stopped', durationMs: 3_000 });
+    });
+
+    test('the maximum duration counts recording time only', async () => {
+      const h = harness();
+      h.setNow(MAX_RECORDING_MS - 2 * LEVEL_POLL_MS);
+      h.rec.pause();
+      h.setNow(MAX_RECORDING_MS * 2);
+      h.rec.resume();
+      h.run(MAX_RECORDING_MS * 2 + LEVEL_POLL_MS, () => true);
+      await Promise.resolve();
+      expect(h.events.some((e) => e.kind === 'stopped')).toBe(false);
+      h.run(MAX_RECORDING_MS * 2 + 3 * LEVEL_POLL_MS, () => true);
+      await new Promise((r) => setTimeout(r, 0));
+      expect(h.events.at(-1)).toMatchObject({ kind: 'stopped', reason: 'max-duration' });
+    });
+
+    test('stop while paused emits stopped once with the pieces and parts', async () => {
+      const h = harness();
+      h.run(1_000, () => true);
+      h.rec.pause();
+      await Promise.all([h.rec.stop(), h.rec.stop()]);
+      const stopped = h.events.filter((e) => e.kind === 'stopped');
+      expect(stopped).toHaveLength(1);
+      expect(stopped[0]).toMatchObject({ reason: 'user', durationMs: 1_000, pieces: 1, parts: 1 });
+      expect(h.recorders[0].state).toBe('inactive');
+    });
+
+    test('pause twice and resume while running are no-ops', () => {
+      const h = harness();
+      h.rec.resume();
+      expect(h.recorders).toHaveLength(2);
+      h.rec.pause();
+      h.rec.pause();
+      expect(h.cleared).toBe(1);
+    });
   });
 });

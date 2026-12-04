@@ -1,9 +1,10 @@
 /** Records one microphone stream twice: standalone pieces cut at silence, plus one continuous stream of parts. */
+import { createActiveClock } from './active-clock';
 import { computeRms, createSilenceCutter, needsPreroll } from './silence-cutter';
 
 /** The continuous recorder hands over a part this often. */
 export const PART_TIMESLICE_MS = 5_000;
-/** The recording stops itself after this long (3 hours). */
+/** The recording stops itself after this much recorded time (3 hours, paused time excluded). */
 export const MAX_RECORDING_MS = 3 * 60 * 60 * 1_000;
 /** How often the microphone level is sampled. */
 export const LEVEL_POLL_MS = 100;
@@ -55,16 +56,26 @@ export function browserRecorderDeps(): RecorderDeps {
   };
 }
 
+/** Controls returned by `startLiveRecorder`. */
+export type LiveRecorder = {
+  stop(): Promise<void>;
+  pause(): void;
+  resume(): void;
+  isPaused(): boolean;
+  /** Milliseconds recorded so far, paused time excluded. */
+  activeMs(): number;
+};
+
 type Active = { rec: MediaRecorder; seq: number; startMs: number; done: Promise<void> };
 
-/** Starts recording `stream`; returns `stop()`. Events arrive in order per kind; the last one is `stopped`. */
+/** Starts recording `stream`; returns the controls (`stop`, `pause`, `resume`, ...). Events arrive in order per kind; the last one is `stopped`. */
 export function startLiveRecorder(
   stream: MediaStream,
   mime: string,
   onEvent: (event: RecorderEvent) => void,
   deps: RecorderDeps = browserRecorderDeps(),
-) {
-  const t0 = deps.now();
+): LiveRecorder {
+  const clock = createActiveClock(deps.now);
   const cutter = createSilenceCutter();
   const analyser = deps.createAnalyser(stream);
   const frame = new Float32Array(2048);
@@ -72,12 +83,12 @@ export function startLiveRecorder(
   let piecesEmitted = 0;
   const pending: Promise<void>[] = [];
   let partSeq = 0;
-  let current: Active;
+  let current: Active | null = null;
   let preroll: Active | null = null;
   let finished: Promise<void> | null = null;
   let timer: unknown;
 
-  const elapsed = () => deps.now() - t0;
+  const elapsed = () => clock.elapsed();
 
   function spawnPiece(): Active {
     const seq = nextPieceSeq++;
@@ -112,6 +123,7 @@ export function startLiveRecorder(
 
   function cut() {
     const old = current;
+    if (!old) return;
     current = preroll ?? spawnPiece();
     preroll = null;
     cutter.reset();
@@ -128,6 +140,7 @@ export function startLiveRecorder(
     analyser.read(frame);
     const rms = computeRms(frame);
     onEvent({ kind: 'level', rms });
+    if (!current) return;
     const age = total - current.startMs;
     if (!preroll && needsPreroll(age)) preroll = spawnPiece();
     if (cutter.feed(age, rms).cut) cut();
@@ -137,7 +150,7 @@ export function startLiveRecorder(
     finished ??= (async () => {
       deps.clearInterval(timer);
       analyser.close();
-      const active = [current, ...(preroll ? [preroll] : [])];
+      const active = [...(current ? [current] : []), ...(preroll ? [preroll] : [])];
       for (const a of active) if (a.rec.state !== 'inactive') a.rec.stop();
       if (partRec.state !== 'inactive') partRec.stop();
       await Promise.all([...pending, ...active.map((a) => a.done), partDone]);
@@ -152,6 +165,36 @@ export function startLiveRecorder(
     return finished;
   }
 
+  /** Closes the open pieces so none spans a pause; their blobs are emitted as usual. */
+  function pause() {
+    if (finished || clock.paused) return;
+    clock.pause();
+    deps.clearInterval(timer);
+    for (const a of [current, preroll]) {
+      if (!a) continue;
+      pending.push(a.done);
+      if (a.rec.state !== 'inactive') a.rec.stop();
+    }
+    current = null;
+    preroll = null;
+    partRec.pause();
+  }
+
+  function resume() {
+    if (finished || !clock.paused) return;
+    clock.resume();
+    partRec.resume();
+    current = spawnPiece();
+    cutter.reset();
+    timer = deps.setInterval(tick, LEVEL_POLL_MS);
+  }
+
   timer = deps.setInterval(tick, LEVEL_POLL_MS);
-  return { stop: () => stop('user') };
+  return {
+    stop: () => stop('user'),
+    pause,
+    resume,
+    isPaused: () => clock.paused,
+    activeMs: elapsed,
+  };
 }
