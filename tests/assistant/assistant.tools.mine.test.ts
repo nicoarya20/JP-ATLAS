@@ -76,6 +76,20 @@ describe('my_tasks mine marker', () => {
   });
 });
 
+describe('task tools project facts', () => {
+  it('adds one project fact per distinct project of the rows, for my_tasks and search_tasks', async () => {
+    const run = await mine(me, {});
+    const projects = run.facts.filter((x) => x.kind === 'project');
+    expect(projects).toEqual([{ kind: 'project', id: project.id, label: project.name }]);
+    const found = await runAssistantTools(
+      principal(me),
+      [{ name: 'search_tasks', args: { q: titles.notMine } }],
+      FRIDAY,
+    );
+    expect(found.facts.filter((x) => x.kind === 'project').map((x) => x.id)).toEqual([project.id]);
+  });
+});
+
 describe('my_tasks projectId', () => {
   it('limits the rows to that project', async () => {
     const run = await mine(me, { projectId: project.id });

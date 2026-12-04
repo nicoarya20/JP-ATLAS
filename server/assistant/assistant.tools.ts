@@ -72,8 +72,24 @@ async function taskTool(
       assignee: t.assignee?.name ?? null,
       ...(mine ? { mine: t.assignee ? 'assigned' : 'created_unassigned' } : {}),
     })),
-    facts: items.map((t) => ({ kind: 'task', id: t.id, label: t.title, number: t.number })),
+    facts: [...items.map(taskFact), ...projectFacts(items)],
   };
+}
+
+const taskFact = (t: TaskListItem): AssistantFact => ({
+  kind: 'task',
+  id: t.id,
+  label: t.title,
+  number: t.number,
+});
+
+/** One project fact per distinct project of the rows, so `[[proyek:ID]]` for a row's `projectId` resolves. */
+function projectFacts(items: TaskListItem[]): AssistantFact[] {
+  const byId = new Map<string, AssistantFact>();
+  for (const t of items) {
+    byId.set(t.project.id, { kind: 'project', id: t.project.id, label: t.project.name });
+  }
+  return [...byId.values()];
 }
 
 async function projectTool(p: Principal, projectId: string, clock: Clock): Promise<ToolOutput> {
