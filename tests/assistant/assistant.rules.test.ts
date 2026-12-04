@@ -39,6 +39,13 @@ describe('context rules', () => {
     expect(id).toContain('jangan menulis judul itu lagi');
   });
 
+  it('asks to name the project of each task, as a marker or by name, in both languages', () => {
+    for (const out of [id, en]) {
+      expect(out).toContain('sebut juga proyeknya');
+      expect(out).toContain('[[proyek:projectId]]');
+    }
+  });
+
   it('asks for the two groups of "my tasks" with Indonesian headings, English ones for an English reader', () => {
     expect(id).toContain('"Ditugaskan ke kamu"');
     expect(id).toContain('"Kamu buat, belum ada penanggung jawab"');
