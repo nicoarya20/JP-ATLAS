@@ -12,6 +12,9 @@ export type AssistantFact = {
 export type LinkedAnswer = { text: string; links: AssistantLink[] };
 
 const MARKER = /\[\[(tugas|proyek):([^\]\s]*)\]\]/g;
+/** Bold markers the chat cannot render (it shows plain text), so they are dropped from the answer. */
+const EMPHASIS = /\*\*|__/g;
+const PUNCT_AFTER = /^[.,;:!?]/;
 const KIND_BY_WORD = { tugas: 'task', proyek: 'project' } as const;
 
 /** Characters that may sit between a title and its marker: markdown emphasis, quotes, brackets, separators. */
@@ -56,8 +59,13 @@ export function resolveLinks(
       links.set(`${kind}:${id}`, { kind, id, label: fact.label, href });
       const before = sentTail + answer.slice(0, offset);
       const after = answer.slice(offset + m.length);
-      return labelBeside(before, after, fact.label) ? '' : fact.label;
+      if (labelBeside(before, after, fact.label)) return '';
+      // "desa." right before "," or "." would read "desa.,": the sentence punctuation takes the period's place.
+      return PUNCT_AFTER.test(after) && /[^.]\.$/.test(fact.label)
+        ? fact.label.slice(0, -1)
+        : fact.label;
     })
+    .replace(EMPHASIS, '')
     .replace(/[ \t]{2,}/g, ' ')
     .replace(/[ \t]+\n/g, '\n')
     .replace(/ +([.,;:!?])/g, '$1');
@@ -84,5 +92,7 @@ export function splitPending(buf: string): [string, string] {
   const start = buf.lastIndexOf('\n') + 1;
   const line = buf.slice(start);
   if (line.includes(MARKER_OPEN)) return [buf.slice(0, start), line];
-  return buf.endsWith('[') ? [buf.slice(0, -1), '['] : [buf, ''];
+  // A trailing `[`, `*` or `_` may be half of a marker or of `**`/`__`: hold it until the next chunk.
+  const open = /[[*_]+$/.exec(buf)?.[0] ?? '';
+  return open ? [buf.slice(0, -open.length), open] : [buf, ''];
 }

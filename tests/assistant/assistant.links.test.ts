@@ -62,7 +62,7 @@ describe('resolveLinks without doubled titles', () => {
     expect(resolveLinks('PM menagih teks [[tugas:T1]] jatuh tempo.', T1).text).toBe(
       'PM menagih teks jatuh tempo.',
     );
-    expect(resolveLinks('**PM menagih teks** [[tugas:T1]]', T1).text).toBe('**PM menagih teks** ');
+    expect(resolveLinks('**PM menagih teks** [[tugas:T1]]', T1).text).toBe('PM menagih teks ');
     expect(resolveLinks('"pm menagih teks" - [[tugas:T1]]', T1).text).toBe('"pm menagih teks" - ');
   });
 
@@ -97,5 +97,39 @@ describe('splitPending', () => {
       'Awal\n- [[tugas:T1]] Judul\n',
       '',
     ]);
+  });
+});
+
+describe('resolveLinks text tidying', () => {
+  it('writes the project name for a known marker', () => {
+    expect(resolveLinks('Tugas ada di [[proyek:p-1]].', FACTS).text).toBe(
+      'Tugas ada di Proyek Alfa.',
+    );
+  });
+
+  it('leaves no space before punctuation or double space for an unknown marker', () => {
+    const t = resolveLinks('Tugas ini milik [[proyek:nope]] , status todo.', FACTS).text;
+    expect(t).not.toContain(' .');
+    expect(t).not.toContain(' ,');
+    expect(t).not.toContain('  ');
+    expect(resolveLinks('di [[proyek:nope]].', FACTS).text).toBe('di.');
+  });
+
+  it('drops the label period when sentence punctuation follows', () => {
+    const facts: AssistantFact[] = [{ kind: 'project', id: 'p', label: 'Bangun desa.' }];
+    expect(resolveLinks('Ada [[proyek:p]], lalu [[proyek:p]]. Selesai', facts).text).toBe(
+      'Ada Bangun desa, lalu Bangun desa. Selesai',
+    );
+    expect(resolveLinks('Ada [[proyek:p]] sekarang', facts).text).toBe('Ada Bangun desa. sekarang');
+  });
+
+  it('strips bold and underline markers', () => {
+    expect(resolveLinks('Ini **penting** dan __juga__.', FACTS).text).toBe('Ini penting dan juga.');
+  });
+
+  it('holds a trailing asterisk or underscore so a split marker is stripped whole', () => {
+    expect(splitPending('Ini *')).toEqual(['Ini ', '*']);
+    expect(splitPending('Ini **')).toEqual(['Ini ', '**']);
+    expect(splitPending('Ini ok')).toEqual(['Ini ok', '']);
   });
 });

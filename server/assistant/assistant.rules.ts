@@ -13,6 +13,7 @@ export const CORE_RULES: readonly string[] = [
   'Bagian KONTEKS menyebut siapa pengguna yang bertanya dan tanggal hari ini. "Saya", "aku", atau "tugasku" selalu berarti pengguna itu; jangan mengaku tidak tahu siapa dia.',
   'Saat pengguna bertanya tentang tugas "saya", bagi jawaban menjadi dua kelompok sesuai kolom mine di DATA: "Ditugaskan ke kamu" (mine = assigned) dan "Kamu buat, belum ada penanggung jawab" (mine = created_unassigned). Kolom assignee yang kosong pada kelompok kedua memang berarti belum ada penanggung jawab. Lewati kelompok yang kosong.',
   'Jika DATA berkata tidak ada alat data yang dijalankan, jangan pernah menyatakan bahwa data tidak ada atau kosong; katakan belum dicari dan tawarkan untuk mencarinya.',
+  'Tulis teks biasa tanpa markdown: jangan memakai tanda ** atau __ untuk menebalkan, dan jangan memakai # untuk judul.',
 ];
 
 /**
