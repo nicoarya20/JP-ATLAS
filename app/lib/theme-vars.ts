@@ -1,17 +1,20 @@
-import type { CSSVariablesResolver } from '@mantine/core';
+import { type CSSVariablesResolver, rem } from '@mantine/core';
 import { ROLE_NAMES } from './theme-palette';
 import { DARK, LIGHT, type SchemeTokens } from './theme-tokens';
 
 type Vars = Record<string, string>;
 
-/** Placeholder text: about 4.9:1 on white (never a substitute for a label). */
-const LIGHT_PLACEHOLDER = '#6b6f84';
+/** Handoff control target (44 px): Mantine `md` is 42 px, so raise its height in both schemes. */
+const CONTROL_HEIGHT = rem(44);
+
+/** Placeholder text: 4.83:1 on white (never a substitute for a label). */
+const LIGHT_PLACEHOLDER = '#5d7186';
 
 /** Dark-mode derived steps the handoff does not define: filled violet and hover washes. */
-const DARK_FILLED = '#6658f6';
-const DARK_FILLED_HOVER = '#5546e8';
+const DARK_FILLED = '#6c61d6';
+const DARK_FILLED_HOVER = '#5146c9';
 const DARK_HOVER_WASH: Record<string, string> = {
-  [DARK.infoBg]: '#3a3470',
+  [DARK.infoBg]: '#2f3460',
   [DARK.successBg]: '#1a4739',
   [DARK.warningBg]: '#473a1c',
   [DARK.dangerBg]: '#472634',
@@ -66,7 +69,7 @@ function jpVars(t: SchemeTokens): Vars {
  * dark-mode colours. The page canvas is painted by theme.css from `--jp-canvas`.
  */
 export const cssVariablesResolver: CSSVariablesResolver = () => ({
-  variables: {},
+  variables: { '--input-height-md': CONTROL_HEIGHT, '--button-height-md': CONTROL_HEIGHT },
   light: {
     ...jpVars(LIGHT),
     '--mantine-color-text': LIGHT.text,

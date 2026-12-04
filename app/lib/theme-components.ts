@@ -2,15 +2,15 @@ import { Button, type MantineThemeComponents, rem } from '@mantine/core';
 import { dateInputDefaults } from './theme-date-input';
 import { RADIUS } from './theme-tokens';
 
-/** Teamify density: compact 36 px controls (the redesign trades the old 50 px touch size). */
-const CONTROL = { defaultProps: { size: 'sm' } } as const;
+/** Handoff control target: 44 px (Mantine `md`, its height variable raised to 44 in theme-vars.ts). */
+const LARGE = { defaultProps: { size: 'md' } } as const;
 
 /** Overlay behind modals and drawers: the identity navy at the handoff's veil strength. */
 const OVERLAY = { color: 'var(--jp-canvas)', backgroundOpacity: 0.73 } as const;
 
-/** Primary action = the purple accent with white text; a coloured `color` prop opts out. */
+/** Primary action = lime with navy text (never white on lime); a coloured `color` prop opts out. */
 const PrimaryButton = Button.extend({
-  defaultProps: { size: 'sm' },
+  defaultProps: { size: 'md' },
   vars: (_theme, props) =>
     (props.variant ?? 'filled') === 'filled' && !props.color
       ? {
@@ -24,32 +24,32 @@ const PrimaryButton = Button.extend({
       : { root: {} },
 });
 
-/** Badge as a small Teamify pill in px: text 12, height 24, horizontal padding 10, sentence case. */
-const BADGE_FONT_SIZE = 12;
-const BADGE_HEIGHT = 24;
-const BADGE_PADDING_X = 10;
+/** Badge status size in px (R11 §3.2.2): text 16, height 32, horizontal padding 12. */
+const BADGE_FONT_SIZE = 16;
+const BADGE_HEIGHT = 32;
+const BADGE_PADDING_X = 12;
 
 /**
- * Component defaults (Teamify redesign): Button/inputs/toggles `sm` (36 px), ActionIcon `lg`
- * (34 px). `rem()` returns `calc(N/16 rem * var(--mantine-scale))`, so Badge dimensions follow the
- * text scale too.
+ * Component defaults (R11 §3.2.2, X1 D2): Button/inputs `md` (44 px), ActionIcon `xl` (44 px),
+ * Checkbox/Radio/Switch `md`. `rem()` returns `calc(N/16 rem * var(--mantine-scale))`, so Badge
+ * dimensions follow the text scale too.
  */
 export const themeComponents: MantineThemeComponents = {
   Button: PrimaryButton,
-  TextInput: CONTROL,
-  PasswordInput: CONTROL,
-  Textarea: CONTROL,
-  NumberInput: CONTROL,
-  Select: CONTROL,
+  TextInput: LARGE,
+  PasswordInput: LARGE,
+  Textarea: LARGE,
+  NumberInput: LARGE,
+  Select: LARGE,
   // Project forms use DateInput (CLAUDE.md); its defaults live in ./theme-date-input.
   DateInput: dateInputDefaults,
-  // Event form (S7): TimeInput and MultiSelect also sit beside 50 px inputs and defaulted to `md`.
-  TimeInput: CONTROL,
-  MultiSelect: CONTROL,
-  Checkbox: CONTROL,
-  Radio: CONTROL,
-  Switch: CONTROL,
-  ActionIcon: { defaultProps: { size: 'lg' } },
+  // Event form (S7): TimeInput and MultiSelect sit beside the other 44 px inputs.
+  TimeInput: LARGE,
+  MultiSelect: LARGE,
+  Checkbox: LARGE,
+  Radio: LARGE,
+  Switch: LARGE,
+  ActionIcon: { defaultProps: { size: 'xl' } },
   // Card 14 px and modal 16 px (RADIUS); anything else follows the 10 px control default.
   // A card is bordered unless it opts out: 116 of 121 call sites asked for it by hand. `Card`
   // renders a `Paper` and inherits this; Modal, Drawer, Menu and Popover dropdowns do not.
@@ -58,8 +58,7 @@ export const themeComponents: MantineThemeComponents = {
   Modal: { defaultProps: { radius: RADIUS.modal, overlayProps: OVERLAY } },
   Drawer: { defaultProps: { radius: RADIUS.modal, overlayProps: OVERLAY } },
   Badge: {
-    defaultProps: { size: 'md', radius: 'xl' },
-    styles: { label: { textTransform: 'none', fontWeight: 500 } },
+    defaultProps: { size: 'md' },
     vars: () => ({
       root: {
         '--badge-fz': rem(BADGE_FONT_SIZE),

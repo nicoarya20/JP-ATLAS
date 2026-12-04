@@ -1,23 +1,23 @@
 import type { MantineColorsTuple } from '@mantine/core';
 
 /*
- * Teamify-style palettes on Mantine's 10-step tuples (the `atlas` name stays for the purple accent). `primaryShade` is 8 for both schemes, so shade 8
+ * JP Atlas palettes on Mantine's 10-step tuples. `primaryShade` is 8 for both schemes, so shade 8
  * is the filled colour in light mode (white text) and shade 9 its hover and its text on shade 1.
  * Dark mode swaps filled/text/light colours in theme-vars.ts, because one tuple cannot serve both.
  */
 
-/** Purple: the one accent (primary action, links, selection, focus). 8 = #5b4cf5 / 9 = selected text. */
+/** Violet: interaction (links, selection, focus, default filled controls). 8 = #5146c9 / 9 = selected text. */
 export const atlas: MantineColorsTuple = [
-  '#f0eeff',
-  '#e4e0ff',
-  '#cbc4ff',
-  '#b0a6ff',
-  '#968afc',
-  '#7f71f9',
-  '#6c5ef7',
-  '#6353f6',
-  '#5b4cf5',
-  '#4535d6',
+  '#f1efff',
+  '#ebe9ff',
+  '#dcd8ff',
+  '#cbc7ff',
+  '#b6b4ff',
+  '#9d98f5',
+  '#6c61d6',
+  '#5a4fd0',
+  '#5146c9',
+  '#3b3294',
 ];
 
 export const ok: MantineColorsTuple = [
@@ -61,30 +61,30 @@ export const danger: MantineColorsTuple = [
 
 /** Neutral ramp: 0 canvas, 1 raised, 3 line, 6 control, 7 muted, 9 text (light scheme). */
 export const gray: MantineColorsTuple = [
-  '#f5f6fa',
-  '#eef0f6',
-  '#e6e8f0',
-  '#d6d9e4',
-  '#b4b8c8',
-  '#9397aa',
-  '#7a7f94',
-  '#5c6075',
-  '#3b3e52',
-  '#1c1d2e',
+  '#f4f6fa',
+  '#eaf0f6',
+  '#dde5ee',
+  '#c7d2df',
+  '#a9b8c8',
+  '#8b9eb2',
+  '#697d92',
+  '#4c6075',
+  '#2f4358',
+  '#122236',
 ];
 
 /** Dark ramp: 0 text, 1 muted, 3 control, 4 line, 5 raised, 6 surface, 7 canvas. */
 export const dark: MantineColorsTuple = [
-  '#f2f2f7',
-  '#a9abbd',
-  '#8b8ea4',
-  '#8b8ea4',
-  '#3a3a46',
-  '#2e2e37',
-  '#25252d',
-  '#1b1b21',
-  '#16161b',
-  '#111115',
+  '#f3f6fb',
+  '#b7c4d3',
+  '#93a5b8',
+  '#72869c',
+  '#34465a',
+  '#162638',
+  '#0e1a24',
+  '#071321',
+  '#050e18',
+  '#030a12',
 ];
 
 /** Colour names grouped by the JP Atlas role they now express; theme-vars.ts keys dark mode off this. */

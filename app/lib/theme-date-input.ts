@@ -4,7 +4,7 @@ import type { Locale } from '~/i18n/types';
 import { parseDateInput } from './date-parse';
 
 /**
- * Theme defaults for every DateInput: `sm` to match the 36 px inputs beside it, the sane calendar
+ * Theme defaults for every DateInput: `md` to match the 44 px inputs beside it, the sane calendar
  * range, and the strict parser. A screen passing its own `minDate`/`maxDate`/`dateParser` wins.
  *
  * - Bounds (PD-01): a mistyped year (2062 for 2026, or 9999) is refused at the keyboard instead of
@@ -16,7 +16,7 @@ import { parseDateInput } from './date-parse';
 export function dateInputDefaultsFor(locale: Locale): MantineThemeComponents[string] {
   return {
     defaultProps: {
-      size: 'sm',
+      size: 'md',
       minDate: CALENDAR_DATE_MIN,
       maxDate: CALENDAR_DATE_MAX,
       dateParser: (value: string) => parseDateInput(value, locale),

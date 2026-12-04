@@ -24,15 +24,15 @@ const render = (...children: ReactNode[]) =>
     ),
   );
 
-describe('design tokens (Teamify redesign, Nov 2026)', () => {
-  test('identity colours match the Teamify redesign palette', () => {
-    expect(DARK.canvas).toBe('#1b1b21');
-    expect(LIGHT.canvas).toBe('#f5f6fa');
-    expect(LIGHT.primary).toBe('#5b4cf5');
-    expect(DARK.primary).toBe('#6658f6');
-    expect(LIGHT.onPrimary).toBe('#ffffff');
-    expect(LIGHT.violet).toBe('#5b4cf5');
-    expect(DARK.violet).toBe('#b3abff');
+describe('JP Atlas tokens (handoff 2026-10-21)', () => {
+  test('identity colours match the handoff palette', () => {
+    expect(DARK.canvas).toBe('#071321');
+    expect(LIGHT.canvas).toBe('#f4f6fa');
+    expect(LIGHT.primary).toBe('#c8f904');
+    expect(DARK.primary).toBe('#c8f904');
+    expect(LIGHT.onPrimary).toBe('#071321');
+    expect(LIGHT.violet).toBe('#5146c9');
+    expect(DARK.violet).toBe('#b6b4ff');
   });
 
   test('every token is a 6- or 8-digit hex colour (shadow aside)', () => {
@@ -81,13 +81,13 @@ describe('typography, radius and surfaces', () => {
     expect(render(el(Text, null, 'halo'))).toContain('--mantine-font-family: Manrope');
   });
 
-  test('cards, modals and the default control use the 12 / 14 / 8 px radii', () => {
+  test('cards, modals and the default control use the 14 / 16 / 10 px radii', () => {
     const paper = render(el(Paper, null, 'kartu'));
-    expect(paper).toContain('--paper-radius:calc(0.75rem');
+    expect(paper).toContain('--paper-radius:calc(0.875rem');
     const theme = buildTheme(1);
-    expect(theme.components?.Modal?.defaultProps?.radius).toBe(14);
-    expect(theme.components?.Drawer?.defaultProps?.radius).toBe(14);
-    expect(theme.components?.Card?.defaultProps?.radius).toBe(12);
+    expect(theme.components?.Modal?.defaultProps?.radius).toBe(16);
+    expect(theme.components?.Drawer?.defaultProps?.radius).toBe(16);
+    expect(theme.components?.Card?.defaultProps?.radius).toBe(14);
   });
 
   test('every date input is bounded to the sane calendar range (PD-01)', () => {
@@ -97,7 +97,7 @@ describe('typography, radius and surfaces', () => {
     // A mistyped year (2062 for 2026, 9999) is refused at the keyboard, not in the Gantt.
     expect(props?.minDate).toBe(CALENDAR_DATE_MIN);
     expect(props?.maxDate).toBe(CALENDAR_DATE_MAX);
-    expect(props?.size).toBe('sm'); // same 36 px height as the other inputs
+    expect(props?.size).toBe('md'); // the 44 px handoff target
   });
 
   test('the page is painted with the canvas, before and after the stylesheet loads', () => {
