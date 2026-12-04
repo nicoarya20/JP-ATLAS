@@ -3,6 +3,7 @@
  * deletes conversations by `last_message_at` after `ai_policy.assistant_retention_days`.
  */
 import { index, jsonb, pgTable, text, timestamp } from 'drizzle-orm/pg-core';
+import type { AssistantLink } from '../assistant/assistant.dto';
 import { user } from './schema.auth';
 import { createdAt, oneOf, pk } from './schema.columns';
 
@@ -39,6 +40,8 @@ export const aiMessage = pgTable(
     content: text('content').notNull(),
     status: text('status', { enum: AI_MESSAGE_STATUSES }).notNull().default('ok'),
     tools: jsonb('tools').$type<string[]>(),
+    /** Links the answer mentions (task/project routes), kept so a reloaded conversation shows them. */
+    links: jsonb('links').$type<AssistantLink[]>(),
     createdAt: createdAt(),
   },
   (t) => [

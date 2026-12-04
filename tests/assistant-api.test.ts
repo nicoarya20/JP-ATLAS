@@ -58,16 +58,29 @@ describe('assistant-api', () => {
   test('listMessages maps messages', async () => {
     const calls = mockFetch(() =>
       Response.json({
-        items: [{ id: 'm1', role: 'user', content: 'hai', status: 'done', createdAt: 't' }],
+        items: [
+          {
+            id: 'm1',
+            role: 'assistant',
+            content: 'hai',
+            status: 'done',
+            createdAt: 't',
+            links: [
+              { kind: 'task', id: 't1', label: 'A', href: '/app/tasks/3' },
+              { kind: 'task', id: 'x', label: 'B', href: 'https://evil.test/' },
+            ],
+          },
+        ],
         nextCursor: null,
       }),
     );
     const page = await listMessages('c1', 'k');
     expect(page.items[0]).toEqual({
       id: 'm1',
-      role: 'user',
+      role: 'assistant',
       content: 'hai',
       status: 'done',
+      links: [{ kind: 'task', id: 't1', label: 'A', href: '/app/tasks/3' }],
       createdAt: 't',
     });
     expect(calls[0].url).toBe('/api/app/assistant/conversations/c1/messages?cursor=k');

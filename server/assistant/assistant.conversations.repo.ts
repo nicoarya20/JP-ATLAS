@@ -18,6 +18,7 @@ import {
   aiConversation,
   aiMessage,
 } from '../db/schema.ai-assistant';
+import type { AssistantLink } from './assistant.dto';
 
 /** Longest conversation title, in characters. */
 export const CONVERSATION_TITLE_MAX = 60;
@@ -145,6 +146,7 @@ export type NewMessage = {
   text: string;
   status?: 'ok' | 'error' | 'aborted';
   tools?: string[] | null;
+  links?: AssistantLink[] | null;
 };
 
 /** Stores one message and returns it. */
@@ -157,6 +159,7 @@ export async function insertMessage(m: NewMessage): Promise<AiMessage> {
       content: m.text,
       status: m.status ?? 'ok',
       tools: m.tools ?? null,
+      links: m.links ?? null,
     })
     .returning();
   return row as AiMessage;

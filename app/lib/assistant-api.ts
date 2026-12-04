@@ -3,7 +3,7 @@
  * `fetch`: the D2 routes are not in this tree, so there are no Eden types. Response field names
  * are provisional; each response has one `map*` function here so a rename is a one-file fix.
  */
-import type { AssistantStatus } from '@server/assistant/assistant.dto';
+import type { AssistantLink, AssistantStatus } from '@server/assistant/assistant.dto';
 import { AssistantRequestError, toRequestError } from './assistant-stream';
 
 const BASE = '/api/app/assistant';
@@ -14,6 +14,8 @@ export type AssistantMessage = {
   role: 'user' | 'assistant';
   content: string;
   status: string;
+  /** Links the saved answer mentions; empty for user messages and older answers. */
+  links: AssistantLink[];
   createdAt: string;
 };
 export type AssistantPage<T> = { items: T[]; nextCursor: string | null };
@@ -44,12 +46,23 @@ function mapConversation(r: Raw): AssistantConversation {
   return { id: str(r.id), title: str(r.title), lastMessageAt: str(r.lastMessageAt) };
 }
 
+/** Keeps only well-formed links of a saved message (a link is plain data from the server, shown as an anchor). */
+function mapLinks(v: unknown): AssistantLink[] {
+  return list(v).flatMap((l): AssistantLink[] => {
+    const kind = l.kind === 'task' || l.kind === 'project' ? l.kind : null;
+    return kind && str(l.id) && str(l.href).startsWith('/app/')
+      ? [{ kind, id: str(l.id), label: str(l.label), href: str(l.href) }]
+      : [];
+  });
+}
+
 function mapMessage(r: Raw): AssistantMessage {
   return {
     id: str(r.id),
     role: r.role === 'user' ? 'user' : 'assistant',
     content: str(r.content),
     status: str(r.status),
+    links: mapLinks(r.links),
     createdAt: str(r.createdAt),
   };
 }

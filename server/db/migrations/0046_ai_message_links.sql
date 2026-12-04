@@ -1,0 +1,2 @@
+-- Why: Assistant answers carry task/project links; storing them lets a reloaded conversation keep the links instead of losing them after the stream ends.
+ALTER TABLE "ai_message" ADD COLUMN IF NOT EXISTS "links" jsonb;

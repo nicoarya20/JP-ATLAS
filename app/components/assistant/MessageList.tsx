@@ -63,7 +63,13 @@ export function MessageList({ conversationId, enabled, chat, onNavigate }: Props
         </Button>
       )}
       {saved.map((m) => (
-        <MessageBubble key={m.id} author={m.role} text={m.content} onNavigate={onNavigate} />
+        <MessageBubble
+          key={m.id}
+          author={m.role}
+          text={m.content}
+          links={m.links}
+          onNavigate={onNavigate}
+        />
       ))}
       {live && chat.pendingUser !== null && (
         <>
