@@ -1,6 +1,6 @@
 /**
  * Keeps the one live recording of this tab alive across /app: holds the controller, the dialog state
- * and the clock, renders the dialog and the dock, and hands the rest of the app the context.
+ * and the clock, renders the dialog (the layout renders the dock inside the page frame, so its phone spacer ends the scrolling content), and hands the rest of the app the context.
  */
 import { type ReactNode, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { useNavigate } from 'react-router';
@@ -15,8 +15,8 @@ import { notify } from '~/components/ui/notify';
 import { useT } from '~/i18n';
 import { eventNotesHref } from '~/lib/events-outcomes-api';
 import { describeApiError } from '~/lib/http';
+import { useUnsavedGuard } from '~/lib/use-unsaved-guard';
 import { createLiveController, type LiveControllerCallbacks } from './live-session.controller';
-import { RecordingDock } from './RecordingDock';
 import {
   holdsSession,
   isLiveActive,
@@ -120,6 +120,8 @@ export function RecordAnywhereProvider({ children }: { children: ReactNode }) {
   }, [controller, snapshot, elapsedMs, dialogOpen, screen.wakeLockOk, screen.wasHidden, pending]);
 
   const guard = useRecordGuards(value);
+  // The single blocker of this area also carries the recording question (see use-unsaved-guard.ts).
+  useUnsavedGuard(false, guard);
   useTranscriptWatch(pending, value.clearPending, snapshot.target?.title ?? L.title);
 
   return (
@@ -127,7 +129,6 @@ export function RecordAnywhereProvider({ children }: { children: ReactNode }) {
       <RecordLeaveGuardContext.Provider value={guard}>
         {children}
         <LiveRecordingModal />
-        <RecordingDock />
       </RecordLeaveGuardContext.Provider>
     </RecordAnywhereContext.Provider>
   );

@@ -4,8 +4,11 @@
  * confirm with acceptGaps; denied microphone; confirmed discard deletes; a session of another tab.
  */
 import '../support/dom-env';
-import { afterEach, beforeEach, describe, expect, mock, test } from 'bun:test';
-import { LiveRecordingModal } from '../../app/components/events/LiveRecordingModal';
+import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
+import { RecordingToTextButton } from '../../app/components/events/RecordingToTextButton';
+import { RecordAnywhereProvider } from '../../app/components/recording/RecordAnywhereProvider';
+import { useRecordAnywhere } from '../../app/components/recording/record-anywhere.context';
+import { NAMESPACES } from '../../app/i18n';
 import { eventRecordingLiveId as L } from '../../app/i18n/eventRecordingLive.id';
 import { fireEvent, renderDom, settle, setupDomFile, within } from '../support/dom-render';
 
@@ -32,6 +35,12 @@ class FakeRecorder {
   ondataavailable: ((e: { data: Blob }) => void) | null = null;
   onstop: (() => void) | null = null;
   start() {
+    this.state = 'recording';
+  }
+  pause() {
+    this.state = 'inactive';
+  }
+  resume() {
     this.state = 'recording';
   }
   stop() {
@@ -97,12 +106,31 @@ afterEach(() => {
   g.AudioContext = undefined;
 });
 
-async function open(eventId: string) {
-  const onFinished = mock(() => {});
-  const view = await renderDom(
-    <LiveRecordingModal eventId={eventId} opened onClose={() => {}} onFinished={onFinished} />,
+const TITLE = 'Rapat A'; // test-only
+
+function Opener({ eventId }: { eventId: string }) {
+  const rec = useRecordAnywhere();
+  return (
+    <button type="button" onClick={() => rec.open({ eventId, title: TITLE })}>
+      open-dialog
+    </button>
   );
-  return { ...view, onFinished };
+}
+
+/** Event ids whose finished recording still owes its text to the notes page. */
+const pendingIds = () =>
+  Object.keys(JSON.parse(localStorage.getItem('live-recording-pending') ?? '{}'));
+
+async function open(eventId: string, extra?: React.ReactNode) {
+  const view = await renderDom(
+    <RecordAnywhereProvider>
+      <Opener eventId={eventId} />
+      {extra}
+    </RecordAnywhereProvider>,
+  );
+  fireEvent.click(view.screen.getByText('open-dialog'));
+  await settle();
+  return view;
 }
 
 /** Ticks consent and starts; the fake recorder runs from here. */
@@ -130,14 +158,13 @@ const finishCalls = () => calls.filter((c) => c.url.endsWith('/finish'));
 
 describe('LiveRecordingModal', () => {
   test('consent gates the start; recording shows the clock and the stop needs a confirm', async () => {
-    const { screen, onFinished } = await open('e-a');
+    const { screen } = await open('e-a');
     const startBtn = screen.getByRole('button', { name: L.consent.start }) as HTMLButtonElement;
     expect(startBtn.disabled).toBe(true);
     await startRecording(screen);
     expect(calls[0]).toMatchObject({ method: 'POST', body: { consent: true } });
     expect(screen.getByText(L.recording.live)).toBeTruthy();
     expect(screen.getByRole('timer').textContent).toBe('00:00');
-    expect(document.querySelector('.mantine-Modal-close')).toBeNull();
 
     fireEvent.click(screen.getByRole('button', { name: L.recording.stop }));
     await settle();
@@ -149,7 +176,7 @@ describe('LiveRecordingModal', () => {
     expect(calls.some((c) => c.url.includes('/live/pieces/0'))).toBe(true);
     expect(calls.some((c) => c.url.includes('/live/parts/0'))).toBe(true);
     expect(screen.getByText(L.processing.title)).toBeTruthy();
-    expect(onFinished).toHaveBeenCalledTimes(1);
+    expect(pendingIds()).toHaveLength(1);
     expect(localStorage.getItem('live-recording:e-a')).toBeNull();
   });
 
@@ -159,7 +186,7 @@ describe('LiveRecordingModal', () => {
         ? missing([3], [7])
         : undefined,
     );
-    const { screen, onFinished } = await open('e-b');
+    const { screen } = await open('e-b');
     await startRecording(screen);
     fireEvent.click(screen.getByRole('button', { name: L.recording.stop }));
     await settle();
@@ -168,14 +195,14 @@ describe('LiveRecordingModal', () => {
     expect(finishCalls()).toHaveLength(2);
     expect(screen.getByText(L.gaps.title)).toBeTruthy();
     expect(screen.getByText(L.gaps.body(1, 1))).toBeTruthy();
-    expect(onFinished).not.toHaveBeenCalled();
+    expect(pendingIds()).toHaveLength(0);
 
     fireEvent.click(screen.getByRole('button', { name: L.gaps.finish }));
     await settle();
     await confirmTop(screen, L.gaps.confirm);
     expect(finishCalls()).toHaveLength(3);
     expect(finishCalls()[2].body).toMatchObject({ acceptGaps: true });
-    expect(onFinished).toHaveBeenCalledTimes(1);
+    expect(pendingIds()).toHaveLength(1);
   });
 
   test('a denied microphone says how to allow it and opens no session', async () => {
@@ -222,7 +249,7 @@ describe('LiveRecordingModal', () => {
       live: { lastChunkAt: '2026-12-02T08:10:00.000Z' },
     };
     replies.push((c) => (c.url.endsWith('/live') ? json(200, { source: other }) : undefined));
-    const { screen, onFinished } = await open('e-h');
+    const { screen } = await open('e-h');
     await startRecording(screen);
     expect(screen.getByRole('button', { name: L.resume.discard })).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: L.orphanFinish.button }));
@@ -233,14 +260,14 @@ describe('LiveRecordingModal', () => {
       url: '/api/app/events/e-h/note/recordings/s1/live/finish',
       body: { pieces: 0, parts: 0, durationSeconds: 600, acceptGaps: true },
     });
-    expect(onFinished).toHaveBeenCalledTimes(1);
+    expect(pendingIds()).toHaveLength(1);
   });
 
   test('a refused chunk stops sending; finishing without it needs a confirm and drops it', async () => {
     replies.push((c) =>
       c.url.includes('/parts/') ? json(413, { error: 'x', code: 'FILE_TOO_LARGE' }) : undefined,
     );
-    const { screen, onFinished } = await open('e-i');
+    const { screen } = await open('e-i');
     await startRecording(screen);
     fireEvent.click(screen.getByRole('button', { name: L.recording.stop }));
     await settle();
@@ -254,13 +281,13 @@ describe('LiveRecordingModal', () => {
     await confirmTop(screen, L.skipRefused.confirm);
     expect(finishCalls()).toHaveLength(1);
     expect(finishCalls()[0].body).toMatchObject({ acceptGaps: true });
-    expect(onFinished).toHaveBeenCalledTimes(1);
+    expect(pendingIds()).toHaveLength(1);
   });
 
   test('reopening offers to send the leftovers of a remembered session', async () => {
     const meta = { sourceId: 's9', pieces: 2, parts: 4, durationMs: 90_000 };
     localStorage.setItem('live-recording:e-g', JSON.stringify(meta));
-    const { screen, onFinished } = await open('e-g');
+    const { screen } = await open('e-g');
     await settle();
     expect(screen.getByText(L.resume.title)).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: L.resume.send }));
@@ -269,6 +296,88 @@ describe('LiveRecordingModal', () => {
       url: '/api/app/events/e-g/note/recordings/s9/live/finish',
       body: { pieces: 2, parts: 4, durationSeconds: 90 },
     });
-    expect(onFinished).toHaveBeenCalledTimes(1);
+    expect(pendingIds()).toHaveLength(1);
+  });
+  test('closing the dialog while recording only minimizes it; the session keeps going', async () => {
+    const { screen } = await open('e-j');
+    await startRecording(screen);
+    const close = document.querySelector('.mantine-Modal-close') as HTMLElement;
+    fireEvent.click(close);
+    await settle();
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(finishCalls()).toHaveLength(0);
+    expect(calls.some((c) => c.method === 'DELETE')).toBe(false);
+    expect(localStorage.getItem('live-recording:e-j')).not.toBeNull();
+  });
+
+  test('pause and resume switch the badge and the button', async () => {
+    const { screen } = await open('e-k');
+    await startRecording(screen);
+    fireEvent.click(screen.getByRole('button', { name: L.recording.pause }));
+    await settle();
+    expect(screen.getByText(L.recording.paused)).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: L.recording.resume }));
+    await settle();
+    expect(screen.getByText(L.recording.live)).toBeTruthy();
+    expect(screen.getByRole('button', { name: L.recording.pause })).toBeTruthy();
+  });
+
+  test("another event's button is disabled with the busy message; its own shows the recording", async () => {
+    const other = (
+      <RecordingToTextButton
+        eventId="e-m"
+        eventTitle="Rapat B"
+        timeZone="UTC"
+        disabledReason={null}
+        onText={() => true}
+      />
+    );
+    const { screen } = await open('e-l', other);
+    await startRecording(screen);
+    fireEvent.click(document.querySelector('.mantine-Modal-close') as HTMLElement);
+    await settle();
+    const busy = screen.getByRole('button', { name: L.busyElsewhere(TITLE) }) as HTMLButtonElement;
+    expect(busy.disabled).toBe(true);
+  });
+
+  test('a pending insert makes the notes page follow that recording and the entry stays until finished', async () => {
+    localStorage.setItem(
+      'live-recording-pending',
+      JSON.stringify({ 'e-p': { sourceId: 's7', at: Date.now() } }),
+    );
+    const { screen } = await renderDom(
+      <RecordAnywhereProvider>
+        <RecordingToTextButton
+          eventId="e-p"
+          eventTitle="Rapat P"
+          timeZone="UTC"
+          disabledReason={null}
+          onText={() => true}
+        />
+      </RecordAnywhereProvider>,
+    );
+    await settle();
+    expect(screen.getByText(NAMESPACES.eventOutcomes.id.recordings.processing)).toBeTruthy();
+    expect(pendingIds()).toEqual(['e-p']);
+  });
+
+  test('a pending insert older than 24 hours is ignored', async () => {
+    localStorage.setItem(
+      'live-recording-pending',
+      JSON.stringify({ 'e-q': { sourceId: 's8', at: Date.now() - 25 * 3_600_000 } }),
+    );
+    const { screen } = await renderDom(
+      <RecordAnywhereProvider>
+        <RecordingToTextButton
+          eventId="e-q"
+          eventTitle="Rapat Q"
+          timeZone="UTC"
+          disabledReason={null}
+          onText={() => true}
+        />
+      </RecordAnywhereProvider>,
+    );
+    await settle();
+    expect(screen.queryByText(NAMESPACES.eventOutcomes.id.recordings.processing)).toBeNull();
   });
 });

@@ -15,6 +15,7 @@ import { QuickCreateMenu } from '~/components/frame/QuickCreateMenu';
 import { inboxNavBadge } from '~/components/inbox/bell.view';
 import { NotificationBell } from '~/components/inbox/NotificationBell';
 import { RecordAnywhereProvider } from '~/components/recording/RecordAnywhereProvider';
+import { RecordingDock } from '~/components/recording/RecordingDock';
 import { useLocale, useT } from '~/i18n';
 import type { AppContext } from '~/lib/app-context';
 import { navGroups, searchScopes, secondaryNav } from '~/lib/app-nav';
@@ -103,6 +104,7 @@ export default function AppLayout({ loaderData }: Route.ComponentProps) {
     <RecordAnywhereProvider>
       <Frame data={loaderData}>
         <Outlet context={ctx} />
+        <RecordingDock />
       </Frame>
     </RecordAnywhereProvider>
   );
