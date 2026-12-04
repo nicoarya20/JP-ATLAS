@@ -11,6 +11,7 @@ import {
   writePending,
 } from '../../app/components/events/live-recording.session';
 import { createLiveController } from '../../app/components/recording/live-session.controller';
+import { holdsSession } from '../../app/components/recording/record-anywhere.context';
 import { setupDomFile } from '../support/dom-render';
 
 setupDomFile();
@@ -35,6 +36,7 @@ class FakeRecorder {
   ondataavailable: ((e: { data: Blob }) => void) | null = null;
   onstop: (() => void) | null = null;
   start() {}
+  requestData() {}
   pause() {}
   resume() {}
   stop() {
@@ -206,5 +208,12 @@ describe('live session controller', () => {
     expect(stopped).toHaveBeenCalledTimes(1);
     expect(urls.some((u) => u.endsWith('/live'))).toBe(false);
     expect(ctl.getSnapshot().phase.kind).not.toBe('recording');
+  });
+
+  test('a failed phase without a session does not count as holding one', () => {
+    expect(holdsSession({ kind: 'failed', message: 'x', resumable: false })).toBe(false);
+    expect(holdsSession({ kind: 'failed', message: 'x', resumable: true })).toBe(true);
+    expect(holdsSession({ kind: 'paused' })).toBe(true);
+    expect(holdsSession({ kind: 'processing' })).toBe(false);
   });
 });

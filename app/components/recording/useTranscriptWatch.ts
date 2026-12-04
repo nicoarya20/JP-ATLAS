@@ -26,6 +26,8 @@ export function useTranscriptWatch(
   const navigate = useNavigate();
   const { pathname } = useLocation();
   const told = useRef(new Set<string>());
+  // Sources being asked about right now: a slow answer must not be asked again by the next tick.
+  const asking = useRef(new Set<string>());
   const latest = useRef({ pending, pathname, L, clearPending, fallbackTitle });
   latest.current = { pending, pathname, L, clearPending, fallbackTitle };
   const watching = Object.keys(pending).length > 0;
@@ -41,10 +43,11 @@ export function useTranscriptWatch(
         fallbackTitle: fb,
       } = latest.current;
       for (const [eventId, entry] of Object.entries(all)) {
-        if (told.current.has(entry.sourceId) || here.startsWith(`/app/events/${eventId}/notes`))
-          continue;
+        if (told.current.has(entry.sourceId) || asking.current.has(entry.sourceId)) continue;
+        if (here.startsWith(`/app/events/${eventId}/notes`)) continue;
         const title = entry.title ?? fb;
         const open = () => navigate(eventNotesHref(eventId));
+        asking.current.add(entry.sourceId);
         try {
           const source = await fetchNoteRecording(eventId, entry.sourceId);
           const decision = pollDecision(source);
@@ -60,6 +63,8 @@ export function useTranscriptWatch(
         } catch (err) {
           // Gone (deleted elsewhere): nothing to insert. Any other failure is a dropped connection; the next tick retries.
           if (err instanceof ApiError && err.status === HTTP_NOT_FOUND) clear(eventId);
+        } finally {
+          asking.current.delete(entry.sourceId);
         }
       }
     };

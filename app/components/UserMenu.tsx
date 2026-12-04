@@ -8,6 +8,7 @@ import {
 import { useState } from 'react';
 import { FiChevronDown, FiLogOut, FiMoreVertical, FiPlus, FiSettings } from 'react-icons/fi';
 import { useNavigate } from 'react-router';
+import { clearAllPending } from '~/components/events/live-recording.session';
 import { useRecordLeaveGuard } from '~/components/recording/record-anywhere.context';
 import { useT } from '~/i18n';
 import type { AppUser } from '~/lib/app-context';
@@ -89,6 +90,8 @@ export function UserMenu({
 
   async function signOutAndLeave() {
     await signOut();
+    // Pending transcript inserts belong to this account; the next one must not inherit them.
+    clearAllPending();
     navigate('/login');
   }
 

@@ -37,6 +37,7 @@ class FakeRecorder {
   start() {
     this.state = 'recording';
   }
+  requestData() {}
   pause() {
     this.state = 'inactive';
   }
