@@ -103,7 +103,11 @@ export function readPending(now = Date.now()): Record<string, PendingInsert> {
         typeof e.at === 'number' &&
         now - e.at < PENDING_TTL_MS
       )
-        out[eventId] = { sourceId: e.sourceId, at: e.at, title: e.title };
+        out[eventId] = {
+          sourceId: e.sourceId,
+          at: e.at,
+          title: typeof e.title === 'string' ? e.title : undefined,
+        };
     }
   } catch {
     // Storage blocked or garbled: nothing pending, the recording list still has the transcript.

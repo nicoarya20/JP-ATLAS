@@ -149,9 +149,14 @@ export function LiveRecordingModal() {
                 {C.recording.stop}
               </Button>
               {haltedLive && (
-                <Button variant="default" onClick={ask.skipRefused}>
-                  {C.skipRefused.button}
-                </Button>
+                <>
+                  <Button variant="default" onClick={live.retryUpload}>
+                    {C.sending.retry}
+                  </Button>
+                  <Button variant="default" onClick={ask.skipRefused}>
+                    {C.skipRefused.button}
+                  </Button>
+                </>
               )}
               <Button
                 variant="subtle"

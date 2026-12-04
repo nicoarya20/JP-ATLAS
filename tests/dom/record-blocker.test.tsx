@@ -5,7 +5,8 @@
  */
 import '../support/dom-env';
 import { describe, expect, mock, test } from 'bun:test';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { useNavigate } from 'react-router';
 import { RecordAnywhereProvider } from '../../app/components/recording/RecordAnywhereProvider';
 import type { LeaveGuard } from '../../app/lib/record-leave-guard';
 import { DISCARD_TITLE, useBlockerGuard, useUnsavedGuard } from '../../app/lib/use-unsaved-guard';
@@ -62,5 +63,56 @@ describe('one blocker per area', () => {
     await act(async () => resolve(true));
     await settle();
     expect(router.state.location.pathname).toBe('/dashboard');
+  });
+
+  test('a form that turns clean and navigates in the same flush is not blocked', async () => {
+    function SaveForm() {
+      const [dirty, setDirty] = useState(true);
+      const [saved, setSaved] = useState(false);
+      const navigate = useNavigate();
+      useUnsavedGuard(dirty);
+      useEffect(() => {
+        if (saved) navigate('/app/b');
+      }, [saved, navigate]);
+      return (
+        <button
+          type="button"
+          onClick={() => {
+            setDirty(false);
+            setSaved(true);
+          }}
+        >
+          save
+        </button>
+      );
+    }
+    const { router, screen } = await renderDom(
+      <RecordAnywhereProvider>
+        <SaveForm />
+      </RecordAnywhereProvider>,
+      { path: '/app/a' },
+    );
+    fireEvent.click(screen.getByText('save'));
+    await settle();
+    expect(router.state.location.pathname).toBe('/app/b');
+    expect(screen.queryByText(DISCARD_TITLE)).toBeNull();
+  });
+
+  test('a second blocked navigation while the discard question is open does not stack another', async () => {
+    const { router, screen } = await renderDom(
+      <RecordAnywhereProvider>
+        <DirtyForm />
+      </RecordAnywhereProvider>,
+      { path: '/app/a' },
+    );
+    await act(async () => {
+      void router.navigate('/app/b');
+    });
+    await settle();
+    await act(async () => {
+      void router.navigate('/app/c');
+    });
+    await settle();
+    expect(screen.getAllByText(DISCARD_TITLE)).toHaveLength(1);
   });
 });

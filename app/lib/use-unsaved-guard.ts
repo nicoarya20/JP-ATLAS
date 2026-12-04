@@ -47,10 +47,19 @@ export function openDiscardConfirm(handlers: { onDiscard: () => void; onStay: ()
  * bypasses the leave guard. This is the one; under the recording provider pages only report `dirty`
  * (`useUnsavedGuard`), and the provider's `useAreaBlocker` blocks for all of them.
  */
-export function useBlockerGuard(dirty: boolean, leave: LeaveGuard | null) {
-  const blocker = useBlocker(({ nextLocation }) => dirty || !!leave?.blocks(nextLocation));
-  const latest = useRef({ blocker, dirty, leave });
-  latest.current = { blocker, dirty, leave };
+export function useBlockerGuard(
+  dirty: boolean,
+  leave: LeaveGuard | null,
+  /** Reads the unsaved state at the moment of navigating (a form may turn clean in the same flush). */
+  readDirty: () => boolean = () => dirty,
+) {
+  const reader = useRef(readDirty);
+  reader.current = readDirty;
+  const blocker = useBlocker(
+    ({ nextLocation }) => reader.current() || !!leave?.blocks(nextLocation),
+  );
+  const latest = useRef({ blocker, leave });
+  latest.current = { blocker, leave };
   const asking = useRef(false);
 
   // A re-render while a question is open (the clock ticks) must not open a second one.
@@ -58,12 +67,30 @@ export function useBlockerGuard(dirty: boolean, leave: LeaveGuard | null) {
     if (blocker.state !== 'blocked' || asking.current) return;
     asking.current = true;
     const next = (go: boolean) => {
-      asking.current = false;
-      const { blocker: b, dirty: d } = latest.current;
-      if (b.state !== 'blocked') return;
-      if (!go) b.reset();
-      else if (d) openDiscardConfirm({ onDiscard: () => b.proceed(), onStay: () => b.reset() });
-      else b.proceed();
+      const { blocker: b } = latest.current;
+      const done = () => {
+        asking.current = false;
+      };
+      if (b.state !== 'blocked') return done();
+      if (!go) {
+        done();
+        b.reset();
+      } else if (reader.current()) {
+        // `asking` stays set until the discard question is answered: a second blocked navigation must not stack another.
+        openDiscardConfirm({
+          onDiscard: () => {
+            done();
+            latest.current.blocker.proceed?.();
+          },
+          onStay: () => {
+            done();
+            latest.current.blocker.reset?.();
+          },
+        });
+      } else {
+        done();
+        b.proceed();
+      }
     };
     const { leave: l } = latest.current;
     if (l?.active && l.blocks(blocker.location)) {
@@ -101,17 +128,18 @@ export function useUnsavedGuard(dirty: boolean, guard?: LeaveGuard | null) {
 
 /** The area's blocker: the recording leave guard plus every form that reported unsaved changes. */
 export function useAreaBlocker(leave: LeaveGuard | null): DirtyRegistry {
-  const [dirtyIds, setDirtyIds] = useState<ReadonlySet<string>>(new Set());
-  const report = useCallback((id: string, dirty: boolean) => {
-    setDirtyIds((prev) => {
-      if (prev.has(id) === dirty) return prev;
-      const next = new Set(prev);
-      if (dirty) next.add(id);
-      else next.delete(id);
-      return next;
-    });
-  }, []);
-  useBlockerGuard(dirtyIds.size > 0, leave);
-  const registry = useRef<DirtyRegistry>({ report });
+  // The ref is updated the moment a form reports, so a navigation in the same flush sees it; the
+  // state only re-renders for the tab-close warning.
+  const dirtyIds = useRef(new Set<string>());
+  const [anyDirty, setAnyDirty] = useState(false);
+  const readDirty = useCallback(() => dirtyIds.current.size > 0, []);
+  const registry = useRef<DirtyRegistry>({
+    report(id, dirty) {
+      if (dirty) dirtyIds.current.add(id);
+      else dirtyIds.current.delete(id);
+      setAnyDirty(dirtyIds.current.size > 0);
+    },
+  });
+  useBlockerGuard(anyDirty, leave, readDirty);
   return registry.current;
 }
