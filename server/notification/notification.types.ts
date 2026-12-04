@@ -85,6 +85,8 @@ export type NotificationPayloadByKind = {
   event_invited: EventCardPayload;
   event_changed: EventCardPayload;
   event_canceled: EventCardPayload;
+  // A live recording's transcript is ready (sent to the uploader, no actor).
+  event_transcript_ready: EventCardPayload;
   // Leave (P14 D5). The approval card and the news of its outcome left with the approval flow
   // itself in CU-06; what an Admin records is the only leave card there is.
   leave_recorded: LeaveRecordedCardPayload;

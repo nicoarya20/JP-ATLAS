@@ -8,6 +8,7 @@ import { isSpeakerSeparationAvailable } from '../ai/ai.run.diarize';
 import { transcribeAudio } from '../ai/ai.run.transcribe';
 import { logger } from '../logger';
 import { storage } from '../storage';
+import { announceTranscriptReady } from './note-live.announce';
 import * as liveRepo from './note-live.repo';
 import {
   codeOf,
@@ -290,5 +291,9 @@ export function startLiveFinish(a: Access, sourceId: string, claim: Date): void 
     return;
   }
   finishing.add(sourceId);
-  track(finishLive(a, sourceId, claim).finally(() => finishing.delete(sourceId)));
+  track(
+    finishLive(a, sourceId, claim)
+      .then(() => announceTranscriptReady(a, sourceId))
+      .finally(() => finishing.delete(sourceId)),
+  );
 }

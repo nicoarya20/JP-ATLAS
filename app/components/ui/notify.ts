@@ -42,20 +42,19 @@ export const notify = {
   fail(title: string, err: unknown) {
     notify.error(title, errorMessage(err));
   },
-  /**
-   * Confirmation with an "Urungkan" button, available for `UNDO_WINDOW_SECONDS` (T1 undo, no dialog).
-   * `label` renames the button where the screen has its own word for it ("Kembalikan").
-   */
-  undo(
+  /** A toast with one button; `onClick` runs after the toast is hidden. Stays for `seconds` (default the error time). */
+  action(
     message: string,
-    onUndo: () => void,
-    label: string = NAMESPACES.common[getActiveLocale()].undo,
+    label: string,
+    onClick: () => void,
+    color = 'ok',
+    seconds = ERROR_SECONDS,
   ) {
-    const id = `undo-${++undoSeq}`;
+    const id = `action-${++undoSeq}`;
     notifications.show({
       id,
-      color: 'ok',
-      autoClose: ms(METRICS.UNDO_WINDOW_SECONDS),
+      color,
+      autoClose: ms(seconds),
       message: h(
         Group,
         { justify: 'space-between', gap: 'xs' },
@@ -67,12 +66,23 @@ export const notify = {
             variant: 'light',
             onClick: () => {
               notifications.hide(id);
-              onUndo();
+              onClick();
             },
           },
           label,
         ),
       ),
     });
+  },
+  /**
+   * Confirmation with an "Urungkan" button, available for `UNDO_WINDOW_SECONDS` (T1 undo, no dialog).
+   * `label` renames the button where the screen has its own word for it ("Kembalikan").
+   */
+  undo(
+    message: string,
+    onUndo: () => void,
+    label: string = NAMESPACES.common[getActiveLocale()].undo,
+  ) {
+    notify.action(message, label, onUndo, 'ok', METRICS.UNDO_WINDOW_SECONDS);
   },
 };

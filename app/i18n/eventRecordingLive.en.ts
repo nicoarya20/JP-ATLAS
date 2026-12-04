@@ -28,6 +28,11 @@ export const eventRecordingLiveEn = {
     stop: 'Finish recording',
     cancel: 'Discard',
     maxReached: 'Recording stopped by itself after 3 hours.',
+    pause: 'Pause',
+    resume: 'Resume',
+    paused: 'Paused',
+    minimize: 'Minimize',
+    keepTab: 'You can switch menus; keep this tab open until the meeting ends.',
   },
   wakeLock: {
     unsupported:
@@ -111,4 +116,29 @@ export const eventRecordingLiveEn = {
     empty: 'Nothing was said in this recording.',
     loadFailed: 'Could not load what the speakers said. Try again.',
   },
+  dock: {
+    label: 'Meeting recording',
+    expand: 'Open recording',
+    openNotes: 'Open notes',
+    sending: 'Sending…',
+    halted: 'Sending stopped. Open the recording to fix it.',
+    skip: 'Skip the refused part',
+  },
+  busyElsewhere: (title: string) => `Recording in "${title}"`,
+  showRecording: 'Show recording',
+  tabPrefix: '● Recording — ',
+  leave: {
+    title: 'Recording is still running',
+    body: 'The recording stops and is sent now, then turned into text. A finished recording cannot be continued.',
+    bodySignOut:
+      'The recording stops and is sent before you sign out. A finished recording cannot be continued.',
+    confirm: 'Stop and send',
+    cancel: 'Keep recording',
+  },
+  finished: {
+    message: 'Recording finished, transcription in progress.',
+    open: 'Open notes',
+  },
+  ready: (title: string) => `Meeting transcript for "${title}" is ready.`,
+  readyFailed: (title: string) => `The transcript for "${title}" could not be made.`,
 } satisfies Messages<typeof eventRecordingLiveId>;

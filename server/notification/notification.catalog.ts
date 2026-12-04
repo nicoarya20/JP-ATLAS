@@ -64,6 +64,7 @@ export const NOTIFICATION_KINDS: Readonly<Record<NotificationKind, KindMeta>> = 
   event_invited: { lane: 'info', category: 'news', shipped: true },
   event_changed: { lane: 'info', category: 'news', shipped: true },
   event_canceled: { lane: 'info', category: 'news', shipped: true },
+  event_transcript_ready: { lane: 'info', category: 'news', shipped: true },
   // Leave. What Admin recorded is news, not work: there is nothing for the person to answer (P14 D5).
   leave_recorded: { lane: 'info', category: 'news', shipped: true },
 });

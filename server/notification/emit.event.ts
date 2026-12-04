@@ -134,6 +134,29 @@ export async function emitEventCanceled(
 }
 
 /**
+ * A live recording's transcript is ready: the uploader is told once per recording (`sub` = source).
+ * `actorId` is null so `notify()` does not strip the uploader as the actor of their own card.
+ */
+export async function emitTranscriptReady(
+  exec: Executor,
+  eventId: string,
+  recipientId: string,
+  sourceId: string,
+): Promise<void> {
+  const snap = await snapshotOf(exec, eventId);
+  if (!snap) return;
+  await notify(exec, {
+    kind: 'event_transcript_ready',
+    recipients: [recipientId],
+    actorId: null,
+    projectId: snap.projectId,
+    ref: eventRef(eventId),
+    sub: sourceId,
+    payload: snap.payload,
+  });
+}
+
+/**
  * A guest was taken off the list: the cards they hold for this event are deleted, because they may
  * no longer read its title (the same reasoning as `emitProjectMemberRemoved`). Nobody is told.
  */

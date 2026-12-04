@@ -173,6 +173,11 @@ export const inboxId = {
       system: 'Acara {title} dibatalkan',
       button: 'Lihat acara',
     },
+    event_transcript_ready: {
+      sentence: 'Transkrip rapat {title} sudah siap',
+      system: 'Transkrip rapat {title} sudah siap',
+      button: 'Buka notulen',
+    },
     leave_recorded: {
       sentence: 'Cuti Anda {outcome} oleh {actor}',
       system: 'Cuti Anda {outcome}',

@@ -132,6 +132,7 @@ export function NoteTextStep(props: Props) {
             />
             <RecordingToTextButton
               eventId={event.id}
+              eventTitle={event.title}
               timeZone={timeZone}
               disabledReason={props.recordingReason}
               onText={insertRecording}

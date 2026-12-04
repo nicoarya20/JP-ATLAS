@@ -95,7 +95,9 @@ function groupOf(at: Date, today: string): InboxGroup {
 }
 
 /** Where the card's button leads; falls back to the Inbox itself for a ref with no page yet. */
-function hrefOf(refType: string, refId: string, number: number | null): string {
+function hrefOf(kind: string, refType: string, refId: string, number: number | null): string {
+  // The transcript card leads to the notes page, where the transcript was inserted.
+  if (kind === 'event_transcript_ready') return `/app/events/${refId}/notes?langkah=teks`;
   if (refType === 'task' || refType === 'comment')
     return number === null ? '/app/tasks' : `/app/tasks/${number}`;
   if (refType === 'project') return `/app/projects/${refId}`;
@@ -194,7 +196,7 @@ export async function listInbox(
       group: groupOf(at, today),
       createdAt: card.createdAt.toISOString(),
       updatedAt: card.updatedAt.toISOString(),
-      href: hrefOf(card.refType, card.refId, number),
+      href: hrefOf(card.kind, card.refType, card.refId, number),
       ...copyOf(card.kind, payload, name, card.bundleCount, input.locale ?? DEFAULT_LOCALE),
     };
   });
