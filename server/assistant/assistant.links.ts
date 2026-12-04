@@ -6,6 +6,8 @@ export type AssistantFact = {
   id: string;
   label: string;
   number?: number;
+  /** Task only: its project, whose link is added with the task's own. */
+  projectId?: string;
 };
 
 /** Answer text cleaned of markers plus the links to the items it really mentions. */
@@ -16,7 +18,6 @@ const MARKER = /\[\[(tugas|proyek):([^\]\s]*)\]\]/g;
 const EMPHASIS = /(?<![\w*_])(\*{2,3}|_{2,3})(?=[^\s*_])(.+?)(?<=[^\s*_])\1/g;
 /** Any bold/underline delimiter; an odd count on a line means a pair may still be open. */
 const EMPHASIS_MARK = /\*\*|__/g;
-const PUNCT_AFTER = /^[.,;:!?]/;
 const KIND_BY_WORD = { tugas: 'task', proyek: 'project' } as const;
 
 /** Characters that may sit between a title and its marker: markdown emphasis, quotes, brackets, separators. */
@@ -27,6 +28,20 @@ const AROUND_AFTER = /^[\s*_"'`()[\]:–—-]+/;
 function hrefOf(f: AssistantFact): string | null {
   if (f.kind === 'project') return `/app/projects/${encodeURIComponent(f.id)}`;
   return f.number === undefined ? null : `/app/tasks/${f.number}`;
+}
+
+/** Adds the link of a resolved task's project right after the task (once: the map dedupes), written by the model or not. */
+function addProjectLink(
+  links: Map<string, AssistantLink>,
+  fact: AssistantFact,
+  byKey: Map<string, AssistantFact>,
+): void {
+  if (fact.kind !== 'task' || !fact.projectId) return;
+  const key = `project:${fact.projectId}`;
+  const project = byKey.get(key);
+  const href = project ? hrefOf(project) : null;
+  if (!project || !href || links.has(key)) return;
+  links.set(key, { kind: 'project', id: project.id, label: project.label, href });
 }
 
 /** Whether the text right before or after a marker already is the label (the model wrote the title next to it). */
@@ -61,13 +76,12 @@ export function resolveLinks(
       const href = fact ? hrefOf(fact) : null;
       if (!fact || !href) return '';
       links.set(`${kind}:${id}`, { kind, id, label: fact.label, href });
+      addProjectLink(links, fact, byKey);
       const before = sentTail + answer.slice(0, offset);
       const after = answer.slice(offset + m.length);
       if (labelBeside(before, after, fact.label)) return '';
-      // "desa." right before "," or "." would read "desa.,": the sentence punctuation takes the period's place.
-      return PUNCT_AFTER.test(after) && /[^.]\.$/.test(fact.label)
-        ? fact.label.slice(0, -1)
-        : fact.label;
+      // A single final period ("Swagger).", "desa.") would double the sentence's own punctuation: drop it; "..." stays.
+      return /[^.]\.$/.test(fact.label) ? fact.label.slice(0, -1) : fact.label;
     })
     .replace(/[ \t]{2,}/g, ' ')
     .replace(/[ \t]+\n/g, '\n')

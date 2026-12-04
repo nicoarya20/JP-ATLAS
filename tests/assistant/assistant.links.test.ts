@@ -120,7 +120,7 @@ describe('resolveLinks text tidying', () => {
     expect(resolveLinks('Ada [[proyek:p]], lalu [[proyek:p]]. Selesai', facts).text).toBe(
       'Ada Bangun desa, lalu Bangun desa. Selesai',
     );
-    expect(resolveLinks('Ada [[proyek:p]] sekarang', facts).text).toBe('Ada Bangun desa. sekarang');
+    expect(resolveLinks('Ada [[proyek:p]] sekarang', facts).text).toBe('Ada Bangun desa sekarang');
   });
 
   it('strips paired bold from the model, including triple, but not a lone 2**3', () => {
@@ -181,7 +181,7 @@ describe('resolveLinks text tidying', () => {
     expect(resolveLinks('Ada [[proyek:p]], lalu [[proyek:p]]. Selesai', facts).text).toBe(
       'Ada Bangun desa, lalu Bangun desa. Selesai',
     );
-    expect(resolveLinks('Ada [[proyek:p]] sekarang', facts).text).toBe('Ada Bangun desa. sekarang');
+    expect(resolveLinks('Ada [[proyek:p]] sekarang', facts).text).toBe('Ada Bangun desa sekarang');
   });
 
   it('strips bold and underline markers', () => {

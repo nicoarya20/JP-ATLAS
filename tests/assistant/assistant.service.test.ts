@@ -17,21 +17,29 @@ import type { TestUser } from '../support/factory.user';
 const cleaner = createCleaner();
 const f = createFactory(cleaner, { tag: 'astsvc' });
 const TASK_TITLE = 'astsvc-PM menagih teks'; // test-only
+const WEEK_TITLE = 'astsvc-sabtu ini'; // test-only
+const LATER_TITLE = 'astsvc-pekan depan'; // test-only
 const USER_NAME = 'Budi Santoso'; // test-only
 const FRIDAY = new Date('2026-12-04T03:00:00Z'); // test-only
 
 let me: TestUser;
 let taskId: string;
 let taskNumber: number;
+let projectId: string;
+let projectName: string;
 const conversations: string[] = [];
 
 beforeAll(async () => {
   await cleaner.shared(async () => {
     me = await f.user({ role: 'member', name: USER_NAME });
     const project = await f.project({ lead: me });
+    projectId = project.id;
+    projectName = project.name;
     const t = await f.task({ project, creator: me, assignee: null, title: TASK_TITLE });
     taskId = t.id;
     taskNumber = t.number;
+    await f.task({ project, creator: me, assignee: null, title: WEEK_TITLE, due: '2026-12-05' });
+    await f.task({ project, creator: me, assignee: null, title: LATER_TITLE, due: '2026-12-09' });
   });
 });
 afterEach(() => {
@@ -46,11 +54,15 @@ afterAll(async () => {
 const principal = (): Principal => ({ id: me.id, appRole: me.role, impersonating: false });
 
 /** Runs one turn with a planner that picks `my_tasks` and a model that streams `chunks`. */
-async function turn(chunks: string[], end: 'done' | 'abort' | 'throw' = 'done') {
+async function turn(
+  chunks: string[],
+  end: 'done' | 'abort' | 'throw' = 'done',
+  planArgs: Record<string, unknown> = {},
+) {
   let request: ChatRequest | undefined;
   const ctrl = new AbortController();
   spyOn(aiRun, 'runTool').mockResolvedValue({
-    value: { calls: [{ name: 'my_tasks', args: {} }] },
+    value: { calls: [{ name: 'my_tasks', args: planArgs }] },
   } as Awaited<ReturnType<typeof aiRun.runTool>>);
   const fakeStream = async function* (_ctx: unknown, req: ChatRequest) {
     request = req;
@@ -115,7 +127,7 @@ describe('assistant turn with split chunks', () => {
       `${taskId}]] jatuh tempo besok.`,
     ]);
     expect(sentText(events)).toBe(`Tugasmu: ${TASK_TITLE} jatuh tempo besok.`);
-    expect(events.find((e) => e.event === 'links')?.data).toHaveLength(1);
+    expect(events.find((e) => e.event === 'links')?.data).toHaveLength(2);
   });
 
   it('writes the title once on a list line, whatever the chunk edges', async () => {
@@ -141,7 +153,7 @@ describe('assistant turn with split chunks', () => {
     const stored = await storedAnswer(conversationId);
     expect(stored?.status).toBe('aborted');
     expect(stored?.content).toBe(`Lihat ${TASK_TITLE} dan seb`);
-    expect(stored?.links).toHaveLength(1);
+    expect(stored?.links).toHaveLength(2);
   });
 
   it('keeps a held partial line in the stored text when the provider fails', async () => {
@@ -191,6 +203,7 @@ describe('assistant turn', () => {
     expect(text).toBe(`- ${TASK_TITLE}. Tenggat besok.\n`);
     const wanted: AssistantLink[] = [
       { kind: 'task', id: taskId, label: TASK_TITLE, href: `/app/tasks/${taskNumber}` },
+      { kind: 'project', id: projectId, label: projectName, href: `/app/projects/${projectId}` },
     ];
     expect(events.find((e) => e.event === 'links')?.data).toEqual(wanted);
     expect(events.at(-1)?.event).toBe('done');
@@ -198,5 +211,28 @@ describe('assistant turn', () => {
     const answer = page?.items.find((m) => m.role === 'assistant');
     expect(answer?.links).toEqual(wanted);
     expect(page?.items.find((m) => m.role === 'user')?.links).toBeNull();
+  });
+});
+
+describe('assistant turn with the planner filter', () => {
+  it("hands only this week's rows to the model when the planner picks due=week", async () => {
+    const { request } = await turn(['Halo'], 'done', { due: 'week' });
+    expect(request.system).toContain(WEEK_TITLE);
+    expect(request.system).not.toContain(LATER_TITLE);
+    expect(request.system).not.toContain(TASK_TITLE);
+  });
+
+  it('stores the planner args beside the tool name', async () => {
+    const { conversationId } = await turn(['Halo'], 'done', { due: 'week' });
+    expect((await storedAnswer(conversationId))?.tools).toEqual(['my_tasks {"due":"week"}']);
+  });
+
+  it('sends the planner the tool schemas and the context line', async () => {
+    const planner = spyOn(aiRun, 'runTool');
+    await turn(['Halo']);
+    const call = planner.mock.calls[0]?.[1] as { system: string; tool: { input_schema: unknown } };
+    expect(call.system).toContain('2026-12-04');
+    expect(call.system).toContain(`id=${me.id}`);
+    expect(JSON.stringify(call.tool.input_schema)).toContain('"week"');
   });
 });

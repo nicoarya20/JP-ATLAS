@@ -81,6 +81,7 @@ const taskFact = (t: TaskListItem): AssistantFact => ({
   id: t.id,
   label: t.title,
   number: t.number,
+  projectId: t.project.id,
 });
 
 /** One project fact per distinct project of the rows, so `[[proyek:ID]]` for a row's `projectId` resolves. */
